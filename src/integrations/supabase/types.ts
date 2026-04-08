@@ -774,6 +774,7 @@ export type Database = {
           id: string
           is_active: boolean
           max_advance_days: number
+          meeting_type: string
           min_notice_hours: number
           org_id: string
           slug: string
@@ -790,6 +791,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           max_advance_days?: number
+          meeting_type?: string
           min_notice_hours?: number
           org_id: string
           slug: string
@@ -806,6 +808,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           max_advance_days?: number
+          meeting_type?: string
           min_notice_hours?: number
           org_id?: string
           slug?: string
