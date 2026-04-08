@@ -52,6 +52,8 @@ const PublicWeddingWebsite = lazy(() => import("./pages/PublicWeddingWebsite"));
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
 const AdminClients = lazy(() => import("./pages/admin/AdminClients"));
 const AdminClientDetail = lazy(() => import("./pages/admin/AdminClientDetail"));
+const AdminCompanies = lazy(() => import("./pages/admin/AdminCompanies"));
+const AdminCompanyDetail = lazy(() => import("./pages/admin/AdminCompanyDetail"));
 const AdminTrips = lazy(() => import("./pages/admin/AdminTrips"));
 const AdminTripDetail = lazy(() => import("./pages/admin/AdminTripDetail"));
 const AdminVendors = lazy(() => import("./pages/admin/AdminVendors"));
@@ -264,6 +266,8 @@ const App = () => (
                   <Route index element={<AdminDashboard />} />
                   <Route path="clients" element={<AdminClients />} />
                   <Route path="clients/:clientId" element={<AdminClientDetail />} />
+                  <Route path="companies" element={<AdminCompanies />} />
+                  <Route path="companies/:companyId" element={<AdminCompanyDetail />} />
                   <Route path="events" element={<AdminTrips />} />
                   <Route path="events/:tripId" element={<AdminTripDetail />} />
                   <Route path="events/:tripId/preview" element={<ClientTripDetail previewMode />} />
