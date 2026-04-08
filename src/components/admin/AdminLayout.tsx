@@ -35,6 +35,7 @@ const allNavItems = [
   { to: "/admin/todos", icon: CheckSquare, label: "To Do", moduleKey: "todos" as ModuleKey, sidebarKey: "todos" },
   { to: "/admin/conversations", icon: MessageCircle, label: "Conversations", notifyKey: "messages" as const, minTier: "package_two", sidebarKey: "conversations" },
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const, sidebarKey: "clients" },
+  { to: "/admin/companies", icon: Building2, label: "Companies", sidebarKey: "companies" },
   { to: "/admin/vendors", icon: Building2, label: "Vendors", moduleKey: "vendors" as ModuleKey, sidebarKey: "vendors" },
   { to: "/admin/events", icon: CalendarCheck, label: "Events", moduleKey: "events" as ModuleKey, sidebarKey: "events" },
   { to: "/admin/appointments", icon: Clock, label: "Appointments", moduleKey: "appointments" as ModuleKey, sidebarKey: "appointments" },
