@@ -1,14 +1,26 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Loader2, Save, Pencil, Camera, User, Phone, MapPin, Globe, MessageSquareQuote } from "lucide-react";
-import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { Loader2, Save, Pencil, Camera, User, Phone } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
+
+const PROFILE_SELECT = "full_name, email, phone, first_name, last_name, address, website, company_slogan, avatar_url";
+
+type ProfileRow = {
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  address: string | null;
+  website: string | null;
+  company_slogan: string | null;
+  avatar_url: string | null;
+};
 
 const AdminProfile = () => {
   const { user } = useAuth();
@@ -25,48 +37,99 @@ const AdminProfile = () => {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Email change state
   const [editingEmail, setEditingEmail] = useState(false);
   const [newEmail, setNewEmail] = useState("");
   const [changingEmail, setChangingEmail] = useState(false);
 
   const authEmail = user?.email || "";
 
-  useEffect(() => {
+  const emitProfileUpdated = useCallback((data: Partial<ProfileRow> = {}) => {
+    if (typeof window === "undefined") return;
+    const first = data.first_name || "";
+    const last = data.last_name || "";
+    const full = data.full_name || [first, last].filter(Boolean).join(" ") || null;
+    window.dispatchEvent(
+      new CustomEvent("profile-updated", {
+        detail: {
+          full_name: full,
+          first_name: first,
+          last_name: last,
+          email: data.email || authEmail || null,
+          avatar_url: data.avatar_url || null,
+        },
+      })
+    );
+  }, [authEmail]);
+
+  const applyProfileData = useCallback((data: Partial<ProfileRow>) => {
+    setFirstName(data.first_name || "");
+    setLastName(data.last_name || "");
+    setPhone(data.phone || "");
+    setAddress(data.address || "");
+    setWebsite(data.website || "");
+    setCompanySlogan(data.company_slogan || "");
+    setAvatarUrl(data.avatar_url || null);
+  }, []);
+
+  const applyMetadataFallback = useCallback(() => {
+    const fullName = String(user?.user_metadata?.full_name || "").trim();
+    const [metaFirst = "", ...metaLast] = fullName.split(" ");
+    const fallbackData: Partial<ProfileRow> = {
+      first_name: String(user?.user_metadata?.first_name || metaFirst || ""),
+      last_name: String(user?.user_metadata?.last_name || metaLast.join(" ") || ""),
+      phone: String(user?.user_metadata?.phone || ""),
+      avatar_url: String(user?.user_metadata?.avatar_url || "") || null,
+      email: authEmail || null,
+    };
+    applyProfileData(fallbackData);
+    emitProfileUpdated(fallbackData);
+  }, [applyProfileData, authEmail, emitProfileUpdated, user?.user_metadata]);
+
+  const syncAuthMetadata = useCallback(async (data: Partial<ProfileRow>) => {
+    try {
+      await supabase.auth.updateUser({
+        data: {
+          full_name: data.full_name || [data.first_name || "", data.last_name || ""].filter(Boolean).join(" "),
+          first_name: data.first_name || "",
+          last_name: data.last_name || "",
+          phone: data.phone || "",
+          avatar_url: data.avatar_url || "",
+        },
+      });
+    } catch (error) {
+      console.warn("Profile metadata sync warning:", error);
+    }
+  }, []);
+
+  const loadProfile = useCallback(async () => {
     if (!user) return;
-    (async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("full_name, email, phone, first_name, last_name, address, website, company_slogan, avatar_url")
-        .eq("id", user.id)
-        .maybeSingle();
 
-      if (error) {
-        console.error("Profile load error:", error);
-      }
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("profiles")
+      .select(PROFILE_SELECT)
+      .eq("id", user.id)
+      .maybeSingle();
 
-      if (data) {
-        setProfileExists(true);
-        setFirstName((data as any).first_name || "");
-        setLastName((data as any).last_name || "");
-        setPhone(data.phone || "");
-        setAddress((data as any).address || "");
-        setWebsite((data as any).website || "");
-        setCompanySlogan((data as any).company_slogan || "");
-        setAvatarUrl((data as any).avatar_url || null);
-      } else {
-        setProfileExists(false);
-        const fullName = String(user.user_metadata?.full_name || "").trim();
-        const [metaFirst = "", ...metaLast] = fullName.split(" ");
-        setFirstName(String(user.user_metadata?.first_name || metaFirst || ""));
-        setLastName(String(user.user_metadata?.last_name || metaLast.join(" ") || ""));
-        setPhone(String(user.user_metadata?.phone || ""));
-        setAvatarUrl(String(user.user_metadata?.avatar_url || "") || null);
-      }
+    if (error) {
+      console.error("Profile load error:", error);
+    }
 
-      setLoading(false);
-    })();
-  }, [user]);
+    if (data) {
+      setProfileExists(true);
+      applyProfileData(data);
+      emitProfileUpdated(data);
+    } else {
+      setProfileExists(false);
+      applyMetadataFallback();
+    }
+
+    setLoading(false);
+  }, [applyMetadataFallback, applyProfileData, emitProfileUpdated, user]);
+
+  useEffect(() => {
+    void loadProfile();
+  }, [loadProfile]);
 
   const buildProfilePayload = (overrides: Record<string, any> = {}) => {
     if (!user) return null;
@@ -91,20 +154,37 @@ const AdminProfile = () => {
       return { error: { message: "No authenticated user" } };
     }
 
+    let result: { data?: ProfileRow | null; error?: { message?: string } | null };
+
     if (profileExists) {
       const { id, ...updatePayload } = payload;
-      return await (supabase
+      result = await ((supabase
         .from("profiles")
         .update(updatePayload as any)
-        .eq("id", user.id) as any);
+        .eq("id", user.id)
+        .select(PROFILE_SELECT)
+        .maybeSingle()) as any);
+
+      if (!result.error && !result.data) {
+        result = await ((supabase
+          .from("profiles")
+          .insert(payload as any)
+          .select(PROFILE_SELECT)
+          .single()) as any);
+      }
+    } else {
+      result = await ((supabase
+        .from("profiles")
+        .insert(payload as any)
+        .select(PROFILE_SELECT)
+        .single()) as any);
     }
 
-    const result = await (supabase
-      .from("profiles")
-      .insert(payload as any) as any);
-
-    if (!result.error) {
+    if (!result.error && result.data) {
       setProfileExists(true);
+      applyProfileData(result.data);
+      emitProfileUpdated(result.data);
+      await syncAuthMetadata(result.data);
     }
 
     return result;
@@ -142,23 +222,32 @@ const AdminProfile = () => {
       .getPublicUrl(path);
 
     const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`;
-
     const { error } = await saveProfile({ avatar_url: publicUrl });
+
     if (error) {
-      console.error("Avatar profile upsert error:", error);
+      console.error("Avatar profile save error:", error);
       toast.error("Failed to save photo");
       setUploadingAvatar(false);
       return;
     }
 
     setAvatarUrl(publicUrl);
+    emitProfileUpdated({
+      first_name: firstName.trim() || null,
+      last_name: lastName.trim() || null,
+      full_name: `${firstName.trim()} ${lastName.trim()}`.trim() || null,
+      email: authEmail || null,
+      avatar_url: publicUrl,
+    });
     setUploadingAvatar(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
     toast.success("Photo updated");
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+
     setSaving(true);
     const { error } = await saveProfile();
 
@@ -168,6 +257,7 @@ const AdminProfile = () => {
     } else {
       toast.success("Profile updated");
     }
+
     setSaving(false);
   };
 
@@ -202,11 +292,10 @@ const AdminProfile = () => {
     <div className="max-w-2xl">
       <h2 className="text-xl font-semibold text-foreground mb-6">My Profile</h2>
 
-      {/* Avatar Section */}
       <div className="flex items-center gap-6 mb-8 p-6 bg-background border border-border rounded-xl">
         <div className="relative group">
           <Avatar className="h-24 w-24 border-2 border-border">
-            <AvatarImage src={avatarUrl || undefined} alt="Profile" />
+            <AvatarImage key={avatarUrl || "no-avatar"} src={avatarUrl || undefined} alt="Profile" />
             <AvatarFallback className="bg-accent/10 text-accent text-2xl font-semibold">
               {initials}
             </AvatarFallback>
@@ -247,7 +336,6 @@ const AdminProfile = () => {
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
-        {/* Personal Details */}
         <div className="p-6 bg-background border border-border rounded-xl space-y-5">
           <h3 className="text-sm font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
             <User className="w-4 h-4" /> Personal Details
