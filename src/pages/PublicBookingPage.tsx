@@ -228,6 +228,42 @@ const PublicBookingPage = () => {
     const startTime = slot.startDate.toISOString();
     const endTime = addMinutes(slot.startDate, page.duration_minutes).toISOString();
 
+    // Find or create a contact for this guest
+    let clientId: string | null = null;
+    if (guestEmail) {
+      const { data: existing } = await supabase
+        .from("clients")
+        .select("id")
+        .eq("org_id", page.org_id)
+        .eq("email", guestEmail.toLowerCase().trim())
+        .limit(1)
+        .maybeSingle();
+
+      if (existing) {
+        clientId = existing.id;
+      } else {
+        const nameParts = guestName.trim().split(/\s+/);
+        const firstName = nameParts[0] || guestName;
+        const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : null;
+
+        const { data: created } = await supabase
+          .from("clients")
+          .insert({
+            org_id: page.org_id,
+            first_name: firstName,
+            last_name: lastName,
+            email: guestEmail.toLowerCase().trim(),
+            phone: guestPhone || null,
+            client_type: "lead",
+            source: "Appointment Booking",
+          })
+          .select("id")
+          .single();
+
+        if (created) clientId = created.id;
+      }
+    }
+
     const { error } = await supabase.from("appointments").insert({
       org_id: page.org_id,
       booking_page_id: page.id,
@@ -238,6 +274,7 @@ const PublicBookingPage = () => {
       start_time: startTime,
       end_time: endTime,
       status: "confirmed",
+      client_id: clientId,
       intake_responses: Object.keys(intakeValues).length > 0 ? intakeValues : null,
     });
 
