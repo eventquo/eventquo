@@ -231,6 +231,21 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
           if (val) record[fm.dbColumn] = val;
         }
       }
+      // Extract custom field values and attach as metadata
+      const cfValues: Record<string, string> = {};
+      for (const cf of customFields) {
+        if (useCustomStatic[cf.id]) {
+          const val = customStaticValues[cf.id]?.trim();
+          if (val) cfValues[cf.id] = val;
+        } else {
+          const csvHeader = customMappings[cf.id];
+          if (!csvHeader) continue;
+          const idx = headerIndexMap[csvHeader];
+          const val = row[idx]?.trim() || "";
+          if (val) cfValues[cf.id] = val;
+        }
+      }
+      record.__customFieldValues = cfValues;
       return record;
     });
 
