@@ -52,6 +52,34 @@ const AdminProfile = () => {
     })();
   }, [user]);
 
+  const buildProfilePayload = (overrides: Record<string, any> = {}) => {
+    if (!user) return null;
+
+    return {
+      id: user.id,
+      full_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+      email: user.email || "",
+      first_name: firstName.trim() || null,
+      last_name: lastName.trim() || null,
+      phone: phone.trim() || null,
+      address: address.trim() || null,
+      website: website.trim() || null,
+      company_slogan: companySlogan.trim() || null,
+      ...overrides,
+    };
+  };
+
+  const upsertProfile = async (overrides: Record<string, any> = {}) => {
+    const payload = buildProfilePayload(overrides);
+    if (!payload) {
+      return { error: { message: "No authenticated user" } };
+    }
+
+    return await (supabase
+      .from("profiles")
+      .upsert(payload as any, { onConflict: "id" }) as any);
+  };
+
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
@@ -85,10 +113,13 @@ const AdminProfile = () => {
 
     const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`;
 
-    await supabase
-      .from("profiles")
-      .update({ avatar_url: publicUrl } as any)
-      .eq("id", user.id);
+    const { error } = await upsertProfile({ avatar_url: publicUrl });
+    if (error) {
+      console.error("Avatar profile upsert error:", error);
+      toast.error("Failed to save photo");
+      setUploadingAvatar(false);
+      return;
+    }
 
     setAvatarUrl(publicUrl);
     setUploadingAvatar(false);
@@ -99,19 +130,7 @@ const AdminProfile = () => {
     e.preventDefault();
     if (!user) return;
     setSaving(true);
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        full_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
-        first_name: firstName.trim() || null,
-        last_name: lastName.trim() || null,
-        email: authEmail,
-        phone: phone.trim() || null,
-        address: address.trim() || null,
-        website: website.trim() || null,
-        company_slogan: companySlogan.trim() || null,
-      } as any)
-      .eq("id", user.id);
+    const { error } = await upsertProfile();
 
     if (error) {
       console.error("Profile update error:", error);
