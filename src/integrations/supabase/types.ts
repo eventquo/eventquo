@@ -1164,6 +1164,7 @@ export type Database = {
           card_brand: string | null
           card_last4: string | null
           client_type: string
+          company_id: string | null
           company_name: string | null
           created_at: string
           email: string | null
@@ -1199,6 +1200,7 @@ export type Database = {
           card_brand?: string | null
           card_last4?: string | null
           client_type?: string
+          company_id?: string | null
           company_name?: string | null
           created_at?: string
           email?: string | null
@@ -1234,6 +1236,7 @@ export type Database = {
           card_brand?: string | null
           card_last4?: string | null
           client_type?: string
+          company_id?: string | null
           company_name?: string | null
           created_at?: string
           email?: string | null
@@ -1266,6 +1269,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "clients_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "clients_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
@@ -1277,6 +1287,56 @@ export type Database = {
             columns: ["pipeline_stage_id"]
             isOneToOne: false
             referencedRelation: "pipeline_stages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      companies: {
+        Row: {
+          address: string | null
+          created_at: string
+          email: string | null
+          id: string
+          industry: string | null
+          name: string
+          notes: string | null
+          org_id: string
+          phone: string | null
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          industry?: string | null
+          name: string
+          notes?: string | null
+          org_id: string
+          phone?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          industry?: string | null
+          name?: string
+          notes?: string | null
+          org_id?: string
+          phone?: string | null
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "companies_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
