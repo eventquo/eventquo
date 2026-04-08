@@ -106,6 +106,12 @@ export const FLOW_TRIGGERS: TriggerDef[] = [
   { value: "invoice_overdue", label: "Invoice is Overdue", category: "payments", entity: "payment", dbEvent: "invoice_overdue", dynamicParam: "overdue_days", dynamicLabel: "Days overdue" },
   { value: "installment_due", label: "Payment Plan Installment Due", category: "payments", entity: "payment", dbEvent: "installment_due", dynamicParam: "installment_days", dynamicLabel: "Days before" },
 
+  // ── Appointments ──
+  { value: "appointment_booked", label: "Appointment Booked", category: "appointments", entity: "appointment", dbEvent: "appointment_booked" },
+  { value: "appointment_updated", label: "Appointment Updated", category: "appointments", entity: "appointment", dbEvent: "appointment_updated" },
+  { value: "appointment_cancelled", label: "Appointment Cancelled", category: "appointments", entity: "appointment", dbEvent: "appointment_cancelled" },
+  { value: "appointment_days_before", label: "# of Days Before Appointment", category: "appointments", entity: "appointment", dbEvent: "appointment_days_before", dynamicParam: "number_input", dynamicLabel: "Number of days" },
+
   // ── System & Custom ──
   { value: "webhook_received", label: "Incoming Webhook Received", category: "system", entity: "system", dbEvent: "webhook_received" },
   { value: "scheduled_timer", label: "Scheduled Time / Recurring Timer", category: "system", entity: "system", dbEvent: "scheduled_timer", dynamicParam: "cron", dynamicLabel: "Schedule" },
