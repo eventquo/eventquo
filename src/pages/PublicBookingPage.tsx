@@ -79,6 +79,14 @@ const PublicBookingPage = () => {
       if (!bp) { setNotFound(true); setLoading(false); return; }
       setPage(bp as any);
 
+      // Fetch org logo
+      const { data: orgData } = await supabase
+        .from("organizations")
+        .select("logo_url")
+        .eq("id", bp.org_id)
+        .maybeSingle();
+      if (orgData?.logo_url) setOrgLogoUrl(orgData.logo_url);
+
       const [availRes, fieldsRes, apptsRes] = await Promise.all([
         supabase.from("availability_schedules").select("*").eq("booking_page_id", bp.id),
         supabase.from("appointment_intake_fields").select("*").eq("booking_page_id", bp.id).order("sort_order"),
