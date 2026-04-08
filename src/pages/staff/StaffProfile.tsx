@@ -54,11 +54,14 @@ const StaffProfile = () => {
         phone: form.phone,
       }).eq("id", user.id);
 
-      await supabase.from("staff_profiles").update({
-        phone: form.phone,
-        position: form.position,
-        availability_notes: form.availability_notes,
-      }).eq("user_id", user.id);
+      const { data: existing } = await supabase.from("staff_profiles").select("id").eq("user_id", user.id).maybeSingle();
+      if (existing) {
+        await supabase.from("staff_profiles").update({
+          phone: form.phone,
+          position: form.position,
+          availability_notes: form.availability_notes,
+        }).eq("user_id", user.id);
+      }
 
       toast.success("Profile updated");
     } catch (e) {
