@@ -19,6 +19,7 @@ const AdminProfile = () => {
   const [website, setWebsite] = useState("");
   const [companySlogan, setCompanySlogan] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [profileExists, setProfileExists] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -34,12 +35,18 @@ const AdminProfile = () => {
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
         .select("full_name, email, phone, first_name, last_name, address, website, company_slogan, avatar_url")
         .eq("id", user.id)
         .maybeSingle();
+
+      if (error) {
+        console.error("Profile load error:", error);
+      }
+
       if (data) {
+        setProfileExists(true);
         setFirstName((data as any).first_name || "");
         setLastName((data as any).last_name || "");
         setPhone(data.phone || "");
@@ -47,7 +54,16 @@ const AdminProfile = () => {
         setWebsite((data as any).website || "");
         setCompanySlogan((data as any).company_slogan || "");
         setAvatarUrl((data as any).avatar_url || null);
+      } else {
+        setProfileExists(false);
+        const fullName = String(user.user_metadata?.full_name || "").trim();
+        const [metaFirst = "", ...metaLast] = fullName.split(" ");
+        setFirstName(String(user.user_metadata?.first_name || metaFirst || ""));
+        setLastName(String(user.user_metadata?.last_name || metaLast.join(" ") || ""));
+        setPhone(String(user.user_metadata?.phone || ""));
+        setAvatarUrl(String(user.user_metadata?.avatar_url || "") || null);
       }
+
       setLoading(false);
     })();
   }, [user]);
@@ -58,7 +74,7 @@ const AdminProfile = () => {
     return {
       id: user.id,
       full_name: `${firstName.trim()} ${lastName.trim()}`.trim(),
-      email: user.email || "",
+      email: authEmail,
       first_name: firstName.trim() || null,
       last_name: lastName.trim() || null,
       phone: phone.trim() || null,
@@ -69,15 +85,29 @@ const AdminProfile = () => {
     };
   };
 
-  const upsertProfile = async (overrides: Record<string, any> = {}) => {
+  const saveProfile = async (overrides: Record<string, any> = {}) => {
     const payload = buildProfilePayload(overrides);
-    if (!payload) {
+    if (!payload || !user) {
       return { error: { message: "No authenticated user" } };
     }
 
-    return await (supabase
+    if (profileExists) {
+      const { id, ...updatePayload } = payload;
+      return await (supabase
+        .from("profiles")
+        .update(updatePayload as any)
+        .eq("id", user.id) as any);
+    }
+
+    const result = await (supabase
       .from("profiles")
-      .upsert(payload as any, { onConflict: "id" }) as any);
+      .insert(payload as any) as any);
+
+    if (!result.error) {
+      setProfileExists(true);
+    }
+
+    return result;
   };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -113,7 +143,7 @@ const AdminProfile = () => {
 
     const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`;
 
-    const { error } = await upsertProfile({ avatar_url: publicUrl });
+    const { error } = await saveProfile({ avatar_url: publicUrl });
     if (error) {
       console.error("Avatar profile upsert error:", error);
       toast.error("Failed to save photo");
@@ -130,7 +160,7 @@ const AdminProfile = () => {
     e.preventDefault();
     if (!user) return;
     setSaving(true);
-    const { error } = await upsertProfile();
+    const { error } = await saveProfile();
 
     if (error) {
       console.error("Profile update error:", error);
