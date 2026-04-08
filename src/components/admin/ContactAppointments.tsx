@@ -27,7 +27,7 @@ interface CalendarEvent {
   calendar_email?: string | null;
 }
 
-export default function ContactAppointments({ clientId, clientEmail }: { clientId: string; clientEmail?: string | null }) {
+export default function ContactAppointments({ clientId, clientEmail, clientName }: { clientId: string; clientEmail?: string | null; clientName?: string | null }) {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
