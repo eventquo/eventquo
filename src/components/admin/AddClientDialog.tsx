@@ -20,7 +20,8 @@ interface Props {
 }
 
 const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
-  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead", source: "" });
+  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead", source: "", address: "", owner_user_id: "" });
+  const [orgMembers, setOrgMembers] = useState<{ user_id: string; full_name: string }[]>([]);
   const [saving, setSaving] = useState(false);
   const [types, setTypes] = useState(FALLBACK_TYPES);
 
@@ -31,6 +32,9 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
       if (!orgId) return;
       const { data } = await (supabase.from("client_types").select("key, label").eq("org_id", orgId).order("sort_order") as any);
       if (data && data.length > 0) setTypes(data);
+      // Fetch org members
+      const { data: members } = await (supabase.from("user_roles" as any).select("user_id, profiles!inner(full_name)").eq("org_id", orgId).in("role", ["admin", "staff"]) as any);
+      setOrgMembers((members || []).map((m: any) => ({ user_id: m.user_id, full_name: m.profiles?.full_name || "Unknown" })));
     };
     load();
   }, [open]);
@@ -48,6 +52,8 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
       phone: form.phone.trim() || null,
       client_type: form.client_type as any,
       source: form.source.trim() || null,
+      address: form.address.trim() || null,
+      owner_user_id: form.owner_user_id || null,
       org_id: orgId,
     } as any) as any);
     
@@ -56,7 +62,7 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
     }
     
     setSaving(false);
-    setForm({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead", source: "" });
+    setForm({ first_name: "", last_name: "", email: "", phone: "", client_type: "lead", source: "", address: "", owner_user_id: "" });
     onOpenChange(false);
     onCreated();
   };
@@ -82,6 +88,18 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
             <SelectContent>
               {types.map((t) => (
                 <SelectItem key={t.key} value={t.key}>{t.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Input placeholder="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
+          <Select value={form.owner_user_id || "unassigned"} onValueChange={(v) => setForm({ ...form, owner_user_id: v === "unassigned" ? "" : v })}>
+            <SelectTrigger>
+              <SelectValue placeholder="Assign owner" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="unassigned">No Owner</SelectItem>
+              {orgMembers.map((m) => (
+                <SelectItem key={m.user_id} value={m.user_id}>{m.full_name}</SelectItem>
               ))}
             </SelectContent>
           </Select>
