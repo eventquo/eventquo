@@ -340,9 +340,13 @@ const PublicBookingPage = () => {
       <div className="w-full max-w-md">
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="h-10 w-10 rounded-full mx-auto mb-3 flex items-center justify-center" style={{ backgroundColor: themeColor }}>
-            <Clock className="h-5 w-5 text-white" />
-          </div>
+          {orgLogoUrl ? (
+            <img src={orgLogoUrl} alt="" className="h-10 mx-auto mb-3 object-contain" />
+          ) : (
+            <div className="h-10 w-10 rounded-full mx-auto mb-3 flex items-center justify-center" style={{ backgroundColor: themeColor }}>
+              <Clock className="h-5 w-5 text-white" />
+            </div>
+          )}
           <h1 className="text-xl font-bold text-foreground">{page.title}</h1>
           {page.description && <p className="text-sm text-muted-foreground mt-1">{page.description}</p>}
           <div className="flex items-center justify-center gap-3 mt-2 flex-wrap">
