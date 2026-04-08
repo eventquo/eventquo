@@ -154,6 +154,7 @@ const PublicChatWidget = () => {
 };
 
 const App = () => (
+  <ErrorBoundary>
   <HelmetProvider>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
