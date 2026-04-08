@@ -86,6 +86,25 @@ const PublicBookingPage = () => {
       setAvailability((availRes.data as any[]) || []);
       setIntakeFields((fieldsRes.data as any[]) || []);
       setExistingAppts((apptsRes.data as any[]) || []);
+
+      // Fetch external calendar busy times
+      const now = new Date();
+      const maxDate = addDays(now, bp.max_advance_days || 60);
+      try {
+        const { data: busyData } = await supabase.functions.invoke("calendar-busy-times", {
+          body: {
+            user_id: bp.user_id,
+            time_min: now.toISOString(),
+            time_max: maxDate.toISOString(),
+          },
+        });
+        if (busyData?.busy) {
+          setExternalBusy(busyData.busy);
+        }
+      } catch (e) {
+        console.warn("Could not fetch calendar busy times:", e);
+      }
+
       setLoading(false);
     })();
   }, [slug]);
