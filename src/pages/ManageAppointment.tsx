@@ -29,6 +29,7 @@ interface BookingPageData {
   min_notice_hours: number;
   max_advance_days: number;
   buffer_minutes: number;
+  org_id: string;
 }
 
 interface AvailRow {
