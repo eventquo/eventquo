@@ -1160,6 +1160,7 @@ export type Database = {
       }
       clients: {
         Row: {
+          address: string | null
           card_brand: string | null
           card_last4: string | null
           client_type: string
@@ -1180,6 +1181,7 @@ export type Database = {
           location: string | null
           notes: string | null
           org_id: string | null
+          owner_user_id: string | null
           phone: string | null
           pipeline_stage_dates: Json | null
           pipeline_stage_id: string | null
@@ -1193,6 +1195,7 @@ export type Database = {
           x_handle: string | null
         }
         Insert: {
+          address?: string | null
           card_brand?: string | null
           card_last4?: string | null
           client_type?: string
@@ -1213,6 +1216,7 @@ export type Database = {
           location?: string | null
           notes?: string | null
           org_id?: string | null
+          owner_user_id?: string | null
           phone?: string | null
           pipeline_stage_dates?: Json | null
           pipeline_stage_id?: string | null
@@ -1226,6 +1230,7 @@ export type Database = {
           x_handle?: string | null
         }
         Update: {
+          address?: string | null
           card_brand?: string | null
           card_last4?: string | null
           client_type?: string
@@ -1246,6 +1251,7 @@ export type Database = {
           location?: string | null
           notes?: string | null
           org_id?: string | null
+          owner_user_id?: string | null
           phone?: string | null
           pipeline_stage_dates?: Json | null
           pipeline_stage_id?: string | null
