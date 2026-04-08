@@ -1276,11 +1276,21 @@ const AdminClients = () => {
           { dbColumn: "last_name", label: "Last Name" },
           { dbColumn: "email", label: "Email" },
           { dbColumn: "phone", label: "Phone" },
+          { dbColumn: "phone_ext", label: "Phone Extension" },
+          { dbColumn: "client_type", label: "Contact Type" },
+          { dbColumn: "address", label: "Address" },
           { dbColumn: "company_name", label: "Company Name" },
           { dbColumn: "location", label: "Location" },
           { dbColumn: "source", label: "Source" },
           { dbColumn: "notes", label: "Notes" },
         ]}
+        customFields={customFields.map(cf => ({
+          id: cf.id,
+          field_name: cf.field_name,
+          field_type: cf.field_type,
+          field_options: cf.field_options,
+          is_required: cf.is_required,
+        }))}
         tagConfig={{
           tagTable: "tags",
           junctionTable: "contact_tags",
