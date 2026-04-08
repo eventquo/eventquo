@@ -18,6 +18,7 @@ interface BookingPage {
   min_notice_hours: number;
   max_advance_days: number;
   color: string;
+  meeting_type: string;
   org_id: string;
   user_id: string;
 }
