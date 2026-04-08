@@ -1,13 +1,13 @@
 import { useState, useCallback } from "react";
 import { AnimatePresence } from "framer-motion";
 import { useOrgPersona, PersonaPreset } from "@/hooks/useOrgPersona";
-import { useOrgModules, ALL_MODULE_KEYS, MODULE_META } from "@/hooks/useOrgModules";
+import { useOrgModules, ALL_MODULE_KEYS, MODULE_META, type ModuleKey } from "@/hooks/useOrgModules";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import PersonaSwitchOverlay from "@/components/admin/PersonaSwitchOverlay";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Check, Camera, CalendarHeart, Music, Building2, Sparkles, Film, CalendarCheck, Workflow, CheckSquare, UserPlus, Receipt, Package } from "lucide-react";
+import { Check, Camera, CalendarHeart, Music, Building2, Sparkles, Film, CalendarCheck, Workflow, CheckSquare, UserPlus, Receipt, Package, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +27,17 @@ const MODULE_ICONS: Record<string, React.ElementType> = {
   staff: UserPlus,
   expenses: Receipt,
   rentals: Package,
+  appointments: Clock,
+};
+
+const MODULE_SIDEBAR_KEYS: Partial<Record<ModuleKey, string>> = {
+  events: "events",
+  vendors: "vendors",
+  task_flows: "task_flows",
+  todos: "todos",
+  staff: "staff",
+  rentals: "rentals",
+  appointments: "appointments",
 };
 
 const PersonaSettings = () => {
@@ -36,6 +47,7 @@ const PersonaSettings = () => {
     config,
     loading,
     selectPreset,
+    saveCustomConfig,
   } = useOrgPersona();
 
   const { modules, loading: modulesLoading, toggleModule } = useOrgModules();
@@ -63,9 +75,38 @@ const PersonaSettings = () => {
     window.location.replace(`/admin?persona-refresh=${Date.now()}`);
   }, []);
 
-  // Figure out which modules are available for the active preset
-  const activePreset = presets.find(p => p.id === selectedPresetId);
-  const availableModules = activePreset?.enabled_modules || config.modules || ALL_MODULE_KEYS;
+  const handleToggleModule = useCallback(async (key: ModuleKey, enabled: boolean) => {
+    const didToggle = await toggleModule(key, enabled);
+    if (!didToggle) {
+      toast.error("Could not update module. Please try again.");
+      return;
+    }
+
+    const sidebarKey = MODULE_SIDEBAR_KEYS[key];
+    const nextModules = enabled
+      ? Array.from(new Set([...config.modules, key]))
+      : config.modules.filter((moduleKey) => moduleKey !== key);
+    const nextSidebar = sidebarKey
+      ? enabled
+        ? Array.from(new Set([...config.sidebar, sidebarKey]))
+        : config.sidebar.filter((item) => item !== sidebarKey)
+      : config.sidebar;
+
+    const didSave = await saveCustomConfig({
+      modules: nextModules,
+      eventTabs: config.eventTabs,
+      sidebar: nextSidebar,
+      hiddenCards: config.hiddenCards,
+    });
+
+    if (!didSave) {
+      await toggleModule(key, !enabled);
+      toast.error("Could not save QuoMode changes. Please try again.");
+      return;
+    }
+
+    toast.success(enabled ? `${MODULE_META[key].label} enabled` : `${MODULE_META[key].label} disabled`);
+  }, [config.eventTabs, config.hiddenCards, config.modules, config.sidebar, saveCustomConfig, toggleModule]);
 
   if (loading) {
     return (
@@ -158,7 +199,7 @@ const PersonaSettings = () => {
       <div>
         <h2 className="text-lg font-serif font-semibold text-foreground mb-1">Module Visibility</h2>
         <p className="text-sm text-muted-foreground mb-5">
-          Your QuoMode enables the modules below. Toggle any off if you don't need them — your data is always preserved.
+          Turn modules on or off for your workspace. Enabling one also adds it back to your navigation on mobile and desktop.
         </p>
 
         {modulesLoading ? (
@@ -167,10 +208,11 @@ const PersonaSettings = () => {
           </div>
         ) : (
           <div className="rounded-lg border border-border bg-card divide-y divide-border">
-            {availableModules.map((key) => {
-              const meta = MODULE_META[key as keyof typeof MODULE_META];
+            {ALL_MODULE_KEYS.map((key) => {
+              const meta = MODULE_META[key];
               if (!meta) return null;
               const Icon = MODULE_ICONS[key] || Sparkles;
+              const isEnabled = Boolean(modules[key] && config.modules.includes(key));
               return (
                 <div key={key} className="flex items-center gap-3.5 px-4 py-3.5">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
@@ -181,8 +223,8 @@ const PersonaSettings = () => {
                     <p className="text-xs text-muted-foreground leading-relaxed">{meta.description}</p>
                   </div>
                   <Switch
-                    checked={modules[key as keyof typeof modules] ?? true}
-                    onCheckedChange={(checked) => toggleModule(key as any, checked)}
+                    checked={isEnabled}
+                    onCheckedChange={(checked) => handleToggleModule(key, checked)}
                   />
                 </div>
               );

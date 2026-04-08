@@ -63,7 +63,7 @@ export function useOrgModules() {
   }, [orgId, orgLoading, fetchModules]);
 
   const toggleModule = useCallback(async (key: ModuleKey, enabled: boolean) => {
-    if (!orgId) return;
+    if (!orgId) return false;
     setModules((prev) => ({ ...prev, [key]: enabled }));
 
     const { error } = await supabase
@@ -75,7 +75,10 @@ export function useOrgModules() {
 
     if (error) {
       setModules((prev) => ({ ...prev, [key]: !enabled }));
+      return false;
     }
+
+    return true;
   }, [orgId]);
 
   // If "all_modules" override is active, force all modules on
