@@ -184,10 +184,29 @@ const AdminClients = () => {
       let hasMore = true;
       const allClients: Client[] = [];
 
+      // Paginated fetch helpers for related data that may exceed 1000 rows
+      const fetchAllRows = async (table: string, select: string, filters?: Record<string, string>, orderCol?: string) => {
+        const pageSize = 1000;
+        let offset = 0;
+        let allRows: any[] = [];
+        let more = true;
+        while (more) {
+          let q = (supabase.from(table as any) as any).select(select).range(offset, offset + pageSize - 1);
+          if (filters) Object.entries(filters).forEach(([k, v]) => { q = q.eq(k, v); });
+          if (orderCol) q = q.order(orderCol);
+          const { data } = await q;
+          const batch = data || [];
+          allRows = allRows.concat(batch);
+          more = batch.length === pageSize;
+          offset += pageSize;
+        }
+        return allRows;
+      };
+
       const relatedDataPromise = Promise.all([
         supabase.from("tags" as any).select("id, name, color").eq("org_id", orgId).order("name") as any,
-        supabase.from("contact_tags" as any).select("client_id, tag_id") as any,
-        supabase.from("client_comments").select("client_id, created_at").eq("comm_type", "email").order("created_at", { ascending: false }),
+        fetchAllRows("contact_tags", "client_id, tag_id"),
+        fetchAllRows("client_comments", "client_id, created_at", { comm_type: "email" }, "created_at"),
         supabase.from("client_types").select("key, label, color").eq("org_id", orgId).order("sort_order"),
         (supabase.from("pipeline_stages" as any).select("id, name, client_type_key").eq("org_id", orgId).order("sort_order") as any),
       ]);
@@ -208,7 +227,7 @@ const AdminClients = () => {
         from += clientPageSize;
       }
 
-      const [{ data: tags }, { data: ct }, { data: comms }, { data: types }, { data: stages }] = await relatedDataPromise;
+      const [{ data: tags }, ct, comms, { data: types }, { data: stages }] = await relatedDataPromise;
 
       setClients(allClients);
       setAllTags((tags as any[]) || []);

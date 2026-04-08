@@ -46,8 +46,25 @@ const ContactsAnalytics = () => {
         .select("key, label, color, sort_order")
         .eq("org_id", orgId)
         .order("sort_order"),
-    ]).then(([clientsRes, typesRes]) => {
-      setClients((clientsRes.data as Client[]) || []);
+    ]).then(async ([clientsRes, typesRes]) => {
+      // Paginate clients to avoid 1000-row cap
+      let allClients: Client[] = (clientsRes.data as Client[]) || [];
+      if (allClients.length === 1000) {
+        let offset = 1000;
+        let more = true;
+        while (more) {
+          const { data } = await supabase
+            .from("clients")
+            .select("id, client_type, created_at, source")
+            .eq("org_id", orgId)
+            .range(offset, offset + 999);
+          const batch = (data as Client[]) || [];
+          allClients = allClients.concat(batch);
+          more = batch.length === 1000;
+          offset += 1000;
+        }
+      }
+      setClients(allClients);
       setClientTypes((typesRes.data as ClientType[]) || []);
       setLoading(false);
     });
