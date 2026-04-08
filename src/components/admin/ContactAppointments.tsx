@@ -50,7 +50,7 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
     };
 
     const fetchCalendarEvents = async () => {
-      if (!clientEmail) return;
+      if (!clientEmail && !clientName) return;
       try {
         const now = new Date();
         const { data } = await supabase.functions.invoke("calendar-events", {
