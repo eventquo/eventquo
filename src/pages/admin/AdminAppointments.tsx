@@ -713,6 +713,7 @@ const AppointmentList = ({ items, pages, onCancel, onUpdate, emptyText, external
   const [editStartTime, setEditStartTime] = useState("");
   const [editEndTime, setEditEndTime] = useState("");
   const [saving, setSaving] = useState(false);
+  const [viewEvent, setViewEvent] = useState<ExternalCalendarEvent | null>(null);
 
   const openEdit = (apt: Appointment) => {
     setEditApt(apt);
