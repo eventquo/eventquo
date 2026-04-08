@@ -161,6 +161,16 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
         if (match) autoMap[fm.dbColumn] = match;
       });
       setMappings(autoMap);
+
+      // Auto-map custom fields
+      const autoCustomMap: Record<string, string> = {};
+      customFields.forEach((cf) => {
+        const match = headers.find(
+          (h) => h.toLowerCase().replace(/[_\s]/g, "") === cf.field_name.toLowerCase().replace(/[_\s]/g, "")
+        );
+        if (match) autoCustomMap[cf.id] = match;
+      });
+      setCustomMappings(autoCustomMap);
       setStep("map");
     };
     reader.readAsText(file);
