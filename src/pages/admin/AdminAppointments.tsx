@@ -121,10 +121,20 @@ const AdminAppointments = () => {
     setAppointments((data as any[]) || []);
   }, [orgId]);
 
+  const fetchCalendarConnections = useCallback(async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("calendar_connections")
+      .select("id, provider, account_email, is_active, last_sync_at, created_at")
+      .eq("user_id", user.id)
+      .eq("is_active", true);
+    setCalendarConnections((data as any[]) || []);
+  }, [user]);
+
   useEffect(() => {
     if (!orgId) return;
-    Promise.all([fetchPages(), fetchAppointments()]).then(() => setLoading(false));
-  }, [orgId, fetchPages, fetchAppointments]);
+    Promise.all([fetchPages(), fetchAppointments(), fetchCalendarConnections()]).then(() => setLoading(false));
+  }, [orgId, fetchPages, fetchAppointments, fetchCalendarConnections]);
 
   const openCreate = () => {
     setEditPage(null);
