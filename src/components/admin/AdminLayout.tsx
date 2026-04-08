@@ -637,7 +637,7 @@ const AdminLayout = () => {
           </main>
         </div>
 
-        <BugReportButton onReady={(trigger) => { bugReportTrigger.current = trigger; }} />
+        <BugReportButton triggerRef={bugReportTrigger} />
         <TrialBanner />
       </div>
     </TooltipProvider>
