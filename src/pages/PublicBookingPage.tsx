@@ -172,7 +172,7 @@ const PublicBookingPage = () => {
               <button
                 key={d.toISOString()}
                 disabled={!avail}
-                onClick={() => { setSelectedDate(d); setSelectedTime(null); setStep("time"); }}
+                onClick={() => { setSelectedDate(d); setSelectedTime(null); }}
                 className={`h-9 w-9 mx-auto rounded-full text-xs font-medium transition-colors ${
                   isSelected
                     ? "text-white"
@@ -275,37 +275,36 @@ const PublicBookingPage = () => {
           </div>
         )}
 
-        {/* Calendar Step */}
-        {step === "calendar" && (
+        {/* Calendar + Time Slots (combined) */}
+        {(step === "calendar" || step === "time") && (
           <div className="rounded-xl border border-border bg-card p-5">
-            <h2 className="text-sm font-semibold text-foreground mb-3">Select a Date</h2>
+            <h2 className="text-sm font-semibold text-foreground mb-3">Select a Date & Time</h2>
             {renderCalendar()}
-          </div>
-        )}
 
-        {/* Time Step */}
-        {step === "time" && selectedDate && (
-          <div className="rounded-xl border border-border bg-card p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <Button variant="ghost" size="sm" onClick={() => setStep("calendar")}><ChevronLeft className="h-4 w-4" /></Button>
-              <h2 className="text-sm font-semibold text-foreground">{format(selectedDate, "EEEE, MMMM d")}</h2>
-            </div>
-            {timeSlots.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-8">No available times on this date.</p>
-            ) : (
-              <div className="grid grid-cols-2 gap-2 max-h-[350px] overflow-y-auto">
-                {timeSlots.map((slot) => (
-                  <button
-                    key={slot.time}
-                    onClick={() => { setSelectedTime(slot.time); setStep("form"); }}
-                    className="rounded-lg border border-border px-3 py-2.5 text-sm font-medium text-foreground hover:border-transparent transition-colors"
-                    style={selectedTime === slot.time ? { backgroundColor: themeColor, color: "white", borderColor: "transparent" } : undefined}
-                    onMouseOver={(e) => { if (selectedTime !== slot.time) e.currentTarget.style.borderColor = themeColor; }}
-                    onMouseOut={(e) => { if (selectedTime !== slot.time) e.currentTarget.style.borderColor = ""; }}
-                  >
-                    {slot.time}
-                  </button>
-                ))}
+            {/* Time slots appear below calendar when a date is selected */}
+            {selectedDate && (
+              <div className="mt-4 pt-4 border-t border-border">
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+                  {format(selectedDate, "EEEE, MMMM d")}
+                </h3>
+                {timeSlots.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-6">No available times on this date.</p>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2 max-h-[250px] overflow-y-auto">
+                    {timeSlots.map((slot) => (
+                      <button
+                        key={slot.time}
+                        onClick={() => { setSelectedTime(slot.time); setStep("form"); }}
+                        className="rounded-lg border border-border px-3 py-2.5 text-sm font-medium text-foreground hover:border-transparent transition-colors"
+                        style={selectedTime === slot.time ? { backgroundColor: themeColor, color: "white", borderColor: "transparent" } : undefined}
+                        onMouseOver={(e) => { if (selectedTime !== slot.time) e.currentTarget.style.borderColor = themeColor; }}
+                        onMouseOut={(e) => { if (selectedTime !== slot.time) e.currentTarget.style.borderColor = ""; }}
+                      >
+                        {slot.time}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -315,7 +314,7 @@ const PublicBookingPage = () => {
         {step === "form" && selectedDate && selectedTime && (
           <div className="rounded-xl border border-border bg-card p-5">
             <div className="flex items-center gap-2 mb-1">
-              <Button variant="ghost" size="sm" onClick={() => setStep("time")}><ChevronLeft className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="sm" onClick={() => setStep("calendar")}><ChevronLeft className="h-4 w-4" /></Button>
               <h2 className="text-sm font-semibold text-foreground">Your Details</h2>
             </div>
             <p className="text-xs text-muted-foreground mb-4 ml-9">
