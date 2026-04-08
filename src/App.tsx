@@ -282,6 +282,7 @@ const App = () => (
                   <Route path="rentals" element={<AdminRentals />} />
                   <Route path="rentals/:orderId" element={<AdminRentalOrderDetail />} />
                   <Route path="stripe" element={<AdminStripeIntegration />} />
+                  <Route path="appointments" element={<AdminAppointments />} />
                 </Route>
 
                 {/* Super Admin Platform */}
