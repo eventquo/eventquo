@@ -280,6 +280,7 @@ export type Database = {
           host_user_id: string
           id: string
           intake_responses: Json | null
+          manage_token: string
           notes: string | null
           org_id: string
           start_time: string
@@ -299,6 +300,7 @@ export type Database = {
           host_user_id: string
           id?: string
           intake_responses?: Json | null
+          manage_token?: string
           notes?: string | null
           org_id: string
           start_time: string
@@ -318,6 +320,7 @@ export type Database = {
           host_user_id?: string
           id?: string
           intake_responses?: Json | null
+          manage_token?: string
           notes?: string | null
           org_id?: string
           start_time?: string
