@@ -384,6 +384,24 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       }
     }
 
+    // Save custom field values for all imported/updated records
+    if (customFields.length > 0 && insertedIds.length > 0) {
+      const cfRows: { custom_field_id: string; entity_id: string; value: string }[] = [];
+      for (let i = 0; i < insertedIds.length; i++) {
+        const entityId = insertedIds[i];
+        const vals = cfValuesForInserted[i] || {};
+        for (const [fieldId, value] of Object.entries(vals)) {
+          if (value) cfRows.push({ custom_field_id: fieldId, entity_id: entityId, value });
+        }
+      }
+      for (let i = 0; i < cfRows.length; i += 200) {
+        await (supabase.from("custom_field_values") as any).upsert(
+          cfRows.slice(i, i + 200),
+          { onConflict: "custom_field_id,entity_id" }
+        );
+      }
+    }
+
     // Trigger flow processing for imported contacts (org-scoped)
     if (insertedIds.length > 0) {
       const { data: orgId } = await supabase.rpc("get_user_org_id");
