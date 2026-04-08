@@ -321,27 +321,7 @@ const AdminAppointments = () => {
     fetchAppointments();
   };
 
-  const connectCalendar = async (provider: "google" | "outlook") => {
-    setConnectingCalendar(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("calendar-oauth-start", {
-        body: { provider },
-      });
-      if (error) throw error;
-      if (data?.url) {
-        window.location.href = data.url;
-      }
-    } catch (err: any) {
-      toast.error(err.message || "Failed to start calendar connection");
-      setConnectingCalendar(false);
-    }
-  };
 
-  const disconnectCalendar = async (id: string) => {
-    await supabase.from("calendar_connections").update({ is_active: false }).eq("id", id);
-    toast.success("Calendar disconnected");
-    fetchCalendarConnections();
-  };
 
   const bookingUrl = (page: BookingPage) => {
     const base = window.location.origin;
