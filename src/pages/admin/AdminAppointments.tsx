@@ -104,6 +104,19 @@ const AdminAppointments = () => {
   const [intakeFields, setIntakeFields] = useState<IntakeField[]>([]);
   const [saving, setSaving] = useState(false);
 
+  // Manual booking state
+  const [showBook, setShowBook] = useState(false);
+  const [bookPageId, setBookPageId] = useState("");
+  const [bookName, setBookName] = useState("");
+  const [bookEmail, setBookEmail] = useState("");
+  const [bookPhone, setBookPhone] = useState("");
+  const [bookDate, setBookDate] = useState("");
+  const [bookStartTime, setBookStartTime] = useState("09:00");
+  const [bookNotes, setBookNotes] = useState("");
+  const [bookSaving, setBookSaving] = useState(false);
+  const [contactSearch, setContactSearch] = useState("");
+  const [contactResults, setContactResults] = useState<{ id: string; first_name: string; last_name: string | null; email: string | null; phone: string | null }[]>([]);
+
   const fetchPages = useCallback(async () => {
     if (!orgId) return;
     const { data } = await supabase
