@@ -692,13 +692,26 @@ const AdminAppointments = () => {
 };
 
 /* Appointment list sub-component */
-const AppointmentList = ({ items, pages, onCancel, emptyText }: {
+const AppointmentList = ({ items, pages, onCancel, emptyText, externalEvents = [] }: {
   items: Appointment[];
   pages: BookingPage[];
   onCancel?: (id: string) => void;
   emptyText: string;
+  externalEvents?: ExternalCalendarEvent[];
 }) => {
-  if (items.length === 0) {
+  // Merge appointments and external events into a unified sorted list
+  type UnifiedItem = { type: "appointment"; data: Appointment } | { type: "external"; data: ExternalCalendarEvent };
+
+  const unified: UnifiedItem[] = [
+    ...items.map((a) => ({ type: "appointment" as const, data: a })),
+    ...externalEvents.map((e) => ({ type: "external" as const, data: e })),
+  ].sort((a, b) => {
+    const aTime = a.type === "appointment" ? new Date(a.data.start_time).getTime() : new Date(a.data.start).getTime();
+    const bTime = b.type === "appointment" ? new Date(b.data.start_time).getTime() : new Date(b.data.start).getTime();
+    return aTime - bTime;
+  });
+
+  if (unified.length === 0) {
     return (
       <div className="text-center py-12 text-muted-foreground">
         <Calendar className="h-10 w-10 mx-auto mb-2 opacity-30" />
@@ -709,29 +722,58 @@ const AppointmentList = ({ items, pages, onCancel, emptyText }: {
 
   return (
     <div className="space-y-2">
-      {items.map((apt) => {
-        const page = pages.find((p) => p.id === apt.booking_page_id);
-        return (
-          <div key={apt.id} className="rounded-lg border border-border bg-card p-3.5 flex items-center gap-3">
-            <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: page?.color || "#7c3aed" }} />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-medium text-foreground truncate">{apt.guest_name}</p>
-                <Badge variant={apt.status === "cancelled" ? "destructive" : "default"} className="text-[10px] shrink-0">
-                  {apt.status}
-                </Badge>
+      {unified.map((item) => {
+        if (item.type === "appointment") {
+          const apt = item.data;
+          const page = pages.find((p) => p.id === apt.booking_page_id);
+          return (
+            <div key={apt.id} className="rounded-lg border border-border bg-card p-3.5 flex items-center gap-3">
+              <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: page?.color || "#7c3aed" }} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-medium text-foreground truncate">{apt.guest_name}</p>
+                  <Badge variant={apt.status === "cancelled" ? "destructive" : "default"} className="text-[10px] shrink-0">
+                    {apt.status}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {format(parseISO(apt.start_time), "MMM d, yyyy · h:mm a")} – {format(parseISO(apt.end_time), "h:mm a")}
+                  {page ? ` · ${page.title}` : ""}
+                </p>
+                <p className="text-xs text-muted-foreground">{apt.guest_email}{apt.guest_phone ? ` · ${apt.guest_phone}` : ""}</p>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {format(parseISO(apt.start_time), "MMM d, yyyy · h:mm a")} – {format(parseISO(apt.end_time), "h:mm a")}
-                {page ? ` · ${page.title}` : ""}
-              </p>
-              <p className="text-xs text-muted-foreground">{apt.guest_email}{apt.guest_phone ? ` · ${apt.guest_phone}` : ""}</p>
+              {onCancel && apt.status !== "cancelled" && isFuture(parseISO(apt.start_time)) && (
+                <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" onClick={() => onCancel(apt.id)}>Cancel</Button>
+              )}
             </div>
-            {onCancel && apt.status !== "cancelled" && isFuture(parseISO(apt.start_time)) && (
-              <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" onClick={() => onCancel(apt.id)}>Cancel</Button>
-            )}
-          </div>
-        );
+          );
+        } else {
+          const evt = item.data;
+          return (
+            <div key={`ext-${evt.id}`} className="rounded-lg border border-dashed border-border bg-muted/30 p-3.5 flex items-center gap-3">
+              <div className="h-2.5 w-2.5 rounded-full shrink-0 bg-muted-foreground/40" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-medium text-foreground truncate">{evt.title}</p>
+                  <Badge variant="outline" className="text-[10px] shrink-0 capitalize gap-1">
+                    {evt.provider === "google" ? (
+                      <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="none"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="none"><path d="M1 1h10.5v10.5H1V1z" fill="#F25022"/><path d="M12.5 1H23v10.5H12.5V1z" fill="#7FBA00"/><path d="M1 12.5h10.5V23H1V12.5z" fill="#00A4EF"/><path d="M12.5 12.5H23V23H12.5V12.5z" fill="#FFB900"/></svg>
+                    )}
+                    {evt.provider === "google" ? "Google" : "Outlook"}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {evt.all_day
+                    ? format(new Date(evt.start), "MMM d, yyyy") + " · All day"
+                    : format(new Date(evt.start), "MMM d, yyyy · h:mm a") + " – " + format(new Date(evt.end), "h:mm a")}
+                  {evt.calendar_email ? ` · ${evt.calendar_email}` : ""}
+                </p>
+              </div>
+            </div>
+          );
+        }
       })}
     </div>
   );
