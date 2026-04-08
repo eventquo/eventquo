@@ -7935,6 +7935,10 @@ export type Database = {
         | "installment_due"
         | "webhook_received"
         | "scheduled_timer"
+        | "appointment_booked"
+        | "appointment_updated"
+        | "appointment_cancelled"
+        | "appointment_days_before"
       item_note_type: "important" | "update" | "general"
       itinerary_category:
         | "dining"
@@ -8179,6 +8183,10 @@ export const Constants = {
         "installment_due",
         "webhook_received",
         "scheduled_timer",
+        "appointment_booked",
+        "appointment_updated",
+        "appointment_cancelled",
+        "appointment_days_before",
       ],
       item_note_type: ["important", "update", "general"],
       itinerary_category: [

@@ -9,7 +9,7 @@ export interface TriggerDef {
   /** Category for grouped UI */
   category: TriggerCategory;
   /** What entity type the trigger relates to (for back-fill logic) */
-  entity: "contact" | "vendor" | "event" | "task" | "client_portal" | "form" | "payment" | "system";
+  entity: "contact" | "vendor" | "event" | "task" | "client_portal" | "form" | "payment" | "system" | "appointment";
   /** Exact DB enum value for flow_trigger_event */
   dbEvent: string;
   /** If set, the UI should show a dynamic picker of this type */
@@ -26,6 +26,7 @@ export type TriggerCategory =
   | "client_portal"
   | "forms"
   | "payments"
+  | "appointments"
   | "system";
 
 export type DynamicParamType =
@@ -53,6 +54,7 @@ export const TRIGGER_CATEGORIES: { key: TriggerCategory; label: string }[] = [
   { key: "client_portal", label: "Client Portal & Engagement" },
   { key: "forms", label: "Forms, Agreements & Approvals" },
   { key: "payments", label: "Payments & Invoicing" },
+  { key: "appointments", label: "Appointments" },
   { key: "system", label: "System & Custom" },
 ];
 
@@ -103,6 +105,12 @@ export const FLOW_TRIGGERS: TriggerDef[] = [
   { value: "payment_received", label: "Payment Received", category: "payments", entity: "payment", dbEvent: "payment_received", dynamicParam: "payment_type", dynamicLabel: "Payment type" },
   { value: "invoice_overdue", label: "Invoice is Overdue", category: "payments", entity: "payment", dbEvent: "invoice_overdue", dynamicParam: "overdue_days", dynamicLabel: "Days overdue" },
   { value: "installment_due", label: "Payment Plan Installment Due", category: "payments", entity: "payment", dbEvent: "installment_due", dynamicParam: "installment_days", dynamicLabel: "Days before" },
+
+  // ── Appointments ──
+  { value: "appointment_booked", label: "Appointment Booked", category: "appointments", entity: "appointment", dbEvent: "appointment_booked" },
+  { value: "appointment_updated", label: "Appointment Updated", category: "appointments", entity: "appointment", dbEvent: "appointment_updated" },
+  { value: "appointment_cancelled", label: "Appointment Cancelled", category: "appointments", entity: "appointment", dbEvent: "appointment_cancelled" },
+  { value: "appointment_days_before", label: "# of Days Before Appointment", category: "appointments", entity: "appointment", dbEvent: "appointment_days_before", dynamicParam: "number_input", dynamicLabel: "Number of days" },
 
   // ── System & Custom ──
   { value: "webhook_received", label: "Incoming Webhook Received", category: "system", entity: "system", dbEvent: "webhook_received" },
