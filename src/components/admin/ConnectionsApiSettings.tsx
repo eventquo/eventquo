@@ -125,6 +125,14 @@ const integrations: IntegrationDef[] = [
     component: DropboxConnectionCard,
   },
   {
+    id: "calendar_sync",
+    name: "Calendar Sync",
+    description: "Sync Google & Outlook calendars for availability",
+    icon: Calendar,
+    category: "communication",
+    component: CalendarSyncIntegration,
+  },
+  {
     id: "webhooks",
     name: "Webhooks & API",
     description: "Create leads from external services via API",
