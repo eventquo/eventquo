@@ -183,14 +183,21 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
 
   return (
     <div className="rounded-xl border bg-card p-6 space-y-3">
-      <div className="flex items-center gap-2">
-        <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
-          <Clock className="w-3.5 h-3.5 text-primary" />
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
+            <Clock className="w-3.5 h-3.5 text-primary" />
+          </div>
+          <div>
+            <p className="text-sm font-medium">Appointments</p>
+            <p className="text-[11px] text-muted-foreground">{totalCount} total</p>
+          </div>
         </div>
-        <div>
-          <p className="text-sm font-medium">Appointments</p>
-          <p className="text-[11px] text-muted-foreground">{totalCount} total</p>
-        </div>
+        {clientEmail && (
+          <Button size="sm" onClick={() => setShowBook(true)} variant="ghost" className="gap-1.5 text-xs">
+            <Plus className="w-3.5 h-3.5" /> Book Appointment
+          </Button>
+        )}
       </div>
 
       {appointments.length === 0 && calendarEvents.length === 0 ? (
@@ -202,6 +209,18 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
           {past.map((a) => <AppointmentRow key={a.id} a={a} />)}
           {pastCal.map((e) => <CalendarRow key={e.id} e={e} />)}
         </div>
+      )}
+
+      {clientEmail && (
+        <ContactBookAppointment
+          open={showBook}
+          onOpenChange={setShowBook}
+          clientId={clientId}
+          clientName={clientName || ""}
+          clientEmail={clientEmail}
+          clientPhone={null}
+          onBooked={fetchAll}
+        />
       )}
     </div>
   );
