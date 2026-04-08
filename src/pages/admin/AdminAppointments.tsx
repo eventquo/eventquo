@@ -1125,6 +1125,19 @@ const AppointmentList = ({ items, pages, onCancel, onUpdate, emptyText, external
                 </div>
               )}
 
+              {/* Meeting link */}
+              {editApt.meeting_link && (
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Meeting Link</p>
+                  <div className="flex gap-2">
+                    <Input readOnly value={editApt.meeting_link} className="text-xs" />
+                    <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(editApt.meeting_link!); toast.success("Meeting link copied!"); }}>
+                      <Copy className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               {/* Manage link */}
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Guest Manage Link</p>
