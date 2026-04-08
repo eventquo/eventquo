@@ -76,7 +76,7 @@ interface TagOption {
   color: string;
 }
 
-const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMappings, tagConfig }: CsvImportDialogProps) => {
+const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMappings, customFields = [], tagConfig }: CsvImportDialogProps) => {
   const [step, setStep] = useState<"upload" | "map" | "duplicates" | "importing" | "done">("upload");
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [csvRows, setCsvRows] = useState<string[][]>([]);
