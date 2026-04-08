@@ -85,8 +85,8 @@ const AdminAppointments = () => {
   const [showCreate, setShowCreate] = useState(false);
   const [editPage, setEditPage] = useState<BookingPage | null>(null);
   const [showEmbed, setShowEmbed] = useState<BookingPage | null>(null);
-  const [calendarConnections, setCalendarConnections] = useState<CalendarConnection[]>([]);
-  const [connectingCalendar, setConnectingCalendar] = useState(false);
+  const [externalEvents, setExternalEvents] = useState<ExternalCalendarEvent[]>([]);
+  const [loadingEvents, setLoadingEvents] = useState(false);
   // Create/edit form state
   const [formTitle, setFormTitle] = useState("");
   const [formSlug, setFormSlug] = useState("");
