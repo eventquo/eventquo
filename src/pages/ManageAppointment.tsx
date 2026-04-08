@@ -47,6 +47,7 @@ const ManageAppointment = () => {
   const [page, setPage] = useState<BookingPageData | null>(null);
   const [availability, setAvailability] = useState<AvailRow[]>([]);
   const [existingAppts, setExistingAppts] = useState<{ start_time: string; end_time: string }[]>([]);
+  const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
 
   const [view, setView] = useState<"details" | "reschedule" | "cancel" | "done">("details");
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
