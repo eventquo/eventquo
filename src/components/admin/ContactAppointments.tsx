@@ -36,8 +36,9 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
   const [showBook, setShowBook] = useState(false);
   const navigate = useNavigate();
 
-  useEffect(() => {
+  const fetchAll = useCallback(async () => {
     if (!clientId) return;
+    setLoading(true);
 
     const fetchAppointments = async () => {
       const { data } = await supabase
@@ -80,16 +81,13 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
               .join(" ")
               .toLowerCase();
 
-            // Exact email match
             if (emailLower && allText.includes(emailLower)) return true;
 
-            // Domain match on attendee/organizer emails (e.g. info@ vs bonjour@ same domain)
             if (emailDomain && emailDomain !== "gmail.com" && emailDomain !== "outlook.com" && emailDomain !== "yahoo.com" && emailDomain !== "hotmail.com") {
               const emails = [...(e.attendee_emails || []), e.organizer_email].filter(Boolean);
               if (emails.some(em => em?.toLowerCase().endsWith("@" + emailDomain))) return true;
             }
 
-            // Name match in event title (at least first+last name parts present)
             if (nameParts.length >= 2 && nameParts.every(part => e.title?.toLowerCase().includes(part))) return true;
 
             return false;
@@ -101,8 +99,13 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
       }
     };
 
-    Promise.all([fetchAppointments(), fetchCalendarEvents()]).then(() => setLoading(false));
+    await Promise.all([fetchAppointments(), fetchCalendarEvents()]);
+    setLoading(false);
   }, [clientId, clientEmail, clientName]);
+
+  useEffect(() => {
+    fetchAll();
+  }, [fetchAll]);
 
   if (loading) return null;
 
