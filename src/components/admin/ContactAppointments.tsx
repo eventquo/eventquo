@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Calendar, Clock, Video, MapPin, CalendarSync } from "lucide-react";
+import { Calendar, Clock, Video, MapPin, CalendarSync, Plus } from "lucide-react";
 import { format, isPast, isFuture, addDays } from "date-fns";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
+import ContactBookAppointment from "./ContactBookAppointment";
 
 interface Appointment {
   id: string;
@@ -31,10 +33,12 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showBook, setShowBook] = useState(false);
   const navigate = useNavigate();
 
-  useEffect(() => {
+  const fetchAll = useCallback(async () => {
     if (!clientId) return;
+    setLoading(true);
 
     const fetchAppointments = async () => {
       const { data } = await supabase
@@ -77,16 +81,13 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
               .join(" ")
               .toLowerCase();
 
-            // Exact email match
             if (emailLower && allText.includes(emailLower)) return true;
 
-            // Domain match on attendee/organizer emails (e.g. info@ vs bonjour@ same domain)
             if (emailDomain && emailDomain !== "gmail.com" && emailDomain !== "outlook.com" && emailDomain !== "yahoo.com" && emailDomain !== "hotmail.com") {
               const emails = [...(e.attendee_emails || []), e.organizer_email].filter(Boolean);
               if (emails.some(em => em?.toLowerCase().endsWith("@" + emailDomain))) return true;
             }
 
-            // Name match in event title (at least first+last name parts present)
             if (nameParts.length >= 2 && nameParts.every(part => e.title?.toLowerCase().includes(part))) return true;
 
             return false;
@@ -98,8 +99,13 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
       }
     };
 
-    Promise.all([fetchAppointments(), fetchCalendarEvents()]).then(() => setLoading(false));
+    await Promise.all([fetchAppointments(), fetchCalendarEvents()]);
+    setLoading(false);
   }, [clientId, clientEmail, clientName]);
+
+  useEffect(() => {
+    fetchAll();
+  }, [fetchAll]);
 
   if (loading) return null;
 
@@ -177,14 +183,21 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
 
   return (
     <div className="rounded-xl border bg-card p-6 space-y-3">
-      <div className="flex items-center gap-2">
-        <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
-          <Clock className="w-3.5 h-3.5 text-primary" />
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
+            <Clock className="w-3.5 h-3.5 text-primary" />
+          </div>
+          <div>
+            <p className="text-sm font-medium">Appointments</p>
+            <p className="text-[11px] text-muted-foreground">{totalCount} total</p>
+          </div>
         </div>
-        <div>
-          <p className="text-sm font-medium">Appointments</p>
-          <p className="text-[11px] text-muted-foreground">{totalCount} total</p>
-        </div>
+        {clientEmail && (
+          <Button size="sm" onClick={() => setShowBook(true)} variant="ghost" className="gap-1.5 text-xs">
+            <Plus className="w-3.5 h-3.5" /> Book Appointment
+          </Button>
+        )}
       </div>
 
       {appointments.length === 0 && calendarEvents.length === 0 ? (
@@ -196,6 +209,18 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
           {past.map((a) => <AppointmentRow key={a.id} a={a} />)}
           {pastCal.map((e) => <CalendarRow key={e.id} e={e} />)}
         </div>
+      )}
+
+      {clientEmail && (
+        <ContactBookAppointment
+          open={showBook}
+          onOpenChange={setShowBook}
+          clientId={clientId}
+          clientName={clientName || ""}
+          clientEmail={clientEmail}
+          clientPhone={null}
+          onBooked={fetchAll}
+        />
       )}
     </div>
   );
