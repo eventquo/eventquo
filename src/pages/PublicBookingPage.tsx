@@ -172,7 +172,7 @@ const PublicBookingPage = () => {
               <button
                 key={d.toISOString()}
                 disabled={!avail}
-                onClick={() => { setSelectedDate(d); setSelectedTime(null); setStep("time"); }}
+                onClick={() => { setSelectedDate(d); setSelectedTime(null); }}
                 className={`h-9 w-9 mx-auto rounded-full text-xs font-medium transition-colors ${
                   isSelected
                     ? "text-white"
