@@ -281,6 +281,7 @@ export type Database = {
           id: string
           intake_responses: Json | null
           manage_token: string
+          meeting_link: string | null
           notes: string | null
           org_id: string
           start_time: string
@@ -301,6 +302,7 @@ export type Database = {
           id?: string
           intake_responses?: Json | null
           manage_token?: string
+          meeting_link?: string | null
           notes?: string | null
           org_id: string
           start_time: string
@@ -321,6 +323,7 @@ export type Database = {
           id?: string
           intake_responses?: Json | null
           manage_token?: string
+          meeting_link?: string | null
           notes?: string | null
           org_id?: string
           start_time?: string

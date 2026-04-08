@@ -264,7 +264,7 @@ const PublicBookingPage = () => {
       }
     }
 
-    const { error } = await supabase.from("appointments").insert({
+    const { data: aptData, error } = await supabase.from("appointments").insert({
       org_id: page.org_id,
       booking_page_id: page.id,
       host_user_id: page.user_id,
@@ -276,12 +276,29 @@ const PublicBookingPage = () => {
       status: "confirmed",
       client_id: clientId,
       intake_responses: Object.keys(intakeValues).length > 0 ? intakeValues : null,
-    });
+    }).select("id").single();
 
     if (error) {
       console.error("Booking error:", error);
       setSubmitting(false);
       return;
+    }
+
+    // Auto-generate Google Meet link if booking page is set to google_meet
+    if (page.meeting_type === "google_meet" && aptData) {
+      try {
+        await supabase.functions.invoke("create-meet-link", {
+          body: {
+            appointment_id: aptData.id,
+            summary: `${page.title} — ${guestName}`,
+            start_time: startTime,
+            end_time: endTime,
+            guest_email: guestEmail,
+          },
+        });
+      } catch {
+        // Non-blocking — appointment still confirmed
+      }
     }
 
     setStep("confirmed");

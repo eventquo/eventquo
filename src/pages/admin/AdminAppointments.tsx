@@ -10,11 +10,11 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Plus, Copy, ExternalLink, Clock, Calendar, Settings2, Trash2, Code2, Loader2 } from "lucide-react";
+import { Plus, Copy, ExternalLink, Clock, Calendar, Settings2, Trash2, Code2, Loader2, Video, UserPlus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { format, parseISO, isFuture, isPast, addDays } from "date-fns";
+import { format, parseISO, isFuture, isPast, addDays, addMinutes } from "date-fns";
 import { Separator } from "@/components/ui/separator";
 
 interface BookingPage {
@@ -45,6 +45,7 @@ interface Appointment {
   notes: string | null;
   booking_page_id: string;
   manage_token: string;
+  meeting_link: string | null;
 }
 
 interface AvailabilityRow {
@@ -102,6 +103,19 @@ const AdminAppointments = () => {
   const [availability, setAvailability] = useState<AvailabilityRow[]>([]);
   const [intakeFields, setIntakeFields] = useState<IntakeField[]>([]);
   const [saving, setSaving] = useState(false);
+
+  // Manual booking state
+  const [showBook, setShowBook] = useState(false);
+  const [bookPageId, setBookPageId] = useState("");
+  const [bookName, setBookName] = useState("");
+  const [bookEmail, setBookEmail] = useState("");
+  const [bookPhone, setBookPhone] = useState("");
+  const [bookDate, setBookDate] = useState("");
+  const [bookStartTime, setBookStartTime] = useState("09:00");
+  const [bookNotes, setBookNotes] = useState("");
+  const [bookSaving, setBookSaving] = useState(false);
+  const [contactSearch, setContactSearch] = useState("");
+  const [contactResults, setContactResults] = useState<{ id: string; first_name: string; last_name: string | null; email: string | null; phone: string | null }[]>([]);
 
   const fetchPages = useCallback(async () => {
     if (!orgId) return;
@@ -322,7 +336,124 @@ const AdminAppointments = () => {
     fetchAppointments();
   };
 
+  const searchContacts = async (term: string) => {
+    setContactSearch(term);
+    if (!term || term.length < 2 || !orgId) {
+      setContactResults([]);
+      return;
+    }
+    const { data } = await supabase
+      .from("clients")
+      .select("id, first_name, last_name, email, phone")
+      .eq("org_id", orgId)
+      .or(`first_name.ilike.%${term}%,last_name.ilike.%${term}%,email.ilike.%${term}%`)
+      .limit(8);
+    setContactResults(data || []);
+  };
 
+  const selectContact = (c: { first_name: string; last_name: string | null; email: string | null; phone: string | null }) => {
+    setBookName(`${c.first_name}${c.last_name ? " " + c.last_name : ""}`);
+    setBookEmail(c.email || "");
+    setBookPhone(c.phone || "");
+    setContactSearch("");
+    setContactResults([]);
+  };
+
+  const handleManualBook = async () => {
+    if (!orgId || !user || !bookPageId || !bookName || !bookEmail || !bookDate || !bookStartTime) {
+      toast.error("Please fill in all required fields");
+      return;
+    }
+    const selectedPage = pages.find((p) => p.id === bookPageId);
+    if (!selectedPage) return;
+
+    setBookSaving(true);
+    try {
+      const startDt = new Date(`${bookDate}T${bookStartTime}:00`);
+      const endDt = addMinutes(startDt, selectedPage.duration_minutes);
+
+      // Find or create contact
+      let clientId: string | null = null;
+      const { data: existing } = await supabase
+        .from("clients")
+        .select("id")
+        .eq("org_id", orgId)
+        .eq("email", bookEmail.toLowerCase().trim())
+        .limit(1)
+        .maybeSingle();
+
+      if (existing) {
+        clientId = existing.id;
+      } else {
+        const nameParts = bookName.trim().split(/\s+/);
+        const { data: created } = await supabase
+          .from("clients")
+          .insert({
+            org_id: orgId,
+            first_name: nameParts[0],
+            last_name: nameParts.length > 1 ? nameParts.slice(1).join(" ") : null,
+            email: bookEmail.toLowerCase().trim(),
+            phone: bookPhone || null,
+            client_type: "lead",
+            source: "Manual Booking",
+          })
+          .select("id")
+          .single();
+        if (created) clientId = created.id;
+      }
+
+      const { data: aptData, error } = await supabase.from("appointments").insert({
+        org_id: orgId,
+        booking_page_id: bookPageId,
+        host_user_id: user.id,
+        guest_name: bookName,
+        guest_email: bookEmail,
+        guest_phone: bookPhone || null,
+        start_time: startDt.toISOString(),
+        end_time: endDt.toISOString(),
+        status: "confirmed",
+        client_id: clientId,
+        notes: bookNotes || null,
+      }).select("id").single();
+
+      if (error) throw error;
+
+      // Auto-generate Google Meet link if meeting type is google_meet
+      if (selectedPage.meeting_type === "google_meet" && aptData) {
+        try {
+          const { data: meetData } = await supabase.functions.invoke("create-meet-link", {
+            body: {
+              appointment_id: aptData.id,
+              summary: `${selectedPage.title} — ${bookName}`,
+              start_time: startDt.toISOString(),
+              end_time: endDt.toISOString(),
+              guest_email: bookEmail,
+            },
+          });
+          if (meetData?.meeting_link) {
+            toast.success("Google Meet link created!");
+          }
+        } catch {
+          toast.info("Appointment booked, but Meet link could not be generated.");
+        }
+      }
+
+      toast.success("Appointment booked!");
+      setShowBook(false);
+      setBookName("");
+      setBookEmail("");
+      setBookPhone("");
+      setBookDate("");
+      setBookStartTime("09:00");
+      setBookNotes("");
+      setBookPageId("");
+      fetchAppointments();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to book appointment");
+    } finally {
+      setBookSaving(false);
+    }
+  };
 
   const bookingUrl = (page: BookingPage) => {
     const base = window.location.origin;
@@ -356,11 +487,18 @@ const AdminAppointments = () => {
             <TabsTrigger value="upcoming" className="gap-1.5 flex-1 sm:flex-initial"><Calendar className="h-3.5 w-3.5" />Upcoming</TabsTrigger>
             <TabsTrigger value="past" className="gap-1.5 flex-1 sm:flex-initial"><Clock className="h-3.5 w-3.5" />Past</TabsTrigger>
           </TabsList>
-          {tab === "pages" && (
-            <Button onClick={openCreate} size="sm" className="gap-1.5">
-              <Plus className="h-4 w-4" />New Booking Page
-            </Button>
-          )}
+          <div className="flex gap-2">
+            {tab === "pages" && (
+              <Button onClick={openCreate} size="sm" className="gap-1.5">
+                <Plus className="h-4 w-4" />New Booking Page
+              </Button>
+            )}
+            {(tab === "upcoming" || tab === "past") && pages.length > 0 && (
+              <Button onClick={() => setShowBook(true)} size="sm" className="gap-1.5">
+                <UserPlus className="h-4 w-4" />Book
+              </Button>
+            )}
+          </div>
         </div>
 
         <TabsContent value="pages">
@@ -694,6 +832,102 @@ const AdminAppointments = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Manual Booking Dialog */}
+      <Dialog open={showBook} onOpenChange={setShowBook}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Book Appointment</DialogTitle>
+            <DialogDescription>Manually book a contact into a booking page.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Booking Page *</Label>
+              <Select value={bookPageId} onValueChange={setBookPageId}>
+                <SelectTrigger><SelectValue placeholder="Select a booking page" /></SelectTrigger>
+                <SelectContent>
+                  {pages.filter((p) => p.is_active).map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      <span className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: p.color }} />
+                        {p.title} ({p.duration_minutes} min)
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Search Contact</Label>
+              <Input
+                value={contactSearch}
+                onChange={(e) => searchContacts(e.target.value)}
+                placeholder="Type name or email to search..."
+              />
+              {contactResults.length > 0 && (
+                <div className="border rounded-md max-h-32 overflow-y-auto">
+                  {contactResults.map((c) => (
+                    <button
+                      key={c.id}
+                      onClick={() => selectContact(c)}
+                      className="w-full text-left px-3 py-2 hover:bg-muted/50 text-sm border-b last:border-b-0"
+                    >
+                      <span className="font-medium">{c.first_name}{c.last_name ? ` ${c.last_name}` : ""}</span>
+                      {c.email && <span className="text-muted-foreground ml-2 text-xs">{c.email}</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Name *</Label>
+                <Input value={bookName} onChange={(e) => setBookName(e.target.value)} placeholder="Guest name" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Email *</Label>
+                <Input type="email" value={bookEmail} onChange={(e) => setBookEmail(e.target.value)} placeholder="email@example.com" />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Phone (optional)</Label>
+              <Input value={bookPhone} onChange={(e) => setBookPhone(e.target.value)} placeholder="+1 555-0123" />
+            </div>
+
+            <div className="grid gap-3 grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Date *</Label>
+                <Input type="date" value={bookDate} onChange={(e) => setBookDate(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Start Time *</Label>
+                <Input type="time" value={bookStartTime} onChange={(e) => setBookStartTime(e.target.value)} />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Notes (optional)</Label>
+              <Textarea value={bookNotes} onChange={(e) => setBookNotes(e.target.value)} rows={2} placeholder="Internal notes..." />
+            </div>
+
+            {bookPageId && pages.find((p) => p.id === bookPageId)?.meeting_type === "google_meet" && (
+              <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-md">
+                <Video className="h-4 w-4 text-muted-foreground" />
+                <span className="text-xs text-muted-foreground">A Google Meet link will be auto-generated</span>
+              </div>
+            )}
+
+            <DialogFooter>
+              <Button onClick={handleManualBook} disabled={bookSaving}>
+                {bookSaving ? "Booking..." : "Book Appointment"}
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
@@ -887,6 +1121,19 @@ const AppointmentList = ({ items, pages, onCancel, onUpdate, emptyText, external
                     {Object.entries(editApt.intake_responses).map(([key, val]) => (
                       <p key={key} className="text-xs text-muted-foreground"><span className="font-medium text-foreground">{key}:</span> {String(val)}</p>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Meeting link */}
+              {editApt.meeting_link && (
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Meeting Link</p>
+                  <div className="flex gap-2">
+                    <Input readOnly value={editApt.meeting_link} className="text-xs" />
+                    <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(editApt.meeting_link!); toast.success("Meeting link copied!"); }}>
+                      <Copy className="h-3.5 w-3.5" />
+                    </Button>
                   </div>
                 </div>
               )}

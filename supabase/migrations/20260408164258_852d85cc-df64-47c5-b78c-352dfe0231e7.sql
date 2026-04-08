@@ -1,0 +1,1 @@
+ALTER TABLE public.appointments ADD COLUMN meeting_link text DEFAULT null;
