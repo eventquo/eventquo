@@ -9,10 +9,8 @@ import {
   Head,
   Heading,
   Html,
-  Img,
   Link,
   Preview,
-  Section,
   Text,
 } from 'npm:@react-email/components@0.0.22'
 
@@ -30,39 +28,30 @@ export const SignupEmail = ({
   confirmationUrl,
 }: SignupEmailProps) => (
   <Html lang="en" dir="ltr">
-    <Head>
-      <meta name="color-scheme" content="light" />
-      <meta name="supported-color-schemes" content="light" />
-    </Head>
-    <Preview>Verify your email for EventQuo</Preview>
+    <Head />
+    <Preview>Confirm your email for {siteName}</Preview>
     <Body style={main}>
-      <Container style={card}>
-        <Section style={logoSection}>
-          <Img src="https://wbidlizbdvoqneagxddb.supabase.co/storage/v1/object/public/email-assets/logo.png" alt="EventQuo" width="160" height="auto" style={logo} />
-        </Section>
-        <Section style={divider} />
-        <Heading style={h1}>Verify your email</Heading>
+      <Container style={container}>
+        <Heading style={h1}>Confirm your email</Heading>
         <Text style={text}>
-          Welcome to{' '}
+          Thanks for signing up for{' '}
           <Link href={siteUrl} style={link}>
-            <strong>EventQuo</strong>
+            <strong>{siteName}</strong>
           </Link>
-          ! We're excited to have you on board.
+          !
         </Text>
         <Text style={text}>
-          Please confirm your email address ({recipient}) by clicking below:
+          Please confirm your email address (
+          <Link href={`mailto:${recipient}`} style={link}>
+            {recipient}
+          </Link>
+          ) by clicking the button below:
         </Text>
-        <Section style={buttonSection}>
-          <Button style={button} href={confirmationUrl}>
-            Verify Email
-          </Button>
-        </Section>
-        <Section style={divider} />
+        <Button style={button} href={confirmationUrl}>
+          Verify Email
+        </Button>
         <Text style={footer}>
           If you didn't create an account, you can safely ignore this email.
-        </Text>
-        <Text style={footerBrand}>
-          © EventQuo · Thoughtfully planned. Locally curated.
         </Text>
       </Container>
     </Body>
@@ -71,46 +60,27 @@ export const SignupEmail = ({
 
 export default SignupEmail
 
-const main = {
-  backgroundColor: '#ffffff',
-  fontFamily: "'Poppins', 'Raleway', 'Helvetica Neue', Arial, sans-serif",
-  padding: '40px 20px',
-}
-const card = {
-  backgroundColor: '#ffffff',
-  border: '1px solid #e2dad4',
-  borderRadius: '8px',
-  padding: '40px 32px',
-  maxWidth: '480px',
-  margin: '0 auto',
-}
-const logoSection = { textAlign: 'center' as const, marginBottom: '24px' }
-const logo = { margin: '0 auto' }
-const divider = { borderTop: '1px solid #f0ece8', margin: '24px 0' }
+const main = { backgroundColor: '#ffffff', fontFamily: 'Arial, sans-serif' }
+const container = { padding: '20px 25px' }
 const h1 = {
-  fontSize: '24px',
-  fontWeight: '600' as const,
-  color: '#131919',
-  margin: '0 0 16px',
-  letterSpacing: '-0.01em',
+  fontSize: '22px',
+  fontWeight: 'bold' as const,
+  color: '#000000',
+  margin: '0 0 20px',
 }
 const text = {
-  fontSize: '15px',
-  color: '#4a4f4f',
-  lineHeight: '1.6',
-  margin: '0 0 16px',
-}
-const link = { color: '#131919', textDecoration: 'underline' }
-const buttonSection = { textAlign: 'center' as const, margin: '28px 0' }
-const button = {
-  backgroundColor: '#131919',
-  color: '#e2dad4',
   fontSize: '14px',
-  fontWeight: '600' as const,
-  borderRadius: '6px',
-  padding: '14px 28px',
-  textDecoration: 'none',
-  letterSpacing: '0.02em',
+  color: '#55575d',
+  lineHeight: '1.5',
+  margin: '0 0 25px',
 }
-const footer = { fontSize: '12px', color: '#8a8f8f', margin: '0 0 8px', lineHeight: '1.5' }
-const footerBrand = { fontSize: '11px', color: '#b0b5b5', margin: '0', letterSpacing: '0.02em' }
+const link = { color: 'inherit', textDecoration: 'underline' }
+const button = {
+  backgroundColor: '#000000',
+  color: '#ffffff',
+  fontSize: '14px',
+  borderRadius: '8px',
+  padding: '12px 20px',
+  textDecoration: 'none',
+}
+const footer = { fontSize: '12px', color: '#999999', margin: '30px 0 0' }
