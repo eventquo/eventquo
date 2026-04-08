@@ -6,6 +6,14 @@ import { Upload, FileText, AlertCircle, CheckCircle2, X, Plus, Loader2 } from "l
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
+export interface CustomFieldMapping {
+  id: string;
+  field_name: string;
+  field_type: string;
+  field_options: string[];
+  is_required: boolean;
+}
+
 interface CsvImportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -13,6 +21,8 @@ interface CsvImportDialogProps {
   table: "clients" | "vendors";
   title: string;
   fieldMappings: { dbColumn: string; label: string; required?: boolean }[];
+  /** Optional custom fields to include in the mapping */
+  customFields?: CustomFieldMapping[];
   /** Optional tag config — when provided, shows a tag picker in the mapping step */
   tagConfig?: {
     /** Table that holds all tags, e.g. "tags" or "sa_tags" */
@@ -66,13 +76,16 @@ interface TagOption {
   color: string;
 }
 
-const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMappings, tagConfig }: CsvImportDialogProps) => {
+const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMappings, customFields = [], tagConfig }: CsvImportDialogProps) => {
   const [step, setStep] = useState<"upload" | "map" | "duplicates" | "importing" | "done">("upload");
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [csvRows, setCsvRows] = useState<string[][]>([]);
   const [mappings, setMappings] = useState<Record<string, string>>({});
   const [staticValues, setStaticValues] = useState<Record<string, string>>({});
   const [useStatic, setUseStatic] = useState<Record<string, boolean>>({});
+  const [customMappings, setCustomMappings] = useState<Record<string, string>>({});
+  const [customStaticValues, setCustomStaticValues] = useState<Record<string, string>>({});
+  const [useCustomStatic, setUseCustomStatic] = useState<Record<string, boolean>>({});
   const [results, setResults] = useState({ success: 0, failed: 0, updated: 0 });
   const [failedRows, setFailedRows] = useState<{ row: Record<string, any>; reason: string }[]>([]);
   // Duplicate detection state
@@ -108,6 +121,9 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     setMappings({});
     setStaticValues({});
     setUseStatic({});
+    setCustomMappings({});
+    setCustomStaticValues({});
+    setUseCustomStatic({});
     setResults({ success: 0, failed: 0, updated: 0 });
     setFailedRows([]);
     setSelectedTagIds(new Set());
@@ -145,6 +161,16 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
         if (match) autoMap[fm.dbColumn] = match;
       });
       setMappings(autoMap);
+
+      // Auto-map custom fields
+      const autoCustomMap: Record<string, string> = {};
+      customFields.forEach((cf) => {
+        const match = headers.find(
+          (h) => h.toLowerCase().replace(/[_\s]/g, "") === cf.field_name.toLowerCase().replace(/[_\s]/g, "")
+        );
+        if (match) autoCustomMap[cf.id] = match;
+      });
+      setCustomMappings(autoCustomMap);
       setStep("map");
     };
     reader.readAsText(file);
@@ -205,6 +231,21 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
           if (val) record[fm.dbColumn] = val;
         }
       }
+      // Extract custom field values and attach as metadata
+      const cfValues: Record<string, string> = {};
+      for (const cf of customFields) {
+        if (useCustomStatic[cf.id]) {
+          const val = customStaticValues[cf.id]?.trim();
+          if (val) cfValues[cf.id] = val;
+        } else {
+          const csvHeader = customMappings[cf.id];
+          if (!csvHeader) continue;
+          const idx = headerIndexMap[csvHeader];
+          const val = row[idx]?.trim() || "";
+          if (val) cfValues[cf.id] = val;
+        }
+      }
+      record.__customFieldValues = cfValues;
       return record;
     });
 
@@ -260,28 +301,35 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     const newRows: Record<string, any>[] = [];
     const updateRows: { id: string; data: Record<string, any> }[] = [];
 
+    // Track custom field values per row for later saving
+    const rowCustomValues: Record<string, string>[] = [];
+
     for (const row of validRows) {
-      const email = (row.email as string)?.toLowerCase();
+      const { __customFieldValues, ...dbRow } = row;
+      const email = (dbRow.email as string)?.toLowerCase();
       const existingId = email ? existingMap[email] : undefined;
       if (existingId) {
         if (action === "update") {
-          updateRows.push({ id: existingId, data: row });
+          updateRows.push({ id: existingId, data: dbRow });
+          rowCustomValues.push(__customFieldValues || {});
         }
-        // skip: do nothing
       } else {
-        newRows.push({ ...row, is_read: true });
+        newRows.push({ ...dbRow, is_read: true });
+        rowCustomValues.push(__customFieldValues || {});
       }
     }
 
     const insertedIds: string[] = [];
+    let newRowIdx = 0;
+    const cfValuesForInserted: Record<string, string>[] = [];
 
     // Batch insert new rows in chunks of 50, fall back to individual on failure
     for (let i = 0; i < newRows.length; i += 50) {
       const chunk = newRows.slice(i, i + 50);
       const { data, error } = await (supabase.from(table) as any).insert(chunk as any).select("id");
       if (error) {
-        // Batch failed — try inserting individually so one bad row doesn't kill the whole chunk
-        for (const row of chunk) {
+        for (let j = 0; j < chunk.length; j++) {
+          const row = chunk[j];
           const { data: singleData, error: singleErr } = await (supabase.from(table) as any).insert(row as any).select("id");
           if (singleErr) {
             console.warn("Row import failed:", singleErr.message, row);
@@ -289,24 +337,33 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
             failed++;
           } else {
             success++;
-            insertedIds.push((singleData as any[])[0].id);
+            const id = (singleData as any[])[0].id;
+            insertedIds.push(id);
+            cfValuesForInserted.push(rowCustomValues[i + j] || {});
           }
         }
       } else {
-        success += (data as any[]).length;
-        insertedIds.push(...(data as any[]).map((r: any) => r.id));
+        const ids = (data as any[]).map((r: any) => r.id);
+        success += ids.length;
+        insertedIds.push(...ids);
+        for (let j = 0; j < ids.length; j++) {
+          cfValuesForInserted.push(rowCustomValues[i + j] || {});
+        }
       }
     }
 
     // Update duplicates
-    for (const upd of updateRows) {
+    const updateOffset = newRows.length;
+    for (let ui = 0; ui < updateRows.length; ui++) {
+      const upd = updateRows[ui];
       const { error } = await (supabase.from(table) as any).update(upd.data).eq("id", upd.id);
       if (error) {
         errors.push({ row: upd.data, reason: error.message });
         failed++;
       } else {
         updated++;
-        insertedIds.push(upd.id); // so tags get applied
+        insertedIds.push(upd.id);
+        cfValuesForInserted.push(rowCustomValues[updateOffset + ui] || {});
       }
     }
 
@@ -324,6 +381,24 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
           console.error("Tag insert error:", tagError);
           toast.error("Some tags could not be applied");
         }
+      }
+    }
+
+    // Save custom field values for all imported/updated records
+    if (customFields.length > 0 && insertedIds.length > 0) {
+      const cfRows: { custom_field_id: string; entity_id: string; value: string }[] = [];
+      for (let i = 0; i < insertedIds.length; i++) {
+        const entityId = insertedIds[i];
+        const vals = cfValuesForInserted[i] || {};
+        for (const [fieldId, value] of Object.entries(vals)) {
+          if (value) cfRows.push({ custom_field_id: fieldId, entity_id: entityId, value });
+        }
+      }
+      for (let i = 0; i < cfRows.length; i += 200) {
+        await (supabase.from("custom_field_values") as any).upsert(
+          cfRows.slice(i, i + 200),
+          { onConflict: "custom_field_id,entity_id" }
+        );
       }
     }
 
@@ -348,7 +423,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v && isPickingFile.current) return; if (!v) reset(); onOpenChange(v); }}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-serif">{title}</DialogTitle>
         </DialogHeader>
@@ -431,6 +506,61 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
                 </div>
               ))}
             </div>
+
+            {/* Custom fields mapping */}
+            {customFields.length > 0 && (
+              <div className="space-y-3 border-t border-border pt-4">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Custom Fields</p>
+                {customFields.map((cf) => (
+                  <div key={cf.id} className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-sans text-foreground">
+                        {cf.field_name}{cf.is_required && <span className="text-destructive ml-0.5">*</span>}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setUseCustomStatic({ ...useCustomStatic, [cf.id]: !useCustomStatic[cf.id] })}
+                        className="text-[11px] font-sans text-accent hover:underline"
+                      >
+                        {useCustomStatic[cf.id] ? "Map to column" : "Type a value"}
+                      </button>
+                    </div>
+                    {useCustomStatic[cf.id] ? (
+                      cf.field_type === "select" || cf.field_type === "multi_select" ? (
+                        <select
+                          value={customStaticValues[cf.id] || ""}
+                          onChange={(e) => setCustomStaticValues({ ...customStaticValues, [cf.id]: e.target.value })}
+                          className="w-full px-3 py-1.5 border border-border rounded-sm text-sm bg-background text-foreground"
+                        >
+                          <option value="">— Select —</option>
+                          {cf.field_options.map((opt) => (
+                            <option key={opt} value={opt}>{opt}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <Input
+                          placeholder={`Value for all rows…`}
+                          value={customStaticValues[cf.id] || ""}
+                          onChange={(e) => setCustomStaticValues({ ...customStaticValues, [cf.id]: e.target.value })}
+                          className="text-sm"
+                        />
+                      )
+                    ) : (
+                      <select
+                        value={customMappings[cf.id] || ""}
+                        onChange={(e) => setCustomMappings({ ...customMappings, [cf.id]: e.target.value })}
+                        className="w-full px-3 py-1.5 border border-border rounded-sm text-sm bg-background text-foreground"
+                      >
+                        <option value="">— Skip —</option>
+                        {csvHeaders.map((h) => (
+                          <option key={h} value={h}>{h}</option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
 
             {/* Tag assignment section */}
             {tagConfig && (
