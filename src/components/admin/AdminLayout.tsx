@@ -655,7 +655,7 @@ const AdminLayout = () => {
           <TopLoadingBar />
           <main className="flex-1 overflow-y-auto">
             <div className="p-4 md:p-6 lg:px-8 lg:py-6 pb-24">
-              <Suspense fallback={<FullPageLoader />}>
+              <Suspense fallback={<div className="flex items-center justify-center min-h-[40vh]"><div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>}>
                 <Outlet />
               </Suspense>
             </div>

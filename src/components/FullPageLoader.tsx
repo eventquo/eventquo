@@ -1,7 +1,11 @@
 import monogram from "@/assets/eq-monogram-white.png";
 
-const FullPageLoader = () => (
-  <div className="min-h-screen flex items-center justify-center bg-[#13191A]">
+interface FullPageLoaderProps {
+  fullScreen?: boolean;
+}
+
+const FullPageLoader = ({ fullScreen = false }: FullPageLoaderProps) => (
+  <div className={`flex items-center justify-center bg-[#13191A] ${fullScreen ? "min-h-screen" : "min-h-[60vh]"}`}>
     <img
       src={monogram}
       alt="EventQuo"
