@@ -59,6 +59,7 @@ export const ALL_SIDEBAR_ITEMS = [
   { key: "todos", label: "To Do" },
   { key: "conversations", label: "Conversations" },
   { key: "clients", label: "Contacts" },
+  { key: "companies", label: "Companies" },
   { key: "vendors", label: "Vendors" },
   { key: "events", label: "Events" },
   { key: "task_flows", label: "Task Flows" },
