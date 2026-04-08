@@ -814,7 +814,7 @@ const AppointmentList = ({ items, pages, onCancel, onUpdate, emptyText, external
           } else {
             const evt = item.data;
             return (
-              <div key={`ext-${evt.id}`} className="rounded-lg border border-dashed border-border bg-muted/30 p-3.5 flex items-center gap-3">
+              <div key={`ext-${evt.id}`} className="rounded-lg border border-dashed border-border bg-muted/30 p-3.5 flex items-center gap-3 cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setViewEvent(evt)}>
                 <div className="h-2.5 w-2.5 rounded-full shrink-0 bg-muted-foreground/40" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
