@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
       user_id: user.id,
       org_id: role.org_id,
       provider,
-      return_url: `${appUrl}/admin/appointments`,
+      return_url: `${appUrl}/admin/settings?section=connections`,
     }));
 
     let authUrl: string;

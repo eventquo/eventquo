@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, Inbox, Webhook, CheckCircle2, Search } from "lucide-react";
+import { ChevronLeft, Inbox, Webhook, CheckCircle2, Search, Calendar } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +19,7 @@ import DropboxConnectionCard from "./DropboxConnectionCard";
 import FacebookIntegration from "./FacebookIntegration";
 import InstagramIntegration from "./InstagramIntegration";
 import WhatsAppIntegration from "./WhatsAppIntegration";
+import CalendarSyncIntegration from "./CalendarSyncIntegration";
 
 // Company logos
 import stripeLogo from "@/assets/logos/stripe-logo.png";
@@ -122,6 +123,14 @@ const integrations: IntegrationDef[] = [
     logo: dropboxLogo,
     category: "storage",
     component: DropboxConnectionCard,
+  },
+  {
+    id: "calendar_sync",
+    name: "Calendar Sync",
+    description: "Sync Google & Outlook calendars for availability",
+    icon: Calendar,
+    category: "communication",
+    component: CalendarSyncIntegration,
   },
   {
     id: "webhooks",
@@ -232,8 +241,20 @@ const ConnectionsApiSettings = () => {
       s.whatsapp = data?.connected || false;
     } catch { s.whatsapp = false; }
 
-    // Webhooks - just mark as available, no easy check
+    // Webhooks
     s.webhooks = false;
+
+    // Calendar Sync
+    try {
+      const { data } = await supabase
+        .from("calendar_connections")
+        .select("id")
+        .eq("org_id", orgId!)
+        .eq("user_id", user!.id)
+        .eq("is_active", true)
+        .limit(1);
+      s.calendar_sync = (data?.length ?? 0) > 0;
+    } catch { s.calendar_sync = false; }
 
     setStatuses(s);
   };
