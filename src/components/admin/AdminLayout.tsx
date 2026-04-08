@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoMark from "@/assets/logo-mark-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, GraduationCap, X, Bell, BellOff, Package, Clock,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, GraduationCap, X, Bell, BellOff, Package, Clock, Landmark,
 } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Progress } from "@/components/ui/progress";
@@ -35,7 +35,7 @@ const allNavItems = [
   { to: "/admin/todos", icon: CheckSquare, label: "To Do", moduleKey: "todos" as ModuleKey, sidebarKey: "todos" },
   { to: "/admin/conversations", icon: MessageCircle, label: "Conversations", notifyKey: "messages" as const, minTier: "package_two", sidebarKey: "conversations" },
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const, sidebarKey: "clients" },
-  { to: "/admin/companies", icon: Building2, label: "Companies", sidebarKey: "companies" },
+  { to: "/admin/companies", icon: Landmark, label: "Companies", sidebarKey: "companies" },
   { to: "/admin/vendors", icon: Building2, label: "Vendors", moduleKey: "vendors" as ModuleKey, sidebarKey: "vendors" },
   { to: "/admin/events", icon: CalendarCheck, label: "Events", moduleKey: "events" as ModuleKey, sidebarKey: "events" },
   { to: "/admin/appointments", icon: Clock, label: "Appointments", moduleKey: "appointments" as ModuleKey, sidebarKey: "appointments" },
