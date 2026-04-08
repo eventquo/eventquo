@@ -1,0 +1,1 @@
+UPDATE persona_presets SET enabled_modules = array_append(enabled_modules, 'appointments') WHERE NOT ('appointments' = ANY(enabled_modules));
