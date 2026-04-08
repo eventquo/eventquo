@@ -136,7 +136,7 @@ const PersonaSettings = () => {
 
       {/* Preset Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mb-6">
-        {presets.filter(p => p.is_system).map((preset) => {
+        {presets.filter(p => p.is_system && !p.is_hidden).map((preset) => {
           const Icon = PRESET_ICONS[preset.icon] || Sparkles;
           const isSelected = !isCustom && selectedPresetId === preset.id;
 

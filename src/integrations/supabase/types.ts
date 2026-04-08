@@ -4703,6 +4703,7 @@ export type Database = {
           hidden_event_cards: string[]
           icon: string
           id: string
+          is_hidden: boolean
           is_system: boolean
           name: string
           org_id: string | null
@@ -4718,6 +4719,7 @@ export type Database = {
           hidden_event_cards?: string[]
           icon?: string
           id?: string
+          is_hidden?: boolean
           is_system?: boolean
           name: string
           org_id?: string | null
@@ -4733,6 +4735,7 @@ export type Database = {
           hidden_event_cards?: string[]
           icon?: string
           id?: string
+          is_hidden?: boolean
           is_system?: boolean
           name?: string
           org_id?: string | null
