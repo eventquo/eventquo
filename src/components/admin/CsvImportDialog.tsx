@@ -6,6 +6,14 @@ import { Upload, FileText, AlertCircle, CheckCircle2, X, Plus, Loader2 } from "l
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
+export interface CustomFieldMapping {
+  id: string;
+  field_name: string;
+  field_type: string;
+  field_options: string[];
+  is_required: boolean;
+}
+
 interface CsvImportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -13,6 +21,8 @@ interface CsvImportDialogProps {
   table: "clients" | "vendors";
   title: string;
   fieldMappings: { dbColumn: string; label: string; required?: boolean }[];
+  /** Optional custom fields to include in the mapping */
+  customFields?: CustomFieldMapping[];
   /** Optional tag config — when provided, shows a tag picker in the mapping step */
   tagConfig?: {
     /** Table that holds all tags, e.g. "tags" or "sa_tags" */
