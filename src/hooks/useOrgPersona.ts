@@ -13,6 +13,7 @@ export interface PersonaPreset {
   sidebar_config: string[];
   hidden_event_cards: string[];
   is_system: boolean;
+  is_hidden?: boolean;
 }
 
 export interface OrgPersona {

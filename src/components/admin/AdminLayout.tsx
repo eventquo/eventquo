@@ -487,11 +487,13 @@ const AdminLayout = () => {
                     <Settings className="w-4 h-4 mr-2" /> Settings
                   </Link>
                 </DropdownMenuItem>
+                {config.presetName !== "Paradigm" && (
                 <DropdownMenuItem asChild>
                   <Link to="/admin/billing">
                     <CreditCard className="w-4 h-4 mr-2" /> Billing
                   </Link>
                 </DropdownMenuItem>
+                )}
                 {pushNotifications.supported && (
                   <DropdownMenuItem onClick={pushNotifications.toggle} disabled={pushNotifications.loading}>
                     {pushNotifications.enabled ? (
@@ -647,6 +649,7 @@ const AdminLayout = () => {
                   <Settings className="w-5 h-5" />
                   Settings
                 </Link>
+                {config.presetName !== "Paradigm" && (
                 <Link
                   to="/admin/billing"
                   onClick={() => setSidebarOpen(false)}
@@ -655,6 +658,7 @@ const AdminLayout = () => {
                   <CreditCard className="w-5 h-5" />
                   Billing
                 </Link>
+                )}
                 {pushNotifications.supported && (
                   <button
                     onClick={() => { pushNotifications.toggle(); setSidebarOpen(false); }}

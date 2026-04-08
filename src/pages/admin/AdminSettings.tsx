@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useOrgPersona } from "@/hooks/useOrgPersona";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useSearchParams } from "react-router-dom";
 import BillingTaxesSettings from "@/components/admin/BillingTaxesSettings";
@@ -83,10 +84,15 @@ const AdminSettings = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeSection, setActiveSection] = useState<string | null>(searchParams.get("section"));
   const learn = useLearnProgress();
+  const { config } = useOrgPersona();
+  const isParadigm = config.presetName === "Paradigm";
 
-  const allSections: SettingsSection[] = learn.showInSettings
+  const HIDDEN_SECTION_IDS = isParadigm ? ["persona", "billing"] : [];
+
+  const allSections: SettingsSection[] = (learn.showInSettings
     ? [...sections, { id: "learning", label: "Learning Center", description: "Video tutorials, guides & training modules", icon: GraduationCap, component: AdminLearn, pillar: "identity" as const }]
-    : sections;
+    : sections
+  ).filter(s => !HIDDEN_SECTION_IDS.includes(s.id));
 
   useEffect(() => {
     const section = searchParams.get("section");
