@@ -162,7 +162,7 @@ const PublicBookingPage = () => {
       cursor = addMinutes(cursor, page.duration_minutes + page.buffer_minutes);
     }
     return slots;
-  }, [selectedDate, page, availability, existingAppts, minDate]);
+  }, [selectedDate, page, availability, existingAppts, externalBusy, minDate]);
 
   // Calendar render
   const renderCalendar = () => {
