@@ -19,6 +19,7 @@ import DropboxConnectionCard from "./DropboxConnectionCard";
 import FacebookIntegration from "./FacebookIntegration";
 import InstagramIntegration from "./InstagramIntegration";
 import WhatsAppIntegration from "./WhatsAppIntegration";
+import CalendarSyncIntegration from "./CalendarSyncIntegration";
 
 // Company logos
 import stripeLogo from "@/assets/logos/stripe-logo.png";
