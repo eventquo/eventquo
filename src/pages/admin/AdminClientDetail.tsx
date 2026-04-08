@@ -2031,6 +2031,7 @@ const AdminClientDetail = () => {
                 ))}
               </SelectContent>
             </Select>
+            <Input placeholder="Source (e.g. Referral, Google, Instagram)" value={editForm.source} onChange={(e) => setEditForm({ ...editForm, source: e.target.value })} />
             <div className="space-y-1">
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Social Handles</p>
               <div className="grid grid-cols-1 gap-2">
