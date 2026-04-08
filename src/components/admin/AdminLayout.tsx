@@ -487,7 +487,7 @@ const AdminLayout = () => {
                     <Settings className="w-4 h-4 mr-2" /> Settings
                   </Link>
                 </DropdownMenuItem>
-                {config.presetName !== "Paradigm" && (
+                {personaConfig.presetName !== "Paradigm" && (
                 <DropdownMenuItem asChild>
                   <Link to="/admin/billing">
                     <CreditCard className="w-4 h-4 mr-2" /> Billing
@@ -649,7 +649,7 @@ const AdminLayout = () => {
                   <Settings className="w-5 h-5" />
                   Settings
                 </Link>
-                {config.presetName !== "Paradigm" && (
+                {personaConfig.presetName !== "Paradigm" && (
                 <Link
                   to="/admin/billing"
                   onClick={() => setSidebarOpen(false)}
