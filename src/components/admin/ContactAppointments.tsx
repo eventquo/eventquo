@@ -90,6 +90,7 @@ export default function ContactAppointments({ clientId, clientEmail }: { clientI
   const upcoming = appointments.filter((a) => a.status === "confirmed" && !isPast(new Date(a.start_time)));
   const past = appointments.filter((a) => a.status !== "confirmed" || isPast(new Date(a.start_time)));
   const upcomingCal = calendarEvents.filter((e) => isFuture(new Date(e.start)));
+  const pastCal = calendarEvents.filter((e) => !isFuture(new Date(e.start)));
 
   const totalCount = appointments.length + calendarEvents.length;
 
@@ -169,6 +170,7 @@ export default function ContactAppointments({ clientId, clientEmail }: { clientI
           {upcoming.map((a) => <AppointmentRow key={a.id} a={a} />)}
           {upcomingCal.map((e) => <CalendarRow key={e.id} e={e} />)}
           {past.map((a) => <AppointmentRow key={a.id} a={a} />)}
+          {pastCal.map((e) => <CalendarRow key={e.id} e={e} />)}
         </div>
       )}
     </div>
