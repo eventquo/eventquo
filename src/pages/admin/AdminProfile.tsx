@@ -302,52 +302,6 @@ const AdminProfile = () => {
           </div>
         </div>
 
-        {/* Business Details */}
-        <div className="p-6 bg-background border border-border rounded-xl space-y-5">
-          <h3 className="text-sm font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
-            <Globe className="w-4 h-4" /> Business Details
-          </h3>
-
-          <div>
-            <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-muted-foreground" /> Address
-            </Label>
-            <Input
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="123 Main St, City, Province"
-              className="mt-1.5"
-            />
-          </div>
-
-          <div>
-            <Label className="text-sm font-medium text-foreground">Website</Label>
-            <Input
-              type="url"
-              value={website}
-              onChange={(e) => setWebsite(e.target.value)}
-              placeholder="https://yourwebsite.com"
-              className="mt-1.5"
-            />
-          </div>
-
-          <div>
-            <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-              <MessageSquareQuote className="w-3.5 h-3.5 text-muted-foreground" /> Company Slogan
-            </Label>
-            <Input
-              value={companySlogan}
-              onChange={(e) => setCompanySlogan(e.target.value)}
-              placeholder="e.g. Thoughtfully planned. Locally curated."
-              className="mt-1.5"
-            />
-          </div>
-
-          <p className="text-[11px] text-muted-foreground">
-            This information will appear on the footer of your printable invoices.
-          </p>
-        </div>
-
         <Button type="submit" disabled={saving} className="gap-2">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Save Changes
