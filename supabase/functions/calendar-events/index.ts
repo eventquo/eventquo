@@ -44,6 +44,9 @@ interface CalendarEvent {
   all_day: boolean;
   provider: string;
   calendar_email: string | null;
+  description: string | null;
+  attendee_emails: string[];
+  organizer_email: string | null;
 }
 
 async function getGoogleEvents(accessToken: string, timeMin: string, timeMax: string, email: string | null): Promise<CalendarEvent[]> {
@@ -75,6 +78,13 @@ async function getGoogleEvents(accessToken: string, timeMin: string, timeMax: st
       all_day: !e.start?.dateTime,
       provider: "google",
       calendar_email: email,
+      description: e.description || null,
+      attendee_emails: Array.isArray(e.attendees)
+        ? e.attendees
+            .map((attendee: any) => attendee?.email?.toLowerCase?.().trim?.())
+            .filter((attendeeEmail: string | undefined): attendeeEmail is string => Boolean(attendeeEmail))
+        : [],
+      organizer_email: e.organizer?.email?.toLowerCase?.().trim?.() || null,
     }));
 }
 
@@ -82,7 +92,7 @@ async function getOutlookEvents(accessToken: string, timeMin: string, timeMax: s
   const params = new URLSearchParams({
     startDateTime: timeMin,
     endDateTime: timeMax,
-    $select: "id,subject,start,end,isAllDay,showAs",
+    $select: "id,subject,bodyPreview,attendees,organizer,start,end,isAllDay,showAs",
     $orderby: "start/dateTime",
     $top: "250",
   });
@@ -105,6 +115,13 @@ async function getOutlookEvents(accessToken: string, timeMin: string, timeMax: s
     all_day: e.isAllDay || false,
     provider: "outlook",
     calendar_email: email,
+    description: e.bodyPreview || null,
+    attendee_emails: Array.isArray(e.attendees)
+      ? e.attendees
+          .map((attendee: any) => attendee?.emailAddress?.address?.toLowerCase?.().trim?.())
+          .filter((attendeeEmail: string | undefined): attendeeEmail is string => Boolean(attendeeEmail))
+      : [],
+    organizer_email: e.organizer?.emailAddress?.address?.toLowerCase?.().trim?.() || null,
   }));
 }
 
