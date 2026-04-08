@@ -44,6 +44,7 @@ interface Appointment {
   intake_responses: any;
   notes: string | null;
   booking_page_id: string;
+  manage_token: string;
 }
 
 interface AvailabilityRow {
