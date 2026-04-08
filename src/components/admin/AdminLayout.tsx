@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoMark from "@/assets/logo-mark-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, GraduationCap, X, Bell, BellOff, Package,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, GraduationCap, X, Bell, BellOff, Package, Clock,
 } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Progress } from "@/components/ui/progress";
@@ -40,6 +40,7 @@ const allNavItems = [
   { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two", hideOnMobile: true, moduleKey: "task_flows" as ModuleKey, sidebarKey: "task_flows" },
   { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three", moduleKey: "staff" as ModuleKey, sidebarKey: "staff" },
   { to: "/admin/rentals", icon: Package, label: "Rentals", moduleKey: "rentals" as ModuleKey, sidebarKey: "rentals" },
+  { to: "/admin/appointments", icon: Clock, label: "Appointments", moduleKey: "appointments" as ModuleKey, sidebarKey: "appointments" },
   { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two", hideOnMobile: true, sidebarKey: "forms" },
   { to: "/admin/payments", icon: CreditCard, label: "Accounting", minTier: "package_two", sidebarKey: "payments" },
 ];
