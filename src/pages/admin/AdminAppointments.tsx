@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Plus, Copy, ExternalLink, Clock, Calendar, Users, Settings2, Trash2, Link2, Code2, Video, Monitor, MapPin } from "lucide-react";
+import { Plus, Copy, ExternalLink, Clock, Calendar, Users, Settings2, Trash2, Link2, Code2, Video, Monitor, MapPin, Unlink } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
