@@ -428,6 +428,9 @@ const AdminAppointments = () => {
             items={appointments.filter((a) => a.status !== "cancelled" && isFuture(parseISO(a.start_time)))}
             pages={pages}
             onCancel={cancelAppointment}
+            onUpdate={(id, updates) => {
+              setAppointments((prev) => prev.map((a) => a.id === id ? { ...a, ...updates } : a));
+            }}
             emptyText="No upcoming appointments"
             externalEvents={externalEvents.filter((e) => isFuture(new Date(e.start)))}
           />
@@ -437,6 +440,9 @@ const AdminAppointments = () => {
           <AppointmentList
             items={appointments.filter((a) => a.status === "cancelled" || isPast(parseISO(a.start_time)))}
             pages={pages}
+            onUpdate={(id, updates) => {
+              setAppointments((prev) => prev.map((a) => a.id === id ? { ...a, ...updates } : a));
+            }}
             emptyText="No past appointments"
             externalEvents={externalEvents.filter((e) => isPast(new Date(e.end)))}
           />
