@@ -1,6 +1,6 @@
 import { useOrgModules, ALL_MODULE_KEYS, MODULE_META } from "@/hooks/useOrgModules";
 import { Switch } from "@/components/ui/switch";
-import { CalendarCheck, Building2, Workflow, CheckSquare, UserPlus, Receipt, Package } from "lucide-react";
+import { CalendarCheck, Building2, Workflow, CheckSquare, UserPlus, Receipt, Package, Clock } from "lucide-react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 const MODULE_ICONS: Record<string, React.ElementType> = {
@@ -11,6 +11,7 @@ const MODULE_ICONS: Record<string, React.ElementType> = {
   staff: UserPlus,
   expenses: Receipt,
   rentals: Package,
+  appointments: Clock,
 };
 
 const ModulesSettings = () => {
