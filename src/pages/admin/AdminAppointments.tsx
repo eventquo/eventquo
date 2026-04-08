@@ -64,6 +64,14 @@ interface IntakeField {
 }
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+interface CalendarConnection {
+  id: string;
+  provider: string;
+  account_email: string | null;
+  is_active: boolean;
+  last_sync_at: string | null;
+  created_at: string;
+}
 
 const AdminAppointments = () => {
   const { orgId } = useOrgId();
