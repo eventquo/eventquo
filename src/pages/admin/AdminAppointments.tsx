@@ -123,20 +123,31 @@ const AdminAppointments = () => {
     setAppointments((data as any[]) || []);
   }, [orgId]);
 
-  const fetchCalendarConnections = useCallback(async () => {
+  const fetchExternalEvents = useCallback(async () => {
     if (!user) return;
-    const { data } = await supabase
-      .from("calendar_connections")
-      .select("id, provider, account_email, is_active, last_sync_at, created_at")
-      .eq("user_id", user.id)
-      .eq("is_active", true);
-    setCalendarConnections((data as any[]) || []);
+    setLoadingEvents(true);
+    try {
+      const now = new Date();
+      const { data, error } = await supabase.functions.invoke("calendar-events", {
+        body: {
+          time_min: addDays(now, -30).toISOString(),
+          time_max: addDays(now, 60).toISOString(),
+        },
+      });
+      if (!error && data?.events) {
+        setExternalEvents(data.events);
+      }
+    } catch (e) {
+      console.warn("Could not fetch calendar events:", e);
+    } finally {
+      setLoadingEvents(false);
+    }
   }, [user]);
 
   useEffect(() => {
     if (!orgId) return;
-    Promise.all([fetchPages(), fetchAppointments(), fetchCalendarConnections()]).then(() => setLoading(false));
-  }, [orgId, fetchPages, fetchAppointments, fetchCalendarConnections]);
+    Promise.all([fetchPages(), fetchAppointments(), fetchExternalEvents()]).then(() => setLoading(false));
+  }, [orgId, fetchPages, fetchAppointments, fetchExternalEvents]);
 
   const openCreate = () => {
     setEditPage(null);
