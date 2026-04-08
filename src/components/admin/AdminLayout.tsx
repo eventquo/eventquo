@@ -375,23 +375,16 @@ const AdminLayout = () => {
           )}
         >
           <div className={cn(
-            "border-b border-primary-foreground/10 flex flex-col items-center shrink-0 transition-all duration-300",
-            collapsed ? "p-2 gap-1" : "px-5 h-16 flex-row justify-between"
+            "border-b border-primary-foreground/10 flex items-center shrink-0 transition-all duration-300",
+            collapsed ? "p-3 justify-center h-16" : "p-5 justify-center h-16"
           )}>
-            <div className="inline-flex items-center h-full">
+            <div className="inline-flex items-center">
               {collapsed ? (
                 <img src={orgMonogramUrl || logoMark} alt="EventQuo" className="h-7 w-7 object-contain" />
               ) : (
                 <img src={orgLogoUrl || logoWhite} alt="EventQuo" className="h-8" />
               )}
             </div>
-            <button
-              onClick={toggleCollapsed}
-              className="p-1.5 rounded-lg text-primary-foreground/50 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors"
-              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            >
-              {collapsed ? <PanelLeft className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-            </button>
           </div>
 
           <nav className={cn(
@@ -450,14 +443,14 @@ const AdminLayout = () => {
             ))}
           </nav>
 
-          <div className="px-3 pb-1">
+          <div className="px-3 pb-1 space-y-1">
             {!feedbackDismissed && !collapsed && (
               <button
                 onClick={() => bugReportTrigger.current?.()}
                 className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors"
               >
                 <Bug className="w-4 h-4" />
-                <span className="flex-1 text-left">Report a bug</span>
+                <span className="flex-1 text-left">Feedback</span>
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -481,7 +474,32 @@ const AdminLayout = () => {
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="right" sideOffset={8}>
-                  <p>Report a bug</p>
+                  <p>Feedback</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+
+            {/* Collapse / Expand toggle */}
+            {!collapsed ? (
+              <button
+                onClick={toggleCollapsed}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors"
+              >
+                <PanelLeftClose className="w-4 h-4" />
+                <span>Collapse</span>
+              </button>
+            ) : (
+              <Tooltip delayDuration={0}>
+                <TooltipTrigger asChild>
+                  <button
+                    onClick={toggleCollapsed}
+                    className="w-full flex items-center justify-center px-3 py-2 rounded-xl text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-colors"
+                  >
+                    <PanelLeft className="w-[18px] h-[18px]" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="right" sideOffset={8}>
+                  <p>Expand</p>
                 </TooltipContent>
               </Tooltip>
             )}
