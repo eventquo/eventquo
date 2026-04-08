@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Calendar, Clock, Video, MapPin, CalendarSync } from "lucide-react";
+import { Calendar, Clock, Video, MapPin, CalendarSync, Plus } from "lucide-react";
 import { format, isPast, isFuture, addDays } from "date-fns";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
+import ContactBookAppointment from "./ContactBookAppointment";
 
 interface Appointment {
   id: string;
