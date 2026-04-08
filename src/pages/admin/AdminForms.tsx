@@ -79,8 +79,12 @@ const AdminForms = () => {
   const toggleActive = async (e: React.MouseEvent, id: string, current: boolean) => {
     e.preventDefault();
     e.stopPropagation();
-    await (supabase.from("forms" as any) as any).update({ is_active: !current }).eq("id", id);
-    fetchForms();
+    setForms((prev) => prev.map((f) => f.id === id ? { ...f, is_active: !current } : f));
+    const { error } = await (supabase.from("forms" as any) as any).update({ is_active: !current }).eq("id", id);
+    if (error) {
+      setForms((prev) => prev.map((f) => f.id === id ? { ...f, is_active: current } : f));
+      toast.error("Failed to update form status");
+    }
   };
 
   const deleteForm = async (e: React.MouseEvent, id: string) => {
