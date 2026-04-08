@@ -43,12 +43,16 @@ const CompleteProfile = () => {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [profileExists, setProfileExists] = useState(false);
-  const [hasInviteContext, setHasInviteContext] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [step, setStep] = useState<"password" | "profile">("password");
 
   const passwordValid = useMemo(() => PASSWORD_RULES.every((r) => r.test(password)), [password]);
   const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
+  const inviteContextActive =
+    searchParams.get("invite") === "1" ||
+    (typeof window !== "undefined" && window.location.hash.includes("type=invite")) ||
+    user?.user_metadata?.admin_invite === true ||
+    (typeof window !== "undefined" && window.sessionStorage.getItem(INVITE_SETUP_STORAGE_KEY) === "true");
 
   const applyProfileData = useCallback((data?: Partial<ProfileRow> | null) => {
     if (!data) return;
@@ -159,27 +163,17 @@ const CompleteProfile = () => {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-
-    const meta = user?.user_metadata || {};
-    const nextHasInviteContext =
-      searchParams.get("invite") === "1" ||
-      window.location.hash.includes("type=invite") ||
-      meta.admin_invite === true ||
-      window.sessionStorage.getItem(INVITE_SETUP_STORAGE_KEY) === "true";
-
-    if (nextHasInviteContext) {
+    if (inviteContextActive) {
       window.sessionStorage.setItem(INVITE_SETUP_STORAGE_KEY, "true");
     }
-
-    setHasInviteContext(nextHasInviteContext);
-  }, [searchParams, user?.user_metadata]);
+  }, [inviteContextActive]);
 
   useEffect(() => {
     if (!user || loading) return;
-    if (!hasInviteContext) {
+    if (!inviteContextActive) {
       navigate("/dashboard", { replace: true });
     }
-  }, [user, loading, hasInviteContext, navigate]);
+  }, [user, loading, inviteContextActive, navigate]);
 
   if (loading) {
     return (
@@ -216,7 +210,6 @@ const CompleteProfile = () => {
         window.sessionStorage.setItem(INVITE_SETUP_STORAGE_KEY, "true");
       }
 
-      setHasInviteContext(true);
       setStep("profile");
     } catch (e: any) {
       toast.error(e.message || "Failed to set password");

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Helmet } from "react-helmet-async";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { MapPin, Calendar, LogOut, CalendarCheck } from "lucide-react";
@@ -19,7 +19,6 @@ interface Event {
 
 const Dashboard = () => {
   const { user, role, loading, signOut, refreshRole } = useAuth();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [events, setEvents] = useState<Event[]>([]);
   const [fetching, setFetching] = useState(true);
