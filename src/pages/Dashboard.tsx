@@ -82,6 +82,12 @@ const Dashboard = () => {
   );
   if (!user) return <Navigate to="/auth" replace />;
 
+  // Redirect invited users who haven't completed their profile setup
+  const meta = user.user_metadata || {};
+  if (meta.admin_invite === true && meta.profile_complete !== true) {
+    return <Navigate to="/complete-profile" replace />;
+  }
+
   // Redirect super_admins to platform panel, admins to admin panel, vendors to vendor portal
   if (role === "super_admin") {
     return <Navigate to="/super-admin" replace />;
