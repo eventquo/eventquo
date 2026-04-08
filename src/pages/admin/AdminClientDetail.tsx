@@ -31,6 +31,7 @@ import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
 import SocialDmDialog from "@/components/admin/SocialDmDialog";
 import GravatarAvatar from "@/components/admin/GravatarAvatar";
 import ContactPipeline from "@/components/admin/ContactPipeline";
+import ContactAppointments from "@/components/admin/ContactAppointments";
 
 // X/Twitter icon
 const XIcon = ({ className }: { className?: string }) => (
@@ -1012,6 +1013,9 @@ const AdminClientDetail = () => {
 
           {/* Custom Fields — under main card */}
           <CustomFieldsCard entityType="contact" entityId={clientId} entityClassification={client?.client_type} />
+
+          {/* Appointments */}
+          <ContactAppointments clientId={clientId!} />
 
           {/* Notes / Communication Log */}
           {isVisible("notes") && (
