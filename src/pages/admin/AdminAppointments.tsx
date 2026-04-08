@@ -832,6 +832,102 @@ const AdminAppointments = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Manual Booking Dialog */}
+      <Dialog open={showBook} onOpenChange={setShowBook}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Book Appointment</DialogTitle>
+            <DialogDescription>Manually book a contact into a booking page.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Booking Page *</Label>
+              <Select value={bookPageId} onValueChange={setBookPageId}>
+                <SelectTrigger><SelectValue placeholder="Select a booking page" /></SelectTrigger>
+                <SelectContent>
+                  {pages.filter((p) => p.is_active).map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      <span className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: p.color }} />
+                        {p.title} ({p.duration_minutes} min)
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Search Contact</Label>
+              <Input
+                value={contactSearch}
+                onChange={(e) => searchContacts(e.target.value)}
+                placeholder="Type name or email to search..."
+              />
+              {contactResults.length > 0 && (
+                <div className="border rounded-md max-h-32 overflow-y-auto">
+                  {contactResults.map((c) => (
+                    <button
+                      key={c.id}
+                      onClick={() => selectContact(c)}
+                      className="w-full text-left px-3 py-2 hover:bg-muted/50 text-sm border-b last:border-b-0"
+                    >
+                      <span className="font-medium">{c.first_name}{c.last_name ? ` ${c.last_name}` : ""}</span>
+                      {c.email && <span className="text-muted-foreground ml-2 text-xs">{c.email}</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Name *</Label>
+                <Input value={bookName} onChange={(e) => setBookName(e.target.value)} placeholder="Guest name" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Email *</Label>
+                <Input type="email" value={bookEmail} onChange={(e) => setBookEmail(e.target.value)} placeholder="email@example.com" />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Phone (optional)</Label>
+              <Input value={bookPhone} onChange={(e) => setBookPhone(e.target.value)} placeholder="+1 555-0123" />
+            </div>
+
+            <div className="grid gap-3 grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Date *</Label>
+                <Input type="date" value={bookDate} onChange={(e) => setBookDate(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Start Time *</Label>
+                <Input type="time" value={bookStartTime} onChange={(e) => setBookStartTime(e.target.value)} />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Notes (optional)</Label>
+              <Textarea value={bookNotes} onChange={(e) => setBookNotes(e.target.value)} rows={2} placeholder="Internal notes..." />
+            </div>
+
+            {bookPageId && pages.find((p) => p.id === bookPageId)?.meeting_type === "google_meet" && (
+              <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-md">
+                <Video className="h-4 w-4 text-muted-foreground" />
+                <span className="text-xs text-muted-foreground">A Google Meet link will be auto-generated</span>
+              </div>
+            )}
+
+            <DialogFooter>
+              <Button onClick={handleManualBook} disabled={bookSaving}>
+                {bookSaving ? "Booking..." : "Book Appointment"}
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
