@@ -37,10 +37,10 @@ const allNavItems = [
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const, sidebarKey: "clients" },
   { to: "/admin/vendors", icon: Building2, label: "Vendors", moduleKey: "vendors" as ModuleKey, sidebarKey: "vendors" },
   { to: "/admin/events", icon: CalendarCheck, label: "Events", moduleKey: "events" as ModuleKey, sidebarKey: "events" },
+  { to: "/admin/appointments", icon: Clock, label: "Appointments", moduleKey: "appointments" as ModuleKey, sidebarKey: "appointments" },
   { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two", hideOnMobile: true, moduleKey: "task_flows" as ModuleKey, sidebarKey: "task_flows" },
   { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three", moduleKey: "staff" as ModuleKey, sidebarKey: "staff" },
   { to: "/admin/rentals", icon: Package, label: "Rentals", moduleKey: "rentals" as ModuleKey, sidebarKey: "rentals" },
-  { to: "/admin/appointments", icon: Clock, label: "Appointments", moduleKey: "appointments" as ModuleKey, sidebarKey: "appointments" },
   { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two", hideOnMobile: true, sidebarKey: "forms" },
   { to: "/admin/payments", icon: CreditCard, label: "Accounting", minTier: "package_two", sidebarKey: "payments" },
 ];
