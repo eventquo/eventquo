@@ -1015,7 +1015,7 @@ const AdminClientDetail = () => {
           <CustomFieldsCard entityType="contact" entityId={clientId} entityClassification={client?.client_type} />
 
           {/* Appointments */}
-          <ContactAppointments clientId={clientId!} clientEmail={client?.email} />
+          <ContactAppointments clientId={clientId!} clientEmail={client?.email} clientName={client ? `${client.first_name} ${client.last_name || ""}`.trim() : undefined} />
 
           {/* Notes / Communication Log */}
           {isVisible("notes") && (
