@@ -487,11 +487,18 @@ const AdminAppointments = () => {
             <TabsTrigger value="upcoming" className="gap-1.5 flex-1 sm:flex-initial"><Calendar className="h-3.5 w-3.5" />Upcoming</TabsTrigger>
             <TabsTrigger value="past" className="gap-1.5 flex-1 sm:flex-initial"><Clock className="h-3.5 w-3.5" />Past</TabsTrigger>
           </TabsList>
-          {tab === "pages" && (
-            <Button onClick={openCreate} size="sm" className="gap-1.5">
-              <Plus className="h-4 w-4" />New Booking Page
-            </Button>
-          )}
+          <div className="flex gap-2">
+            {tab === "pages" && (
+              <Button onClick={openCreate} size="sm" className="gap-1.5">
+                <Plus className="h-4 w-4" />New Booking Page
+              </Button>
+            )}
+            {(tab === "upcoming" || tab === "past") && pages.length > 0 && (
+              <Button onClick={() => setShowBook(true)} size="sm" className="gap-1.5">
+                <UserPlus className="h-4 w-4" />Book
+              </Button>
+            )}
+          </div>
         </div>
 
         <TabsContent value="pages">
