@@ -1,0 +1,1 @@
+UPDATE persona_presets SET sidebar_config = array_append(sidebar_config, 'appointments') WHERE NOT ('appointments' = ANY(sidebar_config));
