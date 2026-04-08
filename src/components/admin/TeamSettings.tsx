@@ -25,6 +25,7 @@ interface TeamMember {
 
 const TeamSettings = () => {
   const { user, subscription } = useAuth();
+  const { has: hasOverride } = useOrgOverrides();
   const [invites, setInvites] = useState<AdminInvite[]>([]);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -136,7 +137,6 @@ const TeamSettings = () => {
   const adminMembers = members.filter(m => m.role === "admin");
   const staffMembers = members.filter(m => m.role === "staff");
 
-  const { has: hasOverride } = useOrgOverrides();
   const unlimitedUsers = hasOverride("unlimited_users");
   const tier = subscription.tier ? PLAN_TIERS[subscription.tier] : null;
   const userLimit = unlimitedUsers ? Infinity : (tier?.users ?? 1);
