@@ -121,6 +121,9 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     setMappings({});
     setStaticValues({});
     setUseStatic({});
+    setCustomMappings({});
+    setCustomStaticValues({});
+    setUseCustomStatic({});
     setResults({ success: 0, failed: 0, updated: 0 });
     setFailedRows([]);
     setSelectedTagIds(new Set());
