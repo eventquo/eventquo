@@ -14,7 +14,7 @@ import { Plus, Copy, ExternalLink, Clock, Calendar, Settings2, Trash2, Code2, Lo
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { format, parseISO, isFuture, isPast, addDays } from "date-fns";
+import { format, parseISO, isFuture, isPast, addDays, addMinutes } from "date-fns";
 import { Separator } from "@/components/ui/separator";
 
 interface BookingPage {
