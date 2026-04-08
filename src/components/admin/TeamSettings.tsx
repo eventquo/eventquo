@@ -25,6 +25,7 @@ interface TeamMember {
 
 const TeamSettings = () => {
   const { user, subscription } = useAuth();
+  const { has: hasOverride } = useOrgOverrides();
   const [invites, setInvites] = useState<AdminInvite[]>([]);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
