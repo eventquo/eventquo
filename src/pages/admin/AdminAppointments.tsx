@@ -923,6 +923,43 @@ const AppointmentList = ({ items, pages, onCancel, onUpdate, emptyText, external
           )}
         </DialogContent>
       </Dialog>
+
+      {/* View External Event Dialog */}
+      <Dialog open={!!viewEvent} onOpenChange={(open) => !open && setViewEvent(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Calendar Event</DialogTitle>
+            <DialogDescription>This event is synced from your {viewEvent?.provider === "google" ? "Google" : "Outlook"} calendar.</DialogDescription>
+          </DialogHeader>
+          {viewEvent && (
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Event</p>
+                <p className="text-sm font-medium">{viewEvent.title}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Date & Time</p>
+                <p className="text-sm">
+                  {viewEvent.all_day
+                    ? format(new Date(viewEvent.start), "EEEE, MMMM d, yyyy") + " · All day"
+                    : format(new Date(viewEvent.start), "EEEE, MMMM d, yyyy · h:mm a") + " – " + format(new Date(viewEvent.end), "h:mm a")}
+                </p>
+              </div>
+              {viewEvent.calendar_email && (
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Calendar</p>
+                  <p className="text-sm">{viewEvent.calendar_email}</p>
+                </div>
+              )}
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Source</p>
+                <Badge variant="outline" className="capitalize">{viewEvent.provider === "google" ? "Google Calendar" : "Outlook Calendar"}</Badge>
+              </div>
+              <p className="text-[11px] text-muted-foreground">To edit this event, make changes directly in your {viewEvent.provider === "google" ? "Google" : "Outlook"} calendar.</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 };
