@@ -77,6 +77,8 @@ interface Client {
   facebook?: string | null;
   x_handle?: string | null;
   linkedin?: string | null;
+  address?: string | null;
+  owner_user_id?: string | null;
 }
 
 interface Trip {
@@ -123,7 +125,8 @@ const AdminClientDetail = () => {
   const [showAddTrip, setShowAddTrip] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
-  const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "", location: "", company_name: "", instagram: "", facebook: "", x_handle: "", linkedin: "", tiktok: "", website: "" });
+  const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "", location: "", company_name: "", instagram: "", facebook: "", x_handle: "", linkedin: "", tiktok: "", website: "", address: "", owner_user_id: "" });
+  const [orgMembers, setOrgMembers] = useState<{ user_id: string; full_name: string }[]>([]);
   // Social DM dialog state
   const [socialDm, setSocialDm] = useState<{ platform: "instagram" | "facebook" | "x" | "linkedin"; handle: string } | null>(null);
   const [saving, setSaving] = useState(false);
