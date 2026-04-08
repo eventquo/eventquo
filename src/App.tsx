@@ -126,6 +126,7 @@ const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const EmailCallback = lazy(() => import("./pages/EmailCallback"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
 const AdminStripeIntegration = lazy(() => import("./pages/admin/AdminStripeIntegration"));
+const PublicBookingPage = lazy(() => import("./pages/PublicBookingPage"));
 
 const queryClient = new QueryClient();
 
