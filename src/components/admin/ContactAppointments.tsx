@@ -33,6 +33,7 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showBook, setShowBook] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
