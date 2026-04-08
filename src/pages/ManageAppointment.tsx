@@ -29,6 +29,7 @@ interface BookingPageData {
   min_notice_hours: number;
   max_advance_days: number;
   buffer_minutes: number;
+  org_id: string;
 }
 
 interface AvailRow {
@@ -46,6 +47,7 @@ const ManageAppointment = () => {
   const [page, setPage] = useState<BookingPageData | null>(null);
   const [availability, setAvailability] = useState<AvailRow[]>([]);
   const [existingAppts, setExistingAppts] = useState<{ start_time: string; end_time: string }[]>([]);
+  const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
 
   const [view, setView] = useState<"details" | "reschedule" | "cancel" | "done">("details");
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
@@ -69,6 +71,17 @@ const ManageAppointment = () => {
       setPage(data.booking_page);
       setAvailability(data.availability || []);
       setExistingAppts(data.existing_appointments || []);
+
+      // Fetch org logo
+      if (data.booking_page?.org_id) {
+        const { data: orgData } = await supabase
+          .from("organizations")
+          .select("logo_url")
+          .eq("id", data.booking_page.org_id)
+          .maybeSingle();
+        if (orgData?.logo_url) setOrgLogoUrl(orgData.logo_url);
+      }
+
       setLoading(false);
     })();
   }, [token]);
@@ -229,9 +242,13 @@ const ManageAppointment = () => {
       <div className="w-full max-w-md">
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="h-10 w-10 rounded-full mx-auto mb-3 flex items-center justify-center" style={{ backgroundColor: themeColor }}>
-            <Clock className="h-5 w-5 text-white" />
-          </div>
+          {orgLogoUrl ? (
+            <img src={orgLogoUrl} alt="" className="h-10 mx-auto mb-3 object-contain" />
+          ) : (
+            <div className="h-10 w-10 rounded-full mx-auto mb-3 flex items-center justify-center" style={{ backgroundColor: themeColor }}>
+              <Clock className="h-5 w-5 text-white" />
+            </div>
+          )}
           <h1 className="text-xl font-bold text-foreground">{page.title}</h1>
           <p className="text-sm text-muted-foreground mt-1">Manage your appointment</p>
         </div>

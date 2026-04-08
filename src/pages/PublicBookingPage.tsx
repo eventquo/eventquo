@@ -45,6 +45,7 @@ const PublicBookingPage = () => {
   const isEmbed = searchParams.get("embed") === "true";
 
   const [page, setPage] = useState<BookingPage | null>(null);
+  const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const [availability, setAvailability] = useState<AvailabilityRow[]>([]);
   const [intakeFields, setIntakeFields] = useState<IntakeField[]>([]);
   const [existingAppts, setExistingAppts] = useState<{ start_time: string; end_time: string }[]>([]);
@@ -77,6 +78,14 @@ const PublicBookingPage = () => {
 
       if (!bp) { setNotFound(true); setLoading(false); return; }
       setPage(bp as any);
+
+      // Fetch org logo
+      const { data: orgData } = await supabase
+        .from("organizations")
+        .select("logo_url")
+        .eq("id", bp.org_id)
+        .maybeSingle();
+      if (orgData?.logo_url) setOrgLogoUrl(orgData.logo_url);
 
       const [availRes, fieldsRes, apptsRes] = await Promise.all([
         supabase.from("availability_schedules").select("*").eq("booking_page_id", bp.id),
@@ -331,9 +340,13 @@ const PublicBookingPage = () => {
       <div className="w-full max-w-md">
         {/* Header */}
         <div className="text-center mb-6">
-          <div className="h-10 w-10 rounded-full mx-auto mb-3 flex items-center justify-center" style={{ backgroundColor: themeColor }}>
-            <Clock className="h-5 w-5 text-white" />
-          </div>
+          {orgLogoUrl ? (
+            <img src={orgLogoUrl} alt="" className="h-10 mx-auto mb-3 object-contain" />
+          ) : (
+            <div className="h-10 w-10 rounded-full mx-auto mb-3 flex items-center justify-center" style={{ backgroundColor: themeColor }}>
+              <Clock className="h-5 w-5 text-white" />
+            </div>
+          )}
           <h1 className="text-xl font-bold text-foreground">{page.title}</h1>
           {page.description && <p className="text-sm text-muted-foreground mt-1">{page.description}</p>}
           <div className="flex items-center justify-center gap-3 mt-2 flex-wrap">
