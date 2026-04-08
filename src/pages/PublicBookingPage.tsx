@@ -48,6 +48,7 @@ const PublicBookingPage = () => {
   const [availability, setAvailability] = useState<AvailabilityRow[]>([]);
   const [intakeFields, setIntakeFields] = useState<IntakeField[]>([]);
   const [existingAppts, setExistingAppts] = useState<{ start_time: string; end_time: string }[]>([]);
+  const [externalBusy, setExternalBusy] = useState<{ start: string; end: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
