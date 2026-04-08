@@ -693,13 +693,57 @@ const AdminAppointments = () => {
 };
 
 /* Appointment list sub-component */
-const AppointmentList = ({ items, pages, onCancel, emptyText, externalEvents = [] }: {
+const AppointmentList = ({ items, pages, onCancel, onUpdate, emptyText, externalEvents = [] }: {
   items: Appointment[];
   pages: BookingPage[];
   onCancel?: (id: string) => void;
+  onUpdate?: (id: string, updates: Partial<Appointment>) => void;
   emptyText: string;
   externalEvents?: ExternalCalendarEvent[];
 }) => {
+  const [editApt, setEditApt] = useState<Appointment | null>(null);
+  const [editNotes, setEditNotes] = useState("");
+  const [editDate, setEditDate] = useState("");
+  const [editStartTime, setEditStartTime] = useState("");
+  const [editEndTime, setEditEndTime] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const openEdit = (apt: Appointment) => {
+    setEditApt(apt);
+    setEditNotes(apt.notes || "");
+    const startDt = parseISO(apt.start_time);
+    const endDt = parseISO(apt.end_time);
+    setEditDate(format(startDt, "yyyy-MM-dd"));
+    setEditStartTime(format(startDt, "HH:mm"));
+    setEditEndTime(format(endDt, "HH:mm"));
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editApt) return;
+    setSaving(true);
+    const newStart = new Date(`${editDate}T${editStartTime}:00`).toISOString();
+    const newEnd = new Date(`${editDate}T${editEndTime}:00`).toISOString();
+    const { error } = await supabase
+      .from("appointments")
+      .update({
+        start_time: newStart,
+        end_time: newEnd,
+        notes: editNotes || null,
+      })
+      .eq("id", editApt.id);
+    setSaving(false);
+    if (error) {
+      toast.error("Failed to update appointment");
+      return;
+    }
+    toast.success("Appointment updated");
+    onUpdate?.(editApt.id, { start_time: newStart, end_time: newEnd, notes: editNotes || null });
+    setEditApt(null);
+  };
+
+  const manageUrl = (apt: Appointment) =>
+    `${window.location.origin}/appointment/manage/${apt.manage_token}`;
+
   // Merge appointments and external events into a unified sorted list
   type UnifiedItem = { type: "appointment"; data: Appointment } | { type: "external"; data: ExternalCalendarEvent };
 
@@ -722,61 +766,157 @@ const AppointmentList = ({ items, pages, onCancel, emptyText, externalEvents = [
   }
 
   return (
-    <div className="space-y-2">
-      {unified.map((item) => {
-        if (item.type === "appointment") {
-          const apt = item.data;
-          const page = pages.find((p) => p.id === apt.booking_page_id);
-          return (
-            <div key={apt.id} className="rounded-lg border border-border bg-card p-3.5 flex items-center gap-3">
-              <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: page?.color || "#7c3aed" }} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium text-foreground truncate">{apt.guest_name}</p>
-                  <Badge variant={apt.status === "cancelled" ? "destructive" : "default"} className="text-[10px] shrink-0">
-                    {apt.status}
-                  </Badge>
+    <>
+      <div className="space-y-2">
+        {unified.map((item) => {
+          if (item.type === "appointment") {
+            const apt = item.data;
+            const page = pages.find((p) => p.id === apt.booking_page_id);
+            return (
+              <div
+                key={apt.id}
+                className="rounded-lg border border-border bg-card p-3.5 flex items-center gap-3 cursor-pointer hover:bg-muted/30 transition-colors"
+                onClick={() => openEdit(apt)}
+              >
+                <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: page?.color || "#7c3aed" }} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium text-foreground truncate">{apt.guest_name}</p>
+                    <Badge variant={apt.status === "cancelled" ? "destructive" : "default"} className="text-[10px] shrink-0">
+                      {apt.status}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {format(parseISO(apt.start_time), "MMM d, yyyy · h:mm a")} – {format(parseISO(apt.end_time), "h:mm a")}
+                    {page ? ` · ${page.title}` : ""}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{apt.guest_email}{apt.guest_phone ? ` · ${apt.guest_phone}` : ""}</p>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {format(parseISO(apt.start_time), "MMM d, yyyy · h:mm a")} – {format(parseISO(apt.end_time), "h:mm a")}
-                  {page ? ` · ${page.title}` : ""}
-                </p>
-                <p className="text-xs text-muted-foreground">{apt.guest_email}{apt.guest_phone ? ` · ${apt.guest_phone}` : ""}</p>
+                {onCancel && apt.status !== "cancelled" && isFuture(parseISO(apt.start_time)) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs text-destructive"
+                    onClick={(e) => { e.stopPropagation(); onCancel(apt.id); }}
+                  >
+                    Cancel
+                  </Button>
+                )}
               </div>
-              {onCancel && apt.status !== "cancelled" && isFuture(parseISO(apt.start_time)) && (
-                <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" onClick={() => onCancel(apt.id)}>Cancel</Button>
+            );
+          } else {
+            const evt = item.data;
+            return (
+              <div key={`ext-${evt.id}`} className="rounded-lg border border-dashed border-border bg-muted/30 p-3.5 flex items-center gap-3">
+                <div className="h-2.5 w-2.5 rounded-full shrink-0 bg-muted-foreground/40" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium text-foreground truncate">{evt.title}</p>
+                    <Badge variant="outline" className="text-[10px] shrink-0 capitalize gap-1">
+                      {evt.provider === "google" ? (
+                        <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="none"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+                      ) : (
+                        <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="none"><path d="M1 1h10.5v10.5H1V1z" fill="#F25022"/><path d="M12.5 1H23v10.5H12.5V1z" fill="#7FBA00"/><path d="M1 12.5h10.5V23H1V12.5z" fill="#00A4EF"/><path d="M12.5 12.5H23V23H12.5V12.5z" fill="#FFB900"/></svg>
+                      )}
+                      {evt.provider === "google" ? "Google" : "Outlook"}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {evt.all_day
+                      ? format(new Date(evt.start), "MMM d, yyyy") + " · All day"
+                      : format(new Date(evt.start), "MMM d, yyyy · h:mm a") + " – " + format(new Date(evt.end), "h:mm a")}
+                    {evt.calendar_email ? ` · ${evt.calendar_email}` : ""}
+                  </p>
+                </div>
+              </div>
+            );
+          }
+        })}
+      </div>
+
+      {/* Edit Appointment Dialog */}
+      <Dialog open={!!editApt} onOpenChange={(open) => !open && setEditApt(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Appointment</DialogTitle>
+            <DialogDescription>Update the date, time, or notes for this appointment.</DialogDescription>
+          </DialogHeader>
+          {editApt && (
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Guest</p>
+                <p className="text-sm font-medium">{editApt.guest_name}</p>
+                <p className="text-xs text-muted-foreground">{editApt.guest_email}{editApt.guest_phone ? ` · ${editApt.guest_phone}` : ""}</p>
+              </div>
+
+              {editApt.status !== "cancelled" && (
+                <>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Date</Label>
+                      <Input type="date" value={editDate} onChange={(e) => setEditDate(e.target.value)} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Start</Label>
+                      <Input type="time" value={editStartTime} onChange={(e) => setEditStartTime(e.target.value)} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">End</Label>
+                      <Input type="time" value={editEndTime} onChange={(e) => setEditEndTime(e.target.value)} />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Notes</Label>
+                    <Textarea value={editNotes} onChange={(e) => setEditNotes(e.target.value)} rows={2} placeholder="Add internal notes..." />
+                  </div>
+                </>
               )}
-            </div>
-          );
-        } else {
-          const evt = item.data;
-          return (
-            <div key={`ext-${evt.id}`} className="rounded-lg border border-dashed border-border bg-muted/30 p-3.5 flex items-center gap-3">
-              <div className="h-2.5 w-2.5 rounded-full shrink-0 bg-muted-foreground/40" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium text-foreground truncate">{evt.title}</p>
-                  <Badge variant="outline" className="text-[10px] shrink-0 capitalize gap-1">
-                    {evt.provider === "google" ? (
-                      <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="none"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
-                    ) : (
-                      <svg viewBox="0 0 24 24" className="h-2.5 w-2.5" fill="none"><path d="M1 1h10.5v10.5H1V1z" fill="#F25022"/><path d="M12.5 1H23v10.5H12.5V1z" fill="#7FBA00"/><path d="M1 12.5h10.5V23H1V12.5z" fill="#00A4EF"/><path d="M12.5 12.5H23V23H12.5V12.5z" fill="#FFB900"/></svg>
-                    )}
-                    {evt.provider === "google" ? "Google" : "Outlook"}
-                  </Badge>
+
+              {editApt.intake_responses && Object.keys(editApt.intake_responses).length > 0 && (
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Intake Responses</p>
+                  <div className="space-y-1">
+                    {Object.entries(editApt.intake_responses).map(([key, val]) => (
+                      <p key={key} className="text-xs text-muted-foreground"><span className="font-medium text-foreground">{key}:</span> {String(val)}</p>
+                    ))}
+                  </div>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {evt.all_day
-                    ? format(new Date(evt.start), "MMM d, yyyy") + " · All day"
-                    : format(new Date(evt.start), "MMM d, yyyy · h:mm a") + " – " + format(new Date(evt.end), "h:mm a")}
-                  {evt.calendar_email ? ` · ${evt.calendar_email}` : ""}
-                </p>
+              )}
+
+              {/* Manage link */}
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Guest Manage Link</p>
+                <div className="flex gap-2">
+                  <Input readOnly value={manageUrl(editApt)} className="text-xs" />
+                  <Button size="sm" variant="outline" onClick={() => { navigator.clipboard.writeText(manageUrl(editApt)); toast.success("Link copied!"); }}>
+                    <Copy className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-1">Share this link with the guest so they can reschedule or cancel.</p>
               </div>
+
+              <DialogFooter className="gap-2">
+                {editApt.status !== "cancelled" && onCancel && isFuture(parseISO(editApt.start_time)) && (
+                  <Button
+                    variant="outline"
+                    className="text-destructive border-destructive/30 hover:bg-destructive/10"
+                    onClick={() => { onCancel(editApt.id); setEditApt(null); }}
+                  >
+                    Cancel Appointment
+                  </Button>
+                )}
+                {editApt.status !== "cancelled" && (
+                  <Button onClick={handleSaveEdit} disabled={saving}>
+                    {saving ? "Saving..." : "Save Changes"}
+                  </Button>
+                )}
+              </DialogFooter>
             </div>
-          );
-        }
-      })}
-    </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 
