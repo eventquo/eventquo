@@ -21,6 +21,10 @@ interface CalendarEvent {
   end: string;
   all_day: boolean;
   provider: string;
+  description?: string | null;
+  attendee_emails?: string[];
+  organizer_email?: string | null;
+  calendar_email?: string | null;
 }
 
 export default function ContactAppointments({ clientId, clientEmail }: { clientId: string; clientEmail?: string | null }) {
@@ -56,11 +60,21 @@ export default function ContactAppointments({ clientId, clientEmail }: { clientI
           },
         });
         if (data?.events) {
-          // Filter events whose title or description contains the contact's email
           const emailLower = clientEmail.toLowerCase().trim();
-          const matched = (data.events as CalendarEvent[]).filter((e) =>
-            e.title?.toLowerCase().includes(emailLower)
-          );
+          const matched = (data.events as CalendarEvent[]).filter((e) => {
+            const searchableText = [
+              e.title,
+              e.description,
+              e.organizer_email,
+              e.calendar_email,
+              ...(e.attendee_emails || []),
+            ]
+              .filter(Boolean)
+              .join(" ")
+              .toLowerCase();
+
+            return searchableText.includes(emailLower);
+          });
           setCalendarEvents(matched);
         }
       } catch {
@@ -76,6 +90,7 @@ export default function ContactAppointments({ clientId, clientEmail }: { clientI
   const upcoming = appointments.filter((a) => a.status === "confirmed" && !isPast(new Date(a.start_time)));
   const past = appointments.filter((a) => a.status !== "confirmed" || isPast(new Date(a.start_time)));
   const upcomingCal = calendarEvents.filter((e) => isFuture(new Date(e.start)));
+  const pastCal = calendarEvents.filter((e) => !isFuture(new Date(e.start)));
 
   const totalCount = appointments.length + calendarEvents.length;
 
@@ -155,6 +170,7 @@ export default function ContactAppointments({ clientId, clientEmail }: { clientI
           {upcoming.map((a) => <AppointmentRow key={a.id} a={a} />)}
           {upcomingCal.map((e) => <CalendarRow key={e.id} e={e} />)}
           {past.map((a) => <AppointmentRow key={a.id} a={a} />)}
+          {pastCal.map((e) => <CalendarRow key={e.id} e={e} />)}
         </div>
       )}
     </div>
