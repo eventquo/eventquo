@@ -458,6 +458,61 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
               ))}
             </div>
 
+            {/* Custom fields mapping */}
+            {customFields.length > 0 && (
+              <div className="space-y-3 border-t border-border pt-4">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Custom Fields</p>
+                {customFields.map((cf) => (
+                  <div key={cf.id} className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-sans text-foreground">
+                        {cf.field_name}{cf.is_required && <span className="text-destructive ml-0.5">*</span>}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setUseCustomStatic({ ...useCustomStatic, [cf.id]: !useCustomStatic[cf.id] })}
+                        className="text-[11px] font-sans text-accent hover:underline"
+                      >
+                        {useCustomStatic[cf.id] ? "Map to column" : "Type a value"}
+                      </button>
+                    </div>
+                    {useCustomStatic[cf.id] ? (
+                      cf.field_type === "select" || cf.field_type === "multi_select" ? (
+                        <select
+                          value={customStaticValues[cf.id] || ""}
+                          onChange={(e) => setCustomStaticValues({ ...customStaticValues, [cf.id]: e.target.value })}
+                          className="w-full px-3 py-1.5 border border-border rounded-sm text-sm bg-background text-foreground"
+                        >
+                          <option value="">— Select —</option>
+                          {cf.field_options.map((opt) => (
+                            <option key={opt} value={opt}>{opt}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <Input
+                          placeholder={`Value for all rows…`}
+                          value={customStaticValues[cf.id] || ""}
+                          onChange={(e) => setCustomStaticValues({ ...customStaticValues, [cf.id]: e.target.value })}
+                          className="text-sm"
+                        />
+                      )
+                    ) : (
+                      <select
+                        value={customMappings[cf.id] || ""}
+                        onChange={(e) => setCustomMappings({ ...customMappings, [cf.id]: e.target.value })}
+                        className="w-full px-3 py-1.5 border border-border rounded-sm text-sm bg-background text-foreground"
+                      >
+                        <option value="">— Skip —</option>
+                        {csvHeaders.map((h) => (
+                          <option key={h} value={h}>{h}</option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Tag assignment section */}
             {tagConfig && (
               <div className="border-t border-border pt-4 space-y-2">
