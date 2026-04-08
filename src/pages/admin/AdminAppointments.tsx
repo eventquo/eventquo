@@ -713,6 +713,7 @@ const AppointmentList = ({ items, pages, onCancel, onUpdate, emptyText, external
   const [editStartTime, setEditStartTime] = useState("");
   const [editEndTime, setEditEndTime] = useState("");
   const [saving, setSaving] = useState(false);
+  const [viewEvent, setViewEvent] = useState<ExternalCalendarEvent | null>(null);
 
   const openEdit = (apt: Appointment) => {
     setEditApt(apt);
@@ -813,7 +814,7 @@ const AppointmentList = ({ items, pages, onCancel, onUpdate, emptyText, external
           } else {
             const evt = item.data;
             return (
-              <div key={`ext-${evt.id}`} className="rounded-lg border border-dashed border-border bg-muted/30 p-3.5 flex items-center gap-3">
+              <div key={`ext-${evt.id}`} className="rounded-lg border border-dashed border-border bg-muted/30 p-3.5 flex items-center gap-3 cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setViewEvent(evt)}>
                 <div className="h-2.5 w-2.5 rounded-full shrink-0 bg-muted-foreground/40" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
@@ -918,6 +919,43 @@ const AppointmentList = ({ items, pages, onCancel, onUpdate, emptyText, external
                   </Button>
                 )}
               </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* View External Event Dialog */}
+      <Dialog open={!!viewEvent} onOpenChange={(open) => !open && setViewEvent(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Calendar Event</DialogTitle>
+            <DialogDescription>This event is synced from your {viewEvent?.provider === "google" ? "Google" : "Outlook"} calendar.</DialogDescription>
+          </DialogHeader>
+          {viewEvent && (
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Event</p>
+                <p className="text-sm font-medium">{viewEvent.title}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Date & Time</p>
+                <p className="text-sm">
+                  {viewEvent.all_day
+                    ? format(new Date(viewEvent.start), "EEEE, MMMM d, yyyy") + " · All day"
+                    : format(new Date(viewEvent.start), "EEEE, MMMM d, yyyy · h:mm a") + " – " + format(new Date(viewEvent.end), "h:mm a")}
+                </p>
+              </div>
+              {viewEvent.calendar_email && (
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Calendar</p>
+                  <p className="text-sm">{viewEvent.calendar_email}</p>
+                </div>
+              )}
+              <div>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Source</p>
+                <Badge variant="outline" className="capitalize">{viewEvent.provider === "google" ? "Google Calendar" : "Outlook Calendar"}</Badge>
+              </div>
+              <p className="text-[11px] text-muted-foreground">To edit this event, make changes directly in your {viewEvent.provider === "google" ? "Google" : "Outlook"} calendar.</p>
             </div>
           )}
         </DialogContent>
