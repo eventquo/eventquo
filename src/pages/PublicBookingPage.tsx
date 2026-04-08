@@ -314,7 +314,7 @@ const PublicBookingPage = () => {
         {step === "form" && selectedDate && selectedTime && (
           <div className="rounded-xl border border-border bg-card p-5">
             <div className="flex items-center gap-2 mb-1">
-              <Button variant="ghost" size="sm" onClick={() => setStep("time")}><ChevronLeft className="h-4 w-4" /></Button>
+              <Button variant="ghost" size="sm" onClick={() => setStep("calendar")}><ChevronLeft className="h-4 w-4" /></Button>
               <h2 className="text-sm font-semibold text-foreground">Your Details</h2>
             </div>
             <p className="text-xs text-muted-foreground mb-4 ml-9">
