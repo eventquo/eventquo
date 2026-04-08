@@ -71,6 +71,17 @@ const ManageAppointment = () => {
       setPage(data.booking_page);
       setAvailability(data.availability || []);
       setExistingAppts(data.existing_appointments || []);
+
+      // Fetch org logo
+      if (data.booking_page?.org_id) {
+        const { data: orgData } = await supabase
+          .from("organizations")
+          .select("logo_url")
+          .eq("id", data.booking_page.org_id)
+          .maybeSingle();
+        if (orgData?.logo_url) setOrgLogoUrl(orgData.logo_url);
+      }
+
       setLoading(false);
     })();
   }, [token]);
