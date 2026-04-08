@@ -148,11 +148,15 @@ export default function ContactAppointments({ clientId, clientEmail }: { clientI
         </div>
       </div>
 
-      <div className="space-y-0.5">
-        {upcoming.map((a) => <AppointmentRow key={a.id} a={a} />)}
-        {upcomingCal.map((e) => <CalendarRow key={e.id} e={e} />)}
-        {past.map((a) => <AppointmentRow key={a.id} a={a} />)}
-      </div>
+      {appointments.length === 0 && calendarEvents.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No appointments yet</p>
+      ) : (
+        <div className="space-y-0.5">
+          {upcoming.map((a) => <AppointmentRow key={a.id} a={a} />)}
+          {upcomingCal.map((e) => <CalendarRow key={e.id} e={e} />)}
+          {past.map((a) => <AppointmentRow key={a.id} a={a} />)}
+        </div>
+      )}
     </div>
   );
 }
