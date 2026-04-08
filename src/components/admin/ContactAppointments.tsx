@@ -147,25 +147,33 @@ export default function ContactAppointments({ clientId, clientEmail, clientName 
     </button>
   );
 
-  const CalendarRow = ({ e }: { e: CalendarEvent }) => (
-    <div className="w-full flex items-center gap-3 py-2 px-3 rounded-lg text-left border border-dashed border-border/60">
-      <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center shrink-0">
-        <CalendarSync className="w-3.5 h-3.5 text-muted-foreground" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium truncate">{e.title || "Calendar Event"}</p>
-        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-          <span>
-            {e.all_day
-              ? format(new Date(e.start), "MMM d, yyyy")
-              : format(new Date(e.start), "MMM d, yyyy · h:mm a")}
-          </span>
-          <Badge variant="outline" className="text-[9px] px-1.5 py-0">{e.provider}</Badge>
+  const CalendarRow = ({ e }: { e: CalendarEvent }) => {
+    let dateStr = "Unknown date";
+    try {
+      const d = new Date(e.start);
+      if (!isNaN(d.getTime())) {
+        dateStr = e.all_day
+          ? format(d, "MMM d, yyyy")
+          : format(d, "MMM d, yyyy · h:mm a");
+      }
+    } catch { /* guard */ }
+
+    return (
+      <div className="w-full flex items-center gap-3 py-2 px-3 rounded-lg text-left border border-dashed border-border/60">
+        <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center shrink-0">
+          <CalendarSync className="w-3.5 h-3.5 text-muted-foreground" />
         </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium truncate">{e.title || "Calendar Event"}</p>
+          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            <span>{dateStr}</span>
+            <Badge variant="outline" className="text-[9px] px-1.5 py-0">{e.provider}</Badge>
+          </div>
+        </div>
+        <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-600">Upcoming</Badge>
       </div>
-      <Badge variant="outline" className="text-[10px] border-emerald-500/30 text-emerald-600">Upcoming</Badge>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="rounded-xl border bg-card p-6 space-y-3">
