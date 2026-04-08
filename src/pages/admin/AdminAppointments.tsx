@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Plus, Copy, ExternalLink, Clock, Calendar, Users, Settings2, Trash2, Link2, Code2 } from "lucide-react";
+import { Plus, Copy, ExternalLink, Clock, Calendar, Users, Settings2, Trash2, Link2, Code2, Video, Monitor, MapPin } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -463,14 +463,28 @@ const AdminAppointments = () => {
                 </Select>
               </div>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <Label>Color</Label>
-                <input type="color" value={formColor} onChange={(e) => setFormColor(e.target.value)} className="w-8 h-8 rounded border-0 cursor-pointer" />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Meeting Type</Label>
+                <Select value={formMeetingType} onValueChange={setFormMeetingType}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="in_person">In Person</SelectItem>
+                    <SelectItem value="teams">Microsoft Teams</SelectItem>
+                    <SelectItem value="google_meet">Google Meet</SelectItem>
+                    <SelectItem value="zoom">Zoom</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="flex items-center gap-2 ml-auto">
-                <Label>Active</Label>
-                <Switch checked={formActive} onCheckedChange={setFormActive} />
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <Label>Color</Label>
+                  <input type="color" value={formColor} onChange={(e) => setFormColor(e.target.value)} className="w-8 h-8 rounded border-0 cursor-pointer" />
+                </div>
+                <div className="flex items-center gap-2 ml-auto">
+                  <Label>Active</Label>
+                  <Switch checked={formActive} onCheckedChange={setFormActive} />
+                </div>
               </div>
             </div>
 
