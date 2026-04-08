@@ -375,10 +375,10 @@ const AdminLayout = () => {
           )}
         >
           <div className={cn(
-            "border-b border-primary-foreground/10 flex items-center shrink-0 transition-all duration-300",
-            collapsed ? "p-3 justify-center h-16" : "px-5 justify-between h-16"
+            "border-b border-primary-foreground/10 flex flex-col items-center shrink-0 transition-all duration-300",
+            collapsed ? "p-2 gap-1" : "px-5 h-16 flex-row justify-between"
           )}>
-            <div className="inline-flex items-center">
+            <div className="inline-flex items-center h-full">
               {collapsed ? (
                 <img src={orgMonogramUrl || logoMark} alt="EventQuo" className="h-7 w-7 object-contain" />
               ) : (
