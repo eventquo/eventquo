@@ -74,6 +74,7 @@ Deno.serve(async (req) => {
   const notes = typeof body.notes === "string" ? body.notes.trim() : null;
   const companyName = typeof body.company_name === "string" ? body.company_name.trim() : null;
   const location = typeof body.location === "string" ? body.location.trim() : null;
+  const address = typeof body.address === "string" ? body.address.trim() : null;
 
   // Check for duplicate by email within the same org
   if (email) {
@@ -107,6 +108,7 @@ Deno.serve(async (req) => {
       notes,
       company_name: companyName,
       location,
+      address,
       client_type: "lead",
     })
     .select("id, first_name, last_name, email")
