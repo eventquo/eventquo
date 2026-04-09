@@ -593,6 +593,14 @@ const AdminVendorDetail = () => {
           {/* Custom Fields */}
           <CustomFieldsCard entityType="vendor" entityId={vendorId} entityClassification={vendor?.category || undefined} />
 
+          {/* Unified Timeline */}
+          {isVisible("unified_timeline") && (
+            <VendorUnifiedTimeline
+              contactIds={linkedContactIds}
+              contactNameMap={linkedContactNameMap}
+            />
+          )}
+
           {/* Communications */}
           {isVisible("communications") && (
           <div className="rounded-xl border bg-card p-6 space-y-4">
