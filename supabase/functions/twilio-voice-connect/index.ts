@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
 // Called by Twilio when a browser-initiated (Voice SDK) outbound call connects.
 // Returns TwiML to dial the destination number.
@@ -37,9 +38,37 @@ serve(async (req) => {
       return new Response(twiml, { headers: { "Content-Type": "text/xml" } });
     }
 
+    // If callerId is a client identity (not a phone number), look up the org's Twilio number
+    let dialCallerId = callerId;
+    if (callerId.startsWith("client:")) {
+      // Extract org_id from "client:admin-{orgId}"
+      const orgId = callerId.replace("client:admin-", "");
+      if (orgId) {
+        try {
+          const supabaseAdmin = createClient(
+            Deno.env.get("SUPABASE_URL")!,
+            Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+            { auth: { persistSession: false } }
+          );
+          const { data: twilio } = await supabaseAdmin
+            .from("org_twilio_connections")
+            .select("phone_number")
+            .eq("org_id", orgId)
+            .eq("is_active", true)
+            .single();
+          if (twilio?.phone_number) {
+            dialCallerId = twilio.phone_number;
+            console.log(`Resolved callerId to Twilio number: ${dialCallerId}`);
+          }
+        } catch (e: any) {
+          console.error("Failed to resolve Twilio number:", e.message);
+        }
+      }
+    }
+
     const twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-  <Dial callerId="${escapeXml(callerId)}">
+  <Dial callerId="${escapeXml(dialCallerId)}">
     <Number>${escapeXml(toNumber)}</Number>
   </Dial>
 </Response>`;
