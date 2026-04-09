@@ -253,7 +253,7 @@ const TodoListsSidebar = ({
                           "w-6 h-6 rounded-full transition-all",
                           newColor === c ? "ring-2 ring-offset-2 ring-offset-background" : "hover:scale-110"
                         )}
-                        style={{ backgroundColor: c, ringColor: c }}
+                        style={{ backgroundColor: c, outlineColor: c }}
                       />
                     ))}
                   </div>
