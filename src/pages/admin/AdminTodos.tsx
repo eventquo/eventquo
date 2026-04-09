@@ -328,7 +328,7 @@ const AdminTodos = () => {
   );
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] -mx-6 -mt-6">
+    <div className="flex h-[calc(100vh-4rem)] -mx-3 sm:-mx-6 lg:-mx-8 -mt-6">
       {/* Sidebar */}
       <TodoListsSidebar
         lists={lists}
@@ -344,35 +344,34 @@ const AdminTodos = () => {
       />
 
       {/* Main content */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h1 className="text-2xl font-serif font-bold text-foreground">{selectedListName}</h1>
-            <div className="flex items-center gap-2">
-              {selectedListId !== "__completed__" && selectedListId !== "__overdue__" && (
-                <Select value={filterStatus} onValueChange={setFilterStatus}>
-                  <SelectTrigger className="w-32 h-9 text-xs">
-                    <Filter className="w-3 h-3 mr-1" />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="open">Open</SelectItem>
-                    <SelectItem value="in_progress">In Progress</SelectItem>
-                    <SelectItem value="done">Done</SelectItem>
-                    <SelectItem value="cancelled">Cancelled</SelectItem>
-                    <SelectItem value="all">All</SelectItem>
-                  </SelectContent>
-                </Select>
-              )}
-              {selectedListId !== eventList?.id && selectedListId !== "__completed__" && selectedListId !== "__overdue__" && (
-                <Button onClick={handleCreateTask} className="gap-2">
-                  <Plus className="w-4 h-4" /> New Task
-                </Button>
-              )}
-            </div>
-          </div>
+      <div className="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-8">
+        <AdminPageHeader
+          title={selectedListName}
+        >
+          {selectedListId !== "__completed__" && selectedListId !== "__overdue__" && (
+            <Select value={filterStatus} onValueChange={setFilterStatus}>
+              <SelectTrigger className="w-32 h-9 text-xs">
+                <Filter className="w-3 h-3 mr-1" />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="open">Open</SelectItem>
+                <SelectItem value="in_progress">In Progress</SelectItem>
+                <SelectItem value="done">Done</SelectItem>
+                <SelectItem value="cancelled">Cancelled</SelectItem>
+                <SelectItem value="all">All</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+          {selectedListId !== eventList?.id && selectedListId !== "__completed__" && selectedListId !== "__overdue__" && (
+            <Button onClick={handleCreateTask} className="gap-2">
+              <Plus className="w-4 h-4" /> New Task
+            </Button>
+          )}
+        </AdminPageHeader>
 
+        <div className="pb-6">
           {/* Task Table */}
           {filtered.length === 0 ? (
             <div className="bg-background border border-border rounded-sm p-12 text-center">
@@ -380,28 +379,18 @@ const AdminTodos = () => {
               <p className="text-muted-foreground text-sm">No tasks found.</p>
             </div>
           ) : (
-            <div className="border border-border rounded-lg bg-background overflow-hidden">
-              <table className="w-full text-sm table-fixed">
-                <colgroup>
-                  {selectedIds.size > 0 && <col style={{ width: 52 }} />}
-                  <col className="w-auto" />
-                  <col className="hidden md:table-column" style={{ width: 100 }} />
-                  <col className="hidden md:table-column" style={{ width: 120 }} />
-                  <col className="hidden lg:table-column" style={{ width: 140 }} />
-                  <col className="hidden lg:table-column" style={{ width: 140 }} />
-                  <col className="hidden md:table-column" style={{ width: 110 }} />
-                  <col style={{ width: 44 }} />
-                </colgroup>
+            <div className="border border-border rounded-lg bg-background overflow-x-auto">
+              <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border bg-muted">
-                    {selectedIds.size > 0 && <th className="px-3 py-2.5"></th>}
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground">Task</th>
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell">Priority</th>
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell">Due Date</th>
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden lg:table-cell">Assigned To</th>
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden lg:table-cell">Contact</th>
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell">Status</th>
-                    <th></th>
+                    {selectedIds.size > 0 && <th className="px-3 py-2.5 w-[52px]"></th>}
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground min-w-[200px]">Task</th>
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell w-[100px]">Priority</th>
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell w-[120px]">Due Date</th>
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden lg:table-cell w-[140px]">Assigned To</th>
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden lg:table-cell w-[140px]">Contact</th>
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell w-[110px]">Status</th>
+                    <th className="w-[44px]"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -454,7 +443,7 @@ const AdminTodos = () => {
                                 )}
                               >
                                 {selectedIds.size > 0 && (
-                                  <td className="px-3 py-3">
+                                  <td className="px-3 py-3 w-[52px]">
                                     <button
                                       onClick={(e) => { e.stopPropagation(); toggleSelect(todo.id); }}
                                       className={cn(
@@ -468,45 +457,45 @@ const AdminTodos = () => {
                                     </button>
                                   </td>
                                 )}
-                                <td className="px-4 py-3">
+                                <td className="px-4 py-3 min-w-[200px]">
                                   <div className="flex items-center gap-2 flex-wrap">
                                     {isOverdue && <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />}
-                                    <span className={cn("font-medium", (isDone || isCancelled) ? "line-through text-muted-foreground" : "text-foreground")}>
+                                    <span className={cn("font-medium truncate", (isDone || isCancelled) ? "line-through text-muted-foreground" : "text-foreground")}>
                                       {todo.title}
                                     </span>
                                     {todo._source === "event_todo" && todo._trip_name && (
-                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-accent/10 text-accent">
+                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-accent/10 text-accent shrink-0">
                                         {todo._trip_name}
                                       </span>
                                     )}
                                     {todo._category && todo._category !== "General" && todo._category !== "general" && (
-                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground">
+                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground shrink-0">
                                         {todo._category}
                                       </span>
                                     )}
                                     {todo.batch_count && todo.batch_count > 1 && (
-                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground">
+                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground shrink-0">
                                         {todo.batch_count} contacts
                                       </span>
                                     )}
                                   </div>
                                 </td>
-                                <td className="px-4 py-3 hidden md:table-cell">
+                                <td className="px-4 py-3 hidden md:table-cell whitespace-nowrap">
                                   <span className={cn("text-xs font-semibold tracking-widest uppercase", priorityColor(todo.priority))}>
                                     {todo.priority}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3 hidden md:table-cell">
+                                <td className="px-4 py-3 hidden md:table-cell whitespace-nowrap">
                                   {todo.due_date ? (
-                                    <span className={cn("text-muted-foreground", isOverdue && "text-destructive font-medium")}>
+                                    <span className={cn("text-muted-foreground text-xs", isOverdue && "text-destructive font-medium")}>
                                       {format(new Date(todo.due_date + "T00:00:00"), "MMM d, yyyy")}
                                     </span>
                                   ) : <span className="text-muted-foreground">—</span>}
                                 </td>
-                                <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell">
+                                <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell whitespace-nowrap text-xs">
                                   {getAssigneeName(todo.assigned_to) || "—"}
                                 </td>
-                                <td className="px-4 py-3 hidden lg:table-cell">
+                                <td className="px-4 py-3 hidden lg:table-cell whitespace-nowrap text-xs">
                                   {todo.client_id ? (
                                     <Link
                                       to={`/admin/clients/${todo.client_id}`}
@@ -517,7 +506,7 @@ const AdminTodos = () => {
                                     </Link>
                                   ) : <span className="text-muted-foreground">—</span>}
                                 </td>
-                                <td className="px-4 py-3 hidden md:table-cell">
+                                <td className="px-4 py-3 hidden md:table-cell whitespace-nowrap">
                                   <span className={cn(
                                     "text-xs font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full inline-flex items-center gap-1",
                                     isDone && "bg-primary/10 text-primary",
@@ -550,7 +539,6 @@ const AdminTodos = () => {
           )}
         </div>
       </div>
-
       {/* Bulk Action Bar */}
       {selectedIds.size > 0 && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-2xl rounded-xl border bg-card border-border shadow-lg px-4 py-3 flex items-center gap-3 flex-wrap">
