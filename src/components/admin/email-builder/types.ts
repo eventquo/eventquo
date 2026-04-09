@@ -1,4 +1,4 @@
-export type BlockType = 'text' | 'heading' | 'image' | 'button' | 'divider' | 'spacer' | 'logo' | 'social' | 'signature';
+export type BlockType = 'text' | 'heading' | 'image' | 'button' | 'divider' | 'spacer' | 'logo' | 'social' | 'signature' | 'html';
 
 export interface BlockProps {
   // Text / Heading
