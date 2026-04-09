@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Plus, Trash2, Pencil, GripVertical, FileText, ChevronDown, ChevronRight, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import TaskTemplateCsvImportDialog from "./TaskTemplateCsvImportDialog";
 
 interface Template {
   id: string;
