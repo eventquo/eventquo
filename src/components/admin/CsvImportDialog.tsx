@@ -202,7 +202,17 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
           if (!csvHeader) continue;
           const idx = headerIndexMap[csvHeader];
           const val = row[idx]?.trim() || "";
-          if (val) record[fm.dbColumn] = val;
+          if (val) {
+            // For fields with selectOptions, match CSV value to option label (case-insensitive)
+            if (fm.selectOptions && fm.selectOptions.length > 0) {
+              const matched = fm.selectOptions.find(
+                (opt) => opt.label.toLowerCase() === val.toLowerCase() || opt.value.toLowerCase() === val.toLowerCase()
+              );
+              record[fm.dbColumn] = matched ? matched.value : val;
+            } else {
+              record[fm.dbColumn] = val;
+            }
+          }
         }
       }
       return record;
