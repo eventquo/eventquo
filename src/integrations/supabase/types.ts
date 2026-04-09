@@ -4871,6 +4871,7 @@ export type Database = {
           location: string | null
           phone: string | null
           source: string | null
+          status: string
           updated_at: string
           website: string | null
         }
@@ -4888,6 +4889,7 @@ export type Database = {
           location?: string | null
           phone?: string | null
           source?: string | null
+          status?: string
           updated_at?: string
           website?: string | null
         }
@@ -4905,6 +4907,7 @@ export type Database = {
           location?: string | null
           phone?: string | null
           source?: string | null
+          status?: string
           updated_at?: string
           website?: string | null
         }
