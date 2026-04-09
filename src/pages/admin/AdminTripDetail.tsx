@@ -754,6 +754,7 @@ const AdminTripDetail = () => {
               ...(bc && isEventTabEnabled("music") ? [{ key: "music" as const, label: "Music", icon: Music }] : []),
               ...(bc && isEventTabEnabled("emcee") ? [{ key: "emcee" as const, label: "Emcee Script", icon: Mic }] : []),
               ...(bc && isEventTabEnabled("cues") ? [{ key: "cues" as const, label: "Cues", icon: Radio }] : []),
+              ...(bc && hasStorageConnection ? [{ key: "cloud_files" as const, label: "Files", icon: FolderOpen }] : []),
             ];
             const photographerOrder = ["details", "sessions", "itinerary", "shot_list", "sneak_peek", "approvals", "gallery"];
             const boothOrder = ["details", "itinerary", "approvals", "gallery"];
