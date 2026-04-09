@@ -70,6 +70,15 @@ const SuperAdminPlannerDetail = () => {
   const [showDelete, setShowDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
+  // Manual charge
+  const [showCharge, setShowCharge] = useState(false);
+  const [chargeType, setChargeType] = useState<"subscribe" | "one_time">("subscribe");
+  const [chargePlan, setChargePlan] = useState("package_two");
+  const [chargeCurrency, setChargeCurrency] = useState("usd");
+  const [chargeAmount, setChargeAmount] = useState("");
+  const [chargeDesc, setChargeDesc] = useState("");
+  const [charging, setCharging] = useState(false);
+
   const fetchData = async () => {
     if (!orgId) return;
     const { data: orgData } = await supabase
