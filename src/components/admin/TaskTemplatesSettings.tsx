@@ -303,7 +303,7 @@ const TaskTemplatesSettings = () => {
 
       {/* Add/Edit Item Sheet */}
       <Sheet open={!!showItemForm} onOpenChange={() => { setShowItemForm(null); resetItemForm(); }}>
-        <SheetContent className="w-[420px] sm:max-w-[420px] flex flex-col">
+        <SheetContent className="w-[900px] sm:max-w-[900px] flex flex-col">
           <SheetHeader>
             <SheetTitle>{editItem ? "Edit Template Task" : "Add Template Task"}</SheetTitle>
             <SheetDescription>Define the task, who it's for, and when it's due relative to the event date.</SheetDescription>
