@@ -362,9 +362,6 @@ const TaskTemplatesSettings = () => {
           </div>
         </SheetContent>
       </Sheet>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
       <TaskTemplateCsvImportDialog
         open={showCsvImport}
         onOpenChange={setShowCsvImport}
