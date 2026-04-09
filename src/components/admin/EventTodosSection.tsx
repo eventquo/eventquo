@@ -799,7 +799,9 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
                 const eventDate = eventStartDate ? startOfDay(new Date(eventStartDate + "T00:00:00")) : null;
                 const today = startOfDay(new Date());
                 let dueDateLabel: string;
-                if (eventDate) {
+                if (item.days_before_event === -1) {
+                  dueDateLabel = "Due immediately";
+                } else if (eventDate) {
                   const computed = subDays(eventDate, item.days_before_event);
                   dueDateLabel = isBefore(computed, today) ? "Due today (adjusted)" : format(computed, "MMM d, yyyy");
                 } else {
