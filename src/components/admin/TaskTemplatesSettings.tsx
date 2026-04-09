@@ -217,7 +217,7 @@ const TaskTemplatesSettings = () => {
                           </div>
                           <div className="flex items-center gap-3 mt-1 text-[11px] text-muted-foreground">
                             <span>👤 {item.assignee_label}</span>
-                            <span>📅 {item.days_before_event} days before event</span>
+                            <span>📅 {item.days_before_event === -1 ? "Due immediately" : `${item.days_before_event} days before event`}</span>
                           </div>
                           {item.description && <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{item.description}</p>}
                         </div>
