@@ -87,7 +87,7 @@ const CoverPhotoHeader = ({
       {trip.cover_photo_url ? (
         <div
           ref={containerRef}
-          className="relative h-52 rounded-t-xl overflow-hidden cursor-grab active:cursor-grabbing select-none"
+          className="relative h-36 sm:h-52 rounded-t-xl overflow-hidden cursor-grab active:cursor-grabbing select-none"
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
@@ -131,15 +131,15 @@ const CoverPhotoHeader = ({
       )}
 
       {/* Profile photo + budget bar area */}
-      <div className="relative h-12">
-        <div className="absolute -top-12 left-6 z-10">
+      <div className="relative h-10 sm:h-12">
+        <div className="absolute -top-10 sm:-top-12 left-4 sm:left-6 z-10">
           <div className="relative group/profile">
             {trip.profile_photo_url ? (
-              <div className="w-24 h-24 rounded-full border-4 border-background shadow-lg overflow-hidden bg-muted">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-4 border-background shadow-lg overflow-hidden bg-muted">
                 <img src={trip.profile_photo_url} alt="Profile" className="w-full h-full object-cover" />
               </div>
             ) : (
-              <div className="w-24 h-24 rounded-full border-4 border-background shadow-lg bg-muted/80 flex items-center justify-center">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-4 border-background shadow-lg bg-muted/80 flex items-center justify-center">
                 <User className="w-8 h-8 text-muted-foreground/60" />
               </div>
             )}
@@ -168,7 +168,7 @@ const CoverPhotoHeader = ({
           const isOver = budgetInfo.spent > budgetInfo.budget;
           const remaining = budgetInfo.budget - budgetInfo.spent;
           return (
-            <div className="ml-36 mr-4 flex items-center gap-4 h-full">
+            <div className="ml-28 sm:ml-36 mr-3 sm:mr-4 flex items-center gap-2 sm:gap-4 h-full">
               <DollarSign className="w-4 h-4 text-primary shrink-0" />
               <span className="text-xs font-medium text-muted-foreground whitespace-nowrap hidden sm:inline">{budgetInfo.title || "Budget"}</span>
               <div className="flex-1 min-w-0">
