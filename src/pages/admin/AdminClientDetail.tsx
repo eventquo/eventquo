@@ -1309,10 +1309,11 @@ const AdminClientDetail = () => {
 
                 {(() => {
                   const q = noteSearch.toLowerCase().trim();
-                  type TimelineItem = { type: "note"; data: ClientNote; timestamp: string } | { type: "email"; data: SyncedEmail; timestamp: string };
+                  type TimelineItem = { type: "note"; data: ClientNote; timestamp: string } | { type: "email"; data: SyncedEmail; timestamp: string } | { type: "chat"; data: ChatMsg; timestamp: string };
                   const noteItems: TimelineItem[] = notes.filter(n => !q || n.content.toLowerCase().includes(q) || (n.subject && n.subject.toLowerCase().includes(q)) || n.comm_type.toLowerCase().includes(q)).map(n => ({ type: "note" as const, data: n, timestamp: n.created_at }));
                   const emailItems: TimelineItem[] = syncedEmails.filter(e => !q || (e.subject && e.subject.toLowerCase().includes(q)) || (e.body && e.body.toLowerCase().includes(q)) || e.sender.toLowerCase().includes(q) || e.recipient.toLowerCase().includes(q)).map(e => ({ type: "email" as const, data: e, timestamp: e.sent_at || e.received_at || e.created_at }));
-                  const timeline = [...noteItems, ...emailItems].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+                  const chatItems: TimelineItem[] = chatMessages.filter(m => !q || m.content.toLowerCase().includes(q)).map(m => ({ type: "chat" as const, data: m, timestamp: m.created_at }));
+                  const timeline = [...noteItems, ...emailItems, ...chatItems].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
                   const visibleCount = notesExpanded ? timeline.length : 5;
                   const hiddenCount = Math.max(0, timeline.length - visibleCount);
                   const stripHtml = (html: string) => { const div = document.createElement("div"); div.innerHTML = html; return div.textContent || div.innerText || ""; };
