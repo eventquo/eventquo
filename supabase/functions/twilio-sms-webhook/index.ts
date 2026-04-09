@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
-// Public webhook called by Twilio when an inbound SMS is received.
+// Public webhook called by Twilio when an inbound SMS/MMS is received.
 // Twilio sends form-encoded POST with message details.
 
 serve(async (req) => {
@@ -23,10 +23,16 @@ serve(async (req) => {
     const messageSid = formData.get("MessageSid")?.toString() || "";
     const numMedia = parseInt(formData.get("NumMedia")?.toString() || "0", 10);
 
-    console.log(`Inbound SMS from ${fromNumber} to ${toNumber}, SID: ${messageSid}`);
+    // Extract media URLs from inbound MMS
+    const mediaUrls: string[] = [];
+    for (let i = 0; i < numMedia; i++) {
+      const url = formData.get(`MediaUrl${i}`)?.toString();
+      if (url) mediaUrls.push(url);
+    }
+
+    console.log(`Inbound SMS from ${fromNumber} to ${toNumber}, SID: ${messageSid}, media: ${numMedia}`);
 
     // Find the org by their Twilio phone number
-    // Use .limit(1) instead of .single() to avoid errors when multiple orgs share a number
     const { data: twilioConns } = await supabaseAdmin
       .from("org_twilio_connections")
       .select("org_id, phone_number")
@@ -37,7 +43,6 @@ serve(async (req) => {
 
     if (!twilioConn) {
       console.warn(`No org found for Twilio number: ${toNumber}`);
-      // Return empty TwiML — Twilio expects XML response
       return new Response(
         `<?xml version="1.0" encoding="UTF-8"?><Response></Response>`,
         { headers: { "Content-Type": "text/xml" } }
@@ -67,7 +72,7 @@ serve(async (req) => {
       }
     }
 
-    // Log the inbound SMS
+    // Log the inbound SMS/MMS
     await supabaseAdmin.from("sms_log").insert({
       org_id: twilioConn.org_id,
       to_number: toNumber,
@@ -78,6 +83,7 @@ serve(async (req) => {
       client_id: clientId,
       direction: "inbound",
       is_read: false,
+      media_urls: mediaUrls.length > 0 ? mediaUrls : null,
     });
 
     // Send push notification for the inbound SMS
@@ -94,7 +100,7 @@ serve(async (req) => {
           type: "incoming_sms",
           org_id: twilioConn.org_id,
           from_number: clientName || fromNumber,
-          body: body.substring(0, 100),
+          body: (mediaUrls.length > 0 ? `📷 ${mediaUrls.length} image(s)` : "") + (body ? (mediaUrls.length > 0 ? " — " : "") + body.substring(0, 100) : ""),
         }),
       });
     } catch (e) {
@@ -112,8 +118,8 @@ serve(async (req) => {
         body: JSON.stringify({
           action_key: "new_sms",
           org_id: twilioConn.org_id,
-          title: `New SMS from ${clientName || fromNumber}`,
-          body: body.substring(0, 200) || "New text message received.",
+          title: `New ${mediaUrls.length > 0 ? "MMS" : "SMS"} from ${clientName || fromNumber}`,
+          body: (mediaUrls.length > 0 ? `📷 ${mediaUrls.length} image(s) ` : "") + (body.substring(0, 200) || "New message received."),
           url: "/admin/conversations",
         }),
       });

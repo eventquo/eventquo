@@ -58,11 +58,23 @@ serve(async (req) => {
       throw new Error("Twilio not connected. Please connect your Twilio account in Settings → Connections & APIs.");
     }
 
-    const { to, body, from, client_id, trip_id } = await req.json();
-    if (!to || !body) throw new Error("'to' and 'body' are required");
+    const { to, body, from, client_id, trip_id, media_urls } = await req.json();
+    if (!to || (!body && (!media_urls || media_urls.length === 0))) {
+      throw new Error("'to' and either 'body' or 'media_urls' are required");
+    }
 
     const fromNumber = from || twilio.phone_number;
     if (!fromNumber) throw new Error("No 'from' number specified and no default Twilio number configured.");
+
+    // Build Twilio params
+    const params = new URLSearchParams({ To: to, From: fromNumber });
+    if (body) params.set("Body", body);
+
+    // Add media URLs for MMS
+    const mediaList: string[] = media_urls || [];
+    for (const url of mediaList) {
+      params.append("MediaUrl", url);
+    }
 
     // Send via Twilio API
     const twilioRes = await fetch(
@@ -73,7 +85,7 @@ serve(async (req) => {
           Authorization: "Basic " + btoa(`${twilio.account_sid}:${twilio.auth_token}`),
           "Content-Type": "application/x-www-form-urlencoded",
         },
-        body: new URLSearchParams({ To: to, From: fromNumber, Body: body }),
+        body: params,
       }
     );
 
@@ -82,16 +94,17 @@ serve(async (req) => {
       throw new Error(`Twilio error: ${twilioData.message || JSON.stringify(twilioData)}`);
     }
 
-    // Log the SMS
+    // Log the SMS/MMS
     await supabaseAdmin.from("sms_log").insert({
       org_id: orgId,
       to_number: to,
       from_number: fromNumber,
-      body,
+      body: body || "",
       status: twilioData.status || "queued",
       twilio_sid: twilioData.sid,
       client_id: client_id || null,
       trip_id: trip_id || null,
+      media_urls: mediaList.length > 0 ? mediaList : null,
     });
 
     return new Response(
