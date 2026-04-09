@@ -380,11 +380,14 @@ const SmsDetail = ({
                 <div className={cn("max-w-[75%] px-3 py-2 rounded-xl text-sm", isOutbound ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
                   {msgMedia.length > 0 && (
                     <div className="flex flex-wrap gap-1 mb-1">
-                      {msgMedia.map((url: string, i: number) => (
-                        <a key={i} href={url} target="_blank" rel="noopener noreferrer">
-                          <img src={url} alt="MMS" className="max-w-[200px] max-h-[200px] rounded-lg object-cover" />
-                        </a>
-                      ))}
+                      {msgMedia.map((url: string, i: number) => {
+                        const proxied = proxyTwilioMedia(url);
+                        return (
+                          <a key={i} href={proxied} target="_blank" rel="noopener noreferrer">
+                            <img src={proxied} alt="MMS" className="max-w-[200px] max-h-[200px] rounded-lg object-cover" />
+                          </a>
+                        );
+                      })}
                     </div>
                   )}
                   {msg.body && <span>{msg.body}</span>}
