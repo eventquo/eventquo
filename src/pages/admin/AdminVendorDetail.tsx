@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import VendorRoomsSection from "@/components/admin/VendorRoomsSection";
 import VendorRatingStars from "@/components/admin/VendorRatingStars";
+import VendorLinkedContacts from "@/components/admin/VendorLinkedContacts";
+import VendorUnifiedTimeline from "@/components/admin/VendorUnifiedTimeline";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { useOrgId } from "@/hooks/useOrgId";
 import { useParams, Link } from "react-router-dom";
@@ -28,10 +30,12 @@ import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
 const VENDOR_CARDS = [
   { key: "vendor_header", label: "Vendor Header" },
   { key: "portal_access", label: "Portal Access" },
+  { key: "linked_contacts", label: "Linked Contacts" },
   { key: "contact", label: "Contact" },
   { key: "details", label: "Details" },
   { key: "client_ratings", label: "Client Ratings" },
   { key: "venue_rooms", label: "Venue Rooms" },
+  { key: "unified_timeline", label: "Unified Timeline" },
   { key: "communications", label: "Communications" },
 ];
 
@@ -94,6 +98,17 @@ const AdminVendorDetail = () => {
   const [saveTemplateName, setSaveTemplateName] = useState("");
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
+
+  // Linked contacts for unified timeline
+  const [linkedContactIds, setLinkedContactIds] = useState<string[]>([]);
+  const [linkedContactNameMap, setLinkedContactNameMap] = useState<Record<string, string>>({});
+
+  const handleContactsChange = useCallback((contacts: any[]) => {
+    setLinkedContactIds(contacts.map(c => c.client_id));
+    const nameMap: Record<string, string> = {};
+    contacts.forEach(c => { nameMap[c.client_id] = `${c.first_name} ${c.last_name || ""}`.trim(); });
+    setLinkedContactNameMap(nameMap);
+  }, []);
 
   const { hiddenCards, toggleCard, isVisible } = useCardPreferences("vendor_detail", VENDOR_CARDS);
 
@@ -239,10 +254,36 @@ const AdminVendorDetail = () => {
 
     const plainBody = htmlToPlain(composeBody);
 
-    if (composeMode === "email" && vendor.email) {
+    if (composeMode === "email") {
+      // Collect all emails: vendor email + linked contact emails
+      const allEmails: string[] = [];
+      if (vendor.email) allEmails.push(vendor.email);
+      linkedContactIds.forEach(cid => {
+        // We'll need to look up emails from the linked contacts
+      });
+      // Fetch linked contact emails
+      if (linkedContactIds.length > 0) {
+        const { data: contactEmails } = await supabase
+          .from("clients")
+          .select("email")
+          .in("id", linkedContactIds);
+        (contactEmails || []).forEach((c: any) => {
+          if (c.email && !allEmails.includes(c.email)) allEmails.push(c.email);
+        });
+      }
+
+      if (allEmails.length === 0) {
+        toast.error("No email addresses available");
+        setComposeSending(false);
+        return;
+      }
+
       const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
-      await copyAndOpenMailto({ to: vendor.email, subject: composeSubject, htmlBody: composeBody });
-      toast.success("Formatted email copied — paste into your email body");
+      await copyAndOpenMailto({ to: allEmails.join(","), subject: composeSubject, htmlBody: composeBody });
+      toast.success(allEmails.length > 1
+        ? `Email opened for ${allEmails.length} recipients — paste formatted content`
+        : "Formatted email copied — paste into your email body"
+      );
     } else if (composeMode === "sms" && vendor.phone) {
       if (addons.communication_hub) {
         try {
@@ -455,6 +496,15 @@ const AdminVendorDetail = () => {
           </div>
           )}
 
+          {/* Linked Contacts */}
+          {isVisible("linked_contacts") && (
+            <VendorLinkedContacts
+              vendorId={vendorId!}
+              vendorName={vendor.name}
+              onContactsChange={handleContactsChange}
+            />
+          )}
+
           {/* Contact */}
           {isVisible("contact") && (
           <div className="rounded-xl border bg-card p-5 space-y-3">
@@ -568,6 +618,14 @@ const AdminVendorDetail = () => {
 
           {/* Custom Fields */}
           <CustomFieldsCard entityType="vendor" entityId={vendorId} entityClassification={vendor?.category || undefined} />
+
+          {/* Unified Timeline */}
+          {isVisible("unified_timeline") && (
+            <VendorUnifiedTimeline
+              contactIds={linkedContactIds}
+              contactNameMap={linkedContactNameMap}
+            />
+          )}
 
           {/* Communications */}
           {isVisible("communications") && (
@@ -786,13 +844,23 @@ const AdminVendorDetail = () => {
             </DialogHeader>
             <div className="flex flex-col flex-1 min-h-0 py-4 gap-4">
               {/* Recipient */}
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border shrink-0">
-                <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
-                <span className="text-sm text-muted-foreground">
-                  To: <span className="font-medium text-foreground">
-                    {composeMode === "email" ? vendor.email : formatPhone(vendor.phone)}
-                  </span>
-                </span>
+              <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border shrink-0">
+                <Mail className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                <div className="text-sm text-muted-foreground flex-1">
+                  <span>To: </span>
+                  {composeMode === "email" ? (
+                    <span className="font-medium text-foreground">
+                      {vendor.email || ""}
+                      {linkedContactIds.length > 0 && (
+                        <span className="text-xs text-muted-foreground ml-1">
+                          + {linkedContactIds.length} linked contact{linkedContactIds.length !== 1 ? "s" : ""}
+                        </span>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="font-medium text-foreground">{formatPhone(vendor.phone)}</span>
+                  )}
+                </div>
               </div>
 
               {/* Subject (email only) */}
