@@ -520,10 +520,10 @@ const AdminTodos = () => {
                                 <td className="px-4 py-3 hidden md:table-cell">
                                   <span className={cn(
                                     "text-xs font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full inline-flex items-center gap-1",
-                                    isDone && "bg-green-100 text-green-700",
+                                    isDone && "bg-primary/10 text-primary",
                                     isCancelled && "bg-muted text-muted-foreground",
-                                    todo.status === "in_progress" && "bg-blue-100 text-blue-700",
-                                    todo.status === "open" && "bg-amber-100 text-amber-700"
+                                    todo.status === "in_progress" && "bg-primary/10 text-primary",
+                                    todo.status === "open" && "bg-accent/10 text-accent-foreground"
                                   )}>
                                     <si.icon className="w-3 h-3" />
                                     {si.label}
