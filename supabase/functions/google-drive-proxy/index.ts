@@ -154,6 +154,39 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (action === "list_all_contents") {
+      if (!folder_id) throw new Error("folder_id required");
+
+      // Fetch subfolders
+      const folderQ = `'${folder_id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+      const folderUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(folderQ)}&fields=files(id,name)&pageSize=100&orderBy=name`;
+      const folderRes = await fetch(folderUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
+      const folderData = await folderRes.json();
+      const subfolders = folderRes.ok ? (folderData.files || []).map((f: any) => ({ id: f.id, name: f.name })) : [];
+
+      // Fetch ALL files (not just images)
+      const fileQ = `'${folder_id}' in parents and mimeType!='application/vnd.google-apps.folder' and trashed=false`;
+      let fileUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(fileQ)}&fields=nextPageToken,files(id,name,mimeType,size,modifiedTime,webContentLink)&pageSize=100&orderBy=name`;
+      if (page_token) fileUrl += `&pageToken=${page_token}`;
+      const res = await fetch(fileUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "Failed to list files");
+      return new Response(JSON.stringify({
+        subfolders,
+        files: (data.files || []).map((f: any) => ({
+          id: f.id,
+          name: f.name,
+          mimeType: f.mimeType,
+          size: parseInt(f.size || "0", 10),
+          modifiedTime: f.modifiedTime || null,
+          downloadUrl: f.webContentLink || null,
+        })),
+        nextPageToken: data.nextPageToken || null,
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (action === "get_download_url") {
       const fileId = body.file_id;
       if (!fileId) throw new Error("file_id required");
