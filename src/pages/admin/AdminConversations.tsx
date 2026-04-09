@@ -29,6 +29,18 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { AnimatePresence, motion } from "framer-motion";
 
+/* ── Helpers ── */
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
+function proxyTwilioMedia(url: string): string {
+  try {
+    const u = new URL(url);
+    if (u.hostname.endsWith("twilio.com")) {
+      return `${SUPABASE_URL}/functions/v1/twilio-media-proxy?url=${encodeURIComponent(url)}`;
+    }
+  } catch {}
+  return url;
+}
+
 /* ── Types ── */
 type Channel = "all" | "email" | "chat" | "support" | "sms" | "dialer";
 
