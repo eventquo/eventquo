@@ -777,6 +777,13 @@ const SuperAdminPlannerDetail = () => {
                 <span className="text-white text-xs">{format(new Date(org.created_at), "MMM d, yyyy")}</span>
               </div>
             </div>
+            <Button
+              size="sm"
+              onClick={() => setShowCharge(true)}
+              className="w-full mt-2 gap-1.5 bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white text-xs"
+            >
+              <CreditCard className="w-3.5 h-3.5" /> Charge Card
+            </Button>
           </div>
 
           {/* Owner Info */}
