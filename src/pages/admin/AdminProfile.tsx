@@ -163,8 +163,8 @@ const AdminProfile = () => {
     const { error } = await saveProfile();
 
     if (error) {
-      console.error("Profile update error:", error);
-      toast.error("Failed to update profile");
+      console.error("Profile update error:", error, "profileExists:", profileExists, "userId:", user.id);
+      toast.error("Failed to update profile: " + error.message);
     } else {
       toast.success("Profile updated");
     }
