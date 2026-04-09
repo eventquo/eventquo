@@ -78,6 +78,9 @@ function renderBlock(block: Block, fontFamily: string): string {
       </tr></table>`;
     }
 
+    case 'html':
+      return p.content || '';
+
     default:
       return '';
   }

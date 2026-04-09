@@ -272,7 +272,14 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
         >
           <div className="flex flex-1 min-h-0">
             {/* Left palette */}
-            <BlockPalette onAddRow={handleAddRow} />
+            <BlockPalette onAddRow={handleAddRow} onImportHtml={(html) => {
+              const newBlock = createBlock('html');
+              newBlock.props.content = html;
+              const row = createRow(1);
+              row.columns[0].blocks.push(newBlock);
+              updateTemplate((prev) => ({ ...prev, rows: [...prev.rows, row] }));
+              setSelectedBlockId(newBlock.id);
+            }} />
 
             {/* Canvas */}
             <div

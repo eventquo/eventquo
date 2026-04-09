@@ -156,6 +156,22 @@ const CanvasBlock = ({ block, isSelected, onSelect, onDelete, onUpdate }: Canvas
           </div>
         );
       }
+      case 'html':
+        return (
+          <div className="relative">
+            {p.content ? (
+              <div
+                className="pointer-events-none"
+                dangerouslySetInnerHTML={{ __html: p.content }}
+                style={{ maxWidth: '100%', overflow: 'hidden' }}
+              />
+            ) : (
+              <div className="flex items-center justify-center h-20 bg-muted/40 rounded border border-dashed border-border text-xs text-muted-foreground">
+                Click to add HTML content
+              </div>
+            )}
+          </div>
+        );
       default:
         return <div className="p-2 text-xs text-muted-foreground">Unknown block</div>;
     }

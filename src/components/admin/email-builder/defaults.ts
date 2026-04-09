@@ -104,6 +104,10 @@ export const defaultBlockProps = (type: BlockType): Block['props'] => {
         color: BRAND.textDark,
         fontFamily: "'Raleway', Arial, sans-serif",
       };
+    case 'html':
+      return {
+        content: '',
+      };
     default:
       return {};
   }
