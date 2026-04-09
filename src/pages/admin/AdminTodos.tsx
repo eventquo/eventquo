@@ -541,6 +541,7 @@ const AdminTodos = () => {
           )}
         </div>
       </div>
+      </div>
       {/* Bulk Action Bar */}
       {selectedIds.size > 0 && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-2xl rounded-xl border bg-card border-border shadow-lg px-4 py-3 flex items-center gap-3 flex-wrap">
