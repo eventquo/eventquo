@@ -29,6 +29,18 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { AnimatePresence, motion } from "framer-motion";
 
+/* ── Helpers ── */
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
+function proxyTwilioMedia(url: string): string {
+  try {
+    const u = new URL(url);
+    if (u.hostname.endsWith("twilio.com")) {
+      return `${SUPABASE_URL}/functions/v1/twilio-media-proxy?url=${encodeURIComponent(url)}`;
+    }
+  } catch {}
+  return url;
+}
+
 /* ── Types ── */
 type Channel = "all" | "email" | "chat" | "support" | "sms" | "dialer";
 
@@ -380,11 +392,14 @@ const SmsDetail = ({
                 <div className={cn("max-w-[75%] px-3 py-2 rounded-xl text-sm", isOutbound ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
                   {msgMedia.length > 0 && (
                     <div className="flex flex-wrap gap-1 mb-1">
-                      {msgMedia.map((url: string, i: number) => (
-                        <a key={i} href={url} target="_blank" rel="noopener noreferrer">
-                          <img src={url} alt="MMS" className="max-w-[200px] max-h-[200px] rounded-lg object-cover" />
-                        </a>
-                      ))}
+                      {msgMedia.map((url: string, i: number) => {
+                        const proxied = proxyTwilioMedia(url);
+                        return (
+                          <a key={i} href={proxied} target="_blank" rel="noopener noreferrer">
+                            <img src={proxied} alt="MMS" className="max-w-[200px] max-h-[200px] rounded-lg object-cover" />
+                          </a>
+                        );
+                      })}
                     </div>
                   )}
                   {msg.body && <span>{msg.body}</span>}
