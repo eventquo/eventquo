@@ -329,7 +329,7 @@ const AdminTodos = () => {
   );
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] -mx-3 sm:-mx-6 lg:-mx-8 -mt-6">
+    <div className="flex flex-col flex-1 -mx-3 sm:-mx-6 lg:-mx-8 -mt-6 -mb-20 sm:-mb-6 lg:-mb-8">
       {/* Header - full width above sidebar */}
       <div className="bg-background border-b flex items-center z-20 min-h-[65px] px-3 sm:px-6 lg:px-8 shrink-0">
         <h1 className="text-lg font-semibold text-foreground truncate leading-tight">{selectedListName}</h1>
