@@ -85,7 +85,7 @@ const CompleteProfile = () => {
     }
   }, [user, loading, navigate]);
 
-  if (loading) {
+  if (loading || step === "checking") {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
