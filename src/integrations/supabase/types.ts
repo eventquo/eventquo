@@ -6945,6 +6945,51 @@ export type Database = {
           },
         ]
       }
+      trip_file_folders: {
+        Row: {
+          created_at: string
+          folder_id: string
+          folder_name: string | null
+          id: string
+          org_id: string
+          provider: string
+          trip_id: string
+        }
+        Insert: {
+          created_at?: string
+          folder_id: string
+          folder_name?: string | null
+          id?: string
+          org_id: string
+          provider?: string
+          trip_id: string
+        }
+        Update: {
+          created_at?: string
+          folder_id?: string
+          folder_name?: string | null
+          id?: string
+          org_id?: string
+          provider?: string
+          trip_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_file_folders_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trip_file_folders_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trip_files: {
         Row: {
           created_at: string
