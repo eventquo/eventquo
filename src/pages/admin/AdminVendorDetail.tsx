@@ -254,10 +254,36 @@ const AdminVendorDetail = () => {
 
     const plainBody = htmlToPlain(composeBody);
 
-    if (composeMode === "email" && vendor.email) {
+    if (composeMode === "email") {
+      // Collect all emails: vendor email + linked contact emails
+      const allEmails: string[] = [];
+      if (vendor.email) allEmails.push(vendor.email);
+      linkedContactIds.forEach(cid => {
+        // We'll need to look up emails from the linked contacts
+      });
+      // Fetch linked contact emails
+      if (linkedContactIds.length > 0) {
+        const { data: contactEmails } = await supabase
+          .from("clients")
+          .select("email")
+          .in("id", linkedContactIds);
+        (contactEmails || []).forEach((c: any) => {
+          if (c.email && !allEmails.includes(c.email)) allEmails.push(c.email);
+        });
+      }
+
+      if (allEmails.length === 0) {
+        toast.error("No email addresses available");
+        setComposeSending(false);
+        return;
+      }
+
       const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
-      await copyAndOpenMailto({ to: vendor.email, subject: composeSubject, htmlBody: composeBody });
-      toast.success("Formatted email copied — paste into your email body");
+      await copyAndOpenMailto({ to: allEmails.join(","), subject: composeSubject, htmlBody: composeBody });
+      toast.success(allEmails.length > 1
+        ? `Email opened for ${allEmails.length} recipients — paste formatted content`
+        : "Formatted email copied — paste into your email body"
+      );
     } else if (composeMode === "sms" && vendor.phone) {
       if (addons.communication_hub) {
         try {
