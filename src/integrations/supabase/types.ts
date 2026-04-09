@@ -6822,6 +6822,56 @@ export type Database = {
           },
         ]
       }
+      todo_lists: {
+        Row: {
+          color: string | null
+          created_at: string
+          created_by: string
+          icon: string | null
+          id: string
+          list_type: string
+          name: string
+          org_id: string
+          sort_order: number
+          system_key: string | null
+          updated_at: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          created_by: string
+          icon?: string | null
+          id?: string
+          list_type?: string
+          name: string
+          org_id: string
+          sort_order?: number
+          system_key?: string | null
+          updated_at?: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          created_by?: string
+          icon?: string | null
+          id?: string
+          list_type?: string
+          name?: string
+          org_id?: string
+          sort_order?: number
+          system_key?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "todo_lists_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       todo_notes: {
         Row: {
           content: string
@@ -6871,6 +6921,7 @@ export type Database = {
           due_date: string | null
           flow_step_id: string | null
           id: string
+          list_id: string | null
           org_id: string
           parent_todo_id: string | null
           priority: Database["public"]["Enums"]["todo_priority"]
@@ -6896,6 +6947,7 @@ export type Database = {
           due_date?: string | null
           flow_step_id?: string | null
           id?: string
+          list_id?: string | null
           org_id: string
           parent_todo_id?: string | null
           priority?: Database["public"]["Enums"]["todo_priority"]
@@ -6921,6 +6973,7 @@ export type Database = {
           due_date?: string | null
           flow_step_id?: string | null
           id?: string
+          list_id?: string | null
           org_id?: string
           parent_todo_id?: string | null
           priority?: Database["public"]["Enums"]["todo_priority"]
@@ -6943,6 +6996,13 @@ export type Database = {
             columns: ["flow_step_id"]
             isOneToOne: false
             referencedRelation: "flow_steps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "todos_list_id_fkey"
+            columns: ["list_id"]
+            isOneToOne: false
+            referencedRelation: "todo_lists"
             referencedColumns: ["id"]
           },
           {
