@@ -152,10 +152,14 @@ const CompleteProfile = () => {
       };
       if (avatarUrl) profileUpdate.avatar_url = avatarUrl;
 
+      // Use upsert to handle cases where profile row may not exist yet
       const { error: profileError } = await supabase
         .from("profiles")
-        .update(profileUpdate)
-        .eq("id", user.id);
+        .upsert({
+          id: user.id,
+          email: user.email || "",
+          ...profileUpdate,
+        }, { onConflict: "id" });
 
       if (profileError) throw profileError;
 
