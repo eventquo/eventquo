@@ -866,6 +866,10 @@ const AdminTripDetail = () => {
         <div className="rounded-xl border bg-card p-6">
           <DjPerformanceCues tripId={tripId!} />
         </div>
+      ) : activeTab === "cloud_files" && (trip.status === "booked" || trip.status === "complete") ? (
+        <div className="rounded-xl border bg-card p-6">
+          <EventFilesStorage tripId={tripId!} />
+        </div>
       ) : (
       <>
 
