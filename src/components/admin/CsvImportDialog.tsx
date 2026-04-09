@@ -12,7 +12,7 @@ interface CsvImportDialogProps {
   onImported: () => void;
   table: "clients" | "vendors";
   title: string;
-  fieldMappings: { dbColumn: string; label: string; required?: boolean }[];
+  fieldMappings: { dbColumn: string; label: string; required?: boolean; selectOptions?: { value: string; label: string }[] }[];
   /** Optional tag config — when provided, shows a tag picker in the mapping step */
   tagConfig?: {
     /** Table that holds all tags, e.g. "tags" or "sa_tags" */
