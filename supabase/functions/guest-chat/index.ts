@@ -358,6 +358,114 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Action: notify_guest — admin replied, email the guest
+    if (action === "notify_guest") {
+      const { client_id, content } = body;
+      if (!client_id || !content) {
+        return new Response(
+          JSON.stringify({ error: "client_id and content required" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const authHeader = req.headers.get("Authorization");
+      if (!authHeader) {
+        return new Response(
+          JSON.stringify({ error: "Unauthorized" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const resendKey = Deno.env.get("RESEND_API_KEY");
+      if (!resendKey) {
+        return new Response(JSON.stringify({ success: true, skipped: "no_resend_key" }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      const { data: clientData } = await supabase
+        .from("clients")
+        .select("first_name, email, org_id")
+        .eq("id", client_id)
+        .maybeSingle();
+
+      if (!clientData?.email) {
+        return new Response(JSON.stringify({ success: true, skipped: "no_email" }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      // Get org name for branding
+      let orgName = "EventQuo";
+      if (clientData.org_id) {
+        const { data: org } = await supabase
+          .from("organizations")
+          .select("name")
+          .eq("id", clientData.org_id)
+          .maybeSingle();
+        if (org?.name) orgName = org.name;
+      }
+
+      const preview = content.length > 100 ? content.substring(0, 100) + "…" : content;
+      const guestName = clientData.first_name || "there";
+
+      const guestEmailHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Message</title>
+</head>
+<body style="margin:0;padding:0;background-color:#ffffff;font-family:'Poppins',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#ffffff;padding:40px 20px;">
+    <tr><td align="center">
+      <table width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;border:1px solid #e2dad4;border-radius:6px;">
+        <tr><td style="padding:32px 28px 0;text-align:center;">
+          <img src="${LOGO_URL}" alt="EventQuo" width="160" height="auto" style="margin:0 0 24px;" />
+        </td></tr>
+        <tr><td style="padding:0 28px;">
+          <h1 style="font-size:22px;font-weight:600;color:#131919;margin:0 0 20px;text-align:center;">You have a new message</h1>
+          <p style="font-size:14px;color:#4a4a4a;line-height:1.6;margin:0 0 16px;">
+            Hi ${guestName}, ${orgName} has replied to your conversation:
+          </p>
+          <div style="background-color:#f5f3ef;border-left:3px solid #e2dad4;padding:14px 18px;margin:0 0 24px;border-radius:0 4px 4px 0;">
+            <p style="margin:0;font-style:italic;color:#4a4a4a;font-size:14px;line-height:1.6;">"${preview}"</p>
+          </div>
+          <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:0 0 28px;">
+            <a href="${SITE_URL}" style="display:inline-block;background-color:#131919;color:#e2dad4;padding:12px 24px;text-decoration:none;font-family:'Poppins',Arial,sans-serif;font-size:14px;font-weight:500;border-radius:6px;">View Conversation</a>
+          </td></tr></table>
+        </td></tr>
+        <tr><td style="padding:16px 28px;text-align:center;border-top:1px solid #e2dad4;">
+          <p style="margin:0;font-family:'Poppins',Arial,sans-serif;font-size:11px;color:#999999;">© EventQuo · Plan. Share. Flow.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+      try {
+        await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${resendKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from: "EventQuo <notifications@eventquo.com>",
+            to: [clientData.email],
+            subject: `New message from ${orgName}`,
+            html: guestEmailHtml,
+          }),
+        });
+      } catch (err) {
+        console.error("[CHAT NOTIFY GUEST] Failed:", err);
+      }
+
+      return new Response(
+        JSON.stringify({ success: true }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     return new Response(
       JSON.stringify({ error: "Invalid action" }),
       { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
