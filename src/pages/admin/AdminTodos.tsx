@@ -50,6 +50,7 @@ const AdminTodos = () => {
   const [filterStatus, setFilterStatus] = useState<string>("active");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [reassignOpen, setReassignOpen] = useState(false);
+  const [newTaskOpen, setNewTaskOpen] = useState(false);
 
   // Ensure system lists exist on mount
   useEffect(() => {
