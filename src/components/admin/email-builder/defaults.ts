@@ -19,6 +19,8 @@ export const DEFAULT_GLOBAL_STYLES: GlobalStyles = {
   contentBackgroundColor: BRAND.white,
   fontFamily: "'Poppins', Arial, sans-serif",
   borderRadius: 8,
+  contentBorderWidth: 0,
+  contentBorderColor: '#e0e0e0',
 };
 
 export const defaultBlockProps = (type: BlockType): Block['props'] => {
@@ -107,6 +109,7 @@ export const defaultBlockProps = (type: BlockType): Block['props'] => {
     case 'html':
       return {
         content: '',
+        htmlBorderRadius: 0,
       };
     default:
       return {};
