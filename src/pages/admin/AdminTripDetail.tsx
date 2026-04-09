@@ -728,15 +728,21 @@ const AdminTripDetail = () => {
         <Button variant="outline" size="sm" onClick={() => {
           const clientId = trip?.client_id;
           navigate(`/portal?preview=true${clientId ? `&clientId=${clientId}` : ""}`);
-        }} className="gap-2">
+        }} className="gap-1.5 hidden sm:inline-flex">
           <Eye className="w-4 h-4" /> Preview as Client
+        </Button>
+        <Button variant="outline" size="icon" onClick={() => {
+          const clientId = trip?.client_id;
+          navigate(`/portal?preview=true${clientId ? `&clientId=${clientId}` : ""}`);
+        }} className="sm:hidden h-8 w-8">
+          <Eye className="w-4 h-4" />
         </Button>
         <CardVisibilityToggle cards={EVENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
       </AdminPageHeader>
 
       {/* Tab Bar */}
-      <div className="flex justify-center mb-6">
-        <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm flex-wrap justify-center">
+      <div className="flex justify-center mb-4 sm:mb-6 -mx-3 sm:mx-0 overflow-x-auto scrollbar-hide">
+        <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
           {(() => {
             const bc = trip.status === "booked" || trip.status === "complete";
             const allTabs = [
