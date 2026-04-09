@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { format, isToday, isTomorrow, isThisWeek, isPast } from "date-fns";
 import { cn } from "@/lib/utils";
 import TodoListsSidebar from "@/components/admin/TodoListsSidebar";
+import NewTaskSheet from "@/components/admin/NewTaskSheet";
 
 import type { Todo } from "@/types/todoList";
 
@@ -49,6 +50,7 @@ const AdminTodos = () => {
   const [filterStatus, setFilterStatus] = useState<string>("active");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [reassignOpen, setReassignOpen] = useState(false);
+  const [newTaskOpen, setNewTaskOpen] = useState(false);
 
   // Ensure system lists exist on mount
   useEffect(() => {
@@ -297,21 +299,10 @@ const AdminTodos = () => {
     fetchData();
   };
 
-  const handleCreateTask = async () => {
-    if (!orgId || !user) return;
-    const listId = selectedListId && !selectedListId.startsWith("__") && selectedListId !== eventList?.id
-      ? selectedListId
-      : generalList?.id || null;
-    const { data, error } = await (supabase.from("todos" as any) as any).insert({
-      title: "Untitled Task",
-      priority: "medium",
-      status: "open",
-      created_by: user.id,
-      org_id: orgId,
-      list_id: listId,
-    }).select("id").single();
-    if (data?.id) navigate(`/admin/todos/${data.id}`);
-    else toast.error("Failed to create task");
+  const getCreateListId = () => {
+    if (selectedListId && !selectedListId.startsWith("__") && selectedListId !== eventList?.id)
+      return selectedListId;
+    return generalList?.id || null;
   };
 
   const selectedListName = (() => {
@@ -352,7 +343,7 @@ const AdminTodos = () => {
           </Select>
         )}
         {selectedListId !== eventList?.id && selectedListId !== "__completed__" && selectedListId !== "__overdue__" && (
-          <Button onClick={handleCreateTask} className="gap-2">
+          <Button onClick={() => setNewTaskOpen(true)} className="gap-2">
             <Plus className="w-4 h-4" /> New Task
           </Button>
         )}
@@ -567,6 +558,15 @@ const AdminTodos = () => {
           </div>
         </div>
       )}
+
+      <NewTaskSheet
+        open={newTaskOpen}
+        onOpenChange={setNewTaskOpen}
+        listId={getCreateListId()}
+        clients={clients}
+        staffMembers={staffMembers}
+        onCreated={() => { fetchData(); fetchLists(); }}
+      />
     </div>
   );
 };
