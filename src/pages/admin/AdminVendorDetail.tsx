@@ -470,6 +470,15 @@ const AdminVendorDetail = () => {
           </div>
           )}
 
+          {/* Linked Contacts */}
+          {isVisible("linked_contacts") && (
+            <VendorLinkedContacts
+              vendorId={vendorId!}
+              vendorName={vendor.name}
+              onContactsChange={handleContactsChange}
+            />
+          )}
+
           {/* Contact */}
           {isVisible("contact") && (
           <div className="rounded-xl border bg-card p-5 space-y-3">
