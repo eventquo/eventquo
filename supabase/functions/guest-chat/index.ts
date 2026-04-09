@@ -74,7 +74,7 @@ async function notifyAdmins(
               </td></tr></table>
             </td></tr>
             <tr><td style="background-color: #1a2238; padding: 24px 40px; text-align: center; border-radius: 0 0 2px 2px;">
-              <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #8a9ab5; letter-spacing: 1px;">Thoughtfully planned. Locally curated. Stress-free.</p>
+              <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #8a9ab5; letter-spacing: 1px;">© EventQuo · Plan. Share. Flow.</p>
               <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 10px; color: #4a5568;">© ${new Date().getFullYear()} EventQuo</p>
             </td></tr>
           </table>

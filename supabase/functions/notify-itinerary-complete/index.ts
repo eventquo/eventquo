@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
 
                   <div style="background-color: #f5f3ef; border-left: 3px solid #c9a96e; padding: 16px 20px; margin: 0 0 32px; border-radius: 0 2px 2px 0;">
                     <p style="margin: 0; font-size: 13px; color: #6b7280; font-style: italic; line-height: 1.7;">
-                      "Thoughtfully planned. Locally curated. Stress-free."
+                      "Plan. Share. Flow."
                     </p>
                   </div>
 
@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
               <tr>
                 <td style="background-color: #1a2238; padding: 24px 40px; text-align: center; border-radius: 0 0 2px 2px;">
                   <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #8a9ab5; letter-spacing: 1px;">
-                    Thoughtfully planned. Locally curated. Stress-free.
+                    © EventQuo · Plan. Share. Flow.
                   </p>
                   <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 10px; color: #4a5568;">
                     © ${new Date().getFullYear()} EventQuo
