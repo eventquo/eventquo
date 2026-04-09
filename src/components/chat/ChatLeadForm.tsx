@@ -5,9 +5,10 @@ import { logFormAttempt } from "@/lib/logFormAttempt";
 
 interface ChatLeadFormProps {
   onSessionStart: (clientId: string, firstName: string) => void;
+  orgId?: string;
 }
 
-const ChatLeadForm = ({ onSessionStart }: ChatLeadFormProps) => {
+const ChatLeadForm = ({ onSessionStart, orgId }: ChatLeadFormProps) => {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -32,6 +33,7 @@ const ChatLeadForm = ({ onSessionStart }: ChatLeadFormProps) => {
             last_name: lastName.trim(),
             email: email.trim(),
             phone: phone.trim(),
+            org_id: orgId || undefined,
           }),
         }
       );
