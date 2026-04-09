@@ -99,6 +99,17 @@ const AdminVendorDetail = () => {
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
 
+  // Linked contacts for unified timeline
+  const [linkedContactIds, setLinkedContactIds] = useState<string[]>([]);
+  const [linkedContactNameMap, setLinkedContactNameMap] = useState<Record<string, string>>({});
+
+  const handleContactsChange = useCallback((contacts: any[]) => {
+    setLinkedContactIds(contacts.map(c => c.client_id));
+    const nameMap: Record<string, string> = {};
+    contacts.forEach(c => { nameMap[c.client_id] = `${c.first_name} ${c.last_name || ""}`.trim(); });
+    setLinkedContactNameMap(nameMap);
+  }, []);
+
   const { hiddenCards, toggleCard, isVisible } = useCardPreferences("vendor_detail", VENDOR_CARDS);
 
   const fetchVendor = async () => {
