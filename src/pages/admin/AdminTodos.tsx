@@ -356,7 +356,8 @@ const AdminTodos = () => {
             <Plus className="w-4 h-4" /> New Task
           </Button>
         )}
-      </AdminPageHeader>
+        </div>
+      </div>
 
       {/* Sidebar + content below header */}
       <div className="flex flex-1 min-h-0">
