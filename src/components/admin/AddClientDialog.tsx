@@ -33,8 +33,12 @@ const AddClientDialog = ({ open, onOpenChange, onCreated }: Props) => {
       const { data } = await (supabase.from("client_types").select("key, label").eq("org_id", orgId).order("sort_order") as any);
       if (data && data.length > 0) setTypes(data);
       // Fetch org members
-      const { data: members } = await (supabase.from("user_roles" as any).select("user_id, profiles!inner(full_name)").eq("org_id", orgId).in("role", ["admin", "staff"]) as any);
-      setOrgMembers((members || []).map((m: any) => ({ user_id: m.user_id, full_name: m.profiles?.full_name || "Unknown" })));
+      const { data: roles } = await (supabase.from("user_roles" as any).select("user_id").eq("org_id", orgId).in("role", ["admin", "staff"]) as any);
+      const userIds = [...new Set((roles || []).map((r: any) => r.user_id))] as string[];
+      if (userIds.length > 0) {
+        const { data: profiles } = await supabase.from("profiles").select("id, full_name, first_name, last_name").in("id", userIds);
+        setOrgMembers((profiles || []).map((p: any) => ({ user_id: p.id, full_name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "Unknown" })));
+      }
     };
     load();
   }, [open]);
