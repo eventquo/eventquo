@@ -230,6 +230,9 @@ const TaskTemplatesSettings = () => {
                     </span>
                   </div>
                   <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => exportTemplateCsv(t)} title="Export CSV">
+                      <Download className="w-3.5 h-3.5" />
+                    </Button>
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditTemplate(t); setTemplateName(t.name); setShowAdd(true); }}>
                       <Pencil className="w-3.5 h-3.5" />
                     </Button>
