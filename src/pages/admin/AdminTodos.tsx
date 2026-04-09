@@ -558,6 +558,15 @@ const AdminTodos = () => {
           </div>
         </div>
       )}
+
+      <NewTaskSheet
+        open={newTaskOpen}
+        onOpenChange={setNewTaskOpen}
+        listId={getCreateListId()}
+        clients={clients}
+        staffMembers={staffMembers}
+        onCreated={() => { fetchData(); fetchLists(); }}
+      />
     </div>
   );
 };
