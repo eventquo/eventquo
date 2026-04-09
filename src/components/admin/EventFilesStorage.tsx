@@ -118,7 +118,7 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
       .eq("org_id", orgId!)
       .limit(1)
       .maybeSingle();
-    const record = data as FileFolderRecord | null;
+    const record = data as unknown as FileFolderRecord | null;
     setEventFolder(record);
     if (record) {
       // Auto-open into the event folder
