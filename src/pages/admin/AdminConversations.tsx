@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import {
   MessageSquare, Mail, LifeBuoy, MessageCircle, Smartphone, Phone,
-  Loader2, Search, Send, Trash2, ArrowLeft, Plus, X,
+  Loader2, Search, Send, Trash2, ArrowLeft, Plus, X, Image, Paperclip,
   Voicemail, Play, Pause, PhoneIncoming, Lock, PhoneForwarded, BarChart3, ExternalLink,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -285,16 +285,18 @@ const SmsDetail = ({
   const [loading, setLoading] = useState(true);
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
+  const [mediaUrls, setMediaUrls] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const fetchMessages = useCallback(async () => {
     const { data } = await (supabase.from("sms_log" as any) as any)
-      .select("id, to_number, from_number, body, status, direction, is_read, created_at")
+      .select("id, to_number, from_number, body, status, direction, is_read, created_at, media_urls")
       .or(`to_number.eq.${phoneNumber},from_number.eq.${phoneNumber}`)
       .order("created_at", { ascending: true });
     setMessages(data || []);
     setLoading(false);
-    // Mark inbound as read
     const unreadIds = (data || []).filter((m: any) => m.direction === "inbound" && !m.is_read).map((m: any) => m.id);
     if (unreadIds.length > 0) {
       await (supabase.from("sms_log" as any) as any).update({ is_read: true }).in("id", unreadIds);
@@ -302,24 +304,45 @@ const SmsDetail = ({
     }
   }, [phoneNumber, onRefresh]);
 
-  useEffect(() => {
-    fetchMessages();
-  }, [fetchMessages]);
-
+  useEffect(() => { fetchMessages(); }, [fetchMessages]);
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    setUploading(true);
+    try {
+      const newUrls: string[] = [];
+      for (const file of Array.from(files)) {
+        const ext = file.name.split(".").pop() || "jpg";
+        const path = `mms/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+        const { error } = await supabase.storage.from("comm-attachments").upload(path, file);
+        if (error) throw error;
+        const { data: urlData } = supabase.storage.from("comm-attachments").getPublicUrl(path);
+        newUrls.push(urlData.publicUrl);
+      }
+      setMediaUrls(prev => [...prev, ...newUrls]);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to upload image");
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
 
   const handleSend = async () => {
     const text = body.trim();
-    if (!text) return;
+    if (!text && mediaUrls.length === 0) return;
     setSending(true);
     try {
       const { data, error } = await supabase.functions.invoke("send-sms", {
-        body: { to: phoneNumber, body: text },
+        body: { to: phoneNumber, body: text, media_urls: mediaUrls.length > 0 ? mediaUrls : undefined },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setBody("");
-      toast.success("SMS sent!");
+      setMediaUrls([]);
+      toast.success(mediaUrls.length > 0 ? "MMS sent!" : "SMS sent!");
       fetchMessages();
       onRefresh?.();
     } catch (e: any) {
@@ -351,10 +374,20 @@ const SmsDetail = ({
         ) : (
           messages.map((msg: any) => {
             const isOutbound = msg.direction !== "inbound";
+            const msgMedia: string[] = msg.media_urls || [];
             return (
               <div key={msg.id} className={`flex ${isOutbound ? "justify-end" : "justify-start"}`}>
                 <div className={cn("max-w-[75%] px-3 py-2 rounded-xl text-sm", isOutbound ? "bg-primary text-primary-foreground" : "bg-muted text-foreground")}>
-                  {msg.body}
+                  {msgMedia.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mb-1">
+                      {msgMedia.map((url: string, i: number) => (
+                        <a key={i} href={url} target="_blank" rel="noopener noreferrer">
+                          <img src={url} alt="MMS" className="max-w-[200px] max-h-[200px] rounded-lg object-cover" />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                  {msg.body && <span>{msg.body}</span>}
                   <div className={cn("flex items-center gap-1 mt-1", isOutbound ? "text-primary-foreground/60 justify-end" : "text-muted-foreground")}>
                     <span className="text-[10px]">{new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                     {isOutbound && (
@@ -371,14 +404,43 @@ const SmsDetail = ({
         <div ref={bottomRef} />
       </div>
       <div className="p-3 border-t pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pb-3">
+        {mediaUrls.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-2">
+            {mediaUrls.map((url, i) => (
+              <div key={i} className="relative group">
+                <img src={url} alt="attachment" className="w-16 h-16 rounded-lg object-cover border" />
+                <button onClick={() => setMediaUrls(prev => prev.filter((_, idx) => idx !== i))} className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="flex gap-2">
+          <input type="hidden" ref={fileInputRef as any} />
+          <input
+            type="file"
+            ref={fileInputRef}
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={handleFileUpload}
+          />
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+            className="px-2 py-2 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+            title="Attach image"
+          >
+            {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Image className="w-4 h-4" />}
+          </button>
           <input type="text" value={body}
             onChange={e => setBody(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-            placeholder="Type an SMS…"
+            placeholder={mediaUrls.length > 0 ? "Add a caption…" : "Type an SMS…"}
             className="flex-1 px-3 py-2 border rounded-lg text-sm bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
           />
-          <button onClick={handleSend} disabled={sending || !body.trim()} className="px-3 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50">
+          <button onClick={handleSend} disabled={sending || (!body.trim() && mediaUrls.length === 0)} className="px-3 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50">
             <Send className="w-4 h-4" />
           </button>
         </div>
