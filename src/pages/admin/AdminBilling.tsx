@@ -345,8 +345,10 @@ const AdminBilling = () => {
                     "Downgrade"
                   ) : subscription.subscribed ? (
                     "Upgrade"
-                  ) : (
+                  ) : subscription.onTrial ? (
                     "Start Free Trial"
+                  ) : (
+                    "Subscribe"
                   )}
                 </button>
               )}
