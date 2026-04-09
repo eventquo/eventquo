@@ -539,8 +539,8 @@ const AdminTodos = () => {
               </table>
             </div>
           )}
+          </div>
         </div>
-      </div>
       </div>
       {/* Bulk Action Bar */}
       {selectedIds.size > 0 && (
