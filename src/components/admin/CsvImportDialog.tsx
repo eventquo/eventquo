@@ -406,7 +406,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
                       onClick={() => setUseStatic({ ...useStatic, [fm.dbColumn]: !useStatic[fm.dbColumn] })}
                       className="text-[11px] font-sans text-accent hover:underline"
                     >
-                      {useStatic[fm.dbColumn] ? "Map to column" : "Type a value"}
+                      {useStatic[fm.dbColumn] ? "Map to column" : (fm.selectOptions ? "Select a value" : "Type a value")}
                     </button>
                   </div>
                   {useStatic[fm.dbColumn] ? (
