@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { useOrgId } from "@/hooks/useOrgId";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
