@@ -169,7 +169,7 @@ const App = () => (
             <PublicChatWidget />
             
             <ImpersonationBanner />
-            <Suspense fallback={<div className="min-h-screen" />}>
+            <Suspense fallback={<div className="min-h-screen bg-background" />}>
               <Routes>
                 {/* Public pages — long-tail SEO URLs */}
                 <Route path="/" element={<Index />} />
