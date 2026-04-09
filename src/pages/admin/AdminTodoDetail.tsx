@@ -477,6 +477,20 @@ const AdminTodoDetail = () => {
                   View →
                 </Link>
               )}
+
+              {/* List selector */}
+              <Select value={listId || "__none__"} onValueChange={v => setListId(v === "__none__" ? "" : v)}>
+                <SelectTrigger className="h-7 w-auto text-xs border-dashed gap-1.5 px-2.5 rounded-full">
+                  <List className="w-3 h-3" />
+                  <SelectValue placeholder="No list" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">No List</SelectItem>
+                  {lists.filter(l => l.system_key !== "event_todos").map(l => (
+                    <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             {/* Action buttons for flow-generated tasks */}
