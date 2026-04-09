@@ -1007,116 +1007,13 @@ const AdminClientDetail = () => {
               <CustomFieldsCard entityType="contact" entityId={clientId} entityClassification={client?.client_type} />
               <ContactAppointments clientId={clientId!} clientEmail={client?.email} clientName={client ? `${client.first_name} ${client.last_name || ""}`.trim() : undefined} />
 
-              {/* Two-column layout */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Column 1: Tasks + Portal Access */}
-                <div className="space-y-6">
+              <div className="space-y-6">
                   {isVisible("tasks") && clientId && (
                     <div className="rounded-xl border bg-card p-6">
                       <ContactTodos clientId={clientId} onTaskCompleted={fetchData} />
                     </div>
                   )}
 
-                  {isVisible("portal_access") && (
-                  <div className="rounded-xl border bg-card p-5 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-                          <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium">Client Portal Access</p>
-                          <p className="text-xs text-muted-foreground">Allow this contact to log in and view their events.</p>
-                        </div>
-                      </div>
-                      <Switch
-                        checked={(client as any).has_portal_access ?? false}
-                        onCheckedChange={async (checked) => {
-                          const { error } = await supabase.from("clients").update({ has_portal_access: checked } as any).eq("id", clientId!);
-                          if (error) { toast.error("Failed to update portal access"); } else { toast.success(checked ? "Portal access granted" : "Portal access revoked"); fetchData(); }
-                        }}
-                      />
-                    </div>
-                    {(client as any).has_portal_access && client.email && (
-                      <div className="pt-3 border-t border-border">
-                        <div className="flex items-center justify-between">
-                          <p className="text-xs text-muted-foreground">
-                            {(client as any).portal_invite_sent_at
-                              ? `Invitation sent ${new Date((client as any).portal_invite_sent_at).toLocaleDateString()}`
-                              : "No invitation sent yet"}
-                          </p>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={sendingInvite}
-                            onClick={async () => {
-                              setSendingInvite(true);
-                              try {
-                                const { data, error } = await supabase.functions.invoke("invite-contact", { body: { client_id: clientId, portal_only: true } });
-                                if (error) throw error;
-                                if (data?.error) throw new Error(data.error);
-                                toast.success(data?.already_registered ? "Portal access email sent" : "Invitation email sent");
-                                fetchData();
-                              } catch (err: any) { toast.error(err.message || "Failed to send invitation"); }
-                              finally { setSendingInvite(false); }
-                            }}
-                            className="gap-1.5"
-                          >
-                            {sendingInvite ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                            {(client as any).portal_invite_sent_at ? "Resend Invitation" : "Send Invitation"}
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-                    <div className="pt-3 border-t border-border">
-                      <Link to={`/portal?preview=true&clientId=${clientId}`} className="inline-flex items-center gap-2 text-sm text-primary hover:underline">
-                        <Eye className="w-3.5 h-3.5" /> View Portal as this Contact
-                      </Link>
-                    </div>
-                  </div>
-                  )}
-
-                  {isVisible("stripe_card") && hasStripeKey && (
-                    <div className="rounded-xl border bg-card p-5 space-y-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
-                          <CreditCard className="w-4 h-4 text-violet-600" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium">Card on File</p>
-                          <p className="text-xs text-muted-foreground">Saved payment method for this contact</p>
-                        </div>
-                      </div>
-                      {loadingCard ? (
-                        <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Checking...</p>
-                      ) : cardInfo?.has_card ? (
-                        <div className="flex items-center gap-3">
-                          <span className="text-sm font-mono bg-muted px-3 py-1.5 rounded-lg text-foreground">
-                            {cardInfo.brand?.toUpperCase()} •••• {cardInfo.last4}
-                            {cardInfo.exp_month && ` — ${cardInfo.exp_month}/${cardInfo.exp_year}`}
-                          </span>
-                          <Button variant="outline" size="sm" onClick={handleSaveCard} disabled={loadingCard}>Update Card</Button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-3">
-                          <p className="text-sm text-muted-foreground">No card saved for this contact.</p>
-                          <Button size="sm" onClick={handleSaveCard} disabled={loadingCard} className="gap-1.5">
-                            <CreditCard className="w-3.5 h-3.5" /> Save Card
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {isVisible("payments") && (
-                  <div className="rounded-xl border bg-card p-6">
-                    <ClientPayments clientId={clientId!} />
-                  </div>
-                  )}
-                </div>
-
-                {/* Column 2: Task Flows + Events */}
-                <div className="space-y-6">
                   {isVisible("task_flows") && clientId && (
                     <div className="rounded-xl border bg-card p-5 space-y-4">
                       <div className="flex items-center justify-between">
@@ -1218,6 +1115,103 @@ const AdminClientDetail = () => {
                     </div>
                   )}
 
+                  {isVisible("portal_access") && (
+                  <div className="rounded-xl border bg-card p-5 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                          <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">Client Portal Access</p>
+                          <p className="text-xs text-muted-foreground">Allow this contact to log in and view their events.</p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={(client as any).has_portal_access ?? false}
+                        onCheckedChange={async (checked) => {
+                          const { error } = await supabase.from("clients").update({ has_portal_access: checked } as any).eq("id", clientId!);
+                          if (error) { toast.error("Failed to update portal access"); } else { toast.success(checked ? "Portal access granted" : "Portal access revoked"); fetchData(); }
+                        }}
+                      />
+                    </div>
+                    {(client as any).has_portal_access && client.email && (
+                      <div className="pt-3 border-t border-border">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs text-muted-foreground">
+                            {(client as any).portal_invite_sent_at
+                              ? `Invitation sent ${new Date((client as any).portal_invite_sent_at).toLocaleDateString()}`
+                              : "No invitation sent yet"}
+                          </p>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={sendingInvite}
+                            onClick={async () => {
+                              setSendingInvite(true);
+                              try {
+                                const { data, error } = await supabase.functions.invoke("invite-contact", { body: { client_id: clientId, portal_only: true } });
+                                if (error) throw error;
+                                if (data?.error) throw new Error(data.error);
+                                toast.success(data?.already_registered ? "Portal access email sent" : "Invitation email sent");
+                                fetchData();
+                              } catch (err: any) { toast.error(err.message || "Failed to send invitation"); }
+                              finally { setSendingInvite(false); }
+                            }}
+                            className="gap-1.5"
+                          >
+                            {sendingInvite ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                            {(client as any).portal_invite_sent_at ? "Resend Invitation" : "Send Invitation"}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                    <div className="pt-3 border-t border-border">
+                      <Link to={`/portal?preview=true&clientId=${clientId}`} className="inline-flex items-center gap-2 text-sm text-primary hover:underline">
+                        <Eye className="w-3.5 h-3.5" /> View Portal as this Contact
+                      </Link>
+                    </div>
+                  </div>
+                  )}
+
+                  {isVisible("stripe_card") && hasStripeKey && (
+                    <div className="rounded-xl border bg-card p-5 space-y-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
+                          <CreditCard className="w-4 h-4 text-violet-600" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">Card on File</p>
+                          <p className="text-xs text-muted-foreground">Saved payment method for this contact</p>
+                        </div>
+                      </div>
+                      {loadingCard ? (
+                        <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Checking...</p>
+                      ) : cardInfo?.has_card ? (
+                        <div className="flex items-center gap-3">
+                          <span className="text-sm font-mono bg-muted px-3 py-1.5 rounded-lg text-foreground">
+                            {cardInfo.brand?.toUpperCase()} •••• {cardInfo.last4}
+                            {cardInfo.exp_month && ` — ${cardInfo.exp_month}/${cardInfo.exp_year}`}
+                          </span>
+                          <Button variant="outline" size="sm" onClick={handleSaveCard} disabled={loadingCard}>Update Card</Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-3">
+                          <p className="text-sm text-muted-foreground">No card saved for this contact.</p>
+                          <Button size="sm" onClick={handleSaveCard} disabled={loadingCard} className="gap-1.5">
+                            <CreditCard className="w-3.5 h-3.5" /> Save Card
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {isVisible("payments") && (
+                  <div className="rounded-xl border bg-card p-6">
+                    <ClientPayments clientId={clientId!} />
+                  </div>
+                  )}
+
                   {isVisible("events") && (
                   <div className="rounded-xl border bg-card p-6 space-y-4">
                     <div className="flex items-center justify-between">
@@ -1256,7 +1250,6 @@ const AdminClientDetail = () => {
                     )}
                   </div>
                   )}
-                </div>
               </div>
             </TabsContent>
 
