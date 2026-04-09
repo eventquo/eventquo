@@ -180,14 +180,16 @@ Deno.serve(async (req) => {
     const bccArray = bcc ? (Array.isArray(bcc) ? bcc : [bcc]) : [];
     const primaryRecipient = toArray[0] || bccArray[0] || "";
 
-    // Create unsubscribe token for the primary recipient
+    // Create unsubscribe token for the primary recipient (org-scoped)
     const unsubToken = crypto.randomUUID();
+    const orgId = roleData?.org_id || null;
     if (primaryRecipient) {
       await supabaseAdmin.from("email_unsubscribe_tokens").upsert({
         email: primaryRecipient.trim(),
         token: unsubToken,
         used_at: null,
-      }, { onConflict: "email" });
+        org_id: orgId,
+      }, { onConflict: "email,org_id" });
     }
 
     // Append compliance footer

@@ -1181,7 +1181,8 @@ async function executeAutoEmail(
     email: client.email.trim(),
     token: unsubToken,
     used_at: null,
-  }, { onConflict: "email" });
+    org_id: flow.org_id,
+  }, { onConflict: "email,org_id" });
 
   if (unsubInsertError) {
     console.error("Failed to create unsubscribe token for auto email:", unsubInsertError);
