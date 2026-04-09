@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, Fragment } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -380,47 +380,59 @@ const AdminTodos = () => {
               <p className="text-muted-foreground text-sm">No tasks found.</p>
             </div>
           ) : (
-            <div className="space-y-6">
+            <div className="border border-border rounded-lg bg-background overflow-hidden">
+              <table className="w-full text-sm table-fixed">
+                <colgroup>
+                  {selectedIds.size > 0 && <col style={{ width: 52 }} />}
+                  <col className="w-auto" />
+                  <col className="hidden md:table-column" style={{ width: 100 }} />
+                  <col className="hidden md:table-column" style={{ width: 120 }} />
+                  <col className="hidden lg:table-column" style={{ width: 140 }} />
+                  <col className="hidden lg:table-column" style={{ width: 140 }} />
+                  <col className="hidden md:table-column" style={{ width: 110 }} />
+                  <col style={{ width: 44 }} />
+                </colgroup>
+                <thead>
+                  <tr className="border-b border-border bg-muted">
+                    {selectedIds.size > 0 && <th className="px-3 py-2.5"></th>}
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground">Task</th>
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell">Priority</th>
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell">Due Date</th>
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden lg:table-cell">Assigned To</th>
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden lg:table-cell">Contact</th>
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell">Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
               {groups.map(group => {
                 const groupIds = group.items.map(t => t.id);
                 const allGroupSelected = groupIds.length > 0 && groupIds.every(id => selectedIds.has(id));
 
                 return (
-                  <div key={group.label}>
-                    <div className="flex items-center gap-3 mb-2">
-                      <h2 className={cn("text-xs font-semibold uppercase tracking-widest", group.color)}>
-                        {group.label} <span className="text-muted-foreground font-normal">({group.items.length})</span>
-                      </h2>
-                      <button
-                        onClick={() => {
-                          setSelectedIds(prev => {
-                            const next = new Set(prev);
-                            if (allGroupSelected) groupIds.forEach(id => next.delete(id));
-                            else groupIds.forEach(id => next.add(id));
-                            return next;
-                          });
-                        }}
-                        className="text-[10px] text-muted-foreground hover:text-foreground transition-colors underline"
-                      >
-                        {allGroupSelected ? "Deselect" : "Select all"}
-                      </button>
-                    </div>
-
-                    <div className="border border-border rounded-lg bg-background overflow-hidden">
-                      <table className="w-full text-sm">
-                        <thead>
-                          <tr className="border-b border-border bg-muted">
-                            {selectedIds.size > 0 && <th className="px-3 py-3" style={{ width: 52, minWidth: 52 }}></th>}
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground">Task</th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell">Priority</th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell">Due Date</th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden lg:table-cell">Assigned To</th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden lg:table-cell">Contact</th>
-                            <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell">Status</th>
-                            <th className="w-10"></th>
-                          </tr>
-                        </thead>
-                        <tbody>
+                  <Fragment key={group.label}>
+                    <tr className="bg-muted/30">
+                      <td colSpan={99} className="px-4 py-2">
+                        <div className="flex items-center gap-3">
+                          <span className={cn("text-xs font-semibold uppercase tracking-widest", group.color)}>
+                            {group.label} <span className="text-muted-foreground font-normal">({group.items.length})</span>
+                          </span>
+                          <button
+                            onClick={() => {
+                              setSelectedIds(prev => {
+                                const next = new Set(prev);
+                                if (allGroupSelected) groupIds.forEach(id => next.delete(id));
+                                else groupIds.forEach(id => next.add(id));
+                                return next;
+                              });
+                            }}
+                            className="text-[10px] text-muted-foreground hover:text-foreground transition-colors underline"
+                          >
+                            {allGroupSelected ? "Deselect" : "Select all"}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
                           {group.items.map(todo => {
                             const isOverdue = todo.due_date && todo.status !== "done" && todo.status !== "cancelled" && isPast(new Date(todo.due_date + "T23:59:59")) && !isToday(new Date(todo.due_date + "T00:00:00"));
                             const isDone = todo.status === "done";
@@ -508,10 +520,10 @@ const AdminTodos = () => {
                                 <td className="px-4 py-3 hidden md:table-cell">
                                   <span className={cn(
                                     "text-xs font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full inline-flex items-center gap-1",
-                                    isDone && "bg-green-100 text-green-700",
+                                    isDone && "bg-primary/10 text-primary",
                                     isCancelled && "bg-muted text-muted-foreground",
-                                    todo.status === "in_progress" && "bg-blue-100 text-blue-700",
-                                    todo.status === "open" && "bg-amber-100 text-amber-700"
+                                    todo.status === "in_progress" && "bg-primary/10 text-primary",
+                                    todo.status === "open" && "bg-accent/10 text-accent-foreground"
                                   )}>
                                     <si.icon className="w-3 h-3" />
                                     {si.label}
@@ -529,12 +541,11 @@ const AdminTodos = () => {
                               </tr>
                             );
                           })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                  </Fragment>
                 );
               })}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
