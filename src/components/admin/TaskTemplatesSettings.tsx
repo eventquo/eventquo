@@ -301,21 +301,21 @@ const TaskTemplatesSettings = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Add/Edit Item Dialog */}
-      <Dialog open={!!showItemForm} onOpenChange={() => { setShowItemForm(null); resetItemForm(); }}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editItem ? "Edit Template Task" : "Add Template Task"}</DialogTitle>
-            <DialogDescription>Define the task, who it's for, and when it's due relative to the event date.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
+      {/* Add/Edit Item Sheet */}
+      <Sheet open={!!showItemForm} onOpenChange={() => { setShowItemForm(null); resetItemForm(); }}>
+        <SheetContent className="w-[420px] sm:max-w-[420px] flex flex-col">
+          <SheetHeader>
+            <SheetTitle>{editItem ? "Edit Template Task" : "Add Template Task"}</SheetTitle>
+            <SheetDescription>Define the task, who it's for, and when it's due relative to the event date.</SheetDescription>
+          </SheetHeader>
+          <div className="flex-1 flex flex-col gap-4 mt-4">
             <div>
               <label className="text-sm font-medium text-foreground">Task Title *</label>
               <Input value={itemTitle} onChange={e => setItemTitle(e.target.value)} placeholder="e.g. Confirm final headcount" />
             </div>
-            <div>
+            <div className="flex-1 flex flex-col min-h-0">
               <label className="text-sm font-medium text-foreground mb-1 block">Description</label>
-              <div className="max-h-[150px] overflow-y-auto rounded-md border">
+              <div className="flex-1 min-h-[120px] overflow-y-auto rounded-md border">
                 <RichTextEditor content={itemDescription} onChange={setItemDescription} placeholder="Optional details…" compact />
               </div>
             </div>
@@ -353,12 +353,15 @@ const TaskTemplatesSettings = () => {
                 <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
               </Select>
             </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => { setShowItemForm(null); resetItemForm(); }}>Cancel</Button>
+              <Button onClick={() => showItemForm && saveItem(showItemForm)} disabled={saving || !itemTitle.trim()}>
+                {saving ? "Saving…" : editItem ? "Update" : "Add Task"}
+              </Button>
+            </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setShowItemForm(null); resetItemForm(); }}>Cancel</Button>
-            <Button onClick={() => showItemForm && saveItem(showItemForm)} disabled={saving || !itemTitle.trim()}>
-              {saving ? "Saving…" : editItem ? "Update" : "Add Task"}
-            </Button>
+        </SheetContent>
+      </Sheet>
           </DialogFooter>
         </DialogContent>
       </Dialog>
