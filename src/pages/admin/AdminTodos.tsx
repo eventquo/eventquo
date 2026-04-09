@@ -365,7 +365,7 @@ const AdminTodos = () => {
           lists={lists}
           selectedListId={selectedListId}
           onSelectList={(id) => { setSelectedListId(id); setSelectedIds(new Set()); }}
-          onCreateList={(name) => createList(name)}
+          onCreateList={(name, color, icon) => createList(name, color, icon)}
           onRenameList={(id, name) => updateList(id, { name })}
           onDeleteList={(id) => deleteList(id)}
           allCount={activeTodos.length}

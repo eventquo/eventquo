@@ -15,6 +15,21 @@ import {
   ListTodo,
   AlertTriangle,
   CheckCircle2,
+  Heart,
+  Star,
+  Zap,
+  Bookmark,
+  Flag,
+  Tag,
+  Briefcase,
+  Home,
+  Gift,
+  Music,
+  Camera,
+  Globe,
+  Smile,
+  Coffee,
+  Target,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -22,13 +37,18 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import type { TodoList } from "@/types/todoList";
 
 interface TodoListsSidebarProps {
   lists: TodoList[];
-  selectedListId: string | null; // null = "All", "event_todos" = virtual
+  selectedListId: string | null;
   onSelectList: (id: string | null) => void;
-  onCreateList: (name: string) => void;
+  onCreateList: (name: string, color: string, icon: string) => void;
   onRenameList: (id: string, name: string) => void;
   onDeleteList: (id: string) => void;
   allCount: number;
@@ -41,7 +61,32 @@ const ICON_MAP: Record<string, any> = {
   inbox: Inbox,
   "calendar-check": CalendarCheck,
   list: List,
+  heart: Heart,
+  star: Star,
+  zap: Zap,
+  bookmark: Bookmark,
+  flag: Flag,
+  tag: Tag,
+  briefcase: Briefcase,
+  home: Home,
+  gift: Gift,
+  music: Music,
+  camera: Camera,
+  globe: Globe,
+  smile: Smile,
+  coffee: Coffee,
+  target: Target,
 };
+
+const ICON_OPTIONS = [
+  "list", "heart", "star", "zap", "bookmark", "flag", "tag",
+  "briefcase", "home", "gift", "music", "camera", "globe", "smile", "coffee", "target",
+];
+
+const COLOR_OPTIONS = [
+  "#6366f1", "#8b5cf6", "#ec4899", "#ef4444", "#f59e0b",
+  "#22c55e", "#06b6d4", "#3b82f6", "#f97316", "#64748b",
+];
 
 const TodoListsSidebar = ({
   lists,
@@ -57,13 +102,17 @@ const TodoListsSidebar = ({
 }: TodoListsSidebarProps) => {
   const [showNewForm, setShowNewForm] = useState(false);
   const [newName, setNewName] = useState("");
+  const [newColor, setNewColor] = useState("#6366f1");
+  const [newIcon, setNewIcon] = useState("list");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
 
   const handleCreate = () => {
     if (!newName.trim()) return;
-    onCreateList(newName.trim());
+    onCreateList(newName.trim(), newColor, newIcon);
     setNewName("");
+    setNewColor("#6366f1");
+    setNewIcon("list");
     setShowNewForm(false);
   };
 
@@ -77,6 +126,8 @@ const TodoListsSidebar = ({
   const customLists = lists.filter((l) => l.list_type === "custom");
   const generalList = systemLists.find((l) => l.system_key === "general");
   const eventList = systemLists.find((l) => l.system_key === "event_todos");
+
+  const SelectedNewIcon = ICON_MAP[newIcon] || List;
 
   return (
     <div className="w-64 shrink-0 border-r border-border bg-muted/30 h-full overflow-y-auto flex flex-col">
@@ -180,20 +231,68 @@ const TodoListsSidebar = ({
       {/* New list form */}
       <div className="px-3 mt-3">
         {showNewForm ? (
-          <div className="flex items-center gap-1 px-2 py-1">
-            <Input
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleCreate();
-                if (e.key === "Escape") setShowNewForm(false);
-              }}
-              placeholder="List name…"
-              className="h-7 text-sm flex-1"
-              autoFocus
-            />
-            <button onClick={handleCreate} className="p-1 text-primary"><Check className="w-3.5 h-3.5" /></button>
-            <button onClick={() => setShowNewForm(false)} className="p-1 text-muted-foreground"><X className="w-3.5 h-3.5" /></button>
+          <div className="rounded-lg border border-border bg-background p-2.5 space-y-2">
+            <div className="flex items-center gap-2">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    className="w-7 h-7 rounded flex items-center justify-center shrink-0 transition-colors hover:opacity-80"
+                    style={{ backgroundColor: newColor + "20" }}
+                  >
+                    <SelectedNewIcon className="w-3.5 h-3.5" style={{ color: newColor }} />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-56 p-3" side="right" align="start">
+                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold mb-2">Color</p>
+                  <div className="flex flex-wrap gap-1.5 mb-3">
+                    {COLOR_OPTIONS.map((c) => (
+                      <button
+                        key={c}
+                        onClick={() => setNewColor(c)}
+                        className={cn(
+                          "w-6 h-6 rounded-full transition-all",
+                          newColor === c ? "ring-2 ring-offset-2 ring-offset-background" : "hover:scale-110"
+                        )}
+                        style={{ backgroundColor: c, outlineColor: c }}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold mb-2">Icon</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ICON_OPTIONS.map((key) => {
+                      const Ic = ICON_MAP[key] || List;
+                      return (
+                        <button
+                          key={key}
+                          onClick={() => setNewIcon(key)}
+                          className={cn(
+                            "w-7 h-7 rounded flex items-center justify-center transition-all",
+                            newIcon === key
+                              ? "bg-primary/15 text-primary"
+                              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                          )}
+                        >
+                          <Ic className="w-3.5 h-3.5" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </PopoverContent>
+              </Popover>
+              <Input
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleCreate();
+                  if (e.key === "Escape") { setShowNewForm(false); setNewName(""); }
+                }}
+                placeholder="List name…"
+                className="h-7 text-sm flex-1"
+                autoFocus
+              />
+              <button onClick={handleCreate} className="p-1 text-primary"><Check className="w-3.5 h-3.5" /></button>
+              <button onClick={() => { setShowNewForm(false); setNewName(""); }} className="p-1 text-muted-foreground"><X className="w-3.5 h-3.5" /></button>
+            </div>
           </div>
         ) : (
           <button

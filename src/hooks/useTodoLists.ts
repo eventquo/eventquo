@@ -86,7 +86,7 @@ export const useTodoLists = () => {
     }
   }, [orgId, user, fetchLists]);
 
-  const createList = useCallback(async (name: string, color?: string) => {
+  const createList = useCallback(async (name: string, color?: string, icon?: string) => {
     if (!orgId || !user) return null;
     const maxSort = lists.reduce((max, l) => Math.max(max, l.sort_order), 0);
     const { data, error } = await (supabase.from("todo_lists" as any) as any)
@@ -94,7 +94,7 @@ export const useTodoLists = () => {
         org_id: orgId,
         name: name.trim(),
         list_type: "custom",
-        icon: "list",
+        icon: icon || "list",
         color: color || "#6366f1",
         sort_order: maxSort + 1,
         created_by: user.id,
