@@ -90,6 +90,7 @@ serve(async (req) => {
     );
 
     const twilioData = await twilioRes.json();
+    console.log("Twilio response status:", twilioRes.status, "data:", JSON.stringify(twilioData));
     if (!twilioRes.ok) {
       throw new Error(`Twilio error: ${twilioData.message || JSON.stringify(twilioData)}`);
     }
