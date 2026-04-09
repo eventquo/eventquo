@@ -863,6 +863,102 @@ const SuperAdminPlannerDetail = () => {
           </AlertDialogFooter>
         </AlertContent>
       </AlertDialog>
+
+      {/* Manual Charge Dialog */}
+      <Dialog open={showCharge} onOpenChange={setShowCharge}>
+        <DialogContent className="bg-[hsl(220,15%,13%)] border-[hsl(220,15%,20%)] text-white">
+          <DialogHeader>
+            <DialogTitle className="text-white">Charge Card — {org.name}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {/* Charge Type Toggle */}
+            <div>
+              <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Charge Type</label>
+              <div className="flex gap-1 bg-[hsl(220,15%,10%)] p-1 rounded-lg">
+                <button
+                  onClick={() => setChargeType("subscribe")}
+                  className={`flex-1 px-3 py-2 text-xs rounded font-medium transition-colors ${chargeType === "subscribe" ? "bg-[hsl(210,100%,55%)] text-white" : "text-[hsl(220,10%,55%)] hover:text-white"}`}
+                >
+                  New Subscription
+                </button>
+                <button
+                  onClick={() => setChargeType("one_time")}
+                  className={`flex-1 px-3 py-2 text-xs rounded font-medium transition-colors ${chargeType === "one_time" ? "bg-[hsl(210,100%,55%)] text-white" : "text-[hsl(220,10%,55%)] hover:text-white"}`}
+                >
+                  One-Time Charge
+                </button>
+              </div>
+            </div>
+
+            {/* Currency */}
+            <div>
+              <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Currency</label>
+              <select
+                value={chargeCurrency}
+                onChange={(e) => setChargeCurrency(e.target.value)}
+                className="w-full bg-[hsl(220,15%,10%)] border border-[hsl(220,15%,22%)] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-[hsl(210,100%,55%)]"
+              >
+                <option value="usd">USD ($)</option>
+                <option value="cad">CAD (C$)</option>
+              </select>
+            </div>
+
+            {chargeType === "subscribe" ? (
+              <div>
+                <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Plan</label>
+                <select
+                  value={chargePlan}
+                  onChange={(e) => setChargePlan(e.target.value)}
+                  className="w-full bg-[hsl(220,15%,10%)] border border-[hsl(220,15%,22%)] text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-[hsl(210,100%,55%)]"
+                >
+                  <option value="package_one">Starter ($29/mo)</option>
+                  <option value="package_two">Professional ($49/mo)</option>
+                  <option value="package_three">Business ($99/mo)</option>
+                </select>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Amount ({chargeCurrency === "cad" ? "C$" : "$"})</label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0.50"
+                    placeholder="49.00"
+                    value={chargeAmount}
+                    onChange={(e) => setChargeAmount(e.target.value)}
+                    className="bg-[hsl(220,15%,10%)] border-[hsl(220,15%,22%)] text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-[hsl(220,10%,55%)] text-xs font-medium mb-1.5 block">Description</label>
+                  <Input
+                    placeholder="e.g. Setup fee, custom add-on"
+                    value={chargeDesc}
+                    onChange={(e) => setChargeDesc(e.target.value)}
+                    className="bg-[hsl(220,15%,10%)] border-[hsl(220,15%,22%)] text-white placeholder:text-[hsl(220,10%,35%)]"
+                  />
+                </div>
+              </>
+            )}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setShowCharge(false)} className="border-[hsl(220,15%,22%)] text-[hsl(220,10%,60%)]">
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                disabled={charging}
+                onClick={handleManualCharge}
+                className="gap-1.5 bg-[hsl(210,100%,55%)] hover:bg-[hsl(210,100%,45%)] text-white"
+              >
+                {charging ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CreditCard className="w-3.5 h-3.5" />}
+                {chargeType === "subscribe" ? "Open Checkout" : "Charge Now"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
