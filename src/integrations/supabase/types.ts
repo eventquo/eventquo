@@ -2048,6 +2048,7 @@ export type Database = {
           created_at: string
           email: string
           id: string
+          org_id: string | null
           token: string
           used_at: string | null
         }
@@ -2055,6 +2056,7 @@ export type Database = {
           created_at?: string
           email: string
           id?: string
+          org_id?: string | null
           token: string
           used_at?: string | null
         }
@@ -2062,10 +2064,19 @@ export type Database = {
           created_at?: string
           email?: string
           id?: string
+          org_id?: string | null
           token?: string
           used_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "email_unsubscribe_tokens_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       emails: {
         Row: {
