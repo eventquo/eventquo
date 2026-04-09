@@ -7836,6 +7836,7 @@ export type Database = {
     }
     Functions: {
       can_manage_profile: { Args: { _profile_id: string }; Returns: boolean }
+      can_view_profile: { Args: { _profile_id: string }; Returns: boolean }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
