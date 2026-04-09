@@ -233,7 +233,7 @@ const AdminClientDetail = () => {
     // Fetch org members for owner dropdown
     if (orgId) {
       const { data: roles } = await (supabase.from("user_roles" as any).select("user_id").eq("org_id", orgId).in("role", ["admin", "staff"]) as any);
-      const userIds = [...new Set((roles || []).map((r: any) => r.user_id))];
+      const userIds = [...new Set((roles || []).map((r: any) => r.user_id))] as string[];
       if (userIds.length > 0) {
         const { data: profiles } = await supabase.from("profiles").select("id, full_name, first_name, last_name").in("id", userIds);
         setOrgMembers((profiles || []).map((p: any) => ({ user_id: p.id, full_name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "Unknown" })));
