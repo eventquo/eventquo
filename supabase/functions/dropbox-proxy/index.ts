@@ -219,6 +219,56 @@ Deno.serve(async (req) => {
       });
     }
 
+    // ---- list_all_contents: all file types ----
+    if (action === "list_all_contents") {
+      if (!folder_id) throw new Error("folder_id required");
+
+      let entries: any[] = [];
+      let cursor = page_token || null;
+      let hasMore = true;
+
+      if (cursor) {
+        const data = await dbxPost("https://api.dropboxapi.com/2/files/list_folder/continue", accessToken, { cursor });
+        entries = data.entries || [];
+        hasMore = data.has_more;
+        cursor = data.cursor;
+      } else {
+        const data = await dbxPost("https://api.dropboxapi.com/2/files/list_folder", accessToken, {
+          path: folder_id,
+          recursive: false,
+          include_deleted: false,
+          limit: 200,
+        });
+        entries = data.entries || [];
+        hasMore = data.has_more;
+        cursor = data.cursor;
+      }
+
+      const subfolders = entries
+        .filter((e: any) => e[".tag"] === "folder")
+        .map((e: any) => ({ id: e.path_lower, name: e.name }));
+
+      const files = entries
+        .filter((e: any) => e[".tag"] === "file")
+        .map((e: any) => ({
+          id: e.id,
+          name: e.name,
+          mimeType: "application/octet-stream",
+          size: e.size || 0,
+          modifiedTime: e.server_modified || null,
+          downloadUrl: null,
+          path_lower: e.path_lower,
+        }));
+
+      return new Response(JSON.stringify({
+        subfolders,
+        files,
+        nextPageToken: hasMore ? cursor : null,
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // ---- get_folder_thumbnail: first image + count ----
     if (action === "get_folder_thumbnail") {
       if (!folder_id) throw new Error("folder_id required");

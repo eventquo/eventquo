@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, CalendarDays, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp, TrendingUp, Clock, Camera, Images, CheckCircle2, Send, Mic, Music, Radio } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, CalendarDays, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp, TrendingUp, Clock, Camera, Images, CheckCircle2, Send, Mic, Music, Radio, FolderOpen } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
@@ -39,6 +39,7 @@ import DjTechnicalRider from "@/components/admin/dj/DjTechnicalRider";
 import DjMusicCuration from "@/components/admin/dj/DjMusicCuration";
 import DjEmceeScript from "@/components/admin/dj/DjEmceeScript";
 import DjPerformanceCues from "@/components/admin/dj/DjPerformanceCues";
+import EventFilesStorage from "@/components/admin/EventFilesStorage";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
@@ -695,7 +696,20 @@ const AdminTripDetail = () => {
   };
 
 
-  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek" | "sessions" | "tech_rider" | "music" | "emcee" | "cues">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek" | "sessions" | "tech_rider" | "music" | "emcee" | "cues" | "cloud_files">("details");
+  const [hasStorageConnection, setHasStorageConnection] = useState(false);
+
+  // Check if any storage integration is connected
+  useEffect(() => {
+    if (!orgId) return;
+    (async () => {
+      const [{ data: gd }, { data: db }] = await Promise.all([
+        supabase.from("google_drive_connections").select("id").eq("org_id", orgId).maybeSingle(),
+        supabase.from("dropbox_connections").select("id").eq("org_id", orgId).maybeSingle(),
+      ]);
+      setHasStorageConnection(!!(gd || db));
+    })();
+  }, [orgId]);
   const { isEventTabEnabled, isCardHidden: isPersonaCardHidden, config: personaConfig } = useOrgPersona();
   const [showSignoff, setShowSignoff] = useState(false);
 
@@ -740,6 +754,7 @@ const AdminTripDetail = () => {
               ...(bc && isEventTabEnabled("music") ? [{ key: "music" as const, label: "Music", icon: Music }] : []),
               ...(bc && isEventTabEnabled("emcee") ? [{ key: "emcee" as const, label: "Emcee Script", icon: Mic }] : []),
               ...(bc && isEventTabEnabled("cues") ? [{ key: "cues" as const, label: "Cues", icon: Radio }] : []),
+              ...(bc && hasStorageConnection ? [{ key: "cloud_files" as const, label: "Files", icon: FolderOpen }] : []),
             ];
             const photographerOrder = ["details", "sessions", "itinerary", "shot_list", "sneak_peek", "approvals", "gallery"];
             const boothOrder = ["details", "itinerary", "approvals", "gallery"];
@@ -850,6 +865,10 @@ const AdminTripDetail = () => {
       ) : activeTab === "cues" && (trip.status === "booked" || trip.status === "complete") ? (
         <div className="rounded-xl border bg-card p-6">
           <DjPerformanceCues tripId={tripId!} />
+        </div>
+      ) : activeTab === "cloud_files" && (trip.status === "booked" || trip.status === "complete") ? (
+        <div className="rounded-xl border bg-card p-6">
+          <EventFilesStorage tripId={tripId!} />
         </div>
       ) : (
       <>
