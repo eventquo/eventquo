@@ -5,6 +5,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import ChatLeadForm from "./ChatLeadForm";
 import ChatWindow from "./ChatWindow";
+// Main website chat routes to the EventQuo CRM org
+const MAIN_SITE_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
 
 const ChatBubble = () => {
   const { user, role } = useAuth();
@@ -87,7 +89,7 @@ const ChatBubble = () => {
             {/* Body */}
             <div className="flex-1 overflow-hidden">
               {showLeadForm ? (
-                <ChatLeadForm onSessionStart={handleSessionStart} />
+                <ChatLeadForm onSessionStart={handleSessionStart} orgId={MAIN_SITE_ORG_ID} />
               ) : clientId ? (
                 <ChatWindow clientId={clientId} isGuest={isGuest} clientName={clientName} />
               ) : (
