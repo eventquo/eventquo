@@ -261,6 +261,7 @@ const SuperAdminPlannerDetail = () => {
     setCharging(false);
   };
 
+  if (loading) return (
     <div className="flex items-center justify-center h-64">
       <Loader2 className="w-5 h-5 animate-spin text-[hsl(220,10%,50%)]" />
     </div>
