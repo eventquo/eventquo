@@ -140,16 +140,10 @@ Deno.serve(async (req) => {
 
       const sessionToken = generateSessionToken();
 
-      // If org_id not provided, try to find a default org (first org in system)
+      // Use the provided org_id — do NOT fall back to first org
       let resolvedOrgId = org_id || null;
       if (!resolvedOrgId) {
-        const { data: defaultOrg } = await supabase
-          .from("organizations")
-          .select("id")
-          .order("created_at", { ascending: true })
-          .limit(1)
-          .maybeSingle();
-        if (defaultOrg) resolvedOrgId = defaultOrg.id;
+        console.log("[GUEST-CHAT] No org_id provided for start_session, client will have no org scope");
       }
 
       const { data: existing } = await supabase
