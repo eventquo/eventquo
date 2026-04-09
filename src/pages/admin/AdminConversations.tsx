@@ -116,6 +116,15 @@ const ChatDetail = ({
     if (!text) return;
     setSending(true); setInput(""); stopTyping();
     await supabase.from("chat_messages").insert({ client_id: clientId, content: text, sender_role: "admin" });
+    // Notify guest via email
+    fetch(
+      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/guest-chat`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}` },
+        body: JSON.stringify({ action: "notify_guest", client_id: clientId, content: text }),
+      }
+    ).catch(() => {});
     setSending(false);
   };
 
