@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
+import { useTodoLists } from "@/hooks/useTodoLists";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -96,6 +97,8 @@ const AdminTodoDetail = () => {
   const [assignedTo, setAssignedTo] = useState("");
   const [clientId, setClientId] = useState("");
   const [completionNotes, setCompletionNotes] = useState("");
+  const [listId, setListId] = useState("");
+  const { lists } = useTodoLists();
 
   const fetchTodo = useCallback(async () => {
     if (!id) return;
@@ -111,6 +114,7 @@ const AdminTodoDetail = () => {
     setAssignedTo(t.assigned_to || "");
     setClientId(t.client_id || "");
     setCompletionNotes(t.completion_notes || "");
+    setListId((t as any).list_id || "");
   }, [id, navigate]);
 
   const fetchNotes = useCallback(async () => {
@@ -160,6 +164,7 @@ const AdminTodoDetail = () => {
       client_id: clientId || null,
       completion_notes: completionNotes.trim() || null,
       completed_at: status === "done" && todo.status !== "done" ? new Date().toISOString() : (status === "done" ? todo.completed_at : null),
+      list_id: listId || null,
     };
 
     const { error } = await (supabase.from("todos" as any) as any).update(payload).eq("id", todo.id);
