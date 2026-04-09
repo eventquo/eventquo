@@ -312,6 +312,11 @@ const TaskTemplatesSettings = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <TaskTemplateCsvImportDialog
+        open={showCsvImport}
+        onOpenChange={setShowCsvImport}
+        onImported={() => { fetchTemplates(); }}
+      />
     </div>
   );
 };
