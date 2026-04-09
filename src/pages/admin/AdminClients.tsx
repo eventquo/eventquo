@@ -1279,6 +1279,12 @@ const AdminClients = () => {
           { dbColumn: "address", label: "Address" },
           { dbColumn: "location", label: "Location" },
           { dbColumn: "source", label: "Source" },
+          { dbColumn: "website", label: "Website" },
+          { dbColumn: "instagram", label: "Instagram" },
+          { dbColumn: "facebook", label: "Facebook" },
+          { dbColumn: "x_handle", label: "X (Twitter)" },
+          { dbColumn: "linkedin", label: "LinkedIn" },
+          { dbColumn: "tiktok", label: "TikTok" },
           { dbColumn: "notes", label: "Notes" },
         ]}
         tagConfig={{
