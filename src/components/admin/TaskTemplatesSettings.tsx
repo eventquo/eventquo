@@ -263,7 +263,7 @@ const TaskTemplatesSettings = () => {
 
       {/* Add/Edit Item Dialog */}
       <Dialog open={!!showItemForm} onOpenChange={() => { setShowItemForm(null); resetItemForm(); }}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{editItem ? "Edit Template Task" : "Add Template Task"}</DialogTitle>
             <DialogDescription>Define the task, who it's for, and when it's due relative to the event date.</DialogDescription>
@@ -274,8 +274,8 @@ const TaskTemplatesSettings = () => {
               <Input value={itemTitle} onChange={e => setItemTitle(e.target.value)} placeholder="e.g. Confirm final headcount" />
             </div>
             <div>
-              <label className="text-sm font-medium text-foreground">Description</label>
-              <Input value={itemDescription} onChange={e => setItemDescription(e.target.value)} placeholder="Optional details" />
+              <label className="text-sm font-medium text-foreground mb-1 block">Description</label>
+              <RichTextEditor content={itemDescription} onChange={setItemDescription} placeholder="Optional details…" compact />
             </div>
             <div>
               <label className="text-sm font-medium text-foreground">Assignee Role</label>
@@ -284,8 +284,17 @@ const TaskTemplatesSettings = () => {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-sm font-medium text-foreground">Days Before Event</label>
-                <Input type="number" min={0} value={itemDays} onChange={e => setItemDays(parseInt(e.target.value) || 0)} />
+                <label className="text-sm font-medium text-foreground">Due</label>
+                <Select value={itemDays === -1 ? "now" : "days"} onValueChange={(v) => setItemDays(v === "now" ? -1 : 7)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="now">Immediately (on creation)</SelectItem>
+                    <SelectItem value="days">Days before event</SelectItem>
+                  </SelectContent>
+                </Select>
+                {itemDays !== -1 && (
+                  <Input type="number" min={0} value={itemDays} onChange={e => setItemDays(parseInt(e.target.value) || 0)} className="mt-1.5" placeholder="Days before event" />
+                )}
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground">Priority</label>
