@@ -103,7 +103,6 @@ const TaskTemplatesSettings = () => {
   };
 
   // CSV import is now handled by TaskTemplateCsvImportDialog
-  };
 
   const openEditItem = (item: TemplateItem) => {
     setEditItem(item);
