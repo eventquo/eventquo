@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, Fragment } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -383,162 +383,148 @@ const AdminTodos = () => {
               <p className="text-muted-foreground text-sm">No tasks found.</p>
             </div>
           ) : (
-            <div className="border border-border rounded-lg bg-background overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border bg-muted">
-                    {selectedIds.size > 0 && <th className="px-3 py-2.5 w-[52px]"></th>}
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground min-w-[200px]">Task</th>
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell w-[100px]">Priority</th>
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell w-[120px]">Due Date</th>
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden lg:table-cell w-[140px]">Assigned To</th>
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden lg:table-cell w-[140px]">Contact</th>
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground hidden md:table-cell w-[110px]">Status</th>
-                    <th className="w-[44px]"></th>
-                  </tr>
-                </thead>
-                <tbody>
+            <div className="space-y-4">
               {groups.map(group => {
                 const groupIds = group.items.map(t => t.id);
                 const allGroupSelected = groupIds.length > 0 && groupIds.every(id => selectedIds.has(id));
 
                 return (
-                  <Fragment key={group.label}>
-                    <tr className="bg-muted/30">
-                      <td colSpan={99} className="px-4 py-2">
-                        <div className="flex items-center gap-3">
-                          <span className={cn("text-xs font-semibold uppercase tracking-widest", group.color)}>
-                            {group.label} <span className="text-muted-foreground font-normal">({group.items.length})</span>
-                          </span>
-                          <button
-                            onClick={() => {
-                              setSelectedIds(prev => {
-                                const next = new Set(prev);
-                                if (allGroupSelected) groupIds.forEach(id => next.delete(id));
-                                else groupIds.forEach(id => next.add(id));
-                                return next;
-                              });
-                            }}
-                            className="text-[10px] text-muted-foreground hover:text-foreground transition-colors underline"
-                          >
-                            {allGroupSelected ? "Deselect" : "Select all"}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                          {group.items.map(todo => {
-                            const isOverdue = todo.due_date && todo.status !== "done" && todo.status !== "cancelled" && isPast(new Date(todo.due_date + "T23:59:59")) && !isToday(new Date(todo.due_date + "T00:00:00"));
-                            const isDone = todo.status === "done";
-                            const isCancelled = todo.status === "cancelled";
-                            const isSelected = selectedIds.has(todo.id);
-                            const si = statusInfo(todo.status);
+                  <div key={group.label}>
+                    {/* Group header */}
+                    <div className="flex items-center gap-3 mb-1.5 px-1">
+                      <span className={cn("text-xs font-semibold uppercase tracking-widest", group.color)}>
+                        {group.label}
+                        <span className="text-muted-foreground font-normal ml-1">({group.items.length})</span>
+                      </span>
+                      <button
+                        onClick={() => {
+                          setSelectedIds(prev => {
+                            const next = new Set(prev);
+                            if (allGroupSelected) groupIds.forEach(id => next.delete(id));
+                            else groupIds.forEach(id => next.add(id));
+                            return next;
+                          });
+                        }}
+                        className="text-[10px] text-muted-foreground hover:text-foreground transition-colors underline"
+                      >
+                        {allGroupSelected ? "Deselect" : "Select all"}
+                      </button>
+                    </div>
 
-                            return (
-                              <tr
-                                key={todo.id}
-                                onClick={() => {
-                                  if (todo._source === "event_todo") return;
-                                  navigate(`/admin/todos/${todo.id}`);
-                                }}
-                                className={cn(
-                                  "border-b border-border last:border-0 hover:bg-muted/50 transition-colors cursor-pointer",
-                                  isSelected && "bg-primary/5",
-                                  isOverdue && "bg-destructive/5"
-                                )}
-                              >
-                                {selectedIds.size > 0 && (
-                                  <td className="px-3 py-3 w-[52px]">
-                                    <button
-                                      onClick={(e) => { e.stopPropagation(); toggleSelect(todo.id); }}
-                                      className={cn(
-                                        "w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all shrink-0",
-                                        isSelected
-                                          ? "bg-primary text-primary-foreground"
-                                          : "border-2 border-muted-foreground/30 text-transparent hover:border-primary/50"
-                                      )}
-                                    >
-                                      {isSelected ? <Check className="w-4 h-4" /> : null}
-                                    </button>
-                                  </td>
-                                )}
-                                <td className="px-4 py-3 min-w-[200px]">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    {isOverdue && <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />}
-                                    <span className={cn("font-medium truncate", (isDone || isCancelled) ? "line-through text-muted-foreground" : "text-foreground")}>
-                                      {todo.title}
-                                    </span>
-                                    {todo._source === "event_todo" && todo._trip_name && (
-                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-accent/10 text-accent shrink-0">
-                                        {todo._trip_name}
-                                      </span>
-                                    )}
-                                    {todo._category && todo._category !== "General" && todo._category !== "general" && (
-                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground shrink-0">
-                                        {todo._category}
-                                      </span>
-                                    )}
-                                    {todo.batch_count && todo.batch_count > 1 && (
-                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted text-muted-foreground shrink-0">
-                                        {todo.batch_count} contacts
-                                      </span>
-                                    )}
-                                  </div>
-                                </td>
-                                <td className="px-4 py-3 hidden md:table-cell whitespace-nowrap">
-                                  <span className={cn("text-xs font-semibold tracking-widest uppercase", priorityColor(todo.priority))}>
-                                    {todo.priority}
+                    {/* Task rows */}
+                    <div className="border border-border rounded-lg bg-background divide-y divide-border overflow-hidden">
+                      {group.items.map(todo => {
+                        const isOverdue = todo.due_date && todo.status !== "done" && todo.status !== "cancelled" && isPast(new Date(todo.due_date + "T23:59:59")) && !isToday(new Date(todo.due_date + "T00:00:00"));
+                        const isDone = todo.status === "done";
+                        const isCancelled = todo.status === "cancelled";
+                        const isSelected = selectedIds.has(todo.id);
+                        const si = statusInfo(todo.status);
+
+                        return (
+                          <div
+                            key={todo.id}
+                            onClick={() => {
+                              if (todo._source === "event_todo") return;
+                              navigate(`/admin/todos/${todo.id}`);
+                            }}
+                            className={cn(
+                              "flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50 transition-colors cursor-pointer",
+                              isSelected && "bg-primary/5",
+                              isOverdue && "bg-destructive/5"
+                            )}
+                          >
+                            {/* Checkbox / Complete button */}
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (selectedIds.size > 0) { toggleSelect(todo.id); }
+                                else { handleToggleComplete(e, todo); }
+                              }}
+                              className={cn(
+                                "w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-all",
+                                isSelected
+                                  ? "bg-primary text-primary-foreground"
+                                  : isDone
+                                    ? "bg-primary/20 text-primary"
+                                    : "border-2 border-muted-foreground/30 hover:border-primary/50"
+                              )}
+                            >
+                              {(isSelected || isDone) && <Check className="w-3 h-3" />}
+                            </button>
+
+                            {/* Main content */}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2">
+                                {isOverdue && <AlertTriangle className="w-3.5 h-3.5 text-destructive shrink-0" />}
+                                <span className={cn(
+                                  "text-sm font-medium truncate",
+                                  (isDone || isCancelled) ? "line-through text-muted-foreground" : "text-foreground"
+                                )}>
+                                  {todo.title}
+                                </span>
+                              </div>
+                              {/* Meta row */}
+                              <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                                <span className={cn("text-[11px] font-semibold uppercase", priorityColor(todo.priority))}>
+                                  {todo.priority}
+                                </span>
+                                {todo.due_date && (
+                                  <span className={cn("text-[11px] text-muted-foreground", isOverdue && "text-destructive font-medium")}>
+                                    {format(new Date(todo.due_date + "T00:00:00"), "MMM d")}
                                   </span>
-                                </td>
-                                <td className="px-4 py-3 hidden md:table-cell whitespace-nowrap">
-                                  {todo.due_date ? (
-                                    <span className={cn("text-muted-foreground text-xs", isOverdue && "text-destructive font-medium")}>
-                                      {format(new Date(todo.due_date + "T00:00:00"), "MMM d, yyyy")}
-                                    </span>
-                                  ) : <span className="text-muted-foreground">—</span>}
-                                </td>
-                                <td className="px-4 py-3 text-muted-foreground hidden lg:table-cell whitespace-nowrap text-xs">
-                                  {getAssigneeName(todo.assigned_to) || "—"}
-                                </td>
-                                <td className="px-4 py-3 hidden lg:table-cell whitespace-nowrap text-xs">
-                                  {todo.client_id ? (
-                                    <Link
-                                      to={`/admin/clients/${todo.client_id}`}
-                                      onClick={e => e.stopPropagation()}
-                                      className="text-primary hover:underline"
-                                    >
-                                      {getClientName(todo.client_id)}
-                                    </Link>
-                                  ) : <span className="text-muted-foreground">—</span>}
-                                </td>
-                                <td className="px-4 py-3 hidden md:table-cell whitespace-nowrap">
-                                  <span className={cn(
-                                    "text-xs font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full inline-flex items-center gap-1",
-                                    isDone && "bg-primary/10 text-primary",
-                                    isCancelled && "bg-muted text-muted-foreground",
-                                    todo.status === "in_progress" && "bg-primary/10 text-primary",
-                                    todo.status === "open" && "bg-accent/10 text-accent-foreground"
-                                  )}>
-                                    <si.icon className="w-3 h-3" />
-                                    {si.label}
+                                )}
+                                {getAssigneeName(todo.assigned_to) && (
+                                  <span className="text-[11px] text-muted-foreground">
+                                    → {getAssigneeName(todo.assigned_to)}
                                   </span>
-                                </td>
-                                <td className="px-3 py-3">
-                                  <button
-                                    onClick={(e) => { e.stopPropagation(); handleToggleComplete(e, todo); }}
-                                    className="text-muted-foreground hover:text-primary transition-colors p-1"
-                                    title={isDone ? "Reopen" : "Complete"}
-                                  >
-                                    {isDone ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-                                  </button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                  </Fragment>
+                                )}
+                                {todo._source === "event_todo" && todo._trip_name && (
+                                  <span className="inline-flex items-center px-1.5 py-0 rounded text-[10px] font-medium bg-accent/10 text-accent">
+                                    {todo._trip_name}
+                                  </span>
+                                )}
+                                {todo._category && todo._category !== "General" && todo._category !== "general" && (
+                                  <span className="inline-flex items-center px-1.5 py-0 rounded text-[10px] font-medium bg-muted text-muted-foreground">
+                                    {todo._category}
+                                  </span>
+                                )}
+                                {todo.batch_count && todo.batch_count > 1 && (
+                                  <span className="inline-flex items-center px-1.5 py-0 rounded text-[10px] font-medium bg-muted text-muted-foreground">
+                                    {todo.batch_count} contacts
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Right side: contact + status */}
+                            <div className="hidden md:flex items-center gap-3 shrink-0">
+                              {todo.client_id ? (
+                                <Link
+                                  to={`/admin/clients/${todo.client_id}`}
+                                  onClick={e => e.stopPropagation()}
+                                  className="text-xs text-primary hover:underline max-w-[120px] truncate"
+                                >
+                                  {getClientName(todo.client_id)}
+                                </Link>
+                              ) : null}
+                              <span className={cn(
+                                "text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full inline-flex items-center gap-1 whitespace-nowrap",
+                                isDone && "bg-primary/10 text-primary",
+                                isCancelled && "bg-muted text-muted-foreground",
+                                todo.status === "in_progress" && "bg-primary/10 text-primary",
+                                todo.status === "open" && "bg-muted text-muted-foreground"
+                              )}>
+                                <si.icon className="w-3 h-3" />
+                                {si.label}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 );
               })}
-                </tbody>
-              </table>
             </div>
           )}
         </div>
