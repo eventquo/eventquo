@@ -30,12 +30,13 @@ const CompleteProfile = () => {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [step, setStep] = useState<"password" | "profile">("password");
+  const [step, setStep] = useState<"password" | "profile" | "checking">("checking");
+  const [isExistingUser, setIsExistingUser] = useState(false);
 
   const passwordValid = useMemo(() => PASSWORD_RULES.every((r) => r.test(password)), [password]);
   const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
 
-  // Pre-fill from existing profile data
+  // Pre-fill from existing profile data and determine if user already has a password
   useEffect(() => {
     if (!user) return;
     const load = async () => {
@@ -49,6 +50,25 @@ const CompleteProfile = () => {
         setLastName(data.last_name || "");
         setPhone(data.phone || "");
         if (data.avatar_url) setAvatarPreview(data.avatar_url);
+      }
+
+      // Check if user has identities with a password (email provider)
+      const identities = user.identities || [];
+      const hasPassword = identities.some(
+        (i: any) => i.provider === "email" && i.identity_data?.hashed_password
+      );
+
+      // If user signed up via invite link, they may not have set a password yet
+      // Check if they have logged in before (last_sign_in_at indicates prior login)
+      const hasSignedInBefore = user.last_sign_in_at && user.created_at &&
+        new Date(user.last_sign_in_at).getTime() > new Date(user.created_at).getTime() + 60000;
+
+      if (hasPassword || hasSignedInBefore) {
+        // Existing user — skip password, go to profile
+        setIsExistingUser(true);
+        setStep("profile");
+      } else {
+        setStep("password");
       }
     };
     load();
@@ -65,7 +85,7 @@ const CompleteProfile = () => {
     }
   }, [user, loading, navigate]);
 
-  if (loading) {
+  if (loading || step === "checking") {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
