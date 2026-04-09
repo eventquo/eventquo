@@ -728,15 +728,21 @@ const AdminTripDetail = () => {
         <Button variant="outline" size="sm" onClick={() => {
           const clientId = trip?.client_id;
           navigate(`/portal?preview=true${clientId ? `&clientId=${clientId}` : ""}`);
-        }} className="gap-2">
+        }} className="gap-1.5 hidden sm:inline-flex">
           <Eye className="w-4 h-4" /> Preview as Client
+        </Button>
+        <Button variant="outline" size="icon" onClick={() => {
+          const clientId = trip?.client_id;
+          navigate(`/portal?preview=true${clientId ? `&clientId=${clientId}` : ""}`);
+        }} className="sm:hidden h-8 w-8">
+          <Eye className="w-4 h-4" />
         </Button>
         <CardVisibilityToggle cards={EVENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
       </AdminPageHeader>
 
       {/* Tab Bar */}
-      <div className="flex justify-center mb-6">
-        <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm flex-wrap justify-center">
+      <div className="flex justify-center mb-4 sm:mb-6 -mx-3 sm:mx-0 overflow-x-auto scrollbar-hide">
+        <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
           {(() => {
             const bc = trip.status === "booked" || trip.status === "complete";
             const allTabs = [
@@ -895,14 +901,14 @@ const AdminTripDetail = () => {
 
       {/* Trip header */}
       {isCardVisible("event_header") && (
-      <div className="rounded-xl border bg-card p-6">
-        <div className="flex items-start justify-between flex-wrap gap-4">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-              <Calendar className="w-6 h-6 text-primary" />
+      <div className="rounded-xl border bg-card p-4 sm:p-6">
+        <div className="flex items-start justify-between flex-wrap gap-3 sm:gap-4">
+          <div className="flex items-start gap-3 sm:gap-4 min-w-0">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+              <Calendar className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
             </div>
-            <div>
-              <h1 className="text-2xl font-semibold text-foreground">{trip.name}</h1>
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl font-semibold text-foreground truncate">{trip.name}</h1>
               {trip.destination && <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {trip.destination}</p>}
               {trip.package_type && <p className="text-xs text-primary font-medium mt-1">{trip.package_type}</p>}
               {trip.notes && <p className="text-sm text-muted-foreground mt-2 italic">{trip.notes}</p>}
@@ -921,7 +927,7 @@ const AdminTripDetail = () => {
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
             <EventStatusSelect value={trip.status} onChange={(val) => updateStatus(val)} />
             {/* Photographer sign-off button */}
             {isEventTabEnabled("shot_list") && trip.status === "booked" && (
