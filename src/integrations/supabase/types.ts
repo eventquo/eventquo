@@ -1117,6 +1117,51 @@ export type Database = {
           },
         ]
       }
+      client_file_folders: {
+        Row: {
+          client_id: string
+          created_at: string
+          folder_id: string
+          folder_name: string | null
+          id: string
+          org_id: string
+          provider: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          folder_id: string
+          folder_name?: string | null
+          id?: string
+          org_id: string
+          provider?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          folder_id?: string
+          folder_name?: string | null
+          id?: string
+          org_id?: string
+          provider?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_file_folders_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_file_folders_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_types: {
         Row: {
           color: string

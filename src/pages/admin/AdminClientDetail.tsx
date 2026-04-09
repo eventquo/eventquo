@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { useOrgId } from "@/hooks/useOrgId";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ import SocialDmDialog from "@/components/admin/SocialDmDialog";
 import GravatarAvatar from "@/components/admin/GravatarAvatar";
 import ContactPipeline from "@/components/admin/ContactPipeline";
 import ContactAppointments from "@/components/admin/ContactAppointments";
+import ContactFilesStorage from "@/components/admin/ContactFilesStorage";
 
 // X/Twitter icon
 const XIcon = ({ className }: { className?: string }) => (
@@ -705,7 +707,7 @@ const AdminClientDetail = () => {
             onStageChange={(stageId) => setClient(prev => prev ? { ...prev, pipeline_stage_id: stageId } as any : null)}
           />
 
-          {/* Contact Identity Card */}
+          {/* Contact Identity Card — always visible above tabs */}
           {isVisible("contact_info") && (
           <div className="rounded-xl border bg-card p-6 space-y-5">
             <div className="flex items-start justify-between gap-4">
@@ -792,15 +794,15 @@ const AdminClientDetail = () => {
                   {(client as any).tiktok && (
                     <button
                       onClick={() => {
-                        window.open(`https://www.tiktok.com/@${(client as any).tiktok.replace("@", "")}`, "_blank");
-                        // Log as note
-                        if (user) {
+                        const handle = (client as any).tiktok.replace("@", "");
+                        window.open(`https://www.tiktok.com/@${handle}`, "_blank");
+                        if (user && clientId) {
                           supabase.from("client_comments").insert({
-                            client_id: clientId!,
+                            client_id: clientId,
                             user_id: user.id,
-                            content: `Opened TikTok DM for @${(client as any).tiktok.replace("@", "")}`,
+                            content: `Opened TikTok DM for @${handle}`,
                             comm_type: "other" as any,
-                            subject: `TikTok DM to @${(client as any).tiktok.replace("@", "")}`,
+                            subject: `TikTok DM to @${handle}`,
                           } as any).then(() => fetchData());
                         }
                       }}
@@ -822,7 +824,6 @@ const AdminClientDetail = () => {
                       <ExternalLink className="w-3 h-3" />
                     </a>
                   )}
-                  {/* Find Socials button */}
                   {!((client as any).instagram && (client as any).facebook && (client as any).x_handle && (client as any).linkedin) && (
                     <Popover>
                       <PopoverTrigger asChild>
@@ -835,75 +836,33 @@ const AdminClientDetail = () => {
                         <p className="text-xs text-muted-foreground mb-2 px-1">Search for <strong>{client.first_name} {client.last_name}</strong></p>
                         <div className="space-y-1">
                           {!(client as any).instagram && (
-                            <a
-                              href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:instagram.com`)}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors"
-                            >
-                              <Instagram className="w-4 h-4 text-[#E1306C]" />
-                              Find on Instagram
-                              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+                            <a href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:instagram.com`)}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors">
+                              <Instagram className="w-4 h-4 text-[#E1306C]" /> Find on Instagram <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
                             </a>
                           )}
                           {!(client as any).facebook && (
-                            <a
-                              href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:facebook.com`)}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors"
-                            >
-                              <Facebook className="w-4 h-4 text-[#1877F2]" />
-                              Find on Facebook
-                              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+                            <a href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:facebook.com`)}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors">
+                              <Facebook className="w-4 h-4 text-[#1877F2]" /> Find on Facebook <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
                             </a>
                           )}
                           {!(client as any).x_handle && (
-                            <a
-                              href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:x.com`)}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors"
-                            >
-                              <XIcon className="w-4 h-4" />
-                              Find on X
-                              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+                            <a href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:x.com`)}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors">
+                              <XIcon className="w-4 h-4" /> Find on X <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
                             </a>
                           )}
                           {!(client as any).linkedin && (
-                            <a
-                              href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:linkedin.com`)}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors"
-                            >
-                              <Linkedin className="w-4 h-4 text-[#0A66C2]" />
-                              Find on LinkedIn
-                              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+                            <a href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:linkedin.com`)}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors">
+                              <Linkedin className="w-4 h-4 text-[#0A66C2]" /> Find on LinkedIn <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
                             </a>
                           )}
                           {!(client as any).tiktok && (
-                            <a
-                              href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:tiktok.com`)}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors"
-                            >
-                              <TikTokIcon className="w-4 h-4" />
-                              Find on TikTok
-                              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+                            <a href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} site:tiktok.com`)}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors">
+                              <TikTokIcon className="w-4 h-4" /> Find on TikTok <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
                             </a>
                           )}
                           {!(client as any).website && (
-                            <a
-                              href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} contact`)}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors"
-                            >
-                              <Globe className="w-4 h-4 text-muted-foreground" />
-                              Find Website / Contact Page
-                              <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+                            <a href={`https://www.google.com/search?q=${encodeURIComponent(`${client.first_name} ${client.last_name} ${(client as any).company_name || ""} contact`)}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 px-2 py-1.5 rounded-md text-sm hover:bg-accent transition-colors">
+                              <Globe className="w-4 h-4 text-muted-foreground" /> Find Website / Contact Page <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
                             </a>
                           )}
                         </div>
@@ -925,12 +884,7 @@ const AdminClientDetail = () => {
             {/* Action Buttons Row */}
             <div className="flex items-center gap-2 pt-3 border-t border-border">
               {client.email && (client as any).email_status !== "unsubscribed" && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => openCompose("email")}
-                  className="gap-1.5"
-                >
+                <Button variant="outline" size="sm" onClick={() => openCompose("email")} className="gap-1.5">
                   <Mail className="w-3.5 h-3.5" /> Email
                 </Button>
               )}
@@ -938,29 +892,17 @@ const AdminClientDetail = () => {
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled
-                        className="gap-1.5 opacity-50"
-                      >
+                      <Button variant="outline" size="sm" disabled className="gap-1.5 opacity-50">
                         <XCircle className="w-3.5 h-3.5" /> Email
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent>
-                      <p>This contact has unsubscribed from emails</p>
-                    </TooltipContent>
+                    <TooltipContent><p>This contact has unsubscribed from emails</p></TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
               )}
               {client.phone && (
                 <>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => openCompose("sms")}
-                    className="gap-1.5"
-                  >
+                  <Button variant="outline" size="sm" onClick={() => openCompose("sms")} className="gap-1.5">
                     <MessageSquare className="w-3.5 h-3.5" /> Text
                   </Button>
                   <Button
@@ -986,12 +928,7 @@ const AdminClientDetail = () => {
                 </>
               )}
               <div className="flex-1" />
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={openEdit}
-                className="gap-1.5"
-              >
+              <Button variant="ghost" size="sm" onClick={openEdit} className="gap-1.5">
                 <Pencil className="w-3.5 h-3.5" /> Edit
               </Button>
               <Button
@@ -1000,7 +937,6 @@ const AdminClientDetail = () => {
                 onClick={async () => {
                   if (!window.confirm("Delete this contact and all associated data? This cannot be undone.")) return;
                   try {
-                    // Clean up related records first to avoid FK constraint errors
                     await (supabase.from("flow_enrollments" as any) as any).delete().eq("entity_id", clientId!).eq("entity_type", "contact");
                     await (supabase.from("event_todos" as any) as any).delete().eq("assigned_client_id", clientId!);
                     await (supabase.from("contact_tags" as any) as any).delete().eq("client_id", clientId!);
@@ -1015,7 +951,6 @@ const AdminClientDetail = () => {
                     await (supabase.from("todos" as any) as any).delete().eq("client_id", clientId!);
                     await (supabase.from("trip_clients" as any) as any).delete().eq("client_id", clientId!);
                     await (supabase.from("trips" as any) as any).delete().eq("client_id", clientId!);
-
                     const { error } = await supabase.from("clients").delete().eq("id", clientId!);
                     if (error) throw error;
                     toast.success("Contact deleted");
@@ -1033,670 +968,451 @@ const AdminClientDetail = () => {
           </div>
           )}
 
-          {/* Custom Fields — under main card */}
-          <CustomFieldsCard entityType="contact" entityId={clientId} entityClassification={client?.client_type} />
+          {/* Tabbed Content */}
+          <Tabs defaultValue="details" className="w-full">
+            <TabsList className="w-full justify-start overflow-x-auto scrollbar-hide">
+              <TabsTrigger value="details">Details</TabsTrigger>
+              <TabsTrigger value="notes">Notes</TabsTrigger>
+              <TabsTrigger value="files">Files</TabsTrigger>
+            </TabsList>
 
-          {/* Appointments */}
-          <ContactAppointments clientId={clientId!} clientEmail={client?.email} clientName={client ? `${client.first_name} ${client.last_name || ""}`.trim() : undefined} />
+            {/* === DETAILS TAB === */}
+            <TabsContent value="details" className="space-y-6 mt-4">
+              <CustomFieldsCard entityType="contact" entityId={clientId} entityClassification={client?.client_type} />
+              <ContactAppointments clientId={clientId!} clientEmail={client?.email} clientName={client ? `${client.first_name} ${client.last_name || ""}`.trim() : undefined} />
 
-          {/* Notes / Communication Log */}
-          {isVisible("notes") && (
-          <div className="rounded-xl border bg-card p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-blue-500/10 flex items-center justify-center">
-                  <FileText className="w-3.5 h-3.5 text-blue-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Notes</p>
-                  <p className="text-xs text-muted-foreground">{notes.length} note{notes.length !== 1 ? "s" : ""}</p>
-                </div>
-              </div>
-              <Button size="sm" onClick={() => setShowAddNote(true)} variant="ghost" className="gap-1.5 text-xs">
-                <Plus className="w-3.5 h-3.5" /> Add Note
-              </Button>
-            </div>
+              {/* Two-column layout */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Column 1: Tasks + Portal Access */}
+                <div className="space-y-6">
+                  {isVisible("tasks") && clientId && (
+                    <div className="rounded-xl border bg-card p-6">
+                      <ContactTodos clientId={clientId} onTaskCompleted={fetchData} />
+                    </div>
+                  )}
 
-            {/* Search */}
-            {notes.length > 0 && (
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search notes…"
-                  value={noteSearch}
-                  onChange={(e) => setNoteSearch(e.target.value)}
-                  className="pl-9 h-9"
-                />
-              </div>
-            )}
-
-            {/* Add note form */}
-            {showAddNote && (
-              <div className="rounded-lg border border-border p-4 space-y-3 bg-muted/30">
-                <div className="flex gap-3">
-                  <Select value={noteForm.comm_type} onValueChange={(v) => setNoteForm({ ...noteForm, comm_type: v })}>
-                    <SelectTrigger className="w-[140px] h-9">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {COMM_TYPES.map((t) => (
-                        <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Input
-                    placeholder="Subject (optional)"
-                    value={noteForm.subject}
-                    onChange={(e) => setNoteForm({ ...noteForm, subject: e.target.value })}
-                    className="flex-1 h-9"
-                  />
-                </div>
-                <Textarea
-                  placeholder="Note details…"
-                  value={noteForm.content}
-                  onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })}
-                  rows={3}
-                  className="resize-none"
-                />
-                <div className="flex gap-2 justify-end">
-                  <Button variant="outline" size="sm" onClick={() => setShowAddNote(false)}>Cancel</Button>
-                  <Button size="sm" onClick={addNote} disabled={postingNote || !noteForm.content.trim()} className="gap-1.5">
-                    {postingNote ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />} Save Note
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {(() => {
-              const q = noteSearch.toLowerCase().trim();
-
-              // Build unified timeline: notes + synced emails
-              type TimelineItem =
-                | { type: "note"; data: ClientNote; timestamp: string }
-                | { type: "email"; data: SyncedEmail; timestamp: string };
-
-              const noteItems: TimelineItem[] = notes
-                .filter(n => !q || n.content.toLowerCase().includes(q) || (n.subject && n.subject.toLowerCase().includes(q)) || n.comm_type.toLowerCase().includes(q))
-                .map(n => ({ type: "note" as const, data: n, timestamp: n.created_at }));
-
-              const emailItems: TimelineItem[] = syncedEmails
-                .filter(e => !q || (e.subject && e.subject.toLowerCase().includes(q)) || (e.body && e.body.toLowerCase().includes(q)) || e.sender.toLowerCase().includes(q) || e.recipient.toLowerCase().includes(q))
-                .map(e => ({ type: "email" as const, data: e, timestamp: e.sent_at || e.received_at || e.created_at }));
-
-              const timeline = [...noteItems, ...emailItems].sort(
-                (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-              );
-
-              if (timeline.length === 0 && !showAddNote) {
-                return <p className="text-muted-foreground text-sm text-center py-6">{q ? "No notes match your search." : "No notes yet."}</p>;
-              }
-
-              const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
-
-              const visibleTimeline = notesExpanded ? timeline : timeline.slice(0, 2);
-              const hiddenCount = timeline.length - 2;
-
-              return (
-                <div className="space-y-2">
-                  {visibleTimeline.map((item) => {
-                    if (item.type === "note") {
-                      const n = item.data;
-                      const typeInfo = COMM_TYPES.find(t => t.value === n.comm_type) || COMM_TYPES[3];
-                      const Icon = typeInfo.icon;
-                      return (
-                        <div key={`note-${n.id}`}
-                          className={`rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px] ${n.comm_type === "email" ? "cursor-pointer" : ""}`}
-                          style={{ backgroundColor: `hsl(${typeInfo.accent} / 0.15)`, borderLeftColor: `hsl(${typeInfo.accent})` }}
-                          onClick={() => {
-                            if (n.comm_type === "email") {
-                              setPreviewEmail({
-                                subject: n.subject || "(no subject)",
-                                body: n.content,
-                                from: "",
-                                to: "",
-                                date: new Date(n.created_at).toLocaleString(),
-                                direction: "outbound",
-                              });
-                            }
-                          }}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex items-start gap-3 min-w-0">
-                              <div className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5" style={{ backgroundColor: `hsl(${typeInfo.accent} / 0.3)` }}>
-                                <Icon className={`w-3.5 h-3.5 ${typeInfo.textClass}`} />
-                              </div>
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">{typeInfo.label}</span>
-                                  {n.subject && <span className="text-sm font-medium text-foreground">— {n.subject}</span>}
-                                </div>
-                                {n.comm_type === "email" ? (
-                                  <p className="text-sm text-foreground mt-1 line-clamp-1">{stripHtml(n.content)}</p>
-                                ) : (
-                                  <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">{n.content}</p>
-                                )}
-                                {n.file_name && n.file_url && (
-                                  <a href={n.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 mt-1.5 text-xs text-primary hover:text-primary/80 transition-colors" onClick={(e) => e.stopPropagation()}>
-                                    <Paperclip className="w-3 h-3" /> {n.file_name}
-                                  </a>
-                                )}
-                                <p className="text-xs text-muted-foreground mt-1">
-                                  {noteUserNames[n.user_id] && <span className="font-medium">{noteUserNames[n.user_id]} · </span>}
-                                  {new Date(n.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-                                </p>
-                              </div>
-                            </div>
-                            <button onClick={(e) => { e.stopPropagation(); deleteNote(n.id); }} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
+                  {isVisible("portal_access") && (
+                  <div className="rounded-xl border bg-card p-5 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                          <ShieldCheck className="w-4 h-4 text-emerald-600" />
                         </div>
-                      );
-                    }
-
-                    // Synced email item
-                    const e = item.data;
-                    const isOutbound = e.direction === "outbound";
-                    return (
-                      <div key={`email-${e.id}`}
-                        className={`rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px] cursor-pointer ${isOutbound ? "bg-icon-lavender/15 border-icon-lavender" : "bg-muted/50 border-transparent"}`}
-                        onClick={() => setPreviewEmail({
-                          subject: e.subject || "(no subject)",
-                          body: e.body || "",
-                          from: e.sender,
-                          to: e.recipient,
-                          cc: undefined,
-                          date: new Date(item.timestamp).toLocaleString(),
-                          direction: e.direction,
-                        })}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-start gap-3 min-w-0">
-                            {isOutbound ? (
-                              <Send className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                            ) : (
-                              <Mail className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-                            )}
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">
-                                  {isOutbound ? "Sent Email" : "Received Email"}
-                                </span>
-                                {e.subject && <span className="text-sm font-medium text-foreground">— {e.subject}</span>}
-                              </div>
-                              <p className="text-xs text-muted-foreground mt-0.5">
-                                {isOutbound ? `To: ${e.recipient}` : `From: ${e.sender}`}
-                              </p>
-                              <p className="text-sm text-foreground mt-1 line-clamp-1">
-                                {stripHtml(e.body || "")}
-                              </p>
-                              <p className="text-xs text-muted-foreground mt-1">
-                                {new Date(item.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-                              </p>
-                            </div>
-                          </div>
-
-                          {/* Tracking indicators for outbound emails */}
-                          {isOutbound && (
-                            <TooltipProvider>
-                              <div className="flex items-center gap-2 shrink-0">
-                                {e.opens_count > 0 ? (
-                                  <Tooltip>
-                                    <TooltipTrigger>
-                                      <div className="flex items-center gap-0.5 text-emerald-600">
-                                        <Eye className="w-3.5 h-3.5" />
-                                        <span className="text-[10px] font-semibold">{e.opens_count}</span>
-                                      </div>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="left" className="text-xs">
-                                      Opened {e.opens_count} time{e.opens_count !== 1 ? "s" : ""}
-                                      {e.last_opened_at && <span className="block text-muted-foreground">Last: {new Date(e.last_opened_at).toLocaleString()}</span>}
-                                    </TooltipContent>
-                                  </Tooltip>
-                                ) : (
-                                  <Tooltip>
-                                    <TooltipTrigger>
-                                      <Eye className="w-3.5 h-3.5 text-muted-foreground/40" />
-                                    </TooltipTrigger>
-                                    <TooltipContent side="left" className="text-xs">Not opened yet</TooltipContent>
-                                  </Tooltip>
-                                )}
-
-                                {e.clicks_count > 0 && (
-                                  <Tooltip>
-                                    <TooltipTrigger>
-                                      <div className="flex items-center gap-0.5 text-blue-600">
-                                        <MousePointerClick className="w-3.5 h-3.5" />
-                                        <span className="text-[10px] font-semibold">{e.clicks_count}</span>
-                                      </div>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="left" className="text-xs">
-                                      {e.clicks_count} link click{e.clicks_count !== 1 ? "s" : ""}
-                                      {e.last_clicked_at && <span className="block text-muted-foreground">Last: {new Date(e.last_clicked_at).toLocaleString()}</span>}
-                                    </TooltipContent>
-                                  </Tooltip>
-                                )}
-                              </div>
-                            </TooltipProvider>
-                          )}
+                        <div>
+                          <p className="text-sm font-medium">Client Portal Access</p>
+                          <p className="text-xs text-muted-foreground">Allow this contact to log in and view their events.</p>
                         </div>
                       </div>
-                    );
-                  })}
-
-                  {!notesExpanded && hiddenCount > 0 && (
-                    <button
-                      onClick={() => setNotesExpanded(true)}
-                      className="w-full text-center py-2 text-sm text-primary hover:text-primary/80 font-medium transition-colors"
-                    >
-                      Show {hiddenCount} more {hiddenCount === 1 ? "entry" : "entries"}
-                    </button>
-                  )}
-                  {notesExpanded && timeline.length > 2 && (
-                    <button
-                      onClick={() => setNotesExpanded(false)}
-                      className="w-full text-center py-2 text-sm text-muted-foreground hover:text-foreground font-medium transition-colors"
-                    >
-                      Show less
-                    </button>
-                  )}
-                </div>
-              );
-            })()}
-          </div>
-          )}
-
-          {/* Email Preview Dialog */}
-          {previewEmail && (
-            <AlertDialog open={!!previewEmail} onOpenChange={(open) => { if (!open) setPreviewEmail(null); }}>
-              <AlertContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
-                <AlertDialogHeader>
-                  <AlertTitle className="flex items-center gap-2 text-base">
-                    {previewEmail.direction === "outbound" ? <Send className="h-4 w-4 text-primary" /> : <Mail className="h-4 w-4" />}
-                    {previewEmail.subject}
-                  </AlertTitle>
-                  <AlertDialogDescription asChild>
-                    <div className="space-y-3 text-sm">
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-xs border-b border-border pb-3">
-                        {previewEmail.from && <span><strong className="text-foreground">From:</strong> {previewEmail.from}</span>}
-                        {previewEmail.to && <span><strong className="text-foreground">To:</strong> {previewEmail.to}</span>}
-                        {previewEmail.cc && <span><strong className="text-foreground">CC:</strong> {previewEmail.cc}</span>}
-                        <span>{previewEmail.date}</span>
-                      </div>
-                      <div
-                        className="prose prose-sm max-w-none dark:prose-invert"
-                        dangerouslySetInnerHTML={{ __html: previewEmail.body || "<em>No content</em>" }}
+                      <Switch
+                        checked={(client as any).has_portal_access ?? false}
+                        onCheckedChange={async (checked) => {
+                          const { error } = await supabase.from("clients").update({ has_portal_access: checked } as any).eq("id", clientId!);
+                          if (error) { toast.error("Failed to update portal access"); } else { toast.success(checked ? "Portal access granted" : "Portal access revoked"); fetchData(); }
+                        }}
                       />
                     </div>
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogAction onClick={() => setPreviewEmail(null)}>Close</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertContent>
-            </AlertDialog>
-          )}
-
-          {isVisible("tasks") && clientId && (
-            <div className="rounded-xl border bg-card p-6">
-              <ContactTodos clientId={clientId} onTaskCompleted={fetchData} />
-            </div>
-          )}
-
-          {/* Task Flows Section */}
-          {isVisible("task_flows") && clientId && (
-            <div className="rounded-xl border bg-card p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <Zap className="w-4 h-4 text-primary" />
+                    {(client as any).has_portal_access && client.email && (
+                      <div className="pt-3 border-t border-border">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs text-muted-foreground">
+                            {(client as any).portal_invite_sent_at
+                              ? `Invitation sent ${new Date((client as any).portal_invite_sent_at).toLocaleDateString()}`
+                              : "No invitation sent yet"}
+                          </p>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={sendingInvite}
+                            onClick={async () => {
+                              setSendingInvite(true);
+                              try {
+                                const { data, error } = await supabase.functions.invoke("invite-contact", { body: { client_id: clientId, portal_only: true } });
+                                if (error) throw error;
+                                if (data?.error) throw new Error(data.error);
+                                toast.success(data?.already_registered ? "Portal access email sent" : "Invitation email sent");
+                                fetchData();
+                              } catch (err: any) { toast.error(err.message || "Failed to send invitation"); }
+                              finally { setSendingInvite(false); }
+                            }}
+                            className="gap-1.5"
+                          >
+                            {sendingInvite ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                            {(client as any).portal_invite_sent_at ? "Resend Invitation" : "Send Invitation"}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                    <div className="pt-3 border-t border-border">
+                      <Link to={`/portal?preview=true&clientId=${clientId}`} className="inline-flex items-center gap-2 text-sm text-primary hover:underline">
+                        <Eye className="w-3.5 h-3.5" /> View Portal as this Contact
+                      </Link>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-sm font-medium">Task Flows</p>
-                    <p className="text-xs text-muted-foreground">Automations this contact is enrolled in</p>
-                  </div>
-                </div>
-                <Popover open={showEnrollPopover} onOpenChange={setShowEnrollPopover}>
-                  <PopoverTrigger asChild>
-                    <Button variant="ghost" size="sm" className="gap-1.5 text-xs" disabled={availableFlows.length === 0}>
-                      <Plus className="w-3.5 h-3.5" /> Enroll
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent align="end" className="w-64 p-2">
-                    <p className="text-xs font-medium text-muted-foreground px-2 py-1.5">Select a flow</p>
-                    <div className="max-h-48 overflow-y-auto space-y-0.5">
-                      {availableFlows.map((flow) => (
-                        <button
-                          key={flow.id}
-                          disabled={enrollingFlowId === flow.id}
-                          className="w-full flex items-center gap-2 px-2 py-2 text-sm text-left rounded-md hover:bg-muted transition-colors disabled:opacity-50"
-                          onClick={async () => {
-                            setEnrollingFlowId(flow.id);
-                            // Get flow steps
-                            const { data: steps } = await (supabase.from("flow_steps") as any)
-                              .select("id, delay_days, delay_time, sort_order")
-                              .eq("flow_id", flow.id)
-                              .eq("status", "live")
-                              .order("sort_order");
+                  )}
 
-                            // Create enrollment
-                            const { data: enrollment, error } = await (supabase.from("flow_enrollments") as any)
-                              .insert({
-                                flow_id: flow.id,
-                                entity_id: clientId,
-                                entity_type: "contact",
-                                status: "active",
-                                triggered_at: new Date().toISOString(),
-                              })
-                              .select()
-                              .single();
-
-                            if (error) {
-                              toast.error("Failed to enroll in flow");
-                              setEnrollingFlowId(null);
-                              return;
-                            }
-
-                            // Schedule step runs
-                            if (steps && steps.length > 0 && enrollment) {
-                              const now = new Date();
-                              const stepRuns = steps.map((step: any) => {
-                                const scheduled = new Date(now);
-                                scheduled.setDate(scheduled.getDate() + (step.delay_days || 0));
-                                if (step.delay_time) {
-                                  const [h, m] = step.delay_time.split(":");
-                                  scheduled.setHours(parseInt(h), parseInt(m), 0, 0);
-                                }
-                                return {
-                                  enrollment_id: enrollment.id,
-                                  step_id: step.id,
-                                  scheduled_at: scheduled.toISOString(),
-                                  status: "scheduled",
-                                };
-                              });
-                              await (supabase.from("flow_step_runs") as any).insert(stepRuns);
-                            }
-
-                            setEnrollingFlowId(null);
-                            setShowEnrollPopover(false);
-                            toast.success(`Enrolled in "${flow.name}"`);
-                            fetchData();
-                          }}
-                        >
-                          <Zap className="w-3.5 h-3.5 text-primary shrink-0" />
-                          <span className="truncate">{flow.name}</span>
-                          {enrollingFlowId === flow.id && <Loader2 className="w-3 h-3 animate-spin ml-auto" />}
-                        </button>
-                      ))}
-                      {availableFlows.length === 0 && (
-                        <p className="text-xs text-muted-foreground px-2 py-3 text-center">No available flows</p>
+                  {isVisible("stripe_card") && hasStripeKey && (
+                    <div className="rounded-xl border bg-card p-5 space-y-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
+                          <CreditCard className="w-4 h-4 text-violet-600" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">Card on File</p>
+                          <p className="text-xs text-muted-foreground">Saved payment method for this contact</p>
+                        </div>
+                      </div>
+                      {loadingCard ? (
+                        <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Checking...</p>
+                      ) : cardInfo?.has_card ? (
+                        <div className="flex items-center gap-3">
+                          <span className="text-sm font-mono bg-muted px-3 py-1.5 rounded-lg text-foreground">
+                            {cardInfo.brand?.toUpperCase()} •••• {cardInfo.last4}
+                            {cardInfo.exp_month && ` — ${cardInfo.exp_month}/${cardInfo.exp_year}`}
+                          </span>
+                          <Button variant="outline" size="sm" onClick={handleSaveCard} disabled={loadingCard}>Update Card</Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-3">
+                          <p className="text-sm text-muted-foreground">No card saved for this contact.</p>
+                          <Button size="sm" onClick={handleSaveCard} disabled={loadingCard} className="gap-1.5">
+                            <CreditCard className="w-3.5 h-3.5" /> Save Card
+                          </Button>
+                        </div>
                       )}
                     </div>
-                  </PopoverContent>
-                </Popover>
-              </div>
+                  )}
 
-              {flowEnrollments.length === 0 ? (
-                <p className="text-xs text-muted-foreground italic">Not enrolled in any flows.</p>
-              ) : (
-                <div className="space-y-2">
-                  {flowEnrollments.map((enrollment) => (
-                    <div key={enrollment.id} className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2.5">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Zap className="w-3.5 h-3.5 text-primary shrink-0" />
-                        <Link
-                          to={`/admin/flows/${enrollment.flow_id}`}
-                          className="text-sm font-medium text-foreground hover:underline truncate"
-                        >
-                          {enrollment.flow_name}
-                        </Link>
-                        <Badge variant={enrollment.status === "active" ? "default" : "secondary"} className="text-[10px] shrink-0">
-                          {enrollment.status}
-                        </Badge>
+                  {isVisible("payments") && (
+                  <div className="rounded-xl border bg-card p-6">
+                    <ClientPayments clientId={clientId!} />
+                  </div>
+                  )}
+                </div>
+
+                {/* Column 2: Task Flows + Events */}
+                <div className="space-y-6">
+                  {isVisible("task_flows") && clientId && (
+                    <div className="rounded-xl border bg-card p-5 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                            <Zap className="w-4 h-4 text-primary" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-medium">Task Flows</p>
+                            <p className="text-xs text-muted-foreground">Automations this contact is enrolled in</p>
+                          </div>
+                        </div>
+                        <Popover open={showEnrollPopover} onOpenChange={setShowEnrollPopover}>
+                          <PopoverTrigger asChild>
+                            <Button variant="ghost" size="sm" className="gap-1.5 text-xs" disabled={availableFlows.length === 0}>
+                              <Plus className="w-3.5 h-3.5" /> Enroll
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent align="end" className="w-64 p-2">
+                            <p className="text-xs font-medium text-muted-foreground px-2 py-1.5">Select a flow</p>
+                            <div className="max-h-48 overflow-y-auto space-y-0.5">
+                              {availableFlows.map((flow) => (
+                                <button
+                                  key={flow.id}
+                                  disabled={enrollingFlowId === flow.id}
+                                  className="w-full flex items-center gap-2 px-2 py-2 text-sm text-left rounded-md hover:bg-muted transition-colors disabled:opacity-50"
+                                  onClick={async () => {
+                                    setEnrollingFlowId(flow.id);
+                                    const { data: steps } = await (supabase.from("flow_steps") as any).select("id, delay_days, delay_time, sort_order").eq("flow_id", flow.id).eq("status", "live").order("sort_order");
+                                    const { data: enrollment, error } = await (supabase.from("flow_enrollments") as any).insert({ flow_id: flow.id, entity_id: clientId, entity_type: "contact", status: "active", triggered_at: new Date().toISOString() }).select().single();
+                                    if (error) { toast.error("Failed to enroll in flow"); setEnrollingFlowId(null); return; }
+                                    if (steps && steps.length > 0 && enrollment) {
+                                      const now = new Date();
+                                      const stepRuns = steps.map((step: any) => {
+                                        const scheduled = new Date(now);
+                                        scheduled.setDate(scheduled.getDate() + (step.delay_days || 0));
+                                        if (step.delay_time) { const [h, m] = step.delay_time.split(":"); scheduled.setHours(parseInt(h), parseInt(m), 0, 0); }
+                                        return { enrollment_id: enrollment.id, step_id: step.id, scheduled_at: scheduled.toISOString(), status: "scheduled" };
+                                      });
+                                      await (supabase.from("flow_step_runs") as any).insert(stepRuns);
+                                    }
+                                    setEnrollingFlowId(null); setShowEnrollPopover(false);
+                                    toast.success(`Enrolled in "${flow.name}"`); fetchData();
+                                  }}
+                                >
+                                  <Zap className="w-3.5 h-3.5 text-primary shrink-0" />
+                                  <span className="truncate">{flow.name}</span>
+                                  {enrollingFlowId === flow.id && <Loader2 className="w-3 h-3 animate-spin ml-auto" />}
+                                </button>
+                              ))}
+                              {availableFlows.length === 0 && <p className="text-xs text-muted-foreground px-2 py-3 text-center">No available flows</p>}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive shrink-0"
-                        disabled={removingEnrollment === enrollment.id}
-                        onClick={async () => {
-                          setRemovingEnrollment(enrollment.id);
-                          // Delete pending step runs first
-                          await supabase
-                            .from("flow_step_runs")
-                            .delete()
-                            .eq("enrollment_id", enrollment.id)
-                            .eq("status", "scheduled");
-                          // Update enrollment to exited
-                          const { error } = await supabase
-                            .from("flow_enrollments")
-                            .update({ status: "exited" as any, exit_reason: "manually_removed" })
-                            .eq("id", enrollment.id);
-                          setRemovingEnrollment(null);
-                          if (error) {
-                            toast.error("Failed to remove from flow");
-                          } else {
-                            toast.success("Removed from flow");
-                            fetchData();
-                          }
-                        }}
-                      >
-                        {removingEnrollment === enrollment.id ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <XCircle className="w-3.5 h-3.5" />
-                        )}
+
+                      {flowEnrollments.length === 0 ? (
+                        <p className="text-xs text-muted-foreground italic">Not enrolled in any flows.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {flowEnrollments.map((enrollment) => (
+                            <div key={enrollment.id} className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2.5">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <Zap className="w-3.5 h-3.5 text-primary shrink-0" />
+                                <Link to={`/admin/flows/${enrollment.flow_id}`} className="text-sm font-medium text-foreground hover:underline truncate">{enrollment.flow_name}</Link>
+                                <Badge variant={enrollment.status === "active" ? "default" : "secondary"} className="text-[10px] shrink-0">{enrollment.status}</Badge>
+                              </div>
+                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive shrink-0" disabled={removingEnrollment === enrollment.id}
+                                onClick={async () => {
+                                  setRemovingEnrollment(enrollment.id);
+                                  await supabase.from("flow_step_runs").delete().eq("enrollment_id", enrollment.id).eq("status", "scheduled");
+                                  const { error } = await supabase.from("flow_enrollments").update({ status: "exited" as any, exit_reason: "manually_removed" }).eq("id", enrollment.id);
+                                  setRemovingEnrollment(null);
+                                  if (error) { toast.error("Failed to remove from flow"); } else { toast.success("Removed from flow"); fetchData(); }
+                                }}>
+                                {removingEnrollment === enrollment.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {pastFlowEnrollments.length > 0 && (
+                        <div className="mt-3 space-y-1.5">
+                          <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Past Automations</p>
+                          {pastFlowEnrollments.map((enrollment) => (
+                            <div key={enrollment.id} className="flex items-center justify-between rounded-lg border border-dashed bg-muted/10 px-3 py-2">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <Zap className="w-3 h-3 text-muted-foreground shrink-0" />
+                                <Link to={`/admin/flows/${enrollment.flow_id}`} className="text-sm text-muted-foreground hover:underline truncate">{enrollment.flow_name}</Link>
+                                <Badge variant="outline" className="text-[10px] shrink-0">
+                                  {enrollment.status === "exited" ? (enrollment.exit_reason === "manually_removed" ? "Removed" : "Exited") : "Completed"}
+                                </Badge>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {isVisible("events") && (
+                  <div className="rounded-xl border bg-card p-6 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 rounded-lg bg-orange-500/10 flex items-center justify-center">
+                          <MapPin className="w-3.5 h-3.5 text-orange-600" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">Events</p>
+                          <p className="text-xs text-muted-foreground">{trips.length} event{trips.length !== 1 ? "s" : ""}</p>
+                        </div>
+                      </div>
+                      <Button size="sm" onClick={() => setShowAddTrip(true)} variant="outline" className="gap-1.5">
+                        <Plus className="w-3.5 h-3.5" /> New Event
                       </Button>
                     </div>
-                  ))}
-                </div>
-              )}
-
-              {pastFlowEnrollments.length > 0 && (
-                <div className="mt-3 space-y-1.5">
-                  <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Past Automations</p>
-                  {pastFlowEnrollments.map((enrollment) => (
-                    <div key={enrollment.id} className="flex items-center justify-between rounded-lg border border-dashed bg-muted/10 px-3 py-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Zap className="w-3 h-3 text-muted-foreground shrink-0" />
-                        <Link
-                          to={`/admin/flows/${enrollment.flow_id}`}
-                          className="text-sm text-muted-foreground hover:underline truncate"
-                        >
-                          {enrollment.flow_name}
-                        </Link>
-                        <Badge variant="outline" className="text-[10px] shrink-0">
-                          {enrollment.status === "exited" ? (enrollment.exit_reason === "manually_removed" ? "Removed" : "Exited") : "Completed"}
-                        </Badge>
+                    {trips.length === 0 ? (
+                      <div className="rounded-lg border-2 border-dashed p-8 text-center">
+                        <p className="text-sm text-muted-foreground">No events yet.</p>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Portal Access */}
-          {isVisible("portal_access") && (
-          <div className="rounded-xl border bg-card p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Client Portal Access</p>
-                  <p className="text-xs text-muted-foreground">Allow this contact to log in and view their events.</p>
-                </div>
-              </div>
-              <Switch
-                checked={(client as any).has_portal_access ?? false}
-                onCheckedChange={async (checked) => {
-                  const { error } = await supabase
-                    .from("clients")
-                    .update({ has_portal_access: checked } as any)
-                    .eq("id", clientId!);
-                  if (error) {
-                    toast.error("Failed to update portal access");
-                  } else {
-                    toast.success(checked ? "Portal access granted" : "Portal access revoked");
-                    fetchData();
-                  }
-                }}
-              />
-            </div>
-            {/* Send / Resend Invitation */}
-            {(client as any).has_portal_access && client.email && (
-              <div className="pt-3 border-t border-border">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs text-muted-foreground">
-                    {(client as any).portal_invite_sent_at
-                      ? `Invitation sent ${new Date((client as any).portal_invite_sent_at).toLocaleDateString()}`
-                      : "No invitation sent yet"}
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={sendingInvite}
-                    onClick={async () => {
-                      setSendingInvite(true);
-                      try {
-                        const { data, error } = await supabase.functions.invoke("invite-contact", {
-                          body: { client_id: clientId, portal_only: true },
-                        });
-                        if (error) throw error;
-                        if (data?.error) throw new Error(data.error);
-                        toast.success(data?.already_registered
-                          ? "Portal access email sent"
-                          : "Invitation email sent");
-                        fetchData();
-                      } catch (err: any) {
-                        toast.error(err.message || "Failed to send invitation");
-                      } finally {
-                        setSendingInvite(false);
-                      }
-                    }}
-                    className="gap-1.5"
-                  >
-                    {sendingInvite ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <Send className="w-3.5 h-3.5" />
-                    )}
-                    {(client as any).portal_invite_sent_at ? "Resend Invitation" : "Send Invitation"}
-                  </Button>
-                </div>
-              </div>
-            )}
-            {/* View Portal as Client */}
-            <div className="pt-3 border-t border-border">
-              <Link
-                to={`/portal?preview=true&clientId=${clientId}`}
-                className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
-              >
-                <Eye className="w-3.5 h-3.5" />
-                View Portal as this Contact
-              </Link>
-            </div>
-          </div>
-          )}
-
-          {/* Stripe Card on File */}
-          {isVisible("stripe_card") && hasStripeKey && (
-            <div className="rounded-xl border bg-card p-5 space-y-3">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
-                  <CreditCard className="w-4 h-4 text-violet-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Card on File</p>
-                  <p className="text-xs text-muted-foreground">Saved payment method for this contact</p>
-                </div>
-              </div>
-              {loadingCard ? (
-                <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-3 h-3 animate-spin" /> Checking...</p>
-              ) : cardInfo?.has_card ? (
-                <div className="flex items-center gap-3">
-                  <span className="text-sm font-mono bg-muted px-3 py-1.5 rounded-lg text-foreground">
-                    {cardInfo.brand?.toUpperCase()} •••• {cardInfo.last4}
-                    {cardInfo.exp_month && ` — ${cardInfo.exp_month}/${cardInfo.exp_year}`}
-                  </span>
-                  <Button variant="outline" size="sm" onClick={handleSaveCard} disabled={loadingCard}>
-                    Update Card
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex items-center gap-3">
-                  <p className="text-sm text-muted-foreground">No card saved for this contact.</p>
-                  <Button size="sm" onClick={handleSaveCard} disabled={loadingCard} className="gap-1.5">
-                    <CreditCard className="w-3.5 h-3.5" /> Save Card
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Payments Section */}
-          {isVisible("payments") && (
-          <div className="rounded-xl border bg-card p-6">
-            <ClientPayments clientId={clientId!} />
-          </div>
-          )}
-
-          {/* Events */}
-          {isVisible("events") && (
-          <div className="rounded-xl border bg-card p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-orange-500/10 flex items-center justify-center">
-                  <MapPin className="w-3.5 h-3.5 text-orange-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Events</p>
-                  <p className="text-xs text-muted-foreground">{trips.length} event{trips.length !== 1 ? "s" : ""}</p>
-                </div>
-              </div>
-              <Button size="sm" onClick={() => setShowAddTrip(true)} variant="outline" className="gap-1.5">
-                <Plus className="w-3.5 h-3.5" /> New Event
-              </Button>
-            </div>
-
-            {trips.length === 0 ? (
-              <div className="rounded-lg border-2 border-dashed p-8 text-center">
-                <p className="text-sm text-muted-foreground">No events yet.</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {trips.map((trip) => (
-                  <Link
-                    key={trip.id}
-                    to={`/admin/events/${trip.id}`}
-                    className="rounded-lg border bg-background p-4 hover:border-primary/50 transition-colors block"
-                  >
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h3 className="font-medium text-foreground">{trip.name}</h3>
-                        {trip.destination && (
-                          <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
-                            <MapPin className="w-3 h-3" /> {trip.destination}
-                          </p>
-                        )}
-                        {trip.start_date && (
-                          <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
-                            <Calendar className="w-3 h-3" /> {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}
-                          </p>
-                        )}
+                      <div className="space-y-2">
+                        {trips.map((trip) => (
+                          <Link key={trip.id} to={`/admin/events/${trip.id}`} className="rounded-lg border bg-background p-4 hover:border-primary/50 transition-colors block">
+                            <div className="flex items-start justify-between">
+                              <div>
+                                <h3 className="font-medium text-foreground">{trip.name}</h3>
+                                {trip.destination && <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1"><MapPin className="w-3 h-3" /> {trip.destination}</p>}
+                                {trip.start_date && <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5"><Calendar className="w-3 h-3" /> {trip.start_date}{trip.end_date ? ` — ${trip.end_date}` : ""}</p>}
+                              </div>
+                              <Badge variant="outline" className="text-xs shrink-0">{trip.status}</Badge>
+                            </div>
+                          </Link>
+                        ))}
                       </div>
-                      <Badge variant="outline" className="text-xs shrink-0">
-                        {trip.status}
-                      </Badge>
-                    </div>
-                  </Link>
-                ))}
+                    )}
+                  </div>
+                  )}
+                </div>
               </div>
-            )}
-          </div>
-          )}
+            </TabsContent>
+
+            {/* === NOTES TAB === */}
+            <TabsContent value="notes" className="mt-4">
+              {isVisible("notes") && (
+              <div className="rounded-xl border bg-card p-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                      <FileText className="w-3.5 h-3.5 text-blue-600" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium">Notes</p>
+                      <p className="text-xs text-muted-foreground">{notes.length} note{notes.length !== 1 ? "s" : ""}</p>
+                    </div>
+                  </div>
+                  <Button size="sm" onClick={() => setShowAddNote(true)} variant="ghost" className="gap-1.5 text-xs">
+                    <Plus className="w-3.5 h-3.5" /> Add Note
+                  </Button>
+                </div>
+
+                {notes.length > 0 && (
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input placeholder="Search notes…" value={noteSearch} onChange={(e) => setNoteSearch(e.target.value)} className="pl-9 h-9" />
+                  </div>
+                )}
+
+                {showAddNote && (
+                  <div className="rounded-lg border border-border p-4 space-y-3 bg-muted/30">
+                    <div className="flex gap-3">
+                      <Select value={noteForm.comm_type} onValueChange={(v) => setNoteForm({ ...noteForm, comm_type: v })}>
+                        <SelectTrigger className="w-[140px] h-9"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {COMM_TYPES.map((t) => (<SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>))}
+                        </SelectContent>
+                      </Select>
+                      <Input placeholder="Subject (optional)" value={noteForm.subject} onChange={(e) => setNoteForm({ ...noteForm, subject: e.target.value })} className="flex-1 h-9" />
+                    </div>
+                    <Textarea placeholder="Note details…" value={noteForm.content} onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })} rows={3} className="resize-none" />
+                    <div className="flex gap-2 justify-end">
+                      <Button variant="outline" size="sm" onClick={() => setShowAddNote(false)}>Cancel</Button>
+                      <Button size="sm" onClick={addNote} disabled={postingNote || !noteForm.content.trim()} className="gap-1.5">
+                        {postingNote ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />} Save Note
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {(() => {
+                  const q = noteSearch.toLowerCase().trim();
+                  type TimelineItem = { type: "note"; data: ClientNote; timestamp: string } | { type: "email"; data: SyncedEmail; timestamp: string };
+                  const noteItems: TimelineItem[] = notes.filter(n => !q || n.content.toLowerCase().includes(q) || (n.subject && n.subject.toLowerCase().includes(q)) || n.comm_type.toLowerCase().includes(q)).map(n => ({ type: "note" as const, data: n, timestamp: n.created_at }));
+                  const emailItems: TimelineItem[] = syncedEmails.filter(e => !q || (e.subject && e.subject.toLowerCase().includes(q)) || (e.body && e.body.toLowerCase().includes(q)) || e.sender.toLowerCase().includes(q) || e.recipient.toLowerCase().includes(q)).map(e => ({ type: "email" as const, data: e, timestamp: e.sent_at || e.received_at || e.created_at }));
+                  const timeline = [...noteItems, ...emailItems].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+                  const visibleCount = notesExpanded ? timeline.length : 5;
+                  const hiddenCount = Math.max(0, timeline.length - visibleCount);
+                  const stripHtml = (html: string) => { const div = document.createElement("div"); div.innerHTML = html; return div.textContent || div.innerText || ""; };
+
+                  if (timeline.length === 0) return <div className="rounded-lg border-2 border-dashed p-6 text-center"><p className="text-sm text-muted-foreground">No notes yet. Add one above!</p></div>;
+
+                  return (
+                    <div className="space-y-2">
+                      {timeline.slice(0, visibleCount).map((item) => {
+                        if (item.type === "note") {
+                          const note = item.data;
+                          const commType = COMM_TYPES.find(c => c.value === note.comm_type) || COMM_TYPES[COMM_TYPES.length - 1];
+                          const IconComp = commType.icon;
+                          return (
+                            <div key={`note-${note.id}`} className="rounded-lg px-4 py-3 group hover:brightness-95 transition-all bg-muted/50 border-l-[3px]" style={{ borderLeftColor: `hsl(${commType.accent})` }}>
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-start gap-3 min-w-0">
+                                  <IconComp className={`w-4 h-4 mt-0.5 shrink-0 ${commType.textClass}`} />
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span className={`text-xs font-semibold tracking-wide uppercase ${commType.textClass}`}>{commType.label}</span>
+                                      {note.subject && <span className="text-sm font-medium text-foreground">— {note.subject}</span>}
+                                    </div>
+                                    <p className="text-sm text-foreground mt-1 whitespace-pre-wrap break-words">{note.content}</p>
+                                    <div className="flex items-center gap-2 mt-1.5">
+                                      <p className="text-xs text-muted-foreground">
+                                        {noteUserNames[note.user_id] || "You"} · {new Date(note.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                                      </p>
+                                      {note.file_url && (
+                                        <a href={note.file_url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline flex items-center gap-1">
+                                          <Paperclip className="w-3 h-3" /> {note.file_name || "Attachment"}
+                                        </a>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                                <Button variant="ghost" size="sm" onClick={() => deleteNote(note.id)} className="opacity-0 group-hover:opacity-100 h-7 w-7 p-0 text-muted-foreground hover:text-destructive">
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </Button>
+                              </div>
+                            </div>
+                          );
+                        }
+                        const e = item.data;
+                        const isOutbound = e.direction === "outbound";
+                        return (
+                          <div key={`email-${e.id}`} className={`rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px] cursor-pointer ${isOutbound ? "bg-icon-lavender/15 border-icon-lavender" : "bg-muted/50 border-transparent"}`}
+                            onClick={() => setPreviewEmail({ subject: e.subject || "(no subject)", body: e.body || "", from: e.sender, to: e.recipient, cc: undefined, date: new Date(item.timestamp).toLocaleString(), direction: e.direction })}>
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-start gap-3 min-w-0">
+                                {isOutbound ? <Send className="w-4 h-4 text-primary mt-0.5 shrink-0" /> : <Mail className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />}
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">{isOutbound ? "Sent Email" : "Received Email"}</span>
+                                    {e.subject && <span className="text-sm font-medium text-foreground">— {e.subject}</span>}
+                                  </div>
+                                  <p className="text-xs text-muted-foreground mt-0.5">{isOutbound ? `To: ${e.recipient}` : `From: ${e.sender}`}</p>
+                                  <p className="text-sm text-foreground mt-1 line-clamp-1">{stripHtml(e.body || "")}</p>
+                                  <p className="text-xs text-muted-foreground mt-1">{new Date(item.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}</p>
+                                </div>
+                              </div>
+                              {isOutbound && (
+                                <TooltipProvider>
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    {e.opens_count > 0 ? (
+                                      <Tooltip><TooltipTrigger><div className="flex items-center gap-0.5 text-emerald-600"><Eye className="w-3.5 h-3.5" /><span className="text-[10px] font-semibold">{e.opens_count}</span></div></TooltipTrigger><TooltipContent side="left" className="text-xs">Opened {e.opens_count} time{e.opens_count !== 1 ? "s" : ""}{e.last_opened_at && <span className="block text-muted-foreground">Last: {new Date(e.last_opened_at).toLocaleString()}</span>}</TooltipContent></Tooltip>
+                                    ) : (
+                                      <Tooltip><TooltipTrigger><Eye className="w-3.5 h-3.5 text-muted-foreground/40" /></TooltipTrigger><TooltipContent side="left" className="text-xs">Not opened yet</TooltipContent></Tooltip>
+                                    )}
+                                    {e.clicks_count > 0 && (
+                                      <Tooltip><TooltipTrigger><div className="flex items-center gap-0.5 text-blue-600"><MousePointerClick className="w-3.5 h-3.5" /><span className="text-[10px] font-semibold">{e.clicks_count}</span></div></TooltipTrigger><TooltipContent side="left" className="text-xs">{e.clicks_count} link click{e.clicks_count !== 1 ? "s" : ""}{e.last_clicked_at && <span className="block text-muted-foreground">Last: {new Date(e.last_clicked_at).toLocaleString()}</span>}</TooltipContent></Tooltip>
+                                    )}
+                                  </div>
+                                </TooltipProvider>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {!notesExpanded && hiddenCount > 0 && (
+                        <button onClick={() => setNotesExpanded(true)} className="w-full text-center py-2 text-sm text-primary hover:text-primary/80 font-medium transition-colors">Show {hiddenCount} more {hiddenCount === 1 ? "entry" : "entries"}</button>
+                      )}
+                      {notesExpanded && timeline.length > 5 && (
+                        <button onClick={() => setNotesExpanded(false)} className="w-full text-center py-2 text-sm text-muted-foreground hover:text-foreground font-medium transition-colors">Show less</button>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+              )}
+
+              {previewEmail && (
+                <AlertDialog open={!!previewEmail} onOpenChange={(open) => { if (!open) setPreviewEmail(null); }}>
+                  <AlertContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+                    <AlertDialogHeader>
+                      <AlertTitle className="flex items-center gap-2 text-base">
+                        {previewEmail.direction === "outbound" ? <Send className="h-4 w-4 text-primary" /> : <Mail className="h-4 w-4" />}
+                        {previewEmail.subject}
+                      </AlertTitle>
+                      <AlertDialogDescription asChild>
+                        <div className="space-y-3 text-sm">
+                          <div className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-xs border-b border-border pb-3">
+                            {previewEmail.from && <span><strong className="text-foreground">From:</strong> {previewEmail.from}</span>}
+                            {previewEmail.to && <span><strong className="text-foreground">To:</strong> {previewEmail.to}</span>}
+                            {previewEmail.cc && <span><strong className="text-foreground">CC:</strong> {previewEmail.cc}</span>}
+                            <span>{previewEmail.date}</span>
+                          </div>
+                          <div className="prose prose-sm max-w-none dark:prose-invert" dangerouslySetInnerHTML={{ __html: previewEmail.body || "<em>No content</em>" }} />
+                        </div>
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogAction onClick={() => setPreviewEmail(null)}>Close</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertContent>
+                </AlertDialog>
+              )}
+            </TabsContent>
+
+            {/* === FILES TAB === */}
+            <TabsContent value="files" className="mt-4">
+              <div className="rounded-xl border bg-card p-6">
+                <ContactFilesStorage clientId={clientId!} contactName={`${client.first_name} ${client.last_name || ""}`.trim()} />
+              </div>
+            </TabsContent>
+          </Tabs>
         </div>
 
         {/* Right Sidebar — Stats (sticky) */}
