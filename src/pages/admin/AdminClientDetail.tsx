@@ -1374,14 +1374,14 @@ const AdminClientDetail = () => {
                         const e = item.data as SyncedEmail;
                         const isOutbound = e.direction === "outbound";
                         return (
-                          <div key={`email-${e.id}`} className={`rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px] cursor-pointer ${isOutbound ? "bg-icon-lavender/15 border-icon-lavender" : "bg-muted/50 border-transparent"}`}
+                          <div key={`email-${e.id}`} className={`rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px] cursor-pointer ${isOutbound ? "bg-icon-lavender/15 border-icon-lavender" : "bg-blue-50 dark:bg-blue-950/30 border-blue-400"}`}
                             onClick={() => setPreviewEmail({ subject: e.subject || "(no subject)", body: e.body || "", from: e.sender, to: e.recipient, cc: undefined, date: new Date(item.timestamp).toLocaleString(), direction: e.direction })}>
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-start gap-3 min-w-0">
-                                {isOutbound ? <Send className="w-4 h-4 text-primary mt-0.5 shrink-0" /> : <Mail className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />}
+                                {isOutbound ? <Send className="w-4 h-4 text-primary mt-0.5 shrink-0" /> : <Mail className="w-4 h-4 text-blue-500 mt-0.5 shrink-0" />}
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">{isOutbound ? "Sent Email" : "Received Email"}</span>
+                                    <span className={`text-xs font-semibold tracking-wide uppercase ${isOutbound ? "text-muted-foreground" : "text-blue-600 dark:text-blue-400"}`}>{isOutbound ? "Sent Email" : "Incoming Email"}</span>
                                     {e.subject && <span className="text-sm font-medium text-foreground">— {e.subject}</span>}
                                   </div>
                                   <p className="text-xs text-muted-foreground mt-0.5">{isOutbound ? `To: ${e.recipient}` : `From: ${e.sender}`}</p>
