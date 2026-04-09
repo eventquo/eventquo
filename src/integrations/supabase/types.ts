@@ -6230,6 +6230,7 @@ export type Database = {
           from_number: string | null
           id: string
           is_read: boolean
+          media_urls: string[] | null
           org_id: string
           status: string | null
           to_number: string
@@ -6245,6 +6246,7 @@ export type Database = {
           from_number?: string | null
           id?: string
           is_read?: boolean
+          media_urls?: string[] | null
           org_id: string
           status?: string | null
           to_number: string
@@ -6260,6 +6262,7 @@ export type Database = {
           from_number?: string | null
           id?: string
           is_read?: boolean
+          media_urls?: string[] | null
           org_id?: string
           status?: string | null
           to_number?: string

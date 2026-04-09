@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Send, Loader2, X } from "lucide-react";
+import { Send, Loader2, X, Image } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,18 +20,45 @@ const SmsComposerPanel = ({ defaultTo = "", clientId, tripId, onClose, onSent }:
   const [to, setTo] = useState(defaultTo);
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
+  const [mediaUrls, setMediaUrls] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    setUploading(true);
+    try {
+      const newUrls: string[] = [];
+      for (const file of Array.from(files)) {
+        const ext = file.name.split(".").pop() || "jpg";
+        const path = `mms/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+        const { error } = await supabase.storage.from("comm-attachments").upload(path, file);
+        if (error) throw error;
+        const { data: urlData } = supabase.storage.from("comm-attachments").getPublicUrl(path);
+        newUrls.push(urlData.publicUrl);
+      }
+      setMediaUrls(prev => [...prev, ...newUrls]);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to upload image");
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
 
   const handleSend = async () => {
-    if (!to.trim() || !body.trim()) return;
+    if (!to.trim() || (!body.trim() && mediaUrls.length === 0)) return;
     setSending(true);
     try {
       const { data, error } = await supabase.functions.invoke("send-sms", {
-        body: { to: to.trim(), body: body.trim(), client_id: clientId, trip_id: tripId },
+        body: { to: to.trim(), body: body.trim(), client_id: clientId, trip_id: tripId, media_urls: mediaUrls.length > 0 ? mediaUrls : undefined },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      toast.success("Message sent!");
+      toast.success(mediaUrls.length > 0 ? "MMS sent!" : "Message sent!");
       setBody("");
+      setMediaUrls([]);
       onSent?.();
     } catch (e: any) {
       toast.error(e.message || "Failed to send SMS");
@@ -88,8 +115,32 @@ const SmsComposerPanel = ({ defaultTo = "", clientId, tripId, onClose, onSent }:
         </div>
       </div>
 
-      <Button onClick={handleSend} disabled={!to.trim() || !body.trim() || sending} className="w-full">
-        {sending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Sending…</> : <><Send className="w-4 h-4 mr-2" /> Send Message</>}
+      {/* Image attachments */}
+      <div>
+        <input type="file" ref={fileInputRef} accept="image/*" multiple className="hidden" onChange={handleFileUpload} />
+        {mediaUrls.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-2">
+            {mediaUrls.map((url, i) => (
+              <div key={i} className="relative group">
+                <img src={url} alt="attachment" className="w-16 h-16 rounded-lg object-cover border border-border" />
+                <button onClick={() => setMediaUrls(prev => prev.filter((_, idx) => idx !== i))} className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading} className="text-xs">
+          {uploading ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Image className="w-3 h-3 mr-1" />}
+          {uploading ? "Uploading…" : "Attach Image"}
+        </Button>
+        {mediaUrls.length > 0 && (
+          <p className="text-[11px] text-muted-foreground mt-1">Messages with images are sent as MMS</p>
+        )}
+      </div>
+
+      <Button onClick={handleSend} disabled={!to.trim() || (!body.trim() && mediaUrls.length === 0) || sending} className="w-full">
+        {sending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Sending…</> : <><Send className="w-4 h-4 mr-2" /> {mediaUrls.length > 0 ? "Send MMS" : "Send Message"}</>}
       </Button>
     </motion.div>
   );
