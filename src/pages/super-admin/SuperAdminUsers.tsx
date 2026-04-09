@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Search, Send, Loader2, CheckCircle, XCircle, Building2, Pencil, Trash2, Shield } from "lucide-react";
+import { Search, Send, Loader2, CheckCircle, XCircle, Building2, Pencil, Trash2, Shield, Ban, ShieldOff, Power } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,13 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface UserProfile {
   id: string;
@@ -25,6 +32,7 @@ interface UserProfile {
   orgName: string | null;
   emailConfirmed: boolean;
   lastSignIn: string | null;
+  status: string;
 }
 
 const SuperAdminUsers = () => {
@@ -32,7 +40,7 @@ const SuperAdminUsers = () => {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [resending, setResending] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | "no_role" | "unverified">("all");
+  const [filter, setFilter] = useState<"all" | "no_role" | "unverified" | "inactive">("all");
 
   // Edit state
   const [editUser, setEditUser] = useState<UserProfile | null>(null);
@@ -48,7 +56,11 @@ const SuperAdminUsers = () => {
   const [editRoles, setEditRoles] = useState<string[]>([]);
   const [savingRoles, setSavingRoles] = useState(false);
 
+  // Action state
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+
   const ALL_ROLES = ["super_admin", "admin", "client", "vendor", "staff"] as const;
+
   const fetchData = async () => {
     setLoading(true);
 
@@ -56,7 +68,7 @@ const SuperAdminUsers = () => {
 
     const { data: profiles } = await supabase
       .from("profiles")
-      .select("id, full_name")
+      .select("id, full_name, status")
       .limit(5000);
 
     if (!authUsers || authUsers.length === 0) {
@@ -65,7 +77,7 @@ const SuperAdminUsers = () => {
       return;
     }
 
-    const profileMap = new Map((profiles || []).map((p) => [p.id, p.full_name]));
+    const profileMap = new Map((profiles || []).map((p: any) => [p.id, { name: p.full_name, status: p.status || "active" }]));
     const userIds = authUsers.map((u) => u.id);
 
     const [{ data: roles }, { data: orgs }] = await Promise.all([
@@ -87,15 +99,17 @@ const SuperAdminUsers = () => {
       const userRoles = roleMap.get(u.id) || [];
       const adminRole = userRoles.find((r) => r.role === "admin" && r.org_id);
       const orgName = adminRole?.org_id ? orgMap.get(adminRole.org_id) || null : null;
+      const profile = profileMap.get(u.id);
       return {
         id: u.id,
-        full_name: profileMap.get(u.id) || null,
+        full_name: profile?.name || null,
         email: u.email,
         created_at: u.created_at,
         roles: userRoles,
         orgName,
         emailConfirmed: !!u.email_confirmed_at,
         lastSignIn: u.last_sign_in_at,
+        status: profile?.status || "active",
       };
     });
 
@@ -149,7 +163,6 @@ const SuperAdminUsers = () => {
       if (data?.error) throw new Error(data.error);
       toast.success("Roles updated");
       fetchData();
-      // Update local editUser roles
       setEditUser({ ...editUser, roles: editRoles.map((r) => ({ role: r, org_id: null })) });
     } catch (err: any) {
       toast.error(err.message || "Failed to update roles");
@@ -184,7 +197,6 @@ const SuperAdminUsers = () => {
     if (!editUser || !editEmail) return;
     setSaving(true);
     try {
-      // Save changes first if any
       const emailChanged = editEmail !== editUser.email;
       const nameChanged = editName !== editUser.full_name;
 
@@ -201,7 +213,6 @@ const SuperAdminUsers = () => {
         if (data?.error) throw new Error(data.error);
       }
 
-      // Resend verification
       const { data, error } = await supabase.functions.invoke("resend-verification", {
         body: { email: editEmail },
       });
@@ -235,6 +246,40 @@ const SuperAdminUsers = () => {
     setDeleting(false);
   };
 
+  const handleSetStatus = async (userId: string, status: string, label: string) => {
+    if (!window.confirm(`Are you sure you want to ${label.toLowerCase()} this user?`)) return;
+    setActionLoading(userId);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-auth-user", {
+        body: { action: "set_status", userId, status },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(`User ${label.toLowerCase()}d`);
+      fetchData();
+    } catch (err: any) {
+      toast.error(err.message || `Failed to ${label.toLowerCase()}`);
+    }
+    setActionLoading(null);
+  };
+
+  const handleRevokeAccess = async (userId: string) => {
+    if (!window.confirm("Revoke all access? This will remove all roles, deactivate the account, and prevent login.")) return;
+    setActionLoading(userId);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-auth-user", {
+        body: { action: "revoke_access", userId },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success("Access revoked");
+      fetchData();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to revoke access");
+    }
+    setActionLoading(null);
+  };
+
   const filtered = users.filter((u) => {
     const q = search.toLowerCase();
     const matchesSearch =
@@ -247,6 +292,7 @@ const SuperAdminUsers = () => {
 
     if (filter === "no_role") return u.roles.length === 0;
     if (filter === "unverified") return !u.emailConfirmed;
+    if (filter === "inactive") return u.status !== "active";
     return true;
   });
 
@@ -259,6 +305,19 @@ const SuperAdminUsers = () => {
       staff: "bg-purple-500/20 text-purple-300",
     };
     return colors[role] || "bg-gray-500/20 text-gray-300";
+  };
+
+  const statusBadge = (status: string) => {
+    switch (status) {
+      case "active":
+        return "bg-emerald-500/20 text-emerald-300";
+      case "inactive":
+        return "bg-gray-500/20 text-gray-400";
+      case "suspended":
+        return "bg-red-500/20 text-red-300";
+      default:
+        return "bg-gray-500/20 text-gray-400";
+    }
   };
 
   if (loading) {
@@ -275,7 +334,7 @@ const SuperAdminUsers = () => {
         <div>
           <h1 className="text-2xl font-semibold text-white">Registered Users</h1>
           <p className="text-sm text-[hsl(220,10%,55%)] mt-1">
-            {users.length} total · {users.filter((u) => u.roles.length === 0).length} without roles
+            {users.length} total · {users.filter((u) => u.roles.length === 0).length} without roles · {users.filter((u) => u.status !== "active").length} inactive
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -293,7 +352,7 @@ const SuperAdminUsers = () => {
 
       {/* Filters */}
       <div className="flex gap-2 mb-4">
-        {(["all", "no_role", "unverified"] as const).map((f) => (
+        {(["all", "no_role", "unverified", "inactive"] as const).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
@@ -303,7 +362,7 @@ const SuperAdminUsers = () => {
                 : "bg-[hsl(220,15%,15%)] text-[hsl(220,10%,55%)] hover:bg-[hsl(220,15%,20%)]"
             }`}
           >
-            {f === "all" ? "All Users" : f === "no_role" ? "No Role" : "Unverified"}
+            {f === "all" ? "All Users" : f === "no_role" ? "No Role" : f === "unverified" ? "Unverified" : "Inactive / Suspended"}
           </button>
         ))}
       </div>
@@ -325,7 +384,7 @@ const SuperAdminUsers = () => {
             {filtered.map((u) => (
               <tr
                 key={u.id}
-                className="bg-[hsl(220,15%,11%)] hover:bg-[hsl(220,15%,14%)] transition-colors"
+                className={`hover:bg-[hsl(220,15%,14%)] transition-colors ${u.status !== "active" ? "bg-[hsl(220,15%,9%)] opacity-75" : "bg-[hsl(220,15%,11%)]"}`}
               >
                 <td className="px-4 py-3">
                   <p className="text-white font-medium text-sm">
@@ -362,17 +421,17 @@ const SuperAdminUsers = () => {
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  {u.emailConfirmed ? (
-                    <div className="flex items-center gap-1.5 text-emerald-400 text-xs">
-                      <CheckCircle className="w-3.5 h-3.5" />
-                      Verified
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1.5 text-amber-400 text-xs">
-                      <XCircle className="w-3.5 h-3.5" />
-                      Unverified
-                    </div>
-                  )}
+                  <div className="flex flex-col gap-1">
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider w-fit ${statusBadge(u.status)}`}>
+                      {u.status === "active" ? <CheckCircle className="w-3 h-3" /> : u.status === "suspended" ? <Ban className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                      {u.status}
+                    </span>
+                    {u.emailConfirmed ? (
+                      <span className="text-emerald-400 text-[10px]">Email verified</span>
+                    ) : (
+                      <span className="text-amber-400 text-[10px]">Unverified</span>
+                    )}
+                  </div>
                 </td>
                 <td className="px-4 py-3 text-[hsl(220,10%,55%)] text-xs">
                   {format(new Date(u.created_at), "MMM d, yyyy")}
@@ -403,14 +462,67 @@ const SuperAdminUsers = () => {
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setDeleteUser(u)}
-                      className="text-[hsl(220,10%,55%)] hover:text-red-400 hover:bg-red-500/10 text-xs gap-1.5"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
+
+                    {/* Actions dropdown */}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={actionLoading === u.id}
+                          className="text-[hsl(220,10%,55%)] hover:text-white hover:bg-[hsl(220,15%,20%)] text-xs px-2"
+                        >
+                          {actionLoading === u.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <span className="text-lg leading-none">⋮</span>
+                          )}
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="bg-[hsl(220,15%,13%)] border-[hsl(220,15%,22%)] text-white min-w-[180px]">
+                        {u.status === "active" ? (
+                          <DropdownMenuItem
+                            onClick={() => handleSetStatus(u.id, "inactive", "Deactivate")}
+                            className="text-amber-400 hover:text-amber-300 focus:text-amber-300 focus:bg-amber-500/10 gap-2 cursor-pointer"
+                          >
+                            <Power className="w-3.5 h-3.5" />
+                            Deactivate
+                          </DropdownMenuItem>
+                        ) : (
+                          <DropdownMenuItem
+                            onClick={() => handleSetStatus(u.id, "active", "Reactivate")}
+                            className="text-emerald-400 hover:text-emerald-300 focus:text-emerald-300 focus:bg-emerald-500/10 gap-2 cursor-pointer"
+                          >
+                            <Power className="w-3.5 h-3.5" />
+                            Reactivate
+                          </DropdownMenuItem>
+                        )}
+                        {u.status !== "suspended" && (
+                          <DropdownMenuItem
+                            onClick={() => handleSetStatus(u.id, "suspended", "Suspend")}
+                            className="text-orange-400 hover:text-orange-300 focus:text-orange-300 focus:bg-orange-500/10 gap-2 cursor-pointer"
+                          >
+                            <Ban className="w-3.5 h-3.5" />
+                            Suspend
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem
+                          onClick={() => handleRevokeAccess(u.id)}
+                          className="text-red-400 hover:text-red-300 focus:text-red-300 focus:bg-red-500/10 gap-2 cursor-pointer"
+                        >
+                          <ShieldOff className="w-3.5 h-3.5" />
+                          Revoke All Access
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator className="bg-[hsl(220,15%,22%)]" />
+                        <DropdownMenuItem
+                          onClick={() => setDeleteUser(u)}
+                          className="text-red-500 hover:text-red-400 focus:text-red-400 focus:bg-red-500/10 gap-2 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Delete Permanently
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </td>
               </tr>

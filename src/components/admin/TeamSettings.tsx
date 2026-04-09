@@ -7,7 +7,14 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Send, Trash2, UserPlus, Shield, Clock, Users, RotateCw, Info, Eye } from "lucide-react";
+import { Loader2, Send, Trash2, UserPlus, Shield, Clock, Users, RotateCw, Eye, Power, ShieldOff, Ban } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface AdminInvite {
   id: string;
@@ -21,6 +28,7 @@ interface TeamMember {
   user_id: string;
   email: string;
   role: string;
+  status: string;
 }
 
 const TeamSettings = () => {
@@ -32,6 +40,7 @@ const TeamSettings = () => {
   const [email, setEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<string>("admin");
   const [sending, setSending] = useState(false);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   const fetchData = async () => {
     if (!user) return;
@@ -68,14 +77,15 @@ const TeamSettings = () => {
       const userIds = roleMembers.map((r) => r.user_id);
       const { data: profiles } = await supabase
         .from("profiles")
-        .select("id, email")
+        .select("id, email, status")
         .in("id", userIds);
 
       setMembers(
-        (profiles || []).map((p) => ({
+        (profiles || []).map((p: any) => ({
           user_id: p.id,
           email: p.email || "Unknown",
           role: roleMembers.find(r => r.user_id === p.id)?.role || "admin",
+          status: p.status || "active",
         }))
       );
     }
@@ -126,6 +136,40 @@ const TeamSettings = () => {
     setSending(false);
   };
 
+  const handleSetStatus = async (userId: string, status: string, label: string) => {
+    if (!window.confirm(`Are you sure you want to ${label.toLowerCase()} this team member?`)) return;
+    setActionLoading(userId);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-auth-user", {
+        body: { action: "set_status", userId, status },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(`Team member ${label.toLowerCase()}d`);
+      fetchData();
+    } catch (err: any) {
+      toast.error(err.message || `Failed to ${label.toLowerCase()}`);
+    }
+    setActionLoading(null);
+  };
+
+  const handleRevokeAccess = async (userId: string) => {
+    if (!window.confirm("Revoke all access? This will remove their roles from your organization and prevent login.")) return;
+    setActionLoading(userId);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-auth-user", {
+        body: { action: "revoke_access", userId },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success("Access revoked");
+      fetchData();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to revoke access");
+    }
+    setActionLoading(null);
+  };
+
   if (loading) {
     return (
       <div className="flex justify-center py-12">
@@ -143,6 +187,78 @@ const TeamSettings = () => {
   const totalMembers = members.length;
   const pendingCount = invites.filter(i => i.status === "pending").length;
   const atLimit = !unlimitedUsers && (totalMembers + pendingCount) >= userLimit;
+
+  const statusIndicator = (status: string) => {
+    if (status === "active") return null;
+    const color = status === "suspended" ? "text-red-400 bg-red-500/10" : "text-amber-400 bg-amber-500/10";
+    return (
+      <span className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${color}`}>
+        {status}
+      </span>
+    );
+  };
+
+  const renderMemberActions = (m: TeamMember) => {
+    if (m.user_id === user?.id) {
+      return <span className="text-xs text-muted-foreground bg-background px-2 py-0.5 rounded">You</span>;
+    }
+
+    return (
+      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
+        {m.role === "staff" && (
+          <Link
+            to={`/admin/staff/preview?user=${m.user_id}&name=${encodeURIComponent(m.email)}`}
+          >
+            <Button size="sm" variant="ghost" className="gap-1.5 text-xs">
+              <Eye className="w-3.5 h-3.5" />
+            </Button>
+          </Link>
+        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={actionLoading === m.user_id}
+              className="text-xs px-2"
+            >
+              {actionLoading === m.user_id ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <span className="text-lg leading-none">⋮</span>
+              )}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-[170px]">
+            {m.status === "active" ? (
+              <DropdownMenuItem
+                onClick={() => handleSetStatus(m.user_id, "inactive", "Deactivate")}
+                className="gap-2 cursor-pointer text-amber-600"
+              >
+                <Power className="w-3.5 h-3.5" />
+                Deactivate
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem
+                onClick={() => handleSetStatus(m.user_id, "active", "Reactivate")}
+                className="gap-2 cursor-pointer text-emerald-600"
+              >
+                <Power className="w-3.5 h-3.5" />
+                Reactivate
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem
+              onClick={() => handleRevokeAccess(m.user_id)}
+              className="gap-2 cursor-pointer text-destructive"
+            >
+              <ShieldOff className="w-3.5 h-3.5" />
+              Revoke Access
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    );
+  };
 
   return (
     <div className="max-w-xl">
@@ -207,19 +323,20 @@ const TeamSettings = () => {
         </h3>
         <div className="space-y-2">
           {adminMembers.map((m) => (
-            <div key={m.user_id} className="flex items-center justify-between bg-muted rounded-sm px-4 py-3">
+            <div key={m.user_id} className="flex items-center justify-between bg-muted rounded-sm px-4 py-3 group">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center">
-                  <Shield className="w-4 h-4 text-accent" />
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center ${m.status !== "active" ? "bg-muted-foreground/10" : "bg-accent/20"}`}>
+                  <Shield className={`w-4 h-4 ${m.status !== "active" ? "text-muted-foreground" : "text-accent"}`} />
                 </div>
                 <div>
-                  <p className="text-sm font-sans font-medium text-foreground">{m.email}</p>
+                  <div className="flex items-center gap-2">
+                    <p className={`text-sm font-sans font-medium ${m.status !== "active" ? "text-muted-foreground" : "text-foreground"}`}>{m.email}</p>
+                    {statusIndicator(m.status)}
+                  </div>
                   <p className="text-xs text-muted-foreground capitalize">{m.role}</p>
                 </div>
               </div>
-              {m.user_id === user?.id && (
-                <span className="text-xs text-muted-foreground bg-background px-2 py-0.5 rounded">You</span>
-              )}
+              {renderMemberActions(m)}
             </div>
           ))}
         </div>
@@ -235,23 +352,18 @@ const TeamSettings = () => {
             {staffMembers.map((m) => (
               <div key={m.user_id} className="flex items-center justify-between bg-muted rounded-sm px-4 py-3 group">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Users className="w-4 h-4 text-primary" />
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${m.status !== "active" ? "bg-muted-foreground/10" : "bg-primary/10"}`}>
+                    <Users className={`w-4 h-4 ${m.status !== "active" ? "text-muted-foreground" : "text-primary"}`} />
                   </div>
                   <div>
-                    <p className="text-sm font-sans font-medium text-foreground">{m.email}</p>
+                    <div className="flex items-center gap-2">
+                      <p className={`text-sm font-sans font-medium ${m.status !== "active" ? "text-muted-foreground" : "text-foreground"}`}>{m.email}</p>
+                      {statusIndicator(m.status)}
+                    </div>
                     <p className="text-xs text-muted-foreground capitalize">{m.role}</p>
                   </div>
                 </div>
-                <Link
-                  to={`/admin/staff/preview?user=${m.user_id}&name=${encodeURIComponent(m.email)}`}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  <Button size="sm" variant="ghost" className="gap-1.5 text-xs">
-                    <Eye className="w-3.5 h-3.5" />
-                    Preview
-                  </Button>
-                </Link>
+                {renderMemberActions(m)}
               </div>
             ))}
           </div>
