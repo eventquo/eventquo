@@ -210,7 +210,7 @@ const TodoListsSidebar = ({
       {/* Completed filter */}
       <div className="px-3 pb-3 mt-4">
         <button
-          onClick={() => onSelectList("__completed__")}
+          onClick={() => onSelectList(selectedListId === "__completed__" ? null : "__completed__")}
           className={cn(
             "flex items-center gap-2 text-xs px-2 py-1.5 w-full rounded-lg transition-colors",
             selectedListId === "__completed__"
