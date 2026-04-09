@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
+import { useTodoLists } from "@/hooks/useTodoLists";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CheckCircle2, Circle, Clock, XCircle, Plus, AlertTriangle, X } from "lucide-react";
@@ -36,6 +37,7 @@ interface ContactTodosProps {
 const ContactTodos = ({ clientId, onTaskCompleted }: ContactTodosProps) => {
   const { user } = useAuth();
   const { orgId } = useOrgId();
+  const { lists } = useTodoLists();
   const [todos, setTodos] = useState<Todo[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCompleted, setShowCompleted] = useState(false);
@@ -59,6 +61,7 @@ const ContactTodos = ({ clientId, onTaskCompleted }: ContactTodosProps) => {
   const handleCreate = async () => {
     if (!newTitle.trim() || !user || !orgId) return;
     setCreating(true);
+    const generalList = lists.find(l => l.system_key === "general");
     const { error } = await (supabase.from("todos" as any) as any).insert({
       title: newTitle.trim(),
       priority: newPriority,
@@ -67,6 +70,7 @@ const ContactTodos = ({ clientId, onTaskCompleted }: ContactTodosProps) => {
       created_by: user.id,
       org_id: orgId,
       status: "open",
+      list_id: generalList?.id || null,
     });
     setCreating(false);
     if (error) { toast.error("Failed to create task"); return; }
