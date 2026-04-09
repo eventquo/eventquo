@@ -1357,7 +1357,28 @@ const AdminClientDetail = () => {
                             </div>
                           );
                         }
-                        const e = item.data;
+                        if (item.type === "chat") {
+                          const msg = item.data as ChatMsg;
+                          const isAdmin = msg.sender_role === "admin";
+                          return (
+                            <div key={`chat-${msg.id}`} className="rounded-lg px-4 py-3 bg-muted/50 border-l-[3px] border-accent">
+                              <div className="flex items-start gap-3 min-w-0">
+                                <MessageSquare className="w-4 h-4 mt-0.5 shrink-0 text-accent" />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-xs font-semibold tracking-wide uppercase text-accent">{isAdmin ? "Admin Chat Reply" : "Web Chat"}</span>
+                                  </div>
+                                  <p className="text-sm text-foreground mt-1 whitespace-pre-wrap break-words">{msg.content}</p>
+                                  <p className="text-xs text-muted-foreground mt-1">
+                                    {isAdmin ? "You" : client?.first_name || "Guest"} · {new Date(msg.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        }
+                        if (item.type === "email") {
+                        const e = item.data as SyncedEmail;
                         const isOutbound = e.direction === "outbound";
                         return (
                           <div key={`email-${e.id}`} className={`rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px] cursor-pointer ${isOutbound ? "bg-icon-lavender/15 border-icon-lavender" : "bg-muted/50 border-transparent"}`}
@@ -1392,6 +1413,8 @@ const AdminClientDetail = () => {
                             </div>
                           </div>
                         );
+                        }
+                        return null;
                       })}
                       {!notesExpanded && hiddenCount > 0 && (
                         <button onClick={() => setNotesExpanded(true)} className="w-full text-center py-2 text-sm text-primary hover:text-primary/80 font-medium transition-colors">Show {hiddenCount} more {hiddenCount === 1 ? "entry" : "entries"}</button>
