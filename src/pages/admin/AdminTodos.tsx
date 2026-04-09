@@ -343,7 +343,7 @@ const AdminTodos = () => {
           </Select>
         )}
         {selectedListId !== eventList?.id && selectedListId !== "__completed__" && selectedListId !== "__overdue__" && (
-          <Button onClick={handleCreateTask} className="gap-2">
+          <Button onClick={() => setNewTaskOpen(true)} className="gap-2">
             <Plus className="w-4 h-4" /> New Task
           </Button>
         )}
