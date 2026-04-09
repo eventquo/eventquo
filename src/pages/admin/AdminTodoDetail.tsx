@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   ArrowLeft, Loader2, CalendarIcon, CheckCircle2, Circle, Clock, XCircle,
   AlertTriangle, Send, Trash2, User, MessageSquare, Flag, UserCircle, Link2,
-  Mail, Phone, MessageCircle, Copy, Split,
+  Mail, Phone, MessageCircle, Copy, Split, List,
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, formatDistanceToNow } from "date-fns";
