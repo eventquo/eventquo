@@ -306,6 +306,13 @@ const AdminClientDetail = () => {
       .eq("client_id", clientId)
       .order("created_at", { ascending: false });
     setSyncedEmails((emailsData as SyncedEmail[]) || []);
+
+    // Fetch chat messages for this contact
+    const { data: chatData } = await (supabase.from("chat_messages") as any)
+      .select("id, content, sender_role, created_at")
+      .eq("client_id", clientId)
+      .order("created_at", { ascending: false });
+    setChatMessages((chatData as ChatMsg[]) || []);
   };
 
   const fetchCardInfo = async (cId: string) => {
