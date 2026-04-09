@@ -165,6 +165,14 @@ const AdminClientDetail = () => {
   }
   const [syncedEmails, setSyncedEmails] = useState<SyncedEmail[]>([]);
 
+  interface ChatMsg {
+    id: string;
+    content: string;
+    sender_role: string;
+    created_at: string;
+  }
+  const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
+
   // Compose dialog state
   const [composeMode, setComposeMode] = useState<"email" | "sms" | null>(null);
   const [composeSubject, setComposeSubject] = useState("");
@@ -298,6 +306,13 @@ const AdminClientDetail = () => {
       .eq("client_id", clientId)
       .order("created_at", { ascending: false });
     setSyncedEmails((emailsData as SyncedEmail[]) || []);
+
+    // Fetch chat messages for this contact
+    const { data: chatData } = await (supabase.from("chat_messages") as any)
+      .select("id, content, sender_role, created_at")
+      .eq("client_id", clientId)
+      .order("created_at", { ascending: false });
+    setChatMessages((chatData as ChatMsg[]) || []);
   };
 
   const fetchCardInfo = async (cId: string) => {
@@ -1294,10 +1309,11 @@ const AdminClientDetail = () => {
 
                 {(() => {
                   const q = noteSearch.toLowerCase().trim();
-                  type TimelineItem = { type: "note"; data: ClientNote; timestamp: string } | { type: "email"; data: SyncedEmail; timestamp: string };
+                  type TimelineItem = { type: "note"; data: ClientNote; timestamp: string } | { type: "email"; data: SyncedEmail; timestamp: string } | { type: "chat"; data: ChatMsg; timestamp: string };
                   const noteItems: TimelineItem[] = notes.filter(n => !q || n.content.toLowerCase().includes(q) || (n.subject && n.subject.toLowerCase().includes(q)) || n.comm_type.toLowerCase().includes(q)).map(n => ({ type: "note" as const, data: n, timestamp: n.created_at }));
                   const emailItems: TimelineItem[] = syncedEmails.filter(e => !q || (e.subject && e.subject.toLowerCase().includes(q)) || (e.body && e.body.toLowerCase().includes(q)) || e.sender.toLowerCase().includes(q) || e.recipient.toLowerCase().includes(q)).map(e => ({ type: "email" as const, data: e, timestamp: e.sent_at || e.received_at || e.created_at }));
-                  const timeline = [...noteItems, ...emailItems].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+                  const chatItems: TimelineItem[] = chatMessages.filter(m => !q || m.content.toLowerCase().includes(q)).map(m => ({ type: "chat" as const, data: m, timestamp: m.created_at }));
+                  const timeline = [...noteItems, ...emailItems, ...chatItems].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
                   const visibleCount = notesExpanded ? timeline.length : 5;
                   const hiddenCount = Math.max(0, timeline.length - visibleCount);
                   const stripHtml = (html: string) => { const div = document.createElement("div"); div.innerHTML = html; return div.textContent || div.innerText || ""; };
@@ -1341,7 +1357,28 @@ const AdminClientDetail = () => {
                             </div>
                           );
                         }
-                        const e = item.data;
+                        if (item.type === "chat") {
+                          const msg = item.data as ChatMsg;
+                          const isAdmin = msg.sender_role === "admin";
+                          return (
+                            <div key={`chat-${msg.id}`} className="rounded-lg px-4 py-3 bg-muted/50 border-l-[3px] border-accent">
+                              <div className="flex items-start gap-3 min-w-0">
+                                <MessageSquare className="w-4 h-4 mt-0.5 shrink-0 text-accent" />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-xs font-semibold tracking-wide uppercase text-accent">{isAdmin ? "Admin Chat Reply" : "Web Chat"}</span>
+                                  </div>
+                                  <p className="text-sm text-foreground mt-1 whitespace-pre-wrap break-words">{msg.content}</p>
+                                  <p className="text-xs text-muted-foreground mt-1">
+                                    {isAdmin ? "You" : client?.first_name || "Guest"} · {new Date(msg.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        }
+                        if (item.type === "email") {
+                        const e = item.data as SyncedEmail;
                         const isOutbound = e.direction === "outbound";
                         return (
                           <div key={`email-${e.id}`} className={`rounded-lg px-4 py-3 group hover:brightness-95 transition-all border-l-[3px] cursor-pointer ${isOutbound ? "bg-icon-lavender/15 border-icon-lavender" : "bg-muted/50 border-transparent"}`}
@@ -1376,6 +1413,8 @@ const AdminClientDetail = () => {
                             </div>
                           </div>
                         );
+                        }
+                        return null;
                       })}
                       {!notesExpanded && hiddenCount > 0 && (
                         <button onClick={() => setNotesExpanded(true)} className="w-full text-center py-2 text-sm text-primary hover:text-primary/80 font-medium transition-colors">Show {hiddenCount} more {hiddenCount === 1 ? "entry" : "entries"}</button>
