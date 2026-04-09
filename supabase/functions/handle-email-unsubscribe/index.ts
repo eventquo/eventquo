@@ -26,10 +26,10 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // Look up the token to get the email
+    // Look up the token to get the email and org_id
     const { data: tokenRecord, error: tokenError } = await supabaseAdmin
       .from("email_unsubscribe_tokens")
-      .select("email, used_at")
+      .select("email, used_at, org_id")
       .eq("token", token)
       .maybeSingle();
 
@@ -41,14 +41,16 @@ Deno.serve(async (req) => {
     }
 
     const email = tokenRecord.email;
+    const orgId = tokenRecord.org_id;
 
     if (action === "status") {
-      // Check current unsubscribe status — use limit(1) since multiple clients may share the same email
-      const { data: clients } = await supabaseAdmin
+      // Check current unsubscribe status scoped to the org
+      let query = supabaseAdmin
         .from("clients")
         .select("email_status, first_name")
-        .eq("email", email)
-        .limit(1);
+        .eq("email", email);
+      if (orgId) query = query.eq("org_id", orgId);
+      const { data: clients } = await query.limit(1);
 
       const client = clients?.[0] || null;
 
@@ -68,13 +70,15 @@ Deno.serve(async (req) => {
         .update({ used_at: new Date().toISOString() })
         .eq("token", token);
 
-      // Update client email_status to unsubscribed
-      await supabaseAdmin
+      // Update client email_status to unsubscribed — scoped to org
+      let query = supabaseAdmin
         .from("clients")
         .update({ email_status: "unsubscribed" })
         .eq("email", email);
+      if (orgId) query = query.eq("org_id", orgId);
+      await query;
 
-      console.log(`Unsubscribed: ${email}`);
+      console.log(`Unsubscribed: ${email} (org: ${orgId || "all"})`);
 
       return new Response(JSON.stringify({ success: true, action: "unsubscribed", email }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -82,14 +86,16 @@ Deno.serve(async (req) => {
     }
 
     if (action === "resubscribe") {
-      // Re-activate the client's email status
-      await supabaseAdmin
+      // Re-activate the client's email status — scoped to org
+      let query = supabaseAdmin
         .from("clients")
         .update({ email_status: "active" })
         .eq("email", email)
         .eq("email_status", "unsubscribed");
+      if (orgId) query = query.eq("org_id", orgId);
+      await query;
 
-      console.log(`Resubscribed: ${email}`);
+      console.log(`Resubscribed: ${email} (org: ${orgId || "all"})`);
 
       return new Response(JSON.stringify({ success: true, action: "resubscribed", email }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
