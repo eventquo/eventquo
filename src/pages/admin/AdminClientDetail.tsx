@@ -232,8 +232,12 @@ const AdminClientDetail = () => {
     }
     // Fetch org members for owner dropdown
     if (orgId) {
-      const { data: members } = await (supabase.from("user_roles" as any).select("user_id, profiles!inner(full_name)").eq("org_id", orgId).in("role", ["admin", "staff"]) as any);
-      setOrgMembers((members || []).map((m: any) => ({ user_id: m.user_id, full_name: m.profiles?.full_name || "Unknown" })));
+      const { data: roles } = await (supabase.from("user_roles" as any).select("user_id").eq("org_id", orgId).in("role", ["admin", "staff"]) as any);
+      const userIds = [...new Set((roles || []).map((r: any) => r.user_id))];
+      if (userIds.length > 0) {
+        const { data: profiles } = await supabase.from("profiles").select("id, full_name, first_name, last_name").in("id", userIds);
+        setOrgMembers((profiles || []).map((p: any) => ({ user_id: p.id, full_name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "Unknown" })));
+      }
     }
     const { data: primaryTrips } = await supabase.from("trips").select("*").eq("client_id", clientId).eq("org_id", orgId).order("start_date", { ascending: false });
     const { data: linkedRows } = await supabase.from("trip_clients").select("trip_id").eq("client_id", clientId);
