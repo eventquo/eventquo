@@ -54,6 +54,26 @@ const GlobalStylesEditor = ({ styles, onChange }: GlobalStylesEditorProps) => {
         <span className="text-xs text-muted-foreground w-6">{styles.borderRadius}</span>
       </div>
       <div className="flex items-center gap-2">
+        <Label className="text-xs whitespace-nowrap">Border</Label>
+        <Slider
+          min={0}
+          max={4}
+          step={1}
+          value={[styles.contentBorderWidth ?? 0]}
+          onValueChange={([v]) => onChange({ contentBorderWidth: v })}
+          className="w-16"
+        />
+        <span className="text-xs text-muted-foreground w-6">{styles.contentBorderWidth ?? 0}px</span>
+        {(styles.contentBorderWidth ?? 0) > 0 && (
+          <input
+            type="color"
+            value={styles.contentBorderColor || '#e0e0e0'}
+            onChange={(e) => onChange({ contentBorderColor: e.target.value })}
+            className="w-7 h-7 rounded border border-input cursor-pointer"
+          />
+        )}
+      </div>
+      <div className="flex items-center gap-2">
         <Label className="text-xs whitespace-nowrap">Font</Label>
         <Select value={styles.fontFamily} onValueChange={(v) => onChange({ fontFamily: v })}>
           <SelectTrigger className="h-8 text-xs w-36">

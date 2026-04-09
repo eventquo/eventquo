@@ -294,6 +294,10 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
                     maxWidth: template.globalStyles.contentWidth,
                     backgroundColor: template.globalStyles.contentBackgroundColor,
                     borderRadius: template.globalStyles.borderRadius,
+                    border: (template.globalStyles.contentBorderWidth ?? 0) > 0
+                      ? `${template.globalStyles.contentBorderWidth}px solid ${template.globalStyles.contentBorderColor || '#e0e0e0'}`
+                      : undefined,
+                    overflow: 'hidden',
                   }}
                 >
                   {template.rows.length === 0 && (

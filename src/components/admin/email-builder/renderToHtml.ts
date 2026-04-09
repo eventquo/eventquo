@@ -78,8 +78,11 @@ function renderBlock(block: Block, fontFamily: string): string {
       </tr></table>`;
     }
 
-    case 'html':
-      return p.content || '';
+    case 'html': {
+      const r = p.htmlBorderRadius || 0;
+      const wrapper = r > 0 ? `border-radius:${r}px;overflow:hidden;` : '';
+      return wrapper ? `<div style="${wrapper}">${p.content || ''}</div>` : (p.content || '');
+    }
 
     default:
       return '';
@@ -105,6 +108,10 @@ export function renderToHtml(template: EmailTemplateData): string {
   const g = template.globalStyles;
   const rows = template.rows.map((r) => renderRow(r, g.contentWidth, g.fontFamily)).join('');
 
+  const borderStyle = (g.contentBorderWidth ?? 0) > 0
+    ? `border:${g.contentBorderWidth}px solid ${g.contentBorderColor || '#e0e0e0'};`
+    : '';
+
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -115,7 +122,7 @@ export function renderToHtml(template: EmailTemplateData): string {
 <body style="margin:0;padding:0;background-color:${g.backgroundColor};font-family:${g.fontFamily};">
 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${g.backgroundColor};">
 <tr><td align="center" style="padding:24px 16px;">
-  <table width="${g.contentWidth}" cellpadding="0" cellspacing="0" border="0" style="max-width:${g.contentWidth}px;width:100%;background-color:${g.contentBackgroundColor};border-radius:${g.borderRadius}px;overflow:hidden;">
+  <table width="${g.contentWidth}" cellpadding="0" cellspacing="0" border="0" style="max-width:${g.contentWidth}px;width:100%;background-color:${g.contentBackgroundColor};border-radius:${g.borderRadius}px;${borderStyle}overflow:hidden;">
   <tr><td>${rows}</td></tr>
   </table>
 </td></tr>

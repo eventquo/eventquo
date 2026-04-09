@@ -390,6 +390,12 @@ const BlockEditor = ({ block, onUpdate, onDelete }: BlockEditorProps) => {
               />
               <p className="text-[10px] text-muted-foreground">This block renders raw HTML in the final email.</p>
             </div>
+            <SectionLabel>Style</SectionLabel>
+            <div>
+              <Label className="text-xs">Border Radius</Label>
+              <Slider min={0} max={24} step={1} value={[p.htmlBorderRadius || 0]} onValueChange={([v]) => onUpdate({ htmlBorderRadius: v })} />
+              <span className="text-xs text-muted-foreground">{p.htmlBorderRadius || 0}px</span>
+            </div>
           </>
         )}
       </div>

@@ -163,7 +163,11 @@ const CanvasBlock = ({ block, isSelected, onSelect, onDelete, onUpdate }: Canvas
               <div
                 className="pointer-events-none"
                 dangerouslySetInnerHTML={{ __html: p.content }}
-                style={{ maxWidth: '100%', overflow: 'hidden' }}
+                style={{
+                  maxWidth: '100%',
+                  overflow: 'hidden',
+                  borderRadius: (p.htmlBorderRadius || 0) > 0 ? `${p.htmlBorderRadius}px` : undefined,
+                }}
               />
             ) : (
               <div className="flex items-center justify-center h-20 bg-muted/40 rounded border border-dashed border-border text-xs text-muted-foreground">
