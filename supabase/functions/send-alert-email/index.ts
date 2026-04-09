@@ -228,7 +228,7 @@ function buildInstantEmailHtml(
               You can change your notification preferences in Settings → Email Alerts.
             </p>
             <p style="font-size:11px;color:#b0b5b5;margin:0;letter-spacing:0.02em;">
-              © EventQuo · Thoughtfully planned. Locally curated.
+              © EventQuo · Plan. Share. Flow.
             </p>
           </td>
         </tr>

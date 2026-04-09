@@ -172,7 +172,7 @@ Deno.serve(async (req) => {
 </td></tr>
 <tr><td style="border-top:1px solid #f0ece8;padding-top:24px;">
 <p style="font-size:12px;color:#8a8f8f;margin:0 0 8px;line-height:1.5;">If you weren't expecting this invitation, you can safely ignore this email.</p>
-<p style="font-size:11px;color:#b0b5b5;margin:0;letter-spacing:0.02em;">© EventQuo · Thoughtfully planned. Locally curated.</p>
+<p style="font-size:11px;color:#b0b5b5;margin:0;letter-spacing:0.02em;">© EventQuo · Plan. Share. Flow.</p>
 </td></tr>
 </table>
 </td></tr></table>
