@@ -12,7 +12,7 @@ interface CsvImportDialogProps {
   onImported: () => void;
   table: "clients" | "vendors";
   title: string;
-  fieldMappings: { dbColumn: string; label: string; required?: boolean }[];
+  fieldMappings: { dbColumn: string; label: string; required?: boolean; selectOptions?: { value: string; label: string }[] }[];
   /** Optional tag config — when provided, shows a tag picker in the mapping step */
   tagConfig?: {
     /** Table that holds all tags, e.g. "tags" or "sa_tags" */
@@ -406,16 +406,29 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
                       onClick={() => setUseStatic({ ...useStatic, [fm.dbColumn]: !useStatic[fm.dbColumn] })}
                       className="text-[11px] font-sans text-accent hover:underline"
                     >
-                      {useStatic[fm.dbColumn] ? "Map to column" : "Type a value"}
+                      {useStatic[fm.dbColumn] ? "Map to column" : (fm.selectOptions ? "Select a value" : "Type a value")}
                     </button>
                   </div>
                   {useStatic[fm.dbColumn] ? (
-                    <Input
-                      placeholder={`Value for all rows…`}
-                      value={staticValues[fm.dbColumn] || ""}
-                      onChange={(e) => setStaticValues({ ...staticValues, [fm.dbColumn]: e.target.value })}
-                      className="text-sm"
-                    />
+                    fm.selectOptions ? (
+                      <select
+                        value={staticValues[fm.dbColumn] || ""}
+                        onChange={(e) => setStaticValues({ ...staticValues, [fm.dbColumn]: e.target.value })}
+                        className="w-full px-3 py-1.5 border border-border rounded-sm text-sm bg-background text-foreground"
+                      >
+                        <option value="">— Select —</option>
+                        {fm.selectOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>{opt.label}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <Input
+                        placeholder={`Value for all rows…`}
+                        value={staticValues[fm.dbColumn] || ""}
+                        onChange={(e) => setStaticValues({ ...staticValues, [fm.dbColumn]: e.target.value })}
+                        className="text-sm"
+                      />
+                    )
                   ) : (
                     <select
                       value={mappings[fm.dbColumn] || ""}
