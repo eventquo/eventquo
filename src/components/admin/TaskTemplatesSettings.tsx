@@ -314,7 +314,9 @@ const TaskTemplatesSettings = () => {
             </div>
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Description</label>
-              <RichTextEditor content={itemDescription} onChange={setItemDescription} placeholder="Optional details…" compact />
+              <div className="max-h-[150px] overflow-y-auto rounded-md border">
+                <RichTextEditor content={itemDescription} onChange={setItemDescription} placeholder="Optional details…" compact />
+              </div>
             </div>
             <div>
               <label className="text-sm font-medium text-foreground">Assignee Role</label>
