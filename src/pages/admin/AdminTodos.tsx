@@ -329,50 +329,51 @@ const AdminTodos = () => {
   );
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] -mx-3 sm:-mx-6 lg:-mx-8 -mt-6">
-      {/* Sidebar */}
-      <TodoListsSidebar
-        lists={lists}
-        selectedListId={selectedListId}
-        onSelectList={(id) => { setSelectedListId(id); setSelectedIds(new Set()); }}
-        onCreateList={(name) => createList(name)}
-        onRenameList={(id, name) => updateList(id, { name })}
-        onDeleteList={(id) => deleteList(id)}
-        allCount={activeTodos.length}
-        eventTodoCount={eventTodoCount}
-        overdueCount={overdueTodos.length}
-        completedCount={completedTodos.length}
-      />
+    <div className="flex flex-col h-[calc(100vh-4rem)] -mx-3 sm:-mx-6 lg:-mx-8 -mt-6">
+      {/* Header - full width above sidebar */}
+      <AdminPageHeader
+        title={selectedListName}
+      >
+        {selectedListId !== "__completed__" && selectedListId !== "__overdue__" && (
+          <Select value={filterStatus} onValueChange={setFilterStatus}>
+            <SelectTrigger className="w-32 h-9 text-xs">
+              <Filter className="w-3 h-3 mr-1" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="open">Open</SelectItem>
+              <SelectItem value="in_progress">In Progress</SelectItem>
+              <SelectItem value="done">Done</SelectItem>
+              <SelectItem value="cancelled">Cancelled</SelectItem>
+              <SelectItem value="all">All</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
+        {selectedListId !== eventList?.id && selectedListId !== "__completed__" && selectedListId !== "__overdue__" && (
+          <Button onClick={handleCreateTask} className="gap-2">
+            <Plus className="w-4 h-4" /> New Task
+          </Button>
+        )}
+      </AdminPageHeader>
 
-      {/* Main content */}
-      <div className="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-8">
-        <AdminPageHeader
-          title={selectedListName}
-        >
-          {selectedListId !== "__completed__" && selectedListId !== "__overdue__" && (
-            <Select value={filterStatus} onValueChange={setFilterStatus}>
-              <SelectTrigger className="w-32 h-9 text-xs">
-                <Filter className="w-3 h-3 mr-1" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="open">Open</SelectItem>
-                <SelectItem value="in_progress">In Progress</SelectItem>
-                <SelectItem value="done">Done</SelectItem>
-                <SelectItem value="cancelled">Cancelled</SelectItem>
-                <SelectItem value="all">All</SelectItem>
-              </SelectContent>
-            </Select>
-          )}
-          {selectedListId !== eventList?.id && selectedListId !== "__completed__" && selectedListId !== "__overdue__" && (
-            <Button onClick={handleCreateTask} className="gap-2">
-              <Plus className="w-4 h-4" /> New Task
-            </Button>
-          )}
-        </AdminPageHeader>
+      {/* Sidebar + content below header */}
+      <div className="flex flex-1 min-h-0">
+        <TodoListsSidebar
+          lists={lists}
+          selectedListId={selectedListId}
+          onSelectList={(id) => { setSelectedListId(id); setSelectedIds(new Set()); }}
+          onCreateList={(name) => createList(name)}
+          onRenameList={(id, name) => updateList(id, { name })}
+          onDeleteList={(id) => deleteList(id)}
+          allCount={activeTodos.length}
+          eventTodoCount={eventTodoCount}
+          overdueCount={overdueTodos.length}
+          completedCount={completedTodos.length}
+        />
 
-        <div className="pb-6">
+        {/* Main content */}
+        <div className="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-8 py-6">
           {/* Task Table */}
           {filtered.length === 0 ? (
             <div className="bg-background border border-border rounded-sm p-12 text-center">
