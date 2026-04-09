@@ -541,12 +541,11 @@ const AdminTodos = () => {
                               </tr>
                             );
                           })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                  </Fragment>
                 );
               })}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
