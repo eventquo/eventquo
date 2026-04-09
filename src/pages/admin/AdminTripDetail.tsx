@@ -39,6 +39,7 @@ import DjTechnicalRider from "@/components/admin/dj/DjTechnicalRider";
 import DjMusicCuration from "@/components/admin/dj/DjMusicCuration";
 import DjEmceeScript from "@/components/admin/dj/DjEmceeScript";
 import DjPerformanceCues from "@/components/admin/dj/DjPerformanceCues";
+import EventFilesStorage from "@/components/admin/EventFilesStorage";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
@@ -695,7 +696,20 @@ const AdminTripDetail = () => {
   };
 
 
-  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek" | "sessions" | "tech_rider" | "music" | "emcee" | "cues">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek" | "sessions" | "tech_rider" | "music" | "emcee" | "cues" | "cloud_files">("details");
+  const [hasStorageConnection, setHasStorageConnection] = useState(false);
+
+  // Check if any storage integration is connected
+  useEffect(() => {
+    if (!orgId) return;
+    (async () => {
+      const [{ data: gd }, { data: db }] = await Promise.all([
+        supabase.from("google_drive_connections").select("id").eq("org_id", orgId).maybeSingle(),
+        supabase.from("dropbox_connections").select("id").eq("org_id", orgId).maybeSingle(),
+      ]);
+      setHasStorageConnection(!!(gd || db));
+    })();
+  }, [orgId]);
   const { isEventTabEnabled, isCardHidden: isPersonaCardHidden, config: personaConfig } = useOrgPersona();
   const [showSignoff, setShowSignoff] = useState(false);
 
