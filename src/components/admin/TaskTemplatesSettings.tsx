@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Plus, Trash2, Pencil, GripVertical, FileText, ChevronDown, ChevronRight, Upload } from "lucide-react";
+import { Plus, Trash2, Pencil, GripVertical, FileText, ChevronDown, ChevronRight, Upload, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import TaskTemplateCsvImportDialog from "./TaskTemplateCsvImportDialog";
@@ -148,6 +148,41 @@ const TaskTemplatesSettings = () => {
     fetchItems(templateId);
   };
 
+  const exportTemplateCsv = async (template: Template) => {
+    let templateItems = items[template.id];
+    if (!templateItems) {
+      const { data } = await (supabase.from("event_task_template_items" as any).select("*").eq("template_id", template.id).order("sort_order") as any);
+      templateItems = (data as TemplateItem[]) || [];
+    }
+    const headers = ["Title", "Description", "Assignee Role", "Days Before Event", "Priority", "Category"];
+    const escCsv = (v: string) => {
+      if (v.includes(",") || v.includes('"') || v.includes("\n")) return `"${v.replace(/"/g, '""')}"`;
+      return v;
+    };
+    const stripHtml = (html: string) => {
+      const tmp = document.createElement("div");
+      tmp.innerHTML = html;
+      return tmp.textContent || tmp.innerText || "";
+    };
+    const rows = templateItems.map(item => [
+      escCsv(item.title),
+      escCsv(stripHtml(item.description || "")),
+      escCsv(item.assignee_label),
+      item.days_before_event === -1 ? "0" : String(item.days_before_event),
+      item.priority,
+      item.category,
+    ].join(","));
+    const csv = [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${template.name.replace(/[^a-zA-Z0-9 ]/g, "").replace(/\s+/g, "_")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Template exported");
+  };
+
   const toggleExpand = (id: string) => {
     if (expandedId === id) {
       setExpandedId(null);
@@ -195,6 +230,9 @@ const TaskTemplatesSettings = () => {
                     </span>
                   </div>
                   <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => exportTemplateCsv(t)} title="Export CSV">
+                      <Download className="w-3.5 h-3.5" />
+                    </Button>
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { setEditTemplate(t); setTemplateName(t.name); setShowAdd(true); }}>
                       <Pencil className="w-3.5 h-3.5" />
                     </Button>
