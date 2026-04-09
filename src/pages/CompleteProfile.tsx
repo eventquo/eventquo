@@ -30,7 +30,8 @@ const CompleteProfile = () => {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [step, setStep] = useState<"password" | "profile">("password");
+  const [step, setStep] = useState<"password" | "profile" | "checking">("checking");
+  const [isExistingUser, setIsExistingUser] = useState(false);
 
   const passwordValid = useMemo(() => PASSWORD_RULES.every((r) => r.test(password)), [password]);
   const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
