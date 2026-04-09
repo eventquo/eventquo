@@ -170,7 +170,10 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
     const rows = templateItems.map(item => {
       const { assigned_type, assigned_client_id, assigned_vendor_id } = parseAssignee(roleMapping[item.assignee_label] || "planner");
       let dueDate: string;
-      if (eventDate) {
+      if (item.days_before_event === -1) {
+        // "Due immediately" — always set to today
+        dueDate = format(today, "yyyy-MM-dd");
+      } else if (eventDate) {
         const computed = subDays(eventDate, item.days_before_event);
         dueDate = isBefore(computed, today) ? format(today, "yyyy-MM-dd") : format(computed, "yyyy-MM-dd");
       } else {
@@ -796,7 +799,9 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
                 const eventDate = eventStartDate ? startOfDay(new Date(eventStartDate + "T00:00:00")) : null;
                 const today = startOfDay(new Date());
                 let dueDateLabel: string;
-                if (eventDate) {
+                if (item.days_before_event === -1) {
+                  dueDateLabel = "Due immediately";
+                } else if (eventDate) {
                   const computed = subDays(eventDate, item.days_before_event);
                   dueDateLabel = isBefore(computed, today) ? "Due today (adjusted)" : format(computed, "MMM d, yyyy");
                 } else {
