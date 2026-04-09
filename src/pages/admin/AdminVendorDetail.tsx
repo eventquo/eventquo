@@ -30,10 +30,12 @@ import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
 const VENDOR_CARDS = [
   { key: "vendor_header", label: "Vendor Header" },
   { key: "portal_access", label: "Portal Access" },
+  { key: "linked_contacts", label: "Linked Contacts" },
   { key: "contact", label: "Contact" },
   { key: "details", label: "Details" },
   { key: "client_ratings", label: "Client Ratings" },
   { key: "venue_rooms", label: "Venue Rooms" },
+  { key: "unified_timeline", label: "Unified Timeline" },
   { key: "communications", label: "Communications" },
 ];
 
