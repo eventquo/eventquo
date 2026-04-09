@@ -539,7 +539,6 @@ const AdminTodos = () => {
               </table>
             </div>
           )}
-          </div>
         </div>
       </div>
       {/* Bulk Action Bar */}
