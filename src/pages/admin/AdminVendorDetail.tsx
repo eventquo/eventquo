@@ -844,13 +844,23 @@ const AdminVendorDetail = () => {
             </DialogHeader>
             <div className="flex flex-col flex-1 min-h-0 py-4 gap-4">
               {/* Recipient */}
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border shrink-0">
-                <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
-                <span className="text-sm text-muted-foreground">
-                  To: <span className="font-medium text-foreground">
-                    {composeMode === "email" ? vendor.email : formatPhone(vendor.phone)}
-                  </span>
-                </span>
+              <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border shrink-0">
+                <Mail className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                <div className="text-sm text-muted-foreground flex-1">
+                  <span>To: </span>
+                  {composeMode === "email" ? (
+                    <span className="font-medium text-foreground">
+                      {vendor.email || ""}
+                      {linkedContactIds.length > 0 && (
+                        <span className="text-xs text-muted-foreground ml-1">
+                          + {linkedContactIds.length} linked contact{linkedContactIds.length !== 1 ? "s" : ""}
+                        </span>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="font-medium text-foreground">{formatPhone(vendor.phone)}</span>
+                  )}
+                </div>
               </div>
 
               {/* Subject (email only) */}
