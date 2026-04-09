@@ -7724,6 +7724,7 @@ export type Database = {
           has_portal_access: boolean
           hours: string | null
           id: string
+          is_read: boolean | null
           latitude: number | null
           longitude: number | null
           name: string
@@ -7744,6 +7745,7 @@ export type Database = {
           has_portal_access?: boolean
           hours?: string | null
           id?: string
+          is_read?: boolean | null
           latitude?: number | null
           longitude?: number | null
           name: string
@@ -7764,6 +7766,7 @@ export type Database = {
           has_portal_access?: boolean
           hours?: string | null
           id?: string
+          is_read?: boolean | null
           latitude?: number | null
           longitude?: number | null
           name?: string
