@@ -9,6 +9,7 @@ import { Plus, Trash2, Pencil, GripVertical, FileText, ChevronDown, ChevronRight
 import { toast } from "sonner";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import TaskTemplateCsvImportDialog from "./TaskTemplateCsvImportDialog";
+import RichTextEditor from "./RichTextEditor";
 
 interface Template {
   id: string;
