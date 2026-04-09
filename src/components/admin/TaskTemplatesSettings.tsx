@@ -302,7 +302,7 @@ const TaskTemplatesSettings = () => {
 
       {/* Add/Edit Item Dialog */}
       <Dialog open={!!showItemForm} onOpenChange={() => { setShowItemForm(null); resetItemForm(); }}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editItem ? "Edit Template Task" : "Add Template Task"}</DialogTitle>
             <DialogDescription>Define the task, who it's for, and when it's due relative to the event date.</DialogDescription>
