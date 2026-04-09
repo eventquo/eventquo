@@ -165,6 +165,14 @@ const AdminClientDetail = () => {
   }
   const [syncedEmails, setSyncedEmails] = useState<SyncedEmail[]>([]);
 
+  interface ChatMsg {
+    id: string;
+    content: string;
+    sender_role: string;
+    created_at: string;
+  }
+  const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
+
   // Compose dialog state
   const [composeMode, setComposeMode] = useState<"email" | "sms" | null>(null);
   const [composeSubject, setComposeSubject] = useState("");
