@@ -302,7 +302,7 @@ const TaskTemplatesSettings = () => {
 
       {/* Add/Edit Item Dialog */}
       <Dialog open={!!showItemForm} onOpenChange={() => { setShowItemForm(null); resetItemForm(); }}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editItem ? "Edit Template Task" : "Add Template Task"}</DialogTitle>
             <DialogDescription>Define the task, who it's for, and when it's due relative to the event date.</DialogDescription>
@@ -314,7 +314,9 @@ const TaskTemplatesSettings = () => {
             </div>
             <div>
               <label className="text-sm font-medium text-foreground mb-1 block">Description</label>
-              <RichTextEditor content={itemDescription} onChange={setItemDescription} placeholder="Optional details…" compact />
+              <div className="max-h-[150px] overflow-y-auto rounded-md border">
+                <RichTextEditor content={itemDescription} onChange={setItemDescription} placeholder="Optional details…" compact />
+              </div>
             </div>
             <div>
               <label className="text-sm font-medium text-foreground">Assignee Role</label>
