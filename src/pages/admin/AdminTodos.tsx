@@ -299,21 +299,10 @@ const AdminTodos = () => {
     fetchData();
   };
 
-  const handleCreateTask = async () => {
-    if (!orgId || !user) return;
-    const listId = selectedListId && !selectedListId.startsWith("__") && selectedListId !== eventList?.id
-      ? selectedListId
-      : generalList?.id || null;
-    const { data, error } = await (supabase.from("todos" as any) as any).insert({
-      title: "Untitled Task",
-      priority: "medium",
-      status: "open",
-      created_by: user.id,
-      org_id: orgId,
-      list_id: listId,
-    }).select("id").single();
-    if (data?.id) navigate(`/admin/todos/${data.id}`);
-    else toast.error("Failed to create task");
+  const getCreateListId = () => {
+    if (selectedListId && !selectedListId.startsWith("__") && selectedListId !== eventList?.id)
+      return selectedListId;
+    return generalList?.id || null;
   };
 
   const selectedListName = (() => {
