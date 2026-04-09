@@ -375,6 +375,23 @@ const BlockEditor = ({ block, onUpdate, onDelete }: BlockEditorProps) => {
             </div>
           </>
         )}
+
+        {/* HTML */}
+        {block.type === 'html' && (
+          <>
+            <SectionLabel>HTML Content</SectionLabel>
+            <div className="space-y-2">
+              <Label className="text-xs">Edit HTML Code</Label>
+              <textarea
+                value={p.content || ''}
+                onChange={(e) => onUpdate({ content: e.target.value })}
+                className="w-full min-h-[200px] rounded-md border border-input bg-background px-3 py-2 text-xs font-mono ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                placeholder="Paste HTML from Canva or any email design tool..."
+              />
+              <p className="text-[10px] text-muted-foreground">This block renders raw HTML in the final email.</p>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
