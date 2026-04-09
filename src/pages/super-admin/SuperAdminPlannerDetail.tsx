@@ -233,7 +233,34 @@ const SuperAdminPlannerDetail = () => {
     setDeleting(false);
   };
 
-  if (loading) return (
+  const handleManualCharge = async () => {
+    if (!orgId) return;
+    setCharging(true);
+    try {
+      const body: any = { action: chargeType, org_id: orgId, currency: chargeCurrency };
+      if (chargeType === "subscribe") {
+        body.plan = chargePlan;
+      } else {
+        const dollars = parseFloat(chargeAmount);
+        if (isNaN(dollars) || dollars < 0.5) { toast.error("Amount must be at least $0.50"); setCharging(false); return; }
+        body.amount_cents = Math.round(dollars * 100);
+        body.description = chargeDesc || "Manual Charge";
+      }
+      const { data, error } = await supabase.functions.invoke("admin-charge", { body });
+      if (error) throw error;
+      if (data?.url) {
+        window.open(data.url, "_blank");
+        toast.success("Stripe checkout opened in a new tab");
+        setShowCharge(false);
+      } else {
+        throw new Error("No checkout URL returned");
+      }
+    } catch (e: any) {
+      toast.error("Charge failed: " + (e.message || "Unknown error"));
+    }
+    setCharging(false);
+  };
+
     <div className="flex items-center justify-center h-64">
       <Loader2 className="w-5 h-5 animate-spin text-[hsl(220,10%,50%)]" />
     </div>
