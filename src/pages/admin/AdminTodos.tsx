@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import { format, isToday, isTomorrow, isThisWeek, isPast } from "date-fns";
 import { cn } from "@/lib/utils";
 import TodoListsSidebar from "@/components/admin/TodoListsSidebar";
-import AdminPageHeader from "@/components/admin/AdminPageHeader";
+
 import type { Todo } from "@/types/todoList";
 
 interface ClientOption { id: string; first_name: string; last_name: string; }
