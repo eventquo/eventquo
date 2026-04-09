@@ -70,7 +70,7 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
               <p className="text-xs text-destructive font-medium flex items-start gap-2">
                 <Ban className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                 <span>
-                  <strong>Daily Sending Limit Reached.</strong> To protect your account from being flagged as spam, Google Workspace strictly limits connected accounts to 2,000 outgoing emails per rolling 24-hour period. You can resume sending messages tomorrow.
+                  <strong>Daily Sending Limit Reached.</strong> This limit is enforced by your connected email provider (Gmail, Outlook, etc.) to protect your domain's reputation and deliverability. Most providers cap connected accounts at around 2,000 outgoing emails per rolling 24-hour period. You can resume sending messages tomorrow.
                 </span>
               </p>
             </div>
@@ -108,7 +108,7 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
                   <strong>Out of Credits!</strong> Your Twilio balance is currently empty. Please add funds directly to your connected Twilio account to resume sending SMS messages and making calls at wholesale rates.
                 </p>
                 <a
-                  href="https://console.twilio.com/us1/billing/manage-billing/billing/"
+                  href="https://console.twilio.com/us1/billing/manage-billing/billing-overview"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
@@ -124,7 +124,7 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
                   Low Twilio balance
                 </p>
                 <a
-                  href="https://console.twilio.com/us1/billing/manage-billing/billing/"
+                  href="https://console.twilio.com/us1/billing/manage-billing/billing-overview"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
