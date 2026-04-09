@@ -165,8 +165,7 @@ const TaskTemplatesSettings = () => {
           <p className="text-sm text-muted-foreground">Create reusable task checklists for events. Assign role labels and due dates relative to the event date.</p>
         </div>
         <div className="flex items-center gap-2">
-          <input ref={csvInputRef} type="file" accept=".csv" className="hidden" onChange={handleCsvImport} />
-          <Button size="sm" variant="outline" onClick={() => csvInputRef.current?.click()} disabled={saving} className="gap-1.5">
+          <Button size="sm" variant="outline" onClick={() => setShowCsvImport(true)} disabled={saving} className="gap-1.5">
             <Upload className="w-3.5 h-3.5" /> Import CSV
           </Button>
           <Button size="sm" onClick={() => { setTemplateName(""); setEditTemplate(null); setShowAdd(true); }} className="gap-1.5">
