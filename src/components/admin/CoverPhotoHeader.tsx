@@ -123,7 +123,7 @@ const CoverPhotoHeader = ({
           </div>
         </div>
       ) : (
-        <label className="cursor-pointer flex items-center justify-center gap-2 h-40 bg-muted/40 hover:bg-muted/60 transition-colors text-muted-foreground rounded-t-xl border-b border-border/50">
+        <label className="cursor-pointer flex items-center justify-center gap-2 h-28 sm:h-40 bg-muted/40 hover:bg-muted/60 transition-colors text-muted-foreground rounded-t-xl border-b border-border/50">
           {uploadingCover ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-5 h-5" />}
           <span className="text-sm font-sans">Upload Cover Photo</span>
           <input type="file" accept="image/*" className="hidden" onChange={handleCoverPhotoUpload} disabled={uploadingCover} />
