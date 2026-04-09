@@ -49,6 +49,9 @@ export interface BlockProps {
   sigEmail?: string;
   sigWebsite?: string;
   sigPhoto?: string;
+
+  // HTML block
+  htmlBorderRadius?: number;
 }
 
 export interface SocialLink {
@@ -84,6 +87,8 @@ export interface GlobalStyles {
   contentBackgroundColor: string;
   fontFamily: string;
   borderRadius: number;
+  contentBorderWidth: number;
+  contentBorderColor: string;
 }
 
 export interface EmailTemplateData {
