@@ -7,6 +7,7 @@ const corsHeaders = {
 };
 
 const SITE_URL = Deno.env.get("APP_URL") || "https://eventquo.com";
+const LOGO_URL = "https://wbidlizbdvoqneagxddb.supabase.co/storage/v1/object/public/email-assets/eventquo-logo-dark.png";
 
 function generateSessionToken(): string {
   const arr = new Uint8Array(32);
@@ -18,7 +19,8 @@ async function notifyAdmins(
   supabase: any,
   clientName: string,
   clientEmail: string,
-  messagePreview: string
+  messagePreview: string,
+  orgId: string | null
 ) {
   const resendKey = Deno.env.get("RESEND_API_KEY");
   if (!resendKey) {
@@ -26,10 +28,17 @@ async function notifyAdmins(
     return;
   }
 
+  if (!orgId) {
+    console.log("[CHAT NOTIFY] No org_id on client, skipping notification");
+    return;
+  }
+
+  // Only notify admins belonging to this org
   const { data: adminRoles } = await supabase
     .from("user_roles")
     .select("user_id")
-    .eq("role", "admin");
+    .eq("role", "admin")
+    .eq("org_id", orgId);
 
   if (!adminRoles?.length) return;
 
@@ -49,40 +58,43 @@ async function notifyAdmins(
     ? messagePreview.substring(0, 100) + "…"
     : messagePreview;
 
-  const emailHtml = `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>New Chat Message</title></head>
-    <body style="margin: 0; padding: 0; background-color: #f5f3ef; font-family: Georgia, 'Times New Roman', serif;">
-      <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f3ef; padding: 40px 20px;">
-        <tr><td align="center">
-          <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; width: 100%;">
-            <tr><td style="background-color: #1a2238; padding: 32px 40px; text-align: center; border-radius: 2px 2px 0 0;">
-              <p style="margin: 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: #c9a96e;">EventQuo</p>
-              <div style="margin: 12px auto 0; width: 40px; height: 1px; background-color: #c9a96e; opacity: 0.5;"></div>
-              <p style="margin: 12px 0 0; font-family: Georgia, serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #8a9ab5; font-weight: normal;">New Chat Message</p>
-            </td></tr>
-            <tr><td style="background-color: #ffffff; padding: 40px; border-left: 1px solid #e5e2db; border-right: 1px solid #e5e2db;">
-              <p style="margin: 0 0 20px; font-size: 16px; color: #1a2238; line-height: 1.6;">
-                New message from <strong>${clientName}</strong>${clientEmail ? ` &lt;${clientEmail}&gt;` : ""}:
-              </p>
-              <div style="background-color: #f5f3ef; border-left: 3px solid #c9a96e; padding: 16px 20px; margin: 0 0 32px; border-radius: 0 2px 2px 0;">
-                <p style="margin: 0; font-style: italic; color: #4a5568; font-size: 14px; line-height: 1.7;">"${preview}"</p>
-              </div>
-              <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-                <a href="${SITE_URL}/admin/messages" style="display: inline-block; background-color: #c9a96e; color: #1a2238; padding: 14px 36px; text-decoration: none; font-family: sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; border-radius: 2px;">View Messages</a>
-              </td></tr></table>
-            </td></tr>
-            <tr><td style="background-color: #1a2238; padding: 24px 40px; text-align: center; border-radius: 0 0 2px 2px;">
-              <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #8a9ab5; letter-spacing: 1px;">© EventQuo · Plan. Share. Flow.</p>
-              <p style="margin: 8px 0 0; font-family: sans-serif; font-size: 10px; color: #4a5568;">© ${new Date().getFullYear()} EventQuo</p>
-            </td></tr>
-          </table>
+  const emailHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Chat Message</title>
+</head>
+<body style="margin:0;padding:0;background-color:#ffffff;font-family:'Poppins',Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#ffffff;padding:40px 20px;">
+    <tr><td align="center">
+      <table width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;border:1px solid #e2dad4;border-radius:6px;">
+        <tr><td style="padding:32px 28px 0;text-align:center;">
+          <img src="${LOGO_URL}" alt="EventQuo" width="160" height="auto" style="margin:0 0 24px;" />
+        </td></tr>
+        <tr><td style="padding:0 28px;">
+          <h1 style="font-size:22px;font-weight:600;color:#131919;margin:0 0 20px;text-align:center;">New Chat Message</h1>
+          <p style="font-size:14px;color:#4a4a4a;line-height:1.6;margin:0 0 16px;">
+            New message from <strong>${clientName}</strong>${clientEmail ? ` &lt;${clientEmail}&gt;` : ""}:
+          </p>
+          <div style="background-color:#f5f3ef;border-left:3px solid #e2dad4;padding:14px 18px;margin:0 0 24px;border-radius:0 4px 4px 0;">
+            <p style="margin:0;font-style:italic;color:#4a4a4a;font-size:14px;line-height:1.6;">"${preview}"</p>
+          </div>
+          <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:0 0 28px;">
+            <a href="${SITE_URL}/admin/messages" style="display:inline-block;background-color:#131919;color:#e2dad4;padding:12px 24px;text-decoration:none;font-family:'Poppins',Arial,sans-serif;font-size:14px;font-weight:500;border-radius:6px;">View Messages</a>
+          </td></tr></table>
+          <p style="font-size:12px;color:#999999;margin:0 0 24px;text-align:center;">
+            If you didn't expect this message, you can safely ignore this email.
+          </p>
+        </td></tr>
+        <tr><td style="padding:16px 28px;text-align:center;border-top:1px solid #e2dad4;">
+          <p style="margin:0;font-family:'Poppins',Arial,sans-serif;font-size:11px;color:#999999;">© EventQuo · Plan. Share. Flow.</p>
         </td></tr>
       </table>
-    </body>
-    </html>
-  `;
+    </td></tr>
+  </table>
+</body>
+</html>`;
 
   try {
     await fetch("https://api.resend.com/emails", {
@@ -128,22 +140,30 @@ Deno.serve(async (req) => {
 
       const sessionToken = generateSessionToken();
 
+      // If org_id not provided, try to find a default org (first org in system)
+      let resolvedOrgId = org_id || null;
+      if (!resolvedOrgId) {
+        const { data: defaultOrg } = await supabase
+          .from("organizations")
+          .select("id")
+          .order("created_at", { ascending: true })
+          .limit(1)
+          .maybeSingle();
+        if (defaultOrg) resolvedOrgId = defaultOrg.id;
+      }
+
       const { data: existing } = await supabase
         .from("clients")
-        .select("id")
+        .select("id, org_id")
         .eq("email", email)
         .maybeSingle();
 
       if (existing) {
-        // Store session token on client record for validation
-        await supabase.from("clients").update({ notes: supabase.rpc ? undefined : undefined }).eq("id", existing.id);
-        // We store the session token as a temporary mapping
-        // Use a simple approach: store in client notes won't work, use a dedicated check
-        // Instead, store session_token in a metadata approach - use the client record
-        // For simplicity and security, store a hash in the client's stripe_customer_id temporarily? No.
-        // Better: use a separate lightweight approach - store token->client_id mapping in chat_messages as a system message
-        // Best approach: store the session token directly on the client record in a safe field
-        // We'll use a system message approach for token validation
+        // Update org_id if it's null and we have one now
+        if (!existing.org_id && resolvedOrgId) {
+          await supabase.from("clients").update({ org_id: resolvedOrgId }).eq("id", existing.id);
+        }
+
         const { error: tokenError } = await supabase.from("chat_messages").insert({
           client_id: existing.id,
           content: `__session_token__:${sessionToken}`,
@@ -177,7 +197,7 @@ Deno.serve(async (req) => {
           email,
           phone: phone || null,
           client_type: "lead",
-          org_id: org_id || null,
+          org_id: resolvedOrgId,
         })
         .select("id")
         .single();
@@ -250,7 +270,7 @@ Deno.serve(async (req) => {
 
       const { data: clientData } = await supabase
         .from("clients")
-        .select("first_name, last_name, email")
+        .select("first_name, last_name, email, org_id")
         .eq("id", client_id)
         .maybeSingle();
 
@@ -259,7 +279,8 @@ Deno.serve(async (req) => {
           supabase,
           `${clientData.first_name} ${clientData.last_name}`,
           clientData.email || "",
-          content.trim()
+          content.trim(),
+          clientData.org_id
         );
       }
 
@@ -323,7 +344,7 @@ Deno.serve(async (req) => {
 
       const { data: clientData } = await supabase
         .from("clients")
-        .select("first_name, last_name, email")
+        .select("first_name, last_name, email, org_id")
         .eq("id", client_id)
         .maybeSingle();
 
@@ -332,7 +353,8 @@ Deno.serve(async (req) => {
           supabase,
           `${clientData.first_name} ${clientData.last_name}`,
           clientData.email || "",
-          content
+          content,
+          clientData.org_id
         );
       }
 
