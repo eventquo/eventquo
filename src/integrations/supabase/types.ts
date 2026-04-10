@@ -2415,6 +2415,7 @@ export type Database = {
           description: string | null
           id: string
           priority: string
+          relative_to: string
           sort_order: number
           template_id: string
           title: string
@@ -2427,6 +2428,7 @@ export type Database = {
           description?: string | null
           id?: string
           priority?: string
+          relative_to?: string
           sort_order?: number
           template_id: string
           title: string
@@ -2439,6 +2441,7 @@ export type Database = {
           description?: string | null
           id?: string
           priority?: string
+          relative_to?: string
           sort_order?: number
           template_id?: string
           title?: string
