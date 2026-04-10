@@ -62,6 +62,21 @@ const SuperAdminOverview = () => {
   const [excludedIps, setExcludedIps] = useState<string[]>([]);
   const [myIp, setMyIp] = useState<string | null>(null);
   const [excludingIp, setExcludingIp] = useState(false);
+  const [syncingMrr, setSyncingMrr] = useState(false);
+
+  const handleSyncMrr = async () => {
+    setSyncingMrr(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("sync-all-mrr");
+      if (error) throw error;
+      toast.success(`MRR synced for ${data?.updated || 0} organizations`);
+      await fetchData();
+    } catch (e: any) {
+      toast.error("Sync failed: " + (e.message || "Unknown error"));
+    } finally {
+      setSyncingMrr(false);
+    }
+  };
 
   const fetchData = async () => {
     const since = subDays(new Date(), 90).toISOString();
