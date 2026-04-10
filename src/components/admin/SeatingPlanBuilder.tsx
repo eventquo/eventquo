@@ -2148,9 +2148,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   })()}
                 </div>
               </ScrollArea>
-
-              {/* Unseat drop zone */}
-              <AdminUnseatZone />
+              </AdminUnseatZone>
             </TabsContent>
           </Tabs>
         </div>
