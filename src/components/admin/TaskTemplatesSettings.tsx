@@ -27,6 +27,7 @@ interface TemplateItem {
   description: string | null;
   assignee_label: string;
   days_before_event: number;
+  relative_to: string;
   priority: string;
   category: string;
   sort_order: number;
@@ -56,6 +57,7 @@ const TaskTemplatesSettings = () => {
   const [itemDays, setItemDays] = useState(7);
   const [itemPriority, setItemPriority] = useState("medium");
   const [itemCategory, setItemCategory] = useState("General");
+  const [itemRelativeTo, setItemRelativeTo] = useState("event_date");
 
   const fetchTemplates = useCallback(async () => {
     if (!orgId) return;
@@ -102,6 +104,7 @@ const TaskTemplatesSettings = () => {
     setItemDays(7);
     setItemPriority("medium");
     setItemCategory("General");
+    setItemRelativeTo("event_date");
     setEditItem(null);
   };
 
@@ -115,6 +118,7 @@ const TaskTemplatesSettings = () => {
     setItemDays(item.days_before_event);
     setItemPriority(item.priority);
     setItemCategory(item.category);
+    setItemRelativeTo(item.relative_to || "event_date");
     setShowItemForm(item.template_id);
   };
 
@@ -129,6 +133,7 @@ const TaskTemplatesSettings = () => {
       days_before_event: itemDays,
       priority: itemPriority,
       category: itemCategory,
+      relative_to: itemRelativeTo,
       sort_order: (items[templateId]?.length || 0),
     };
     if (editItem) {
@@ -156,7 +161,7 @@ const TaskTemplatesSettings = () => {
       const { data } = await (supabase.from("event_task_template_items" as any).select("*").eq("template_id", template.id).order("sort_order") as any);
       templateItems = (data as TemplateItem[]) || [];
     }
-    const headers = ["Title", "Description", "Assignee Role", "Days Before Event", "Days After Event", "Priority", "Category"];
+    const headers = ["Title", "Description", "Assignee Role", "Days Before Event", "Days After Event", "Priority", "Category", "Relative To"];
     const escCsv = (v: string) => {
       if (v.includes(",") || v.includes('"') || v.includes("\n")) return `"${v.replace(/"/g, '""')}"`;
       return v;
@@ -174,6 +179,7 @@ const TaskTemplatesSettings = () => {
       isDaysAfterEvent(item.days_before_event) ? String(decodeDaysAfter(item.days_before_event)) : "",
       item.priority,
       item.category,
+      item.relative_to || "event_date",
     ].join(","));
     const csv = [headers.join(","), ...rows].join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
@@ -258,7 +264,7 @@ const TaskTemplatesSettings = () => {
                           </div>
                           <div className="flex items-center gap-3 mt-1 text-[11px] text-muted-foreground">
                             <span>👤 {item.assignee_label}</span>
-                            <span>📅 {dueDateLabel(item.days_before_event)}</span>
+                            <span>📅 {dueDateLabel(item.days_before_event)}{item.relative_to === "creation_date" ? " (from creation)" : ""}</span>
                           </div>
                           {item.description && <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{item.description}</p>}
                         </div>
@@ -356,12 +362,24 @@ const TaskTemplatesSettings = () => {
                 </Select>
               </div>
             </div>
-            <div>
-              <label className="text-sm font-medium text-foreground">Category</label>
-              <Select value={itemCategory} onValueChange={setItemCategory}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-              </Select>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm font-medium text-foreground">Category</label>
+                <Select value={itemCategory} onValueChange={setItemCategory}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-foreground">Relative To</label>
+                <Select value={itemRelativeTo} onValueChange={setItemRelativeTo}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="event_date">Event Date</SelectItem>
+                    <SelectItem value="creation_date">Event Creation Date</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => { setShowItemForm(null); resetItemForm(); }}>Cancel</Button>
