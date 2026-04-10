@@ -85,15 +85,12 @@ const AdminDroppableSeatOverlay = ({
   );
 };
 
-/* ─── Unseat Drop Zone ─── */
-const AdminUnseatZone = () => {
+/* ─── Unseat Drop Zone (wraps the entire guests tab) ─── */
+const AdminUnseatZone = ({ children }: { children: React.ReactNode }) => {
   const { setNodeRef, isOver } = useDroppable({ id: "unseat-zone" });
   return (
-    <div
-      ref={setNodeRef}
-      className={`mx-2 mb-2 p-3 rounded-lg border-2 border-dashed text-center transition-colors ${isOver ? "border-destructive bg-destructive/10" : "border-border/50 bg-muted/20"}`}
-    >
-      <p className="text-[10px] text-muted-foreground">Drop here to unseat</p>
+    <div ref={setNodeRef} className={`flex-1 min-h-0 flex flex-col transition-colors ${isOver ? "bg-destructive/5" : ""}`}>
+      {children}
     </div>
   );
 };
@@ -2088,6 +2085,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
             </TabsContent>
 
             <TabsContent value="guests" className="flex-1 min-h-0 m-0 flex flex-col">
+              <AdminUnseatZone>
               <div className="px-3 pt-2 pb-2 border-b border-border space-y-2 shrink-0">
                 <div className="flex items-center justify-between">
                   <h3 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
@@ -2150,9 +2148,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   })()}
                 </div>
               </ScrollArea>
-
-              {/* Unseat drop zone */}
-              <AdminUnseatZone />
+              </AdminUnseatZone>
             </TabsContent>
           </Tabs>
         </div>
