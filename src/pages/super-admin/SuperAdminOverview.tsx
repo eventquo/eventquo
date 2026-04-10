@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PLAN_TIERS } from "@/hooks/useAuth";
 import {
   Users, Building2, TrendingUp, DollarSign, Eye, Globe, FileText,
-  ArrowUpRight, ArrowDownRight, Activity, Calendar, UserPlus, MapPin, CreditCard,
+  ArrowUpRight, ArrowDownRight, Activity, Calendar, UserPlus, MapPin, CreditCard, RefreshCw,
   ShieldOff, Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -62,6 +62,21 @@ const SuperAdminOverview = () => {
   const [excludedIps, setExcludedIps] = useState<string[]>([]);
   const [myIp, setMyIp] = useState<string | null>(null);
   const [excludingIp, setExcludingIp] = useState(false);
+  const [syncingMrr, setSyncingMrr] = useState(false);
+
+  const handleSyncMrr = async () => {
+    setSyncingMrr(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("sync-all-mrr");
+      if (error) throw error;
+      toast.success(`MRR synced for ${data?.updated || 0} organizations`);
+      await fetchData();
+    } catch (e: any) {
+      toast.error("Sync failed: " + (e.message || "Unknown error"));
+    } finally {
+      setSyncingMrr(false);
+    }
+  };
 
   const fetchData = async () => {
     const since = subDays(new Date(), 90).toISOString();
@@ -233,6 +248,14 @@ const SuperAdminOverview = () => {
           <p className="text-white/40 text-sm mt-1">Real-time analytics & management</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
+          <button
+            onClick={handleSyncMrr}
+            disabled={syncingMrr}
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 border border-amber-500/20 transition-all"
+          >
+            {syncingMrr ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+            Sync MRR
+          </button>
           {myIp && !excludedIps.includes(myIp) && (
             <button
               onClick={handleExcludeMyIp}
