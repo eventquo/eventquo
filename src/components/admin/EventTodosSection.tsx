@@ -7,7 +7,7 @@ import {
   ChevronDown, ChevronUp, ListChecks, ArrowRight,
   Pencil, MessageSquarePlus, FolderOpen, CalendarDays, FileText,
 } from "lucide-react";
-import { format, isToday, isTomorrow, isPast, startOfDay, subDays, isBefore } from "date-fns";
+import { format, isToday, isTomorrow, isPast, startOfDay, subDays, addDays, isBefore } from "date-fns";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
