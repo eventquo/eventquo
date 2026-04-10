@@ -256,7 +256,6 @@ const SuperAdminOverview = () => {
             {syncingMrr ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
             Sync MRR
           </button>
-        </div>
           {myIp && !excludedIps.includes(myIp) && (
             <button
               onClick={handleExcludeMyIp}
