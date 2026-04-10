@@ -2069,12 +2069,12 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                                 <span className="text-[10px] text-muted-foreground leading-tight">{textMode ? "Cancel" : "Text Note"}</span>
                               </button>
                               <button
-                                className="flex flex-col items-center gap-1 p-2 rounded-md border border-border/50 bg-background hover:border-accent hover:bg-accent/5 transition-all text-center col-span-2"
+                                className="flex flex-col items-center gap-1 p-2 rounded-md border border-purple-400/50 bg-gradient-to-br from-purple-500/10 to-blue-500/10 hover:from-purple-500/20 hover:to-blue-500/20 transition-all text-center"
                                 onClick={() => importInputRef.current?.click()}
                                 disabled={importingFloorPlan}
                               >
-                                {importingFloorPlan ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <Wand2 className="w-4 h-4 text-muted-foreground" />}
-                                <span className="text-[10px] text-muted-foreground leading-tight flex items-center gap-1">{importingFloorPlan ? "Analyzing..." : <>Import Layout (AI) <span className="text-[8px] font-semibold px-1 py-0.5 rounded bg-primary/10 text-primary">Beta</span></>}</span>
+                                {importingFloorPlan ? <Loader2 className="w-4 h-4 animate-spin text-purple-500" /> : <Wand2 className="w-4 h-4 text-purple-500" />}
+                                <span className="text-[10px] leading-tight flex items-center gap-1">{importingFloorPlan ? <span className="text-purple-600">Analyzing...</span> : <><span className="bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent font-medium">AI Import</span> <span className="text-[7px] font-bold px-1 py-0.5 rounded-sm bg-gradient-to-r from-purple-500 to-blue-500 text-white">BETA</span></>}</span>
                               </button>
                               <input ref={importInputRef} type="file" accept="image/*,.pdf" className="hidden" onChange={handleImportFloorPlan} />
                             </>
