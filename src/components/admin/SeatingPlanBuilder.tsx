@@ -346,6 +346,8 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
 
   // Save to vendor
   const [showSaveToVendor, setShowSaveToVendor] = useState(false);
+  const [importingFloorPlan, setImportingFloorPlan] = useState(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const [locationVendors, setLocationVendors] = useState<{ id: string; name: string }[]>([]);
   const [selectedVendorId, setSelectedVendorId] = useState<string>("");
   const [savingToVendor, setSavingToVendor] = useState(false);
@@ -696,6 +698,114 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
     }
     setUploadingBg(false);
     if (bgInputRef.current) bgInputRef.current.value = "";
+  };
+
+  /* ─── Import Floor Plan via AI ─── */
+  const handleImportFloorPlan = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportingFloorPlan(true);
+    try {
+      // Upload to storage
+      const ext = file.name.split(".").pop();
+      const path = `floor-plans/${plan.id}/import-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("itinerary-files").upload(path, file, { upsert: true });
+      if (upErr) throw upErr;
+      const { data: urlData } = supabase.storage.from("itinerary-files").getPublicUrl(path);
+      const imageUrl = urlData.publicUrl;
+
+      toast.info("Analyzing floor plan... this may take a moment");
+
+      const { data: fnData, error: fnErr } = await supabase.functions.invoke("analyze-floor-plan", {
+        body: { imageUrl },
+      });
+      if (fnErr) throw fnErr;
+      if (fnData?.error) throw new Error(fnData.error);
+
+      const PX_PER_FT = 12;
+      const room = fnData.room;
+      if (room?.width_ft && room?.height_ft) {
+        const newW = Math.round(room.width_ft * PX_PER_FT);
+        const newH = Math.round(room.height_ft * PX_PER_FT);
+        setCanvasWidth(newW);
+        setCanvasHeight(newH);
+      }
+
+      const cW = room?.width_ft ? Math.round(room.width_ft * PX_PER_FT) : canvasWidth;
+      const cH = room?.height_ft ? Math.round(room.height_ft * PX_PER_FT) : canvasHeight;
+
+      const TYPE_MAP: Record<string, { category: string; shape: TableItem["shape"] }> = {
+        "round-table": { category: "round", shape: "round" },
+        "rect-table": { category: "rect", shape: "rect" },
+        "bar": { category: "bar", shape: "rect" },
+        "stage": { category: "stage", shape: "rect" },
+        "dancefloor": { category: "dancefloor", shape: "rect" },
+        "dj-booth": { category: "dj-booth", shape: "rect" },
+        "buffet": { category: "buffet", shape: "rect" },
+        "photo-booth": { category: "photo-booth", shape: "rect" },
+        "lounge": { category: "lounge", shape: "rect" },
+        "cake-table": { category: "cake-table", shape: "round" },
+        "ceremony-chairs": { category: "ceremony-chairs", shape: "ceremony-chairs" },
+        "highboy": { category: "highboy-ci", shape: "highboy" },
+        "door": { category: "door-single", shape: "rect" },
+        "window": { category: "window", shape: "rect" },
+        "welcome-table": { category: "welcome-table", shape: "rect" },
+        "washroom": { category: "washroom", shape: "rect" },
+        "tree": { category: "tree", shape: "round" },
+        "bush": { category: "bush-round", shape: "round" },
+        "shape-rect": { category: "shape-rect", shape: "rect" },
+        "shape-circle": { category: "shape-circle", shape: "round" },
+        "wall": { category: "shape-line", shape: "rect" },
+      };
+
+      const GREENERY_CATS = new Set(["tree", "bush-round", "bush-large", "bush-small"]);
+
+      const newTables: TableItem[] = (fnData.elements || []).map((el: any, idx: number) => {
+        const mapped = TYPE_MAP[el.type] || { category: "shape-rect", shape: "rect" as const };
+        const x = Math.round((el.x_pct / 100) * cW);
+        const y = Math.round((el.y_pct / 100) * cH);
+
+        const item: TableItem = {
+          id: crypto.randomUUID(),
+          label: el.label || `${el.type} ${idx + 1}`,
+          x, y,
+          shape: mapped.shape,
+          seats: el.seats || 0,
+          rotation: el.rotation || 0,
+          color: GREENERY_CATS.has(mapped.category) ? GREENERY_COLOR : TABLE_COLORS[idx % TABLE_COLORS.length],
+          category: mapped.category,
+          sideTop: true,
+          sideBottom: true,
+          seatNames: {},
+        };
+
+        if (el.shape === "round" || mapped.shape === "round" || mapped.shape === "highboy") {
+          item.radius = el.radius_ft ? Math.round(el.radius_ft * PX_PER_FT) : 30;
+        } else {
+          item.w = el.width_ft ? Math.round(el.width_ft * PX_PER_FT) : 72;
+          item.h = el.height_ft ? Math.round(el.height_ft * PX_PER_FT) : 30;
+        }
+
+        return item;
+      });
+
+      if (tables.length > 0) {
+        const confirmed = window.confirm(`Found ${newTables.length} elements. This will replace the current layout. Continue?`);
+        if (!confirmed) {
+          setImportingFloorPlan(false);
+          if (importInputRef.current) importInputRef.current.value = "";
+          return;
+        }
+      }
+
+      setTables(newTables);
+      toast.success(`Imported ${newTables.length} elements${room?.width_ft ? ` — Room: ${room.width_ft}×${room.height_ft} ft` : ""}`);
+    } catch (err: any) {
+      console.error("Import error:", err);
+      toast.error(err?.message || "Import failed");
+    }
+    setImportingFloorPlan(false);
+    if (importInputRef.current) importInputRef.current.value = "";
   };
 
   /* ─── Build Inventory ─── */
@@ -1955,9 +2065,18 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                                   setSelectedId(null);
                                 }}
                               >
-                                <Type className={`w-4 h-4 ${textMode ? "text-primary" : "text-muted-foreground"}`} />
+                              <Type className={`w-4 h-4 ${textMode ? "text-primary" : "text-muted-foreground"}`} />
                                 <span className="text-[10px] text-muted-foreground leading-tight">{textMode ? "Cancel" : "Text Note"}</span>
                               </button>
+                              <button
+                                className="flex flex-col items-center gap-1 p-2 rounded-md border border-border/50 bg-background hover:border-accent hover:bg-accent/5 transition-all text-center col-span-2"
+                                onClick={() => importInputRef.current?.click()}
+                                disabled={importingFloorPlan}
+                              >
+                                {importingFloorPlan ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <Wand2 className="w-4 h-4 text-muted-foreground" />}
+                                <span className="text-[10px] text-muted-foreground leading-tight">{importingFloorPlan ? "Analyzing..." : "Import Layout (AI)"}</span>
+                              </button>
+                              <input ref={importInputRef} type="file" accept="image/*,.pdf" className="hidden" onChange={handleImportFloorPlan} />
                             </>
                           )}
                       </div>
