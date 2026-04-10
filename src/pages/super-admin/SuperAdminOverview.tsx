@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PLAN_TIERS } from "@/hooks/useAuth";
 import {
   Users, Building2, TrendingUp, DollarSign, Eye, Globe, FileText,
-  ArrowUpRight, ArrowDownRight, Activity, Calendar, UserPlus, MapPin, CreditCard,
+  ArrowUpRight, ArrowDownRight, Activity, Calendar, UserPlus, MapPin, CreditCard, RefreshCw,
   ShieldOff, Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
