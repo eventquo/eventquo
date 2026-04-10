@@ -7,7 +7,7 @@ import {
   ChevronDown, ChevronUp, ListChecks, ArrowRight,
   Pencil, MessageSquarePlus, FolderOpen, CalendarDays, FileText,
 } from "lucide-react";
-import { format, isToday, isTomorrow, isPast, startOfDay, subDays, isBefore } from "date-fns";
+import { format, isToday, isTomorrow, isPast, startOfDay, subDays, addDays, isBefore } from "date-fns";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -173,6 +173,15 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
       if (item.days_before_event === -1) {
         // "Due immediately" — always set to today
         dueDate = format(today, "yyyy-MM-dd");
+      } else if (item.days_before_event <= -1000) {
+        // Days after event
+        const daysAfter = -(item.days_before_event + 1000);
+        if (eventDate) {
+          const computed = addDays(eventDate, daysAfter);
+          dueDate = format(computed, "yyyy-MM-dd");
+        } else {
+          dueDate = format(today, "yyyy-MM-dd");
+        }
       } else if (eventDate) {
         const computed = subDays(eventDate, item.days_before_event);
         dueDate = isBefore(computed, today) ? format(today, "yyyy-MM-dd") : format(computed, "yyyy-MM-dd");
@@ -801,6 +810,14 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
                 let dueDateLabel: string;
                 if (item.days_before_event === -1) {
                   dueDateLabel = "Due immediately";
+                } else if (item.days_before_event <= -1000) {
+                  const daysAfter = -(item.days_before_event + 1000);
+                  if (eventDate) {
+                    const computed = addDays(eventDate, daysAfter);
+                    dueDateLabel = format(computed, "MMM d, yyyy");
+                  } else {
+                    dueDateLabel = `${daysAfter} day${daysAfter !== 1 ? "s" : ""} after event`;
+                  }
                 } else if (eventDate) {
                   const computed = subDays(eventDate, item.days_before_event);
                   dueDateLabel = isBefore(computed, today) ? "Due today (adjusted)" : format(computed, "MMM d, yyyy");

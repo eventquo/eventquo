@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Upload, ArrowRight, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { encodeDaysAfter } from "@/utils/taskDueDateEncoding";
 
 const PRIORITIES = ["low", "medium", "high", "urgent"];
 const CATEGORIES = ["General", "Planning", "Logistics", "Design", "Communication", "Budget", "Vendors"];
@@ -17,6 +18,7 @@ const DB_FIELDS = [
   { key: "description", label: "Description", required: false },
   { key: "assignee_label", label: "Assignee Role", required: false },
   { key: "days_before_event", label: "Days Before Event", required: false },
+  { key: "days_after_event", label: "Days After Event", required: false },
   { key: "priority", label: "Priority", required: false },
   { key: "category", label: "Category", required: false },
 ];
@@ -26,7 +28,8 @@ const FUZZY: Record<string, string[]> = {
   title: ["title", "task", "task title", "name", "task name"],
   description: ["description", "desc", "details", "notes"],
   assignee_label: ["assignee", "assignee role", "assignee_label", "role", "assigned to", "assigned"],
-  days_before_event: ["days before event", "days_before_event", "days before", "days", "due days"],
+  days_before_event: ["days before event", "days_before_event", "days before", "due days"],
+  days_after_event: ["days after event", "days_after_event", "days after"],
   priority: ["priority", "prio"],
   category: ["category", "cat", "group"],
 };
@@ -137,7 +140,13 @@ const TaskTemplateCsvImportDialog = ({ open, onOpenChange, onImported }: Props) 
           title: get("title") || "Untitled",
           description: get("description") || null,
           assignee_label: get("assignee_label") || "Planner",
-          days_before_event: parseInt(get("days_before_event")) || 7,
+          days_before_event: (() => {
+            const afterVal = parseInt(get("days_after_event"));
+            const beforeVal = parseInt(get("days_before_event"));
+            if (!isNaN(afterVal) && afterVal > 0) return encodeDaysAfter(afterVal);
+            if (!isNaN(beforeVal)) return beforeVal;
+            return 7;
+          })(),
           priority: PRIORITIES.includes(priority) ? priority : "medium",
           category: CATEGORIES.includes(category) ? category : "General",
           sort_order: idx,
