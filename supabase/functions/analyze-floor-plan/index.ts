@@ -83,32 +83,48 @@ Rules:
 - Estimate seat count based on chairs visible around each table.
 - Return ONLY the JSON object, no markdown formatting.`;
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-pro",
-        messages: [
-          { role: "system", content: systemPrompt },
-          {
-            role: "user",
-            content: [
-              {
-                type: "text",
-                text: "Analyze this floor plan image. Extract room dimensions and all elements with their positions, types, sizes, and seat counts. Return the structured JSON.",
-              },
-              {
-                type: "image_url",
-                image_url: { url: imageUrl },
-              },
-            ],
-          },
-        ],
-      }),
-    });
+    const makeRequest = async (model: string) => {
+      return await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: "system", content: systemPrompt },
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: "Analyze this floor plan image. Extract room dimensions and all elements with their positions, types, sizes, and seat counts. Return the structured JSON.",
+                },
+                {
+                  type: "image_url",
+                  image_url: { url: imageUrl },
+                },
+              ],
+            },
+          ],
+        }),
+      });
+    };
+
+    // Try primary model, retry once, then fallback to flash
+    let response = await makeRequest("google/gemini-2.5-pro");
+    if (response.status === 503 || response.status === 500) {
+      console.log("Primary model unavailable, retrying in 2s...");
+      await response.text(); // consume body
+      await new Promise(r => setTimeout(r, 2000));
+      response = await makeRequest("google/gemini-2.5-pro");
+    }
+    if (response.status === 503 || response.status === 500) {
+      console.log("Primary model still unavailable, falling back to flash...");
+      await response.text(); // consume body
+      response = await makeRequest("google/gemini-2.5-flash");
+    }
 
     if (!response.ok) {
       const errText = await response.text();
@@ -125,7 +141,7 @@ Rules:
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      return new Response(JSON.stringify({ error: "AI analysis failed" }), {
+      return new Response(JSON.stringify({ error: "AI analysis failed. Please try again." }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
