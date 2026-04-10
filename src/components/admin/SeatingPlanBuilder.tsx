@@ -2074,7 +2074,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                                 disabled={importingFloorPlan}
                               >
                                 {importingFloorPlan ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <Wand2 className="w-4 h-4 text-muted-foreground" />}
-                                <span className="text-[10px] text-muted-foreground leading-tight">{importingFloorPlan ? "Analyzing..." : "Import Layout (AI)"}</span>
+                                <span className="text-[10px] text-muted-foreground leading-tight flex items-center gap-1">{importingFloorPlan ? "Analyzing..." : <>Import Layout (AI) <span className="text-[8px] font-semibold px-1 py-0.5 rounded bg-primary/10 text-primary">Beta</span></>}</span>
                               </button>
                               <input ref={importInputRef} type="file" accept="image/*,.pdf" className="hidden" onChange={handleImportFloorPlan} />
                             </>
