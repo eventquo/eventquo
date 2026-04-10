@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import TaskTemplateCsvImportDialog from "./TaskTemplateCsvImportDialog";
 import RichTextEditor from "./RichTextEditor";
+import { isDueImmediate, isDaysAfterEvent, decodeDaysAfter, encodeDaysAfter, dueDateLabel, getDueMode, getDueNumber, DUE_IMMEDIATE } from "@/utils/taskDueDateEncoding";
 
 interface Template {
   id: string;
@@ -155,7 +156,7 @@ const TaskTemplatesSettings = () => {
       const { data } = await (supabase.from("event_task_template_items" as any).select("*").eq("template_id", template.id).order("sort_order") as any);
       templateItems = (data as TemplateItem[]) || [];
     }
-    const headers = ["Title", "Description", "Assignee Role", "Days Before Event", "Priority", "Category"];
+    const headers = ["Title", "Description", "Assignee Role", "Days Before Event", "Days After Event", "Priority", "Category"];
     const escCsv = (v: string) => {
       if (v.includes(",") || v.includes('"') || v.includes("\n")) return `"${v.replace(/"/g, '""')}"`;
       return v;
@@ -169,7 +170,8 @@ const TaskTemplatesSettings = () => {
       escCsv(item.title),
       escCsv(stripHtml(item.description || "")),
       escCsv(item.assignee_label),
-      item.days_before_event === -1 ? "0" : String(item.days_before_event),
+      isDueImmediate(item.days_before_event) ? "0" : isDaysAfterEvent(item.days_before_event) ? "" : String(item.days_before_event),
+      isDaysAfterEvent(item.days_before_event) ? String(decodeDaysAfter(item.days_before_event)) : "",
       item.priority,
       item.category,
     ].join(","));
@@ -256,7 +258,7 @@ const TaskTemplatesSettings = () => {
                           </div>
                           <div className="flex items-center gap-3 mt-1 text-[11px] text-muted-foreground">
                             <span>👤 {item.assignee_label}</span>
-                            <span>📅 {item.days_before_event === -1 ? "Due immediately" : `${item.days_before_event} days before event`}</span>
+                            <span>📅 {dueDateLabel(item.days_before_event)}</span>
                           </div>
                           {item.description && <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{item.description}</p>}
                         </div>
@@ -326,16 +328,24 @@ const TaskTemplatesSettings = () => {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-sm font-medium text-foreground">Due</label>
-                <Select value={itemDays === -1 ? "now" : "days"} onValueChange={(v) => setItemDays(v === "now" ? -1 : 7)}>
+              <label className="text-sm font-medium text-foreground">Due</label>
+                <Select value={getDueMode(itemDays)} onValueChange={(v) => {
+                  if (v === "immediate") setItemDays(DUE_IMMEDIATE);
+                  else if (v === "after") setItemDays(encodeDaysAfter(1));
+                  else setItemDays(7);
+                }}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="now">Immediately (on creation)</SelectItem>
-                    <SelectItem value="days">Days before event</SelectItem>
+                    <SelectItem value="immediate">Immediately (on creation)</SelectItem>
+                    <SelectItem value="before">Days before event</SelectItem>
+                    <SelectItem value="after">Days after event</SelectItem>
                   </SelectContent>
                 </Select>
-                {itemDays !== -1 && (
+                {getDueMode(itemDays) === "before" && (
                   <Input type="number" min={0} value={itemDays} onChange={e => setItemDays(parseInt(e.target.value) || 0)} className="mt-1.5" placeholder="Days before event" />
+                )}
+                {getDueMode(itemDays) === "after" && (
+                  <Input type="number" min={0} value={getDueNumber(itemDays)} onChange={e => setItemDays(encodeDaysAfter(parseInt(e.target.value) || 0))} className="mt-1.5" placeholder="Days after event" />
                 )}
               </div>
               <div>
