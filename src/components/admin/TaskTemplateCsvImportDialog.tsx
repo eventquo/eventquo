@@ -21,6 +21,7 @@ const DB_FIELDS = [
   { key: "days_after_event", label: "Days After Event", required: false },
   { key: "priority", label: "Priority", required: false },
   { key: "category", label: "Category", required: false },
+  { key: "relative_to", label: "Relative To", required: false },
 ];
 
 // fuzzy matching helpers
@@ -32,6 +33,7 @@ const FUZZY: Record<string, string[]> = {
   days_after_event: ["days after event", "days_after_event", "days after"],
   priority: ["priority", "prio"],
   category: ["category", "cat", "group"],
+  relative_to: ["relative to", "relative_to", "date reference", "date_reference"],
 };
 
 function autoMap(csvHeaders: string[]): Record<string, string> {
@@ -149,6 +151,11 @@ const TaskTemplateCsvImportDialog = ({ open, onOpenChange, onImported }: Props) 
           })(),
           priority: PRIORITIES.includes(priority) ? priority : "medium",
           category: CATEGORIES.includes(category) ? category : "General",
+          relative_to: (() => {
+            const val = get("relative_to").toLowerCase();
+            if (val === "creation_date" || val === "creation date" || val === "creation") return "creation_date";
+            return "event_date";
+          })(),
           sort_order: idx,
         };
       });
