@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { tripId, vendorId } = await req.json();
+    const { tripId, vendorId, includeItinerary = true, includeVendorList = false } = await req.json();
     const filterByVendor = vendorId || null;
     if (!tripId) throw new Error("tripId is required");
 
