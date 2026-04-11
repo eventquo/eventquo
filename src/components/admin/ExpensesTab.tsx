@@ -350,6 +350,28 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
         <Button size="sm" variant="outline" onClick={() => setShowCsvImport(true)} className="gap-1.5">
           <FileUp className="w-3.5 h-3.5" /> Import CSV
         </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={scanning}
+          onClick={() => receiptScanRef.current?.click()}
+          className="gap-1.5 border-purple-400/50 bg-gradient-to-br from-purple-500/10 to-blue-500/10 hover:from-purple-500/20 hover:to-blue-500/20 text-purple-700 dark:text-purple-300"
+        >
+          {scanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+          {scanning ? "Scanning…" : "Scan Receipt"}
+        </Button>
+        <input
+          ref={receiptScanRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleScanReceipt(file);
+            e.target.value = "";
+          }}
+        />
         <Button size="sm" variant="outline" onClick={() => setShowCategoryDialog(true)} className="gap-1.5">
           <Settings className="w-3.5 h-3.5" /> Categories
         </Button>
