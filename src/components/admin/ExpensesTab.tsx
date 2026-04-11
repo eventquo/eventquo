@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Receipt, Upload, Search, Pencil, Car, Building, Briefcase, X, Loader2, ExternalLink, Settings, FileUp, ChevronDown } from "lucide-react";
+import { Plus, Trash2, Receipt, Upload, Search, Pencil, Car, Building, Briefcase, X, Loader2, ExternalLink, Settings, FileUp, ChevronDown, Camera, Wand2 } from "lucide-react";
 import ExpenseCsvImportDialog from "./ExpenseCsvImportDialog";
 
 interface ExpenseCategory {
@@ -68,7 +68,9 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [showCsvImport, setShowCsvImport] = useState(false);
-  const [inlineCategoryId, setInlineCategoryId] = useState<string | null>(null); // expense id being edited
+  const [inlineCategoryId, setInlineCategoryId] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const receiptScanRef = useRef<HTMLInputElement>(null);
 
   // Form state
   const [form, setForm] = useState({
@@ -213,6 +215,62 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
     fetchAll();
   };
 
+  const handleScanReceipt = async (file: File) => {
+    if (!user || !orgId) return;
+    setScanning(true);
+    toast.info("Scanning receipt…");
+    try {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      const imageBase64 = btoa(binary);
+      const mimeType = file.type || "image/jpeg";
+
+      // Upload receipt to storage
+      const ext = file.name.split(".").pop();
+      const receiptPath = `${orgId}/${Date.now()}.${ext}`;
+      await supabase.storage.from("expense-receipts").upload(receiptPath, file);
+
+      // Call AI scan
+      const { data, error } = await supabase.functions.invoke("scan-receipt", {
+        body: { imageBase64, mimeType, categories },
+      });
+      if (error) throw new Error(error.message);
+      if (data?.error) throw new Error(data.error);
+
+      const result = data.data;
+
+      // Match category by name
+      let categoryId = "";
+      if (result.category) {
+        const match = categories.find(c => c.name.toLowerCase() === result.category.toLowerCase());
+        if (match) categoryId = match.id;
+      }
+
+      // Pre-fill the form with scanned data
+      setForm({
+        description: result.description || "",
+        amount: String(result.amount || ""),
+        expense_date: result.expense_date || new Date().toISOString().split("T")[0],
+        vendor_name: result.vendor_name || "",
+        trip_id: "",
+        category_id: categoryId,
+        notes: result.notes || "",
+        is_tax_deductible: result.is_tax_deductible !== false,
+        tax_amount: String(result.tax_amount || ""),
+        receipt_url: receiptPath,
+        receipt_file_name: file.name,
+      });
+      setEditingId(null);
+      setShowDialog(true);
+      toast.success("Receipt scanned! Review and save the expense.");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to scan receipt");
+    }
+    setScanning(false);
+  };
+
   const handleAddCategory = async () => {
     if (!catForm.name.trim()) return;
     await supabase.from("expense_categories").insert({ name: catForm.name.trim(), color: catForm.color, sort_order: categories.length } as any);
@@ -292,6 +350,28 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
         <Button size="sm" variant="outline" onClick={() => setShowCsvImport(true)} className="gap-1.5">
           <FileUp className="w-3.5 h-3.5" /> Import CSV
         </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={scanning}
+          onClick={() => receiptScanRef.current?.click()}
+          className="gap-1.5 border-purple-400/50 bg-gradient-to-br from-purple-500/10 to-blue-500/10 hover:from-purple-500/20 hover:to-blue-500/20 text-purple-700 dark:text-purple-300"
+        >
+          {scanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+          {scanning ? "Scanning…" : "Scan Receipt"}
+        </Button>
+        <input
+          ref={receiptScanRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleScanReceipt(file);
+            e.target.value = "";
+          }}
+        />
         <Button size="sm" variant="outline" onClick={() => setShowCategoryDialog(true)} className="gap-1.5">
           <Settings className="w-3.5 h-3.5" /> Categories
         </Button>
