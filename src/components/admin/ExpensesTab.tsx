@@ -215,6 +215,62 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
     fetchAll();
   };
 
+  const handleScanReceipt = async (file: File) => {
+    if (!user || !orgId) return;
+    setScanning(true);
+    toast.info("Scanning receipt…");
+    try {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      const imageBase64 = btoa(binary);
+      const mimeType = file.type || "image/jpeg";
+
+      // Upload receipt to storage
+      const ext = file.name.split(".").pop();
+      const receiptPath = `${orgId}/${Date.now()}.${ext}`;
+      await supabase.storage.from("expense-receipts").upload(receiptPath, file);
+
+      // Call AI scan
+      const { data, error } = await supabase.functions.invoke("scan-receipt", {
+        body: { imageBase64, mimeType, categories },
+      });
+      if (error) throw new Error(error.message);
+      if (data?.error) throw new Error(data.error);
+
+      const result = data.data;
+
+      // Match category by name
+      let categoryId = "";
+      if (result.category) {
+        const match = categories.find(c => c.name.toLowerCase() === result.category.toLowerCase());
+        if (match) categoryId = match.id;
+      }
+
+      // Pre-fill the form with scanned data
+      setForm({
+        description: result.description || "",
+        amount: String(result.amount || ""),
+        expense_date: result.expense_date || new Date().toISOString().split("T")[0],
+        vendor_name: result.vendor_name || "",
+        trip_id: "",
+        category_id: categoryId,
+        notes: result.notes || "",
+        is_tax_deductible: result.is_tax_deductible !== false,
+        tax_amount: String(result.tax_amount || ""),
+        receipt_url: receiptPath,
+        receipt_file_name: file.name,
+      });
+      setEditingId(null);
+      setShowDialog(true);
+      toast.success("Receipt scanned! Review and save the expense.");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to scan receipt");
+    }
+    setScanning(false);
+  };
+
   const handleAddCategory = async () => {
     if (!catForm.name.trim()) return;
     await supabase.from("expense_categories").insert({ name: catForm.name.trim(), color: catForm.color, sort_order: categories.length } as any);
