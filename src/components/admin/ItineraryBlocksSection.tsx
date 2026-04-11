@@ -206,6 +206,11 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [pdfVendorId, setPdfVendorId] = useState("");
   const [generatingPdf, setGeneratingPdf] = useState(false);
 
+  // PDF download options
+  const [showPdfOptions, setShowPdfOptions] = useState(false);
+  const [pdfIncludeItinerary, setPdfIncludeItinerary] = useState(true);
+  const [pdfIncludeVendorList, setPdfIncludeVendorList] = useState(false);
+
   // File attachments
   const [uploadingFile, setUploadingFile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -931,12 +936,16 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
 
   // === FULL ITINERARY PDF (no vendor filter) ===
   const handleDownloadFullPdf = async () => {
+    if (!pdfIncludeItinerary && !pdfIncludeVendorList) {
+      toast.error("Select at least one section to include");
+      return;
+    }
     setGeneratingPdf(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("Not authenticated");
       const res = await supabase.functions.invoke("generate-itinerary-pdf", {
-        body: { tripId },
+        body: { tripId, includeItinerary: pdfIncludeItinerary, includeVendorList: pdfIncludeVendorList },
       });
       if (res.error) throw new Error(res.error.message);
       const { html } = res.data;
@@ -950,6 +959,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       toast.error(err.message || "Failed to generate PDF");
     }
     setGeneratingPdf(false);
+    setShowPdfOptions(false);
   };
 
   const handleFileUpload = async (eventId: string, file: File) => {
@@ -1322,6 +1332,37 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     }
   };
 
+      {/* PDF Download Options Dialog */}
+      <Dialog open={showPdfOptions} onOpenChange={setShowPdfOptions}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Download PDF</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-xs text-muted-foreground">Select what to include in the PDF download.</p>
+            <div className="space-y-3">
+              <label className="flex items-center gap-3 cursor-pointer p-2 rounded-md hover:bg-muted/50 transition-colors">
+                <Checkbox checked={pdfIncludeItinerary} onCheckedChange={(c) => setPdfIncludeItinerary(!!c)} />
+                <div>
+                  <p className="text-sm font-medium">Itinerary</p>
+                  <p className="text-[11px] text-muted-foreground">Timeline with all events, times, and details</p>
+                </div>
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer p-2 rounded-md hover:bg-muted/50 transition-colors">
+                <Checkbox checked={pdfIncludeVendorList} onCheckedChange={(c) => setPdfIncludeVendorList(!!c)} />
+                <div>
+                  <p className="text-sm font-medium">Vendor List</p>
+                  <p className="text-[11px] text-muted-foreground">Summary of all assigned vendors with contact info</p>
+                </div>
+              </label>
+            </div>
+            <Button onClick={handleDownloadFullPdf} disabled={generatingPdf || (!pdfIncludeItinerary && !pdfIncludeVendorList)} className="w-full gap-1.5">
+              <FileText className="w-4 h-4" /> {generatingPdf ? "Generating…" : "Generate & Print"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
 
   return (
     <div>
@@ -1362,7 +1403,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
               <Button size="sm" variant="ghost" onClick={() => setShowBulkShift(true)} className="gap-1.5 text-xs">
                 <Timer className="w-3.5 h-3.5" /> Shift Times
               </Button>
-              <Button size="sm" variant="ghost" onClick={handleDownloadFullPdf} disabled={generatingPdf} className="gap-1.5 text-xs">
+              <Button size="sm" variant="ghost" onClick={() => setShowPdfOptions(true)} disabled={generatingPdf} className="gap-1.5 text-xs">
                 <Download className="w-3.5 h-3.5" /> {generatingPdf ? "Generating…" : "Download PDF"}
               </Button>
               {usedVendors.length > 0 && (
