@@ -68,7 +68,9 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [showCsvImport, setShowCsvImport] = useState(false);
-  const [inlineCategoryId, setInlineCategoryId] = useState<string | null>(null); // expense id being edited
+  const [inlineCategoryId, setInlineCategoryId] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const receiptScanRef = useRef<HTMLInputElement>(null);
 
   // Form state
   const [form, setForm] = useState({
