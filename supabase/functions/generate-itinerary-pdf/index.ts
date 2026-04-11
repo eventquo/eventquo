@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { tripId, vendorId } = await req.json();
+    const { tripId, vendorId, includeItinerary = true, includeVendorList = false } = await req.json();
     const filterByVendor = vendorId || null;
     if (!tripId) throw new Error("tripId is required");
 
@@ -264,8 +264,62 @@ Deno.serve(async (req) => {
       }
     }
 
-    if (!sortedDates.length) {
+    // Conditionally include itinerary
+    if (!includeItinerary) {
+      itineraryHtml = "";
+    } else if (!sortedDates.length) {
       itineraryHtml = `<p class="empty-msg">No itinerary items yet.</p>`;
+    }
+
+    // Build vendor list HTML if requested
+    let vendorListHtml = "";
+    if (includeVendorList) {
+      // Get all unique vendor IDs from events
+      const allVendorIds = new Set<string>();
+      for (const ids of Object.values(eventVendorMap)) {
+        for (const vid of ids) allVendorIds.add(vid);
+      }
+      // Also check legacy vendor_id on events
+      for (const evt of allBlockEvents) {
+        if (evt.vendor_id) allVendorIds.add(evt.vendor_id);
+      }
+
+      if (allVendorIds.size > 0) {
+        const { data: vendorRows } = await serviceClient
+          .from("vendors")
+          .select("id, name, category, contact_name, contact_email, contact_phone, website")
+          .in("id", Array.from(allVendorIds));
+
+        if (vendorRows && vendorRows.length > 0) {
+          // Sort by category then name
+          vendorRows.sort((a: any, b: any) => {
+            const catA = (a.category || "").toLowerCase();
+            const catB = (b.category || "").toLowerCase();
+            if (catA !== catB) return catA.localeCompare(catB);
+            return (a.name || "").localeCompare(b.name || "");
+          });
+
+          vendorListHtml += `<div class="vendor-list-section">`;
+          vendorListHtml += `<div class="vendor-list-header"><span>Vendor List</span></div>`;
+          vendorListHtml += `<table class="vendor-table"><thead><tr>
+            <th>Vendor</th><th>Category</th><th>Contact</th><th>Phone / Email</th>
+          </tr></thead><tbody>`;
+
+          for (const v of vendorRows as any[]) {
+            const contactParts: string[] = [];
+            if (v.contact_phone) contactParts.push(escapeHtml(v.contact_phone));
+            if (v.contact_email) contactParts.push(escapeHtml(v.contact_email));
+            vendorListHtml += `<tr>
+              <td class="vendor-name-cell">${escapeHtml(v.name)}</td>
+              <td>${escapeHtml(v.category || "—")}</td>
+              <td>${escapeHtml(v.contact_name || "—")}</td>
+              <td class="vendor-contact-cell">${contactParts.join("<br/>") || "—"}</td>
+            </tr>`;
+          }
+
+          vendorListHtml += `</tbody></table></div>`;
+        }
+      }
     }
 
     // Assemble full HTML with modern styling
@@ -451,6 +505,47 @@ Deno.serve(async (req) => {
 
     .empty-msg { color: #999; text-align: center; padding: 60px 0; font-size: 13px; }
 
+    /* Vendor list table */
+    .vendor-list-section { margin-top: 36px; }
+    .vendor-list-header {
+      margin: 28px 0 12px;
+      padding: 8px 16px;
+      background: ${brandColor};
+      border-radius: 6px;
+      display: inline-block;
+    }
+    .vendor-list-header span {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+    .vendor-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    .vendor-table th {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 2px solid ${brandColor};
+      font-weight: 600;
+      color: #1a1a2e;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .vendor-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #ececf0;
+      vertical-align: top;
+      color: #444;
+    }
+    .vendor-name-cell { font-weight: 600; color: #1a1a2e; }
+    .vendor-contact-cell { font-size: 11px; word-break: break-all; }
+
     @media print {
       body { padding: 0; }
       .date-header { break-after: avoid; }
@@ -468,6 +563,7 @@ Deno.serve(async (req) => {
     <div class="trip-meta">${escapeHtml(tripDates)}</div>
   </div>
   ${itineraryHtml}
+  ${vendorListHtml}
   </div>
   ${footerHtml}
 </body>
