@@ -505,6 +505,47 @@ Deno.serve(async (req) => {
 
     .empty-msg { color: #999; text-align: center; padding: 60px 0; font-size: 13px; }
 
+    /* Vendor list table */
+    .vendor-list-section { margin-top: 36px; }
+    .vendor-list-header {
+      margin: 28px 0 12px;
+      padding: 8px 16px;
+      background: ${brandColor};
+      border-radius: 6px;
+      display: inline-block;
+    }
+    .vendor-list-header span {
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+    .vendor-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    .vendor-table th {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 2px solid ${brandColor};
+      font-weight: 600;
+      color: #1a1a2e;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .vendor-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #ececf0;
+      vertical-align: top;
+      color: #444;
+    }
+    .vendor-name-cell { font-weight: 600; color: #1a1a2e; }
+    .vendor-contact-cell { font-size: 11px; word-break: break-all; }
+
     @media print {
       body { padding: 0; }
       .date-header { break-after: avoid; }
@@ -522,6 +563,7 @@ Deno.serve(async (req) => {
     <div class="trip-meta">${escapeHtml(tripDates)}</div>
   </div>
   ${itineraryHtml}
+  ${vendorListHtml}
   </div>
   ${footerHtml}
 </body>
