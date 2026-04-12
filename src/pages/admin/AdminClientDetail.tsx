@@ -34,6 +34,7 @@ import GravatarAvatar from "@/components/admin/GravatarAvatar";
 import ContactPipeline from "@/components/admin/ContactPipeline";
 import ContactAppointments from "@/components/admin/ContactAppointments";
 import ContactFilesStorage from "@/components/admin/ContactFilesStorage";
+import AiSocialLookupDialog from "@/components/admin/AiSocialLookupDialog";
 
 // X/Twitter icon
 const XIcon = ({ className }: { className?: string }) => (
