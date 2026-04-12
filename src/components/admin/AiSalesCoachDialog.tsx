@@ -115,7 +115,7 @@ export default function AiSalesCoachDialog({ open, onOpenChange, clientId, clien
           )}
 
           {analysis && (
-            <div className="prose prose-sm max-w-none pt-2 text-foreground prose-headings:text-foreground prose-strong:text-foreground prose-li:text-foreground">
+            <div className="prose prose-sm max-w-none pt-2 flex-1 overflow-y-auto text-foreground prose-headings:text-foreground prose-strong:text-foreground prose-li:text-foreground">
               <ReactMarkdown>{analysis}</ReactMarkdown>
               <div className="flex justify-end pt-4 border-t mt-4">
                 <Button variant="outline" onClick={() => handleClose(false)}>
