@@ -46,7 +46,7 @@ const AiSocialLookupDialog = ({ open, onOpenChange, clientId, clientName, onComp
   const { totalQuos, deductQuos, refreshBalance } = useQuos();
 
   const handleSearch = async () => {
-    if (totalQuos < 3) {
+    if (totalQuos < 1) {
       setShowTopUp(true);
       return;
     }
@@ -119,7 +119,7 @@ const AiSocialLookupDialog = ({ open, onOpenChange, clientId, clientName, onComp
               <Sparkles className="w-5 h-5 text-purple-500" />
               AI Social Lookup
               <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-yellow-500/20 text-yellow-700 dark:text-yellow-400 border border-yellow-500/30 text-[10px] font-bold">
-                <Zap className="w-3 h-3" />3
+                <Zap className="w-3 h-3" />1
               </span>
             </DialogTitle>
           </DialogHeader>
