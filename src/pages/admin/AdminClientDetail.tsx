@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent as AlertContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle as AlertTitle } from "@/components/ui/alert-dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle, MousePointerClick, AlertTriangle, Voicemail, Instagram, Facebook, ExternalLink, Linkedin, Globe, FolderOpen } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle, MousePointerClick, AlertTriangle, Voicemail, Instagram, Facebook, ExternalLink, Linkedin, Globe, FolderOpen, Sparkles } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -34,6 +34,7 @@ import GravatarAvatar from "@/components/admin/GravatarAvatar";
 import ContactPipeline from "@/components/admin/ContactPipeline";
 import ContactAppointments from "@/components/admin/ContactAppointments";
 import ContactFilesStorage from "@/components/admin/ContactFilesStorage";
+import AiSocialLookupDialog from "@/components/admin/AiSocialLookupDialog";
 
 // X/Twitter icon
 const XIcon = ({ className }: { className?: string }) => (
@@ -197,6 +198,7 @@ const AdminClientDetail = () => {
   const [loadingCard, setLoadingCard] = useState(false);
 
   const [sendingInvite, setSendingInvite] = useState(false);
+  const [showAiSocialLookup, setShowAiSocialLookup] = useState(false);
 
   // Flow enrollments
   interface FlowEnrollment {
@@ -906,6 +908,16 @@ const AdminClientDetail = () => {
                       </PopoverContent>
                     </Popover>
                   )}
+                  <button
+                    onClick={() => setShowAiSocialLookup(true)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:from-purple-700 hover:to-blue-700 transition-colors"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    AI Lookup
+                    <span className="inline-flex items-center gap-0.5 px-1 py-0 rounded bg-white/20 text-[9px] font-bold">
+                      <Zap className="w-2 h-2" />3
+                    </span>
+                  </button>
                 </div>
                 
                 {client.notes && (
@@ -1843,6 +1855,17 @@ const AdminClientDetail = () => {
           clientName={`${client.first_name} ${client.last_name}`}
           userId={user.id}
           onNoteSaved={fetchData}
+        />
+      )}
+
+      {/* AI Social Lookup Dialog */}
+      {client && (
+        <AiSocialLookupDialog
+          open={showAiSocialLookup}
+          onOpenChange={setShowAiSocialLookup}
+          clientId={clientId!}
+          clientName={`${client.first_name} ${client.last_name || ""}`.trim()}
+          onComplete={fetchData}
         />
       )}
     </>
