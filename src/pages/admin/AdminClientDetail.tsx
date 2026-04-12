@@ -1857,6 +1857,17 @@ const AdminClientDetail = () => {
           onNoteSaved={fetchData}
         />
       )}
+
+      {/* AI Social Lookup Dialog */}
+      {client && (
+        <AiSocialLookupDialog
+          open={showAiSocialLookup}
+          onOpenChange={setShowAiSocialLookup}
+          clientId={clientId!}
+          clientName={`${client.first_name} ${client.last_name || ""}`.trim()}
+          onComplete={fetchData}
+        />
+      )}
     </>
   );
 };
