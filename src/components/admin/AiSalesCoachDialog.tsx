@@ -48,6 +48,18 @@ export default function AiSalesCoachDialog({ open, onOpenChange, clientId, clien
       if (data?.error) throw new Error(data.error);
 
       setAnalysis(data.analysis);
+
+      // Save as a note so the user can revisit without spending credits again
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase.from("client_comments").insert({
+          client_id: clientId,
+          user_id: user.id,
+          comm_type: "note" as any,
+          subject: "AI Sales Coach",
+          content: data.analysis,
+        });
+      }
     } catch (e: any) {
       console.error("AI Sales Coach error:", e);
       toast.error(e.message || "Failed to generate analysis");
