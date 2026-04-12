@@ -5,7 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { formatPhone } from "@/lib/utils";
-import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield, ShieldCheck, AlertTriangle, Building2, ChevronDown, ChevronRight } from "lucide-react";
+import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield, ShieldCheck, AlertTriangle, Building2, ChevronDown, ChevronRight, Zap, X } from "lucide-react";
+import AiContactSearchDialog from "@/components/admin/AiContactSearchDialog";
 import GravatarAvatar from "@/components/admin/GravatarAvatar";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import ContactsAnalytics from "@/components/admin/analytics/ContactsAnalytics";
@@ -138,6 +139,9 @@ const AdminClients = () => {
   const [pipelineStages, setPipelineStages] = useState<{ id: string; name: string; client_type_key: string }[]>([]);
   const [deleteProgress, setDeleteProgress] = useState<{ current: number; total: number } | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+  const [showAiSearch, setShowAiSearch] = useState(false);
+  const [aiFilterIds, setAiFilterIds] = useState<string[] | null>(null);
+  const [aiSummary, setAiSummary] = useState("");
 
   // View settings (auto-persisted to localStorage)
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("contacts", DEFAULT_VISIBLE);
@@ -562,8 +566,14 @@ const AdminClients = () => {
       });
     }
 
+    // Apply AI search filter
+    if (aiFilterIds) {
+      const aiSet = new Set(aiFilterIds);
+      result = result.filter(c => aiSet.has(c.id));
+    }
+
     return result;
-  }, [clients, search, filters, contactTagMap, lastEmailMap, sort, matchesCustomFilters]);
+  }, [clients, search, filters, contactTagMap, lastEmailMap, sort, matchesCustomFilters, aiFilterIds]);
 
   // Grouping logic
   const pipelineStageMap = useMemo(() => new Map(pipelineStages.map(s => [s.id, s.name])), [pipelineStages]);
@@ -989,6 +999,18 @@ const AdminClients = () => {
         tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Contacts" mainIcon={Users} />}
       >
         {sectionTab === "main" && <>
+          <Button
+            onClick={() => setShowAiSearch(true)}
+            size="sm"
+            variant="ghost"
+            className="gap-1.5 text-muted-foreground hover:text-foreground hover:bg-muted/50"
+          >
+            <Sparkles className="w-4 h-4 text-purple-500" />
+            <span className="hidden sm:inline">AI Search</span>
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-yellow-400/30 text-yellow-200 border border-yellow-300/40 backdrop-blur-md shadow-inner text-[10px] font-bold">
+              <Zap className="w-2.5 h-2.5" />2
+            </span>
+          </Button>
           <Button 
             onClick={() => setShowFilters(true)} 
             size="sm" 
@@ -1126,6 +1148,21 @@ const AdminClients = () => {
           />
         </div>
       </div>
+      )}
+
+      {aiFilterIds && (
+        <div className="flex items-center gap-2 mb-3 px-3 py-2 rounded-lg bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20">
+          <Sparkles className="w-4 h-4 text-purple-500 shrink-0" />
+          <span className="text-xs text-foreground flex-1">
+            <strong>AI Search:</strong> {aiSummary || `${filtered.length} matching contact${filtered.length !== 1 ? "s" : ""}`}
+          </span>
+          <button
+            onClick={() => { setAiFilterIds(null); setAiSummary(""); }}
+            className="text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       )}
 
       {activeFilterCount > 0 && (
@@ -1305,6 +1342,11 @@ const AdminClients = () => {
         filters={filters}
         onFiltersChange={setFilters}
         matchingCount={filtered.length}
+      />
+      <AiContactSearchDialog
+        open={showAiSearch}
+        onOpenChange={setShowAiSearch}
+        onResults={(ids, summary) => { setAiFilterIds(ids); setAiSummary(summary); }}
       />
       </>}
     </div>

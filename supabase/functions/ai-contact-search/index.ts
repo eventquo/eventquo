@@ -1,0 +1,201 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    { auth: { persistSession: false } }
+  );
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) throw new Error("No authorization header");
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
+    if (authErr || !user) throw new Error("Not authenticated");
+
+    const { query } = await req.json();
+    if (!query || typeof query !== "string" || query.trim().length < 3) {
+      return new Response(JSON.stringify({ error: "Query must be at least 3 characters" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Get org_id
+    const { data: roleData } = await supabase
+      .from("user_roles")
+      .select("org_id")
+      .eq("user_id", user.id)
+      .in("role", ["admin", "staff"])
+      .limit(1)
+      .maybeSingle();
+
+    const orgId = roleData?.org_id;
+    if (!orgId) throw new Error("No organization found");
+
+    // Deduct 2 Quos
+    const { data: deductData, error: deductErr } = await supabase.functions.invoke("deduct-quos", {
+      body: { action: "ai_contact_search", cost: 2 },
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (deductErr || !deductData?.success) {
+      const isInsufficient = deductData?.error === "insufficient_quos";
+      return new Response(JSON.stringify({
+        error: isInsufficient ? "insufficient_quos" : "Failed to deduct Quos",
+        monthly_quos: deductData?.monthly_quos,
+        top_up_quos: deductData?.top_up_quos,
+        required: 2,
+      }), {
+        status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Fetch all contacts for this org (with tags)
+    const [{ data: clients }, { data: contactTags }, { data: tags }, { data: clientTypes }] = await Promise.all([
+      supabase.from("clients").select("id, first_name, last_name, email, phone, client_type, company_name, location, source, notes, created_at, has_portal_access").eq("org_id", orgId),
+      supabase.from("contact_tags").select("client_id, tag_id"),
+      supabase.from("tags").select("id, name").eq("org_id", orgId),
+      supabase.from("client_types").select("key, label").eq("org_id", orgId),
+    ]);
+
+    if (!clients || clients.length === 0) {
+      return new Response(JSON.stringify({ results: [], message: "No contacts found in your organization." }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Build tag lookup
+    const tagNameMap = new Map((tags || []).map((t: any) => [t.id, t.name]));
+    const clientTagNames: Record<string, string[]> = {};
+    for (const ct of (contactTags || [])) {
+      if (!clientTagNames[ct.client_id]) clientTagNames[ct.client_id] = [];
+      const name = tagNameMap.get(ct.tag_id);
+      if (name) clientTagNames[ct.client_id].push(name);
+    }
+
+    // Build type label map
+    const typeMap: Record<string, string> = { lead: "Lead", booked: "Booked", current: "Current Contact", past: "Past Contact" };
+    for (const ct of (clientTypes || [])) typeMap[ct.key] = ct.label;
+
+    // Create a compact summary for AI
+    const contactSummaries = clients.map((c: any, i: number) => {
+      const parts = [`#${i}|${c.first_name} ${c.last_name || ""}|${typeMap[c.client_type] || c.client_type}`];
+      if (c.email) parts.push(c.email);
+      if (c.company_name) parts.push(`co:${c.company_name}`);
+      if (c.location) parts.push(`loc:${c.location}`);
+      if (c.source) parts.push(`src:${c.source}`);
+      if (c.notes) parts.push(`notes:${c.notes.substring(0, 80)}`);
+      if (clientTagNames[c.id]?.length) parts.push(`tags:${clientTagNames[c.id].join(",")}`);
+      if (c.has_portal_access) parts.push("portal:yes");
+      return parts.join("|");
+    }).join("\n");
+
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+
+    const systemPrompt = `You are a contact search assistant for an event planning CRM. The user will describe what kind of contacts they're looking for in plain English. You have a list of contacts with their details. Return ONLY the indices (the #N numbers) of matching contacts as a JSON array of numbers. If no contacts match, return an empty array. Be generous in matching - if the description loosely fits, include them. Consider name, type, company, location, source, notes, tags, and any other details.
+
+IMPORTANT: Return ONLY a JSON array of numbers like [0, 3, 7]. No other text.`;
+
+    const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-3-flash-preview",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: `CONTACTS:\n${contactSummaries}\n\nFIND: ${query}` },
+        ],
+        tools: [{
+          type: "function",
+          function: {
+            name: "return_matching_indices",
+            description: "Return the indices of contacts matching the search query",
+            parameters: {
+              type: "object",
+              properties: {
+                indices: {
+                  type: "array",
+                  items: { type: "number" },
+                  description: "Array of contact indices that match the query"
+                },
+                summary: {
+                  type: "string",
+                  description: "Brief one-sentence summary of what was found"
+                }
+              },
+              required: ["indices", "summary"],
+              additionalProperties: false
+            }
+          }
+        }],
+        tool_choice: { type: "function", function: { name: "return_matching_indices" } },
+      }),
+    });
+
+    if (!aiResponse.ok) {
+      if (aiResponse.status === 429) {
+        return new Response(JSON.stringify({ error: "AI rate limited. Please try again in a moment." }), {
+          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (aiResponse.status === 402) {
+        return new Response(JSON.stringify({ error: "AI credits exhausted. Please add funds." }), {
+          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      throw new Error(`AI gateway error: ${aiResponse.status}`);
+    }
+
+    const aiData = await aiResponse.json();
+    const toolCall = aiData.choices?.[0]?.message?.tool_calls?.[0];
+    let indices: number[] = [];
+    let summary = "";
+
+    if (toolCall?.function?.arguments) {
+      try {
+        const parsed = JSON.parse(toolCall.function.arguments);
+        indices = parsed.indices || [];
+        summary = parsed.summary || "";
+      } catch {
+        // fallback: try to parse content directly
+        const content = aiData.choices?.[0]?.message?.content || "[]";
+        const match = content.match(/\[[\d,\s]*\]/);
+        if (match) indices = JSON.parse(match[0]);
+      }
+    }
+
+    // Map indices back to client IDs
+    const matchedIds = indices
+      .filter(i => i >= 0 && i < clients.length)
+      .map(i => clients[i].id);
+
+    return new Response(JSON.stringify({
+      results: matchedIds,
+      summary,
+      total_searched: clients.length,
+      total_matched: matchedIds.length,
+    }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("ai-contact-search error:", msg);
+    return new Response(JSON.stringify({ error: msg }), {
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
