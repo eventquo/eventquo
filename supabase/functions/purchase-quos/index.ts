@@ -13,19 +13,42 @@ const CAD_PRICE_ID = "price_1TLUggLsAwzWAa1FI4PZ9iL1";
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
-  const supabase = createClient(
+  const supabaseAdmin = createClient(
     Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_ANON_KEY")!
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    { auth: { persistSession: false } }
   );
 
   try {
     const authHeader = req.headers.get("Authorization")!;
     const token = authHeader.replace("Bearer ", "");
-    const { data } = await supabase.auth.getUser(token);
+    const { data } = await supabaseAdmin.auth.getUser(token);
     const user = data.user;
     if (!user?.email) throw new Error("Not authenticated");
 
-    const { quantity = 1, currency = "usd" } = await req.json();
+    const { quantity = 1 } = await req.json();
+
+    // Detect currency from org's country
+    const { data: roleData } = await supabaseAdmin
+      .from("user_roles")
+      .select("org_id")
+      .eq("user_id", user.id)
+      .in("role", ["admin", "staff"])
+      .limit(1)
+      .maybeSingle();
+
+    let currency = "usd";
+    if (roleData?.org_id) {
+      const { data: orgData } = await supabaseAdmin
+        .from("organizations")
+        .select("country")
+        .eq("id", roleData.org_id)
+        .maybeSingle();
+      if (orgData?.country && ["CA", "Canada", "canada", "ca", "CAN"].includes(orgData.country)) {
+        currency = "cad";
+      }
+    }
+
     const priceId = currency === "cad" ? CAD_PRICE_ID : USD_PRICE_ID;
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2025-08-27.basil" });
