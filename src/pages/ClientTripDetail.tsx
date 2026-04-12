@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, CalendarDays, ArrowDown, Check, CheckCircle2, FileText, Mail, Phone, User, Users, X, ClipboardList, ArrowLeft, Eye, Star } from "lucide-react";
+import { MapPin, Clock, ExternalLink, Download, Loader2, Bell, CalendarDays, ArrowDown, Check, CheckCircle2, FileText, Mail, Phone, User, Users, X, ClipboardList, ArrowLeft, Eye, Star, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -344,7 +344,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
 
       const [{ data: p }, { data: tv }, { data: ib }, { data: be }, { data: ef }] = await Promise.all([
         supabase.from("payments").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }),
-        supabase.from("trip_vendors").select("id, vendor_id, vendors(name, email, phone, category, vendor_type)").eq("trip_id", tripId),
+        supabase.from("trip_vendors").select("id, vendor_id, vendors(name, email, phone, category, vendor_type, website, instagram, facebook, x_handle, linkedin, tiktok)").eq("trip_id", tripId),
         supabase.from("itinerary_blocks").select("*").eq("trip_id", tripId).order("sort_order"),
         supabase.from("block_events").select("*, itinerary_blocks!inner(trip_id)").eq("itinerary_blocks.trip_id", tripId).order("sort_order"),
         (supabase.from("trip_forms" as any) as any).select("form_id, forms:form_id(id, name, description, brand_color)").eq("trip_id", tripId),
@@ -726,6 +726,30 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
                               <a href={`tel:${v.phone}`} className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-accent transition-colors">
                                 <Phone className="w-2.5 h-2.5 shrink-0" /> {v.phone}
                               </a>
+                            )}
+                            {(v as any).website && (
+                              <a href={(v as any).website.startsWith("http") ? (v as any).website : `https://${(v as any).website}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-accent transition-colors">
+                                <Globe className="w-2.5 h-2.5 shrink-0" /> Website
+                              </a>
+                            )}
+                            {((v as any).instagram || (v as any).facebook || (v as any).x_handle || (v as any).linkedin || (v as any).tiktok) && (
+                              <div className="flex items-center gap-2 flex-wrap pt-0.5">
+                                {(v as any).instagram && (
+                                  <a href={`https://instagram.com/${(v as any).instagram.replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer" className="text-[10px] text-muted-foreground hover:text-accent transition-colors">IG</a>
+                                )}
+                                {(v as any).facebook && (
+                                  <a href={(v as any).facebook.startsWith("http") ? (v as any).facebook : `https://facebook.com/${(v as any).facebook}`} target="_blank" rel="noopener noreferrer" className="text-[10px] text-muted-foreground hover:text-accent transition-colors">FB</a>
+                                )}
+                                {(v as any).x_handle && (
+                                  <a href={`https://x.com/${(v as any).x_handle.replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer" className="text-[10px] text-muted-foreground hover:text-accent transition-colors">X</a>
+                                )}
+                                {(v as any).linkedin && (
+                                  <a href={(v as any).linkedin.startsWith("http") ? (v as any).linkedin : `https://linkedin.com/in/${(v as any).linkedin}`} target="_blank" rel="noopener noreferrer" className="text-[10px] text-muted-foreground hover:text-accent transition-colors">LI</a>
+                                )}
+                                {(v as any).tiktok && (
+                                  <a href={`https://tiktok.com/@${(v as any).tiktok.replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer" className="text-[10px] text-muted-foreground hover:text-accent transition-colors">TT</a>
+                                )}
+                              </div>
                             )}
                           </div>
                           {(trip?.status === "complete" || (trip?.start_date && new Date(trip.start_date + "T00:00:00") < new Date())) && (

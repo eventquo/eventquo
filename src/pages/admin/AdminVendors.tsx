@@ -98,7 +98,7 @@ const AdminVendors = () => {
   const [showImport, setShowImport] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<FilterValues>({});
-  const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
+  const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service", instagram: "", facebook: "", x_handle: "", linkedin: "", tiktok: "" });
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [allTags, setAllTags] = useState<{ id: string; name: string; color: string }[]>([]);
@@ -182,7 +182,7 @@ const AdminVendors = () => {
   }, [searchParams]);
 
 
-  const resetForm = () => setForm({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service" });
+  const resetForm = () => setForm({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service", instagram: "", facebook: "", x_handle: "", linkedin: "", tiktok: "" });
 
   const addVendor = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -200,6 +200,11 @@ const AdminVendors = () => {
       hours: form.hours.trim() || null,
       google_rating: form.google_rating ? parseFloat(form.google_rating) : null,
       vendor_type: form.vendor_type,
+      instagram: form.instagram.trim() || null,
+      facebook: form.facebook.trim() || null,
+      x_handle: form.x_handle.trim() || null,
+      linkedin: form.linkedin.trim() || null,
+      tiktok: form.tiktok.trim() || null,
     } as any);
     setSaving(false);
     setShowAdd(false);
@@ -831,6 +836,16 @@ const AdminVendors = () => {
             <Input placeholder="Website" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
             <Input placeholder="Hours (e.g. Mon-Fri 9am-5pm)" value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} />
             <Input placeholder="Google Reviews Rating (e.g. 4.5)" type="number" step="0.1" min="0" max="5" value={form.google_rating} onChange={(e) => setForm({ ...form, google_rating: e.target.value })} />
+            <div className="pt-2 border-t border-border">
+              <label className="text-xs text-muted-foreground mb-1.5 block font-semibold tracking-wider uppercase">Social Handles</label>
+              <div className="grid grid-cols-2 gap-2">
+                <Input placeholder="Instagram" value={form.instagram} onChange={(e) => setForm({ ...form, instagram: e.target.value })} />
+                <Input placeholder="Facebook" value={form.facebook} onChange={(e) => setForm({ ...form, facebook: e.target.value })} />
+                <Input placeholder="X (Twitter)" value={form.x_handle} onChange={(e) => setForm({ ...form, x_handle: e.target.value })} />
+                <Input placeholder="LinkedIn" value={form.linkedin} onChange={(e) => setForm({ ...form, linkedin: e.target.value })} />
+                <Input placeholder="TikTok" value={form.tiktok} onChange={(e) => setForm({ ...form, tiktok: e.target.value })} />
+              </div>
+            </div>
             <Textarea placeholder="Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={3} />
             <Button type="submit" disabled={saving} className="w-full">{saving ? "Saving…" : "Add Vendor"}</Button>
           </form>
