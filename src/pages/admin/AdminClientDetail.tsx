@@ -917,7 +917,7 @@ const AdminClientDetail = () => {
                     <Sparkles className="w-3 h-3" />
                     AI Lookup
                     <span className="inline-flex items-center gap-0.5 px-1 py-0 rounded bg-white/20 text-[9px] font-bold">
-                      <Zap className="w-2 h-2" />3
+                      <Zap className="w-2 h-2" />1
                     </span>
                   </button>
                 </div>
@@ -985,7 +985,7 @@ const AdminClientDetail = () => {
                 <Sparkles className="w-3.5 h-3.5" />
                 AI Sales Coach
                 <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-bold">
-                  <Zap className="w-2.5 h-2.5" />5
+                  <Zap className="w-2.5 h-2.5" />1
                 </span>
               </button>
               <div className="flex-1" />
