@@ -920,16 +920,6 @@ const AdminClientDetail = () => {
                       <Zap className="w-2 h-2" />3
                     </span>
                   </button>
-                  <button
-                    onClick={() => setShowAiSalesCoach(true)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:from-purple-700 hover:to-blue-700 transition-colors"
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    AI Sales Coach
-                    <span className="inline-flex items-center gap-0.5 px-1 py-0 rounded bg-white/20 text-[9px] font-bold">
-                      <Zap className="w-2 h-2" />5
-                    </span>
-                  </button>
                 </div>
                 
                 {client.notes && (
@@ -988,6 +978,16 @@ const AdminClientDetail = () => {
                   </Button>
                 </>
               )}
+              <button
+                onClick={() => setShowAiSalesCoach(true)}
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:from-purple-700 hover:to-blue-700 transition-colors shadow-sm"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                AI Sales Coach
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-bold">
+                  <Zap className="w-2.5 h-2.5" />5
+                </span>
+              </button>
               <div className="flex-1" />
               <Button variant="ghost" size="sm" onClick={openEdit} className="gap-1.5">
                 <Pencil className="w-3.5 h-3.5" /> Edit
