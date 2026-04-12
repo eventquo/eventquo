@@ -371,7 +371,7 @@ Deno.serve(async (req) => {
     .tagline { color: #888; font-size: 12px; margin-top: 4px; font-weight: 300; letter-spacing: 0.5px; text-transform: uppercase; }
 
     /* Title block */
-    .title-block { text-align: center; margin-bottom: 32px; padding-bottom: 20px; border-bottom: 2px solid ${brandColor}; }
+    .title-block { text-align: center; margin-top: 28px; margin-bottom: 32px; padding-bottom: 20px; border-bottom: 2px solid ${brandColor}; }
     .trip-name { font-size: 20px; font-weight: 700; color: #1a1a2e; margin-bottom: 4px; letter-spacing: -0.3px; }
     .trip-subtitle { font-size: 13px; color: #666; font-weight: 400; }
     .trip-meta { font-size: 12px; color: #999; margin-top: 4px; font-weight: 300; }
