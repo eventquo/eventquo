@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Mail, AlertTriangle, Ban, Phone, ExternalLink } from "lucide-react";
+import { Mail, AlertTriangle, Ban, Phone, ExternalLink, Zap } from "lucide-react";
 import { DAILY_EMAIL_LIMIT } from "@/hooks/usePlanLimits";
+import { useQuos } from "@/hooks/useQuos";
+import { Button } from "@/components/ui/button";
+import QuoTopUpModal from "@/components/admin/QuoTopUpModal";
 
 interface UsageLimitsProps {
   emailsSentToday?: number;
@@ -11,6 +14,8 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
   const emailPct = Math.min((emailsSentToday / DAILY_EMAIL_LIMIT) * 100, 100);
   const emailOver = emailsSentToday >= DAILY_EMAIL_LIMIT;
   const emailWarning = emailPct >= 75;
+  const { balance, loading: quosLoading, refreshBalance } = useQuos();
+  const [showTopUp, setShowTopUp] = useState(false);
 
   const [twilioBalance, setTwilioBalance] = useState<string | null>(null);
   const [twilioCurrency, setTwilioCurrency] = useState("USD");
@@ -34,9 +39,32 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
     check();
   }, []);
 
+  // Handle quos_purchased URL param
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const purchased = params.get("quos_purchased");
+    if (purchased) {
+      const amount = parseInt(purchased);
+      if (amount > 0) {
+        supabase.functions.invoke("fulfill-quos", { body: { quos_amount: amount } }).then(() => {
+          refreshBalance();
+        });
+      }
+      // Clean up URL
+      const url = new URL(window.location.href);
+      url.searchParams.delete("quos_purchased");
+      url.searchParams.delete("quos_cancelled");
+      window.history.replaceState({}, "", url.pathname);
+    }
+  }, []);
+
   const balanceNum = twilioBalance != null ? parseFloat(twilioBalance) : null;
   const twilioEmpty = balanceNum != null && balanceNum <= 0;
   const twilioLow = balanceNum != null && balanceNum > 0 && balanceNum < 5;
+
+  const monthlyPct = Math.min((balance.monthly_quos / 50) * 100, 100);
+  const quosLow = balance.monthly_quos <= 10 && balance.monthly_quos > 0;
+  const quosEmpty = balance.monthly_quos === 0;
 
   return (
     <div className={`rounded-xl border bg-card p-5 ${emailOver ? "border-destructive/50" : emailWarning ? "border-amber-500/50" : ""}`}>
@@ -46,8 +74,8 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
         </h3>
       </div>
 
-      <div className={`grid gap-6 ${twilioConnected ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
-        {/* Email usage - left */}
+      <div className="grid gap-6 grid-cols-1 sm:grid-cols-2">
+        {/* Email usage */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-sm font-sans text-foreground flex items-center gap-1.5">
@@ -83,7 +111,47 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
           )}
         </div>
 
-        {/* Twilio credits - right */}
+        {/* AI Quos */}
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-sm font-sans text-foreground flex items-center gap-1.5">
+              <Zap className="w-3.5 h-3.5 text-purple-500" /> AI Quos
+            </span>
+            <span className={`text-sm font-semibold font-sans ${quosEmpty ? "text-destructive" : quosLow ? "text-amber-500" : "text-foreground"}`}>
+              {balance.monthly_quos}/50
+            </span>
+          </div>
+          <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all bg-gradient-to-r from-purple-500 to-blue-500"
+              style={{ width: `${monthlyPct}%` }}
+            />
+          </div>
+          {balance.top_up_quos > 0 && (
+            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
+              <Zap className="w-3 h-3 text-purple-400" />
+              + {balance.top_up_quos} top-up Quos available
+            </p>
+          )}
+          {quosEmpty && (
+            <p className="text-xs text-destructive mt-1.5">Monthly Quos exhausted</p>
+          )}
+          {!quosEmpty && quosLow && (
+            <p className="text-xs text-amber-600 mt-1.5 flex items-center gap-1">
+              <AlertTriangle className="w-3 h-3" />
+              Running low on monthly Quos
+            </p>
+          )}
+          <Button
+            size="sm"
+            className="mt-3 w-full gap-1.5 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md font-semibold"
+            onClick={() => setShowTopUp(true)}
+          >
+            <Zap className="w-3.5 h-3.5" /> Top Up Quos
+          </Button>
+        </div>
+
+        {/* Twilio credits */}
         {twilioConnected && balanceNum != null && (
           <div>
             <div className="flex items-center justify-between mb-1.5">
@@ -136,6 +204,8 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
           </div>
         )}
       </div>
+
+      <QuoTopUpModal open={showTopUp} onOpenChange={setShowTopUp} onPurchaseComplete={refreshBalance} />
     </div>
   );
 };
