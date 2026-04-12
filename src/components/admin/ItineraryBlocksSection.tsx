@@ -940,6 +940,11 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       toast.error("Select at least one section to include");
       return;
     }
+    // Open window immediately on user click to avoid popup blockers
+    const win = window.open("", "_blank");
+    if (win) {
+      win.document.write("<html><head><title>Generating PDF…</title></head><body><p>Generating your PDF, please wait…</p></body></html>");
+    }
     setGeneratingPdf(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -949,14 +954,15 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       });
       if (res.error) throw new Error(res.error.message);
       const { html } = res.data;
-      const win = window.open("", "_blank");
       if (win) {
+        win.document.open();
         win.document.write(html);
         win.document.close();
         setTimeout(() => win.print(), 500);
       }
     } catch (err: any) {
       toast.error(err.message || "Failed to generate PDF");
+      if (win) win.close();
     }
     setGeneratingPdf(false);
     setShowPdfOptions(false);
