@@ -1057,6 +1057,7 @@ const AdminVendorDetail = () => {
           onOpenChange={setShowAiLookup}
           vendorId={vendor.id}
           vendorName={vendor.name}
+          hasAddress={!!vendor.address}
           onComplete={() => fetchVendor()}
         />
       )}

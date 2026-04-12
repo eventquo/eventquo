@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Sparkles, Zap, Loader2, AlertTriangle, Check, Instagram, Facebook, Linkedin, Globe, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import QuoTopUpModal from "@/components/admin/QuoTopUpModal";
 import { useQuos } from "@/hooks/useQuos";
@@ -24,6 +25,7 @@ interface AiVendorLookupDialogProps {
   onOpenChange: (open: boolean) => void;
   vendorId: string;
   vendorName: string;
+  hasAddress: boolean;
   onComplete: () => void;
 }
 
@@ -37,11 +39,12 @@ interface LookupResult {
   google_rating: number | null;
 }
 
-const AiVendorLookupDialog = ({ open, onOpenChange, vendorId, vendorName, onComplete }: AiVendorLookupDialogProps) => {
+const AiVendorLookupDialog = ({ open, onOpenChange, vendorId, vendorName, hasAddress, onComplete }: AiVendorLookupDialogProps) => {
   const [searching, setSearching] = useState(false);
   const [result, setResult] = useState<LookupResult | null>(null);
   const [fieldsUpdated, setFieldsUpdated] = useState(0);
   const [showTopUp, setShowTopUp] = useState(false);
+  const [locationHint, setLocationHint] = useState("");
   const { totalQuos, refreshBalance } = useQuos();
 
   const handleSearch = async () => {
@@ -55,7 +58,7 @@ const AiVendorLookupDialog = ({ open, onOpenChange, vendorId, vendorName, onComp
 
     try {
       const { data, error } = await supabase.functions.invoke("ai-vendor-lookup", {
-        body: { vendor_id: vendorId },
+        body: { vendor_id: vendorId, location_hint: locationHint.trim() || undefined },
       });
 
       if (error) {
@@ -94,7 +97,7 @@ const AiVendorLookupDialog = ({ open, onOpenChange, vendorId, vendorName, onComp
   const handleClose = () => {
     if (!searching) {
       onOpenChange(false);
-      setTimeout(() => { setResult(null); setFieldsUpdated(0); }, 300);
+      setTimeout(() => { setResult(null); setFieldsUpdated(0); setLocationHint(""); }, 300);
     }
   };
 
@@ -144,6 +147,19 @@ const AiVendorLookupDialog = ({ open, onOpenChange, vendorId, vendorName, onComp
                   <li>Only fill in fields that are currently empty</li>
                 </ul>
               </div>
+
+              {!hasAddress && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-foreground">Location (City, State/Province)</label>
+                  <Input
+                    placeholder="e.g. Toronto, ON"
+                    value={locationHint}
+                    onChange={(e) => setLocationHint(e.target.value)}
+                    className="text-sm"
+                  />
+                  <p className="text-[11px] text-muted-foreground">Helps AI find the correct business. Optional but recommended.</p>
+                </div>
+              )}
 
               <Button
                 onClick={handleSearch}
