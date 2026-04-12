@@ -350,25 +350,25 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
             </SelectContent>
           </Select>
         </div>
-        {/* Row 2: Action buttons */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button size="sm" variant="outline" onClick={() => setShowCsvImport(true)} className="gap-1.5 hidden sm:inline-flex">
-            <FileUp className="w-3.5 h-3.5" /> Import CSV
-          </Button>
+        {/* Row 2: Scan + Categories full-width on mobile */}
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
           <Button
             size="sm"
             disabled={scanning}
             onClick={() => receiptScanRef.current?.click()}
-            className="gap-1.5 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md"
+            className="gap-1.5 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md w-full sm:w-auto"
           >
             {scanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
             {scanning ? "Scanning…" : "Scan Receipt"}
           </Button>
-          <Button size="sm" variant="outline" onClick={() => setShowCategoryDialog(true)} className="gap-1.5">
+          <Button size="sm" variant="outline" onClick={() => setShowCategoryDialog(true)} className="gap-1.5 w-full sm:w-auto">
             <Settings className="w-3.5 h-3.5" /> Categories
           </Button>
+          <Button size="sm" variant="outline" onClick={() => setShowCsvImport(true)} className="gap-1.5 hidden sm:inline-flex">
+            <FileUp className="w-3.5 h-3.5" /> Import CSV
+          </Button>
           {!onAddRef && (
-            <Button size="sm" onClick={() => { resetForm(); setShowDialog(true); }} className="gap-2 ml-auto">
+            <Button size="sm" onClick={() => { resetForm(); setShowDialog(true); }} className="gap-2 sm:ml-auto col-span-2 sm:col-span-1">
               <Plus className="w-4 h-4" /> Add Expense
             </Button>
           )}
