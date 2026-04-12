@@ -287,7 +287,7 @@ Deno.serve(async (req) => {
       if (allVendorIds.size > 0) {
         const { data: vendorRows } = await serviceClient
           .from("vendors")
-          .select("id, name, category, contact_name, contact_email, contact_phone, website")
+          .select("id, name, category, contact_name, contact_email, contact_phone, website, instagram, facebook, x_handle, linkedin, tiktok")
           .in("id", Array.from(allVendorIds));
 
         if (vendorRows && vendorRows.length > 0) {
@@ -302,18 +302,26 @@ Deno.serve(async (req) => {
           vendorListHtml += `<div class="vendor-list-section">`;
           vendorListHtml += `<div class="vendor-list-header"><span>Vendor List</span></div>`;
           vendorListHtml += `<table class="vendor-table"><thead><tr>
-            <th>Vendor</th><th>Category</th><th>Contact</th><th>Phone / Email</th>
+            <th>Vendor</th><th>Category</th><th>Contact</th><th>Phone / Email</th><th>Socials</th>
           </tr></thead><tbody>`;
 
           for (const v of vendorRows as any[]) {
             const contactParts: string[] = [];
             if (v.contact_phone) contactParts.push(escapeHtml(v.contact_phone));
             if (v.contact_email) contactParts.push(escapeHtml(v.contact_email));
+            const socialParts: string[] = [];
+            if (v.instagram) socialParts.push(`<a href="https://instagram.com/${escapeHtml(v.instagram.replace(/^@/, ""))}" style="color:${brandColor};text-decoration:none;">IG</a>`);
+            if (v.facebook) socialParts.push(`<a href="${v.facebook.startsWith("http") ? escapeHtml(v.facebook) : "https://facebook.com/" + escapeHtml(v.facebook)}" style="color:${brandColor};text-decoration:none;">FB</a>`);
+            if (v.x_handle) socialParts.push(`<a href="https://x.com/${escapeHtml(v.x_handle.replace(/^@/, ""))}" style="color:${brandColor};text-decoration:none;">X</a>`);
+            if (v.linkedin) socialParts.push(`<a href="${v.linkedin.startsWith("http") ? escapeHtml(v.linkedin) : "https://linkedin.com/in/" + escapeHtml(v.linkedin)}" style="color:${brandColor};text-decoration:none;">LI</a>`);
+            if (v.tiktok) socialParts.push(`<a href="https://tiktok.com/@${escapeHtml(v.tiktok.replace(/^@/, ""))}" style="color:${brandColor};text-decoration:none;">TT</a>`);
+            if (v.website) socialParts.push(`<a href="${v.website.startsWith("http") ? escapeHtml(v.website) : "https://" + escapeHtml(v.website)}" style="color:${brandColor};text-decoration:none;">Web</a>`);
             vendorListHtml += `<tr>
               <td class="vendor-name-cell">${escapeHtml(v.name)}</td>
               <td>${escapeHtml(v.category || "—")}</td>
               <td>${escapeHtml(v.contact_name || "—")}</td>
               <td class="vendor-contact-cell">${contactParts.join("<br/>") || "—"}</td>
+              <td style="font-size:10px;">${socialParts.join(" · ") || "—"}</td>
             </tr>`;
           }
 
