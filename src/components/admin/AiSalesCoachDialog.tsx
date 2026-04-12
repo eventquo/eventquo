@@ -79,7 +79,7 @@ export default function AiSalesCoachDialog({ open, onOpenChange, clientId, clien
   return (
     <>
       <Dialog open={open} onOpenChange={handleClose}>
-        <DialogContent className="max-w-2xl h-[85vh] flex flex-col overflow-hidden">
+        <DialogContent className="max-w-2xl flex flex-col h-full">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-foreground">
               <Sparkles className="w-5 h-5 text-purple-600" />
