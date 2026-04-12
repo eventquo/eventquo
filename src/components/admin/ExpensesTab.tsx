@@ -369,7 +369,7 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
             className="gap-1.5 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md w-full sm:w-auto"
           >
             {scanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
-            {scanning ? "Scanning…" : "Scan Receipt"}
+            {scanning ? "Scanning…" : <><span>Scan Receipt</span><span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] font-bold bg-yellow-400/90 text-yellow-900"><Zap className="w-2.5 h-2.5" />1</span></>}
           </Button>
           <Button size="sm" variant="outline" onClick={() => setShowCategoryDialog(true)} className="gap-1.5 w-full sm:w-auto">
             <Settings className="w-3.5 h-3.5" /> Categories
@@ -618,6 +618,7 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
         onImported={fetchAll}
         categories={categories}
       />
+      <QuoTopUpModal open={showQuoTopUp} onOpenChange={setShowQuoTopUp} requiredQuos={1} onPurchaseComplete={refreshBalance} />
     </div>
   );
 };
