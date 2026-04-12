@@ -284,14 +284,17 @@ Deno.serve(async (req) => {
         if (evt.vendor_id) allVendorIds.add(evt.vendor_id);
       }
 
+      console.log(`Vendor list: includeVendorList=${includeVendorList}, allBlockEvents=${allBlockEvents.length}, eventVendorMap keys=${Object.keys(eventVendorMap).length}, allVendorIds=${allVendorIds.size}`);
+
       if (allVendorIds.size > 0) {
-        const { data: vendorRows } = await serviceClient
+        const { data: vendorRows, error: vendorErr } = await serviceClient
           .from("vendors")
           .select("id, name, category, contact_name, contact_email, contact_phone, website, instagram, facebook, x_handle, linkedin, tiktok")
           .in("id", Array.from(allVendorIds));
 
+        console.log(`Vendor query: found=${vendorRows?.length || 0}, error=${vendorErr?.message || 'none'}`);
+
         if (vendorRows && vendorRows.length > 0) {
-          // Sort by category then name
           vendorRows.sort((a: any, b: any) => {
             const catA = (a.category || "").toLowerCase();
             const catB = (b.category || "").toLowerCase();
@@ -327,6 +330,8 @@ Deno.serve(async (req) => {
 
           vendorListHtml += `</tbody></table></div>`;
         }
+      } else {
+        vendorListHtml = `<div class="vendor-list-section"><div class="vendor-list-header"><span>Vendor List</span></div><p class="empty-msg">No vendors assigned to itinerary events.</p></div>`;
       }
     }
 
