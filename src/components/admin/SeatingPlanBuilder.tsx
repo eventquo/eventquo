@@ -23,6 +23,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Slider } from "@/components/ui/slider";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import QuoTopUpModal from "@/components/admin/QuoTopUpModal";
 import {
   DndContext, DragOverlay, useDraggable, useDroppable,
   PointerSensor, useSensor, useSensors,
@@ -3168,6 +3169,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         </DialogContent>
       </Dialog>
       </DndContext>
+      <QuoTopUpModal open={showQuoTopUp} onOpenChange={setShowQuoTopUp} requiredQuos={7} />
     </div>
   );
 };
