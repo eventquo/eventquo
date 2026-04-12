@@ -67,7 +67,7 @@ export default function AiSalesCoachDialog({ open, onOpenChange, clientId, clien
   return (
     <>
       <Dialog open={open} onOpenChange={handleClose}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl h-[85vh] flex flex-col overflow-hidden">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-foreground">
               <Sparkles className="w-5 h-5 text-purple-600" />
@@ -76,7 +76,7 @@ export default function AiSalesCoachDialog({ open, onOpenChange, clientId, clien
           </DialogHeader>
 
           {!analysis && !loading && (
-            <div className="space-y-4 pt-2">
+            <div className="space-y-4 pt-2 flex-1 overflow-y-auto">
               <p className="text-sm text-foreground">
                 AI will analyze <strong>{clientName}'s</strong> complete profile including notes, emails, engagement (opens & clicks), payments, social activity, and pipeline position to give you specific, actionable advice on how to close this sale.
               </p>
@@ -107,7 +107,7 @@ export default function AiSalesCoachDialog({ open, onOpenChange, clientId, clien
           )}
 
           {loading && (
-            <div className="flex flex-col items-center justify-center py-12 gap-3">
+            <div className="flex flex-col items-center justify-center flex-1 gap-3">
               <Loader2 className="w-8 h-8 animate-spin text-purple-600" />
               <p className="text-sm text-muted-foreground">Analyzing {clientName}'s profile & activity...</p>
               <p className="text-xs text-muted-foreground">This may take a few seconds</p>
@@ -115,7 +115,7 @@ export default function AiSalesCoachDialog({ open, onOpenChange, clientId, clien
           )}
 
           {analysis && (
-            <div className="prose prose-sm max-w-none pt-2 text-foreground prose-headings:text-foreground prose-strong:text-foreground prose-li:text-foreground">
+            <div className="prose prose-sm max-w-none pt-2 flex-1 overflow-y-auto text-foreground prose-headings:text-foreground prose-strong:text-foreground prose-li:text-foreground">
               <ReactMarkdown>{analysis}</ReactMarkdown>
               <div className="flex justify-end pt-4 border-t mt-4">
                 <Button variant="outline" onClick={() => handleClose(false)}>
