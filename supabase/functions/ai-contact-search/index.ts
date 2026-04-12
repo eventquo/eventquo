@@ -59,12 +59,13 @@ serve(async (req) => {
       });
     }
 
-    // Fetch all contacts for this org (with tags)
-    const [{ data: clients }, { data: contactTags }, { data: tags }, { data: clientTypes }] = await Promise.all([
-      supabase.from("clients").select("id, first_name, last_name, email, phone, client_type, company_name, location, source, notes, created_at, has_portal_access").eq("org_id", orgId),
+    // Fetch all contacts for this org (with tags + email engagement)
+    const [{ data: clients }, { data: contactTags }, { data: tags }, { data: clientTypes }, { data: emails }] = await Promise.all([
+      supabase.from("clients").select("id, first_name, last_name, email, phone, client_type, company_name, location, source, notes, created_at, has_portal_access, pipeline_stage_id").eq("org_id", orgId),
       supabase.from("contact_tags").select("client_id, tag_id"),
       supabase.from("tags").select("id, name").eq("org_id", orgId),
       supabase.from("client_types").select("key, label").eq("org_id", orgId),
+      supabase.from("emails").select("client_id, opens_count, clicks_count, last_opened_at, last_clicked_at, sent_at, direction, send_status, subject").eq("direction", "outbound").not("client_id", "is", null),
     ]);
 
     if (!clients || clients.length === 0) {
@@ -82,9 +83,26 @@ serve(async (req) => {
       if (name) clientTagNames[ct.client_id].push(name);
     }
 
+    // Build email engagement summary per client
+    const clientEmailStats: Record<string, { totalSent: number; totalOpens: number; totalClicks: number; lastOpened: string | null; lastClicked: string | null }> = {};
+    for (const e of (emails || [])) {
+      if (!e.client_id) continue;
+      if (!clientEmailStats[e.client_id]) {
+        clientEmailStats[e.client_id] = { totalSent: 0, totalOpens: 0, totalClicks: 0, lastOpened: null, lastClicked: null };
+      }
+      const s = clientEmailStats[e.client_id];
+      s.totalSent++;
+      s.totalOpens += (e.opens_count || 0);
+      s.totalClicks += (e.clicks_count || 0);
+      if (e.last_opened_at && (!s.lastOpened || e.last_opened_at > s.lastOpened)) s.lastOpened = e.last_opened_at;
+      if (e.last_clicked_at && (!s.lastClicked || e.last_clicked_at > s.lastClicked)) s.lastClicked = e.last_clicked_at;
+    }
+
     // Build type label map
     const typeMap: Record<string, string> = { lead: "Lead", booked: "Booked", current: "Current Contact", past: "Past Contact" };
     for (const ct of (clientTypes || [])) typeMap[ct.key] = ct.label;
+
+    const now = new Date().toISOString();
 
     // Create a compact summary for AI
     const contactSummaries = clients.map((c: any, i: number) => {
@@ -96,13 +114,25 @@ serve(async (req) => {
       if (c.notes) parts.push(`notes:${c.notes.substring(0, 80)}`);
       if (clientTagNames[c.id]?.length) parts.push(`tags:${clientTagNames[c.id].join(",")}`);
       if (c.has_portal_access) parts.push("portal:yes");
+      // Email engagement
+      const es = clientEmailStats[c.id];
+      if (es) {
+        parts.push(`emails_sent:${es.totalSent}|opens:${es.totalOpens}|clicks:${es.totalClicks}`);
+        if (es.lastOpened) parts.push(`last_opened:${es.lastOpened}`);
+        if (es.lastClicked) parts.push(`last_clicked:${es.lastClicked}`);
+      }
+      parts.push(`created:${c.created_at}`);
       return parts.join("|");
     }).join("\n");
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const systemPrompt = `You are a contact search assistant for an event planning CRM. The user will describe what kind of contacts they're looking for in plain English. You have a list of contacts with their details. Return ONLY the indices (the #N numbers) of matching contacts as a JSON array of numbers. If no contacts match, return an empty array. Be generous in matching - if the description loosely fits, include them. Consider name, type, company, location, source, notes, tags, and any other details.
+    const systemPrompt = `You are a contact search assistant for an event planning CRM. The user will describe what kind of contacts they're looking for in plain English. You have a list of contacts with their details including email engagement data (opens_count, clicks_count, last_opened, last_clicked timestamps).
+
+Current time: ${now}
+
+Return ONLY the indices (the #N numbers) of matching contacts as a JSON array of numbers. If no contacts match, return an empty array. Be generous in matching - if the description loosely fits, include them. Consider name, type, company, location, source, notes, tags, email engagement data, timestamps, and any other details.
 
 IMPORTANT: Return ONLY a JSON array of numbers like [0, 3, 7]. No other text.`;
 
@@ -170,7 +200,6 @@ IMPORTANT: Return ONLY a JSON array of numbers like [0, 3, 7]. No other text.`;
         indices = parsed.indices || [];
         summary = parsed.summary || "";
       } catch {
-        // fallback: try to parse content directly
         const content = aiData.choices?.[0]?.message?.content || "[]";
         const match = content.match(/\[[\d,\s]*\]/);
         if (match) indices = JSON.parse(match[0]);
