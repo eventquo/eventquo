@@ -1120,20 +1120,33 @@ const AdminClients = () => {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input placeholder="Quick search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10 text-[16px] sm:text-sm" />
         </div>
-        <div className="hidden sm:flex">
-          <TableViewSettings
-            columns={ALL_COLUMNS}
-            visibleColumns={visibleColumns}
-            onVisibleColumnsChange={setVisibleColumns}
-            groupByOptions={GROUP_BY_OPTIONS}
-            groupBy={groupBy}
-            onGroupByChange={setGroupBy}
-            sort={sort}
-            onSortChange={setSort}
-            columnWidths={columnWidths}
-            onColumnWidthsChange={setColumnWidths}
-            section="contacts"
-          />
+        <div className="flex items-center gap-2 sm:ml-auto">
+          <div className="hidden sm:flex">
+            <TableViewSettings
+              columns={ALL_COLUMNS}
+              visibleColumns={visibleColumns}
+              onVisibleColumnsChange={setVisibleColumns}
+              groupByOptions={GROUP_BY_OPTIONS}
+              groupBy={groupBy}
+              onGroupByChange={setGroupBy}
+              sort={sort}
+              onSortChange={setSort}
+              columnWidths={columnWidths}
+              onColumnWidthsChange={setColumnWidths}
+              section="contacts"
+            />
+          </div>
+          <Button
+            onClick={() => setShowAiSearch(true)}
+            size="sm"
+            className="gap-1.5 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md font-semibold"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            AI Search
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-white/20 text-white/90 text-[10px] font-bold">
+              <Zap className="w-2.5 h-2.5" />2
+            </span>
+          </Button>
         </div>
       </div>
       )}
