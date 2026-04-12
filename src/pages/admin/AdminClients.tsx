@@ -999,6 +999,18 @@ const AdminClients = () => {
         tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Contacts" mainIcon={Users} />}
       >
         {sectionTab === "main" && <>
+          <Button
+            onClick={() => setShowAiSearch(true)}
+            size="sm"
+            variant="ghost"
+            className="gap-1.5 text-muted-foreground hover:text-foreground hover:bg-muted/50"
+          >
+            <Sparkles className="w-4 h-4 text-purple-500" />
+            <span className="hidden sm:inline">AI Search</span>
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-yellow-400/30 text-yellow-200 border border-yellow-300/40 backdrop-blur-md shadow-inner text-[10px] font-bold">
+              <Zap className="w-2.5 h-2.5" />2
+            </span>
+          </Button>
           <Button 
             onClick={() => setShowFilters(true)} 
             size="sm" 
