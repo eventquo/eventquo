@@ -335,51 +335,44 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
       </div>
 
       {/* Search + filters + actions */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-4">
-        <div className="relative flex-1 w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Search expenses…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9 text-sm" />
+      <div className="flex flex-col gap-3 mb-4">
+        {/* Row 1: Search + Category filter */}
+        <div className="flex items-center gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input placeholder="Search expenses…" value={search} onChange={e => setSearch(e.target.value)} className="pl-9 text-[16px] sm:text-sm" />
+          </div>
+          <Select value={filterCategory} onValueChange={setFilterCategory}>
+            <SelectTrigger className="w-[160px] shrink-0"><SelectValue placeholder="All Categories" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Categories</SelectItem>
+              {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
-        <Select value={filterCategory} onValueChange={setFilterCategory}>
-          <SelectTrigger className="w-[180px]"><SelectValue placeholder="All Categories" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
-            {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Button size="sm" variant="outline" onClick={() => setShowCsvImport(true)} className="gap-1.5">
-          <FileUp className="w-3.5 h-3.5" /> Import CSV
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={scanning}
-          onClick={() => receiptScanRef.current?.click()}
-          className="gap-1.5 border-purple-400/50 bg-gradient-to-br from-purple-500/10 to-blue-500/10 hover:from-purple-500/20 hover:to-blue-500/20 text-purple-700 dark:text-purple-300"
-        >
-          {scanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
-          {scanning ? "Scanning…" : "Scan Receipt"}
-        </Button>
-        <input
-          ref={receiptScanRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) handleScanReceipt(file);
-            e.target.value = "";
-          }}
-        />
-        <Button size="sm" variant="outline" onClick={() => setShowCategoryDialog(true)} className="gap-1.5">
-          <Settings className="w-3.5 h-3.5" /> Categories
-        </Button>
-        {!onAddRef && (
-          <Button size="sm" onClick={() => { resetForm(); setShowDialog(true); }} className="gap-2">
-            <Plus className="w-4 h-4" /> Add Expense
+        {/* Row 2: Action buttons */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button size="sm" variant="outline" onClick={() => setShowCsvImport(true)} className="gap-1.5 hidden sm:inline-flex">
+            <FileUp className="w-3.5 h-3.5" /> Import CSV
           </Button>
-        )}
+          <Button
+            size="sm"
+            disabled={scanning}
+            onClick={() => receiptScanRef.current?.click()}
+            className="gap-1.5 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md"
+          >
+            {scanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
+            {scanning ? "Scanning…" : "Scan Receipt"}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setShowCategoryDialog(true)} className="gap-1.5">
+            <Settings className="w-3.5 h-3.5" /> Categories
+          </Button>
+          {!onAddRef && (
+            <Button size="sm" onClick={() => { resetForm(); setShowDialog(true); }} className="gap-2 ml-auto">
+              <Plus className="w-4 h-4" /> Add Expense
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Expenses table */}
