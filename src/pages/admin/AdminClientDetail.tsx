@@ -35,6 +35,7 @@ import ContactPipeline from "@/components/admin/ContactPipeline";
 import ContactAppointments from "@/components/admin/ContactAppointments";
 import ContactFilesStorage from "@/components/admin/ContactFilesStorage";
 import AiSocialLookupDialog from "@/components/admin/AiSocialLookupDialog";
+import AiSalesCoachDialog from "@/components/admin/AiSalesCoachDialog";
 
 // X/Twitter icon
 const XIcon = ({ className }: { className?: string }) => (
@@ -199,6 +200,7 @@ const AdminClientDetail = () => {
 
   const [sendingInvite, setSendingInvite] = useState(false);
   const [showAiSocialLookup, setShowAiSocialLookup] = useState(false);
+  const [showAiSalesCoach, setShowAiSalesCoach] = useState(false);
 
   // Flow enrollments
   interface FlowEnrollment {
@@ -916,6 +918,16 @@ const AdminClientDetail = () => {
                     AI Lookup
                     <span className="inline-flex items-center gap-0.5 px-1 py-0 rounded bg-white/20 text-[9px] font-bold">
                       <Zap className="w-2 h-2" />3
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => setShowAiSalesCoach(true)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:from-purple-700 hover:to-blue-700 transition-colors"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    AI Sales Coach
+                    <span className="inline-flex items-center gap-0.5 px-1 py-0 rounded bg-white/20 text-[9px] font-bold">
+                      <Zap className="w-2 h-2" />5
                     </span>
                   </button>
                 </div>
@@ -1866,6 +1878,16 @@ const AdminClientDetail = () => {
           clientId={clientId!}
           clientName={`${client.first_name} ${client.last_name || ""}`.trim()}
           onComplete={fetchData}
+        />
+      )}
+
+      {/* AI Sales Coach Dialog */}
+      {client && (
+        <AiSalesCoachDialog
+          open={showAiSalesCoach}
+          onOpenChange={setShowAiSalesCoach}
+          clientId={clientId!}
+          clientName={`${client.first_name} ${client.last_name || ""}`.trim()}
         />
       )}
     </>
