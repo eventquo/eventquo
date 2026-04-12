@@ -22,10 +22,27 @@ serve(async (req) => {
     const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
     if (authErr || !user) throw new Error("Not authenticated");
 
-    const { client_id } = await req.json();
+    const body = await req.json();
+    const { client_id, updates: userUpdates } = body;
     if (!client_id) {
       return new Response(JSON.stringify({ error: "client_id is required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // If userUpdates is provided, this is the save step (no Quo cost)
+    if (userUpdates && typeof userUpdates === "object") {
+      const allowed = ["instagram", "facebook", "x_handle", "linkedin", "tiktok", "website", "notes"];
+      const sanitized: Record<string, any> = {};
+      for (const key of allowed) {
+        if (key in userUpdates) sanitized[key] = userUpdates[key];
+      }
+      if (Object.keys(sanitized).length > 0) {
+        const { error: updateErr } = await supabase.from("clients").update(sanitized).eq("id", client_id);
+        if (updateErr) throw new Error("Failed to update client: " + updateErr.message);
+      }
+      return new Response(JSON.stringify({ success: true, fields_updated: Object.keys(sanitized).length }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
@@ -90,15 +107,7 @@ IMPORTANT RULES:
 
 Name: ${fullName}${companyHint}${locationHint}${emailHint}
 
-Current known info:
-${client.instagram ? `Instagram: @${client.instagram}` : "Instagram: unknown"}
-${client.facebook ? `Facebook: ${client.facebook}` : "Facebook: unknown"}
-${client.x_handle ? `X/Twitter: @${client.x_handle}` : "X/Twitter: unknown"}
-${client.linkedin ? `LinkedIn: ${client.linkedin}` : "LinkedIn: unknown"}
-${client.tiktok ? `TikTok: @${client.tiktok}` : "TikTok: unknown"}
-${client.website ? `Website: ${client.website}` : "Website: unknown"}
-
-Please find any missing profiles and generate a professional About summary.`;
+Please find all profiles you can and generate a professional About summary.`;
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -150,7 +159,7 @@ Please find any missing profiles and generate a professional About summary.`;
     const aiData = await aiResponse.json();
     const toolCall = aiData.choices?.[0]?.message?.tool_calls?.[0];
     
-    let result = { instagram: null, facebook: null, x_handle: null, linkedin: null, tiktok: null, website: null, about: "" };
+    let result: any = { instagram: null, facebook: null, x_handle: null, linkedin: null, tiktok: null, website: null, about: "" };
     
     if (toolCall?.function?.arguments) {
       try {
@@ -160,44 +169,24 @@ Please find any missing profiles and generate a professional About summary.`;
       }
     }
 
-    // Build update object - only update fields that are currently empty and AI found something
-    const updates: Record<string, any> = {};
-    if (!client.instagram && result.instagram) updates.instagram = result.instagram.replace("@", "");
-    if (!client.facebook && result.facebook) updates.facebook = result.facebook;
-    if (!client.x_handle && result.x_handle) updates.x_handle = result.x_handle.replace("@", "");
-    if (!client.linkedin && result.linkedin) updates.linkedin = result.linkedin;
-    if (!client.tiktok && result.tiktok) updates.tiktok = result.tiktok.replace("@", "");
-    if (!client.website && result.website) updates.website = result.website;
-    
-    // Always update notes with the About if we got one
-    if (result.about) {
-      const existingNotes = client.notes || "";
-      const aiAbout = `[AI Generated About]\n${result.about}`;
-      updates.notes = existingNotes ? `${aiAbout}\n\n---\n\n${existingNotes}` : aiAbout;
-    }
+    // Clean up handles
+    if (result.instagram) result.instagram = result.instagram.replace("@", "");
+    if (result.x_handle) result.x_handle = result.x_handle.replace("@", "");
+    if (result.tiktok) result.tiktok = result.tiktok.replace("@", "");
 
-    // Apply updates
-    if (Object.keys(updates).length > 0) {
-      const { error: updateErr } = await supabase
-        .from("clients")
-        .update(updates)
-        .eq("id", client_id);
-      if (updateErr) throw new Error("Failed to update client: " + updateErr.message);
-    }
-
+    // Return found results + existing values — let frontend handle conflict resolution
     return new Response(JSON.stringify({
       success: true,
-      updates,
-      found: {
-        instagram: result.instagram,
-        facebook: result.facebook,
-        x_handle: result.x_handle,
-        linkedin: result.linkedin,
-        tiktok: result.tiktok,
-        website: result.website,
-        about: result.about,
+      found: result,
+      existing: {
+        instagram: client.instagram || null,
+        facebook: client.facebook || null,
+        x_handle: client.x_handle || null,
+        linkedin: client.linkedin || null,
+        tiktok: client.tiktok || null,
+        website: client.website || null,
+        notes: client.notes || null,
       },
-      fields_updated: Object.keys(updates).length,
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
