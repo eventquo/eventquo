@@ -1150,7 +1150,21 @@ const AdminClients = () => {
       </div>
       )}
 
-      {activeFilterCount > 0 && (
+      {aiFilterIds && (
+        <div className="flex items-center gap-2 mb-3 px-3 py-2 rounded-lg bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20">
+          <Sparkles className="w-4 h-4 text-purple-500 shrink-0" />
+          <span className="text-xs text-foreground flex-1">
+            <strong>AI Search:</strong> {aiSummary || `${filtered.length} matching contact${filtered.length !== 1 ? "s" : ""}`}
+          </span>
+          <button
+            onClick={() => { setAiFilterIds(null); setAiSummary(""); }}
+            className="text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
         <div className="flex items-center gap-2 mb-3 flex-wrap">
           <span className="text-xs text-muted-foreground font-sans">Active filters:</span>
           {filters.client_type && (
