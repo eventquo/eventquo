@@ -2089,7 +2089,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                                 disabled={importingFloorPlan}
                               >
                                 {importingFloorPlan ? <Loader2 className="w-4 h-4 animate-spin text-purple-500" /> : <Wand2 className="w-4 h-4 text-purple-500" />}
-                                <span className="text-[10px] leading-tight flex items-center gap-1">{importingFloorPlan ? <span className="text-purple-600">Analyzing...</span> : <><span className="bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent font-medium">AI Import</span> <span className="text-[7px] font-bold px-1 py-0.5 rounded-sm bg-gradient-to-r from-purple-500 to-blue-500 text-white">BETA</span></>}</span>
+                                <span className="text-[10px] leading-tight flex items-center gap-1">{importingFloorPlan ? <span className="text-purple-600">Analyzing...</span> : <><span className="bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent font-medium">AI Import</span> <span className="text-[7px] font-bold px-1 py-0.5 rounded-sm bg-yellow-400 text-yellow-900 flex items-center gap-0.5"><Zap className="w-2 h-2" />7</span></>}</span>
                               </button>
                               <input ref={importInputRef} type="file" accept="image/*,.pdf" className="hidden" onChange={handleImportFloorPlan} />
                             </>
