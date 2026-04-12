@@ -15,19 +15,15 @@ interface QuoTopUpModalProps {
 const QuoTopUpModal = ({ open, onOpenChange, onPurchaseComplete, requiredQuos }: QuoTopUpModalProps) => {
   const [quantity, setQuantity] = useState(1);
   const [purchasing, setPurchasing] = useState(false);
-  // Default to USD; could be enhanced with org billing address lookup
-  const [currency] = useState<"usd" | "cad">("usd");
 
   const totalQuos = quantity * 50;
   const totalPrice = quantity * 15;
-  const currencySymbol = "$";
-  const currencyLabel = currency.toUpperCase();
 
   const handlePurchase = async () => {
     setPurchasing(true);
     try {
       const { data, error } = await supabase.functions.invoke("purchase-quos", {
-        body: { quantity, currency },
+        body: { quantity },
       });
       if (error) throw error;
       if (data?.url) {
@@ -96,9 +92,8 @@ const QuoTopUpModal = ({ open, onOpenChange, onPurchaseComplete, requiredQuos }:
               </div>
               <div className="text-right">
                 <span className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
-                  {currencySymbol}{totalPrice}
+                  ${totalPrice}
                 </span>
-                <span className="text-sm text-muted-foreground ml-1">{currencyLabel}</span>
               </div>
             </div>
           </div>
@@ -121,7 +116,7 @@ const QuoTopUpModal = ({ open, onOpenChange, onPurchaseComplete, requiredQuos }:
             ) : (
               <>
                 <Zap className="w-5 h-5" />
-                Purchase {totalQuos} Quos — {currencySymbol}{totalPrice} {currencyLabel}
+                Purchase {totalQuos} Quos — ${totalPrice}
               </>
             )}
           </Button>
