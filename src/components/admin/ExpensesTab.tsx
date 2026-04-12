@@ -9,8 +9,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Receipt, Upload, Search, Pencil, Car, Building, Briefcase, X, Loader2, ExternalLink, Settings, FileUp, ChevronDown, Camera, Wand2 } from "lucide-react";
+import { Plus, Trash2, Receipt, Upload, Search, Pencil, Car, Building, Briefcase, X, Loader2, ExternalLink, Settings, FileUp, ChevronDown, Camera, Wand2, Zap } from "lucide-react";
 import ExpenseCsvImportDialog from "./ExpenseCsvImportDialog";
+import QuoTopUpModal from "@/components/admin/QuoTopUpModal";
+import { useQuos } from "@/hooks/useQuos";
 
 interface ExpenseCategory {
   id: string;
