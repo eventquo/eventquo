@@ -7783,63 +7783,78 @@ export type Database = {
           category: string | null
           created_at: string
           email: string | null
+          facebook: string | null
           google_rating: number | null
           has_portal_access: boolean
           hours: string | null
           id: string
+          instagram: string | null
           is_read: boolean | null
           latitude: number | null
+          linkedin: string | null
           longitude: number | null
           name: string
           notes: string | null
           org_id: string | null
           phone: string | null
+          tiktok: string | null
           updated_at: string
           user_id: string | null
           vendor_type: string
           website: string | null
+          x_handle: string | null
         }
         Insert: {
           address?: string | null
           category?: string | null
           created_at?: string
           email?: string | null
+          facebook?: string | null
           google_rating?: number | null
           has_portal_access?: boolean
           hours?: string | null
           id?: string
+          instagram?: string | null
           is_read?: boolean | null
           latitude?: number | null
+          linkedin?: string | null
           longitude?: number | null
           name: string
           notes?: string | null
           org_id?: string | null
           phone?: string | null
+          tiktok?: string | null
           updated_at?: string
           user_id?: string | null
           vendor_type?: string
           website?: string | null
+          x_handle?: string | null
         }
         Update: {
           address?: string | null
           category?: string | null
           created_at?: string
           email?: string | null
+          facebook?: string | null
           google_rating?: number | null
           has_portal_access?: boolean
           hours?: string | null
           id?: string
+          instagram?: string | null
           is_read?: boolean | null
           latitude?: number | null
+          linkedin?: string | null
           longitude?: number | null
           name?: string
           notes?: string | null
           org_id?: string | null
           phone?: string | null
+          tiktok?: string | null
           updated_at?: string
           user_id?: string | null
           vendor_type?: string
           website?: string | null
+          x_handle?: string | null
         }
         Relationships: [
           {
