@@ -99,7 +99,7 @@ const AiContactSearchDialog = ({ open, onOpenChange, onResults }: AiContactSearc
 
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground flex items-center gap-1">
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-yellow-400/30 text-yellow-200 border border-yellow-300/40 backdrop-blur-md shadow-inner text-[10px] font-bold">
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-yellow-500/20 text-yellow-700 dark:text-yellow-400 border border-yellow-500/30 text-[10px] font-bold">
                   <Zap className="w-3 h-3" />2
                 </span>
                 Quos per search
