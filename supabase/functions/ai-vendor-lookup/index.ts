@@ -59,7 +59,7 @@ serve(async (req) => {
     // Fetch vendor info
     const { data: vendor, error: vendorErr } = await supabase
       .from("vendors")
-      .select("name, email, phone, website, notes, address, category, instagram, facebook, x_handle, linkedin, tiktok")
+      .select("name, email, phone, website, notes, address, category, instagram, facebook, x_handle, linkedin, tiktok, google_rating")
       .eq("id", vendor_id)
       .single();
     if (vendorErr || !vendor) throw new Error("Vendor not found");
@@ -71,12 +71,13 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const systemPrompt = `You are a business/company social media research assistant. Given a vendor or company name and details, use your knowledge to find their likely social media profiles and website.
+    const systemPrompt = `You are a business/company research assistant. Given a vendor or company name and details, use your knowledge to find their likely social media profiles, website, and Google Reviews rating.
 
 IMPORTANT RULES:
 - Only return social handles/URLs you are reasonably confident about based on the provided details.
 - If you cannot confidently find a profile, leave the field as null.
 - Do NOT make up handles or URLs. If unsure, return null.
+- For google_rating, return the Google Reviews star rating as a number (e.g. 4.5). Only return if you are confident about the business identity. Return null if unsure.
 - For Instagram, return just the handle without @.
 - For X/Twitter, return just the handle without @.
 - For TikTok, return just the handle without @.
@@ -96,7 +97,7 @@ ${vendor.linkedin ? `LinkedIn: ${vendor.linkedin}` : "LinkedIn: unknown"}
 ${vendor.tiktok ? `TikTok: @${vendor.tiktok}` : "TikTok: unknown"}
 ${vendor.website ? `Website: ${vendor.website}` : "Website: unknown"}
 
-Please find any missing profiles and website.`;
+Please find any missing profiles, website, and Google Reviews rating.`;
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -114,7 +115,7 @@ Please find any missing profiles and website.`;
           type: "function",
           function: {
             name: "return_social_profiles",
-            description: "Return found social media profiles and website for a vendor/company",
+            description: "Return found social media profiles, website, and Google rating for a vendor/company",
             parameters: {
               type: "object",
               properties: {
@@ -124,8 +125,9 @@ Please find any missing profiles and website.`;
                 linkedin: { type: ["string", "null"], description: "LinkedIn company page slug, or null" },
                 tiktok: { type: ["string", "null"], description: "TikTok handle without @, or null" },
                 website: { type: ["string", "null"], description: "Website URL, or null" },
+                google_rating: { type: ["number", "null"], description: "Google Reviews star rating (e.g. 4.5), or null if unknown" },
               },
-              required: ["instagram", "facebook", "x_handle", "linkedin", "tiktok", "website"],
+              required: ["instagram", "facebook", "x_handle", "linkedin", "tiktok", "website", "google_rating"],
               additionalProperties: false,
             },
           },
@@ -147,7 +149,7 @@ Please find any missing profiles and website.`;
     const aiData = await aiResponse.json();
     const toolCall = aiData.choices?.[0]?.message?.tool_calls?.[0];
 
-    let result = { instagram: null, facebook: null, x_handle: null, linkedin: null, tiktok: null, website: null };
+    let result: any = { instagram: null, facebook: null, x_handle: null, linkedin: null, tiktok: null, website: null, google_rating: null };
 
     if (toolCall?.function?.arguments) {
       try {
@@ -165,6 +167,10 @@ Please find any missing profiles and website.`;
     if (!vendor.linkedin && result.linkedin) updates.linkedin = result.linkedin;
     if (!vendor.tiktok && result.tiktok) updates.tiktok = result.tiktok.replace("@", "");
     if (!vendor.website && result.website) updates.website = result.website;
+    if (vendor.google_rating == null && result.google_rating != null) {
+      const rating = parseFloat(result.google_rating);
+      if (!isNaN(rating) && rating >= 0 && rating <= 5) updates.google_rating = rating;
+    }
 
     if (Object.keys(updates).length > 0) {
       const { error: updateErr } = await supabase
