@@ -1343,6 +1343,11 @@ const AdminClients = () => {
         onFiltersChange={setFilters}
         matchingCount={filtered.length}
       />
+      <AiContactSearchDialog
+        open={showAiSearch}
+        onOpenChange={setShowAiSearch}
+        onResults={(ids, summary) => { setAiFilterIds(ids); setAiSummary(summary); }}
+      />
       </>}
     </div>
   );
