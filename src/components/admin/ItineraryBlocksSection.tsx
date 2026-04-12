@@ -921,12 +921,16 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       });
       if (res.error) throw new Error(res.error.message);
       const { html } = res.data;
-      const win = window.open("", "_blank");
-      if (win) {
-        win.document.write(html);
-        win.document.close();
-        setTimeout(() => win.print(), 500);
-      }
+      const blob = new Blob([html], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
     } catch (err: any) {
       toast.error(err.message || "Failed to generate PDF");
     }
