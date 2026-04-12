@@ -9,8 +9,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, Receipt, Upload, Search, Pencil, Car, Building, Briefcase, X, Loader2, ExternalLink, Settings, FileUp, ChevronDown, Camera, Wand2 } from "lucide-react";
+import { Plus, Trash2, Receipt, Upload, Search, Pencil, Car, Building, Briefcase, X, Loader2, ExternalLink, Settings, FileUp, ChevronDown, Camera, Wand2, Zap } from "lucide-react";
 import ExpenseCsvImportDialog from "./ExpenseCsvImportDialog";
+import QuoTopUpModal from "@/components/admin/QuoTopUpModal";
+import { useQuos } from "@/hooks/useQuos";
 
 interface ExpenseCategory {
   id: string;
@@ -71,6 +73,8 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
   const [inlineCategoryId, setInlineCategoryId] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const receiptScanRef = useRef<HTMLInputElement>(null);
+  const { deductQuos, refreshBalance } = useQuos();
+  const [showQuoTopUp, setShowQuoTopUp] = useState(false);
 
   // Form state
   const [form, setForm] = useState({
@@ -217,6 +221,12 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
 
   const handleScanReceipt = async (file: File) => {
     if (!user || !orgId) return;
+    // Deduct 1 Quo before scanning
+    const canProceed = await deductQuos("scan_receipt", 1);
+    if (!canProceed) {
+      setShowQuoTopUp(true);
+      return;
+    }
     setScanning(true);
     toast.info("Scanning receipt…");
     try {
@@ -359,7 +369,7 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
             className="gap-1.5 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md w-full sm:w-auto"
           >
             {scanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
-            {scanning ? "Scanning…" : "Scan Receipt"}
+            {scanning ? "Scanning…" : <><span>Scan Receipt</span><span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] font-bold bg-yellow-400/90 text-yellow-900"><Zap className="w-2.5 h-2.5" />1</span></>}
           </Button>
           <Button size="sm" variant="outline" onClick={() => setShowCategoryDialog(true)} className="gap-1.5 w-full sm:w-auto">
             <Settings className="w-3.5 h-3.5" /> Categories
@@ -608,6 +618,7 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
         onImported={fetchAll}
         categories={categories}
       />
+      <QuoTopUpModal open={showQuoTopUp} onOpenChange={setShowQuoTopUp} requiredQuos={1} onPurchaseComplete={refreshBalance} />
     </div>
   );
 };

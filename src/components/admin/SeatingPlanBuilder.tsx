@@ -9,7 +9,7 @@ import {
   Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath, Copy, Cake, Ruler, DoorOpen, PanelTop, PersonStanding,
   Upload, Settings2, Download, Users, ChevronDown, ChevronRight, Plus,
   Pen, MousePointer, BookmarkPlus, Type, Wand2, Search, AlertTriangle, Star,
-  ChevronLeft,
+  ChevronLeft, Zap,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -23,6 +23,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Slider } from "@/components/ui/slider";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import QuoTopUpModal from "@/components/admin/QuoTopUpModal";
 import {
   DndContext, DragOverlay, useDraggable, useDroppable,
   PointerSensor, useSensor, useSensors,
@@ -344,6 +345,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   // Save to vendor
   const [showSaveToVendor, setShowSaveToVendor] = useState(false);
   const [importingFloorPlan, setImportingFloorPlan] = useState(false);
+  const [showQuoTopUp, setShowQuoTopUp] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const [locationVendors, setLocationVendors] = useState<{ id: string; name: string }[]>([]);
   const [selectedVendorId, setSelectedVendorId] = useState<string>("");
@@ -701,6 +703,23 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const handleImportFloorPlan = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // Deduct 7 Quos before processing
+    try {
+      const { data: deductData, error: deductErr } = await supabase.functions.invoke("deduct-quos", {
+        body: { action: "floor_plan_import", cost: 7 },
+      });
+      if (deductErr || deductData?.error === "insufficient_quos") {
+        setShowQuoTopUp(true);
+        if (importInputRef.current) importInputRef.current.value = "";
+        return;
+      }
+    } catch {
+      setShowQuoTopUp(true);
+      if (importInputRef.current) importInputRef.current.value = "";
+      return;
+    }
+
     setImportingFloorPlan(true);
     try {
       // Upload to storage
@@ -2071,7 +2090,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                                 disabled={importingFloorPlan}
                               >
                                 {importingFloorPlan ? <Loader2 className="w-4 h-4 animate-spin text-purple-500" /> : <Wand2 className="w-4 h-4 text-purple-500" />}
-                                <span className="text-[10px] leading-tight flex items-center gap-1">{importingFloorPlan ? <span className="text-purple-600">Analyzing...</span> : <><span className="bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent font-medium">AI Import</span> <span className="text-[7px] font-bold px-1 py-0.5 rounded-sm bg-gradient-to-r from-purple-500 to-blue-500 text-white">BETA</span></>}</span>
+                                <span className="text-[10px] leading-tight flex items-center gap-1">{importingFloorPlan ? <span className="text-purple-600">Analyzing...</span> : <><span className="bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent font-medium">AI Import</span> <span className="text-[7px] font-bold px-1 py-0.5 rounded-sm bg-yellow-400 text-yellow-900 flex items-center gap-0.5"><Zap className="w-2 h-2" />7</span></>}</span>
                               </button>
                               <input ref={importInputRef} type="file" accept="image/*,.pdf" className="hidden" onChange={handleImportFloorPlan} />
                             </>
@@ -3150,6 +3169,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         </DialogContent>
       </Dialog>
       </DndContext>
+      <QuoTopUpModal open={showQuoTopUp} onOpenChange={setShowQuoTopUp} requiredQuos={7} />
     </div>
   );
 };
