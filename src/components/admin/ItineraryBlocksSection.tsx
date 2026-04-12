@@ -2306,3 +2306,8 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
         </DialogContent>
       </Dialog>
 
+    </div>
+  );
+};
+
+export default ItineraryBlocksSection;
