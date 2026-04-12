@@ -908,6 +908,16 @@ const AdminClientDetail = () => {
                       </PopoverContent>
                     </Popover>
                   )}
+                  <button
+                    onClick={() => setShowAiSocialLookup(true)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:from-purple-700 hover:to-blue-700 transition-colors"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    AI Lookup
+                    <span className="inline-flex items-center gap-0.5 px-1 py-0 rounded bg-white/20 text-[9px] font-bold">
+                      <Zap className="w-2 h-2" />3
+                    </span>
+                  </button>
                 </div>
                 
                 {client.notes && (
