@@ -746,7 +746,7 @@ const AdminClientDetail = () => {
 
           {/* Contact Identity Card — always visible above tabs */}
           {isVisible("contact_info") && (
-          <div className="rounded-xl border bg-card p-6 space-y-5">
+          <div className="rounded-xl border bg-card p-6 space-y-5 mt-6">
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 space-y-3">
                 <div className="flex items-center gap-3">
