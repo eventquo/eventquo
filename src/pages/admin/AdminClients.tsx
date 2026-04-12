@@ -1165,7 +1165,8 @@ const AdminClients = () => {
         </div>
       )}
 
-        {activeFilterCount > 0 && (
+      {activeFilterCount > 0 && (
+        <div className="flex items-center gap-2 mb-3 flex-wrap">
           <span className="text-xs text-muted-foreground font-sans">Active filters:</span>
           {filters.client_type && (
             <span className="px-2 py-0.5 text-[10px] font-sans font-semibold tracking-widest uppercase bg-accent/10 text-accent border border-accent/20 rounded-full">
