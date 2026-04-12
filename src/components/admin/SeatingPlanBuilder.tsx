@@ -9,7 +9,7 @@ import {
   Triangle, Minus, TreePine, Flower2, Shrub, TreeDeciduous, Bath, Copy, Cake, Ruler, DoorOpen, PanelTop, PersonStanding,
   Upload, Settings2, Download, Users, ChevronDown, ChevronRight, Plus,
   Pen, MousePointer, BookmarkPlus, Type, Wand2, Search, AlertTriangle, Star,
-  ChevronLeft,
+  ChevronLeft, Zap,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -344,6 +344,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   // Save to vendor
   const [showSaveToVendor, setShowSaveToVendor] = useState(false);
   const [importingFloorPlan, setImportingFloorPlan] = useState(false);
+  const [showQuoTopUp, setShowQuoTopUp] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
   const [locationVendors, setLocationVendors] = useState<{ id: string; name: string }[]>([]);
   const [selectedVendorId, setSelectedVendorId] = useState<string>("");
@@ -701,6 +702,23 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
   const handleImportFloorPlan = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    // Deduct 7 Quos before processing
+    try {
+      const { data: deductData, error: deductErr } = await supabase.functions.invoke("deduct-quos", {
+        body: { action: "floor_plan_import", cost: 7 },
+      });
+      if (deductErr || deductData?.error === "insufficient_quos") {
+        setShowQuoTopUp(true);
+        if (importInputRef.current) importInputRef.current.value = "";
+        return;
+      }
+    } catch {
+      setShowQuoTopUp(true);
+      if (importInputRef.current) importInputRef.current.value = "";
+      return;
+    }
+
     setImportingFloorPlan(true);
     try {
       // Upload to storage
