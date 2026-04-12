@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Sparkles, Zap, Loader2, AlertTriangle, Check, Instagram, Facebook, Linkedin, Globe } from "lucide-react";
+import { Sparkles, Zap, Loader2, AlertTriangle, Check, Instagram, Facebook, Linkedin, Globe, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import QuoTopUpModal from "@/components/admin/QuoTopUpModal";
@@ -34,6 +34,7 @@ interface LookupResult {
   linkedin: string | null;
   tiktok: string | null;
   website: string | null;
+  google_rating: number | null;
 }
 
 const AiVendorLookupDialog = ({ open, onOpenChange, vendorId, vendorName, onComplete }: AiVendorLookupDialogProps) => {
@@ -104,6 +105,7 @@ const AiVendorLookupDialog = ({ open, onOpenChange, vendorId, vendorName, onComp
     result.linkedin && { icon: <Linkedin className="w-4 h-4 text-[#0A66C2]" />, label: result.linkedin },
     result.tiktok && { icon: <TikTokIcon className="w-4 h-4" />, label: `@${result.tiktok}` },
     result.website && { icon: <Globe className="w-4 h-4 text-muted-foreground" />, label: result.website },
+    result.google_rating != null && { icon: <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" />, label: `${result.google_rating} / 5 Google Reviews` },
   ].filter(Boolean) : [];
 
   return (
@@ -138,6 +140,7 @@ const AiVendorLookupDialog = ({ open, onOpenChange, vendorId, vendorName, onComp
                 <ul className="list-disc pl-4 space-y-0.5">
                   <li>Search for Instagram, Facebook, X, LinkedIn, TikTok profiles</li>
                   <li>Find their website if available</li>
+                  <li>Look up Google Reviews rating</li>
                   <li>Only fill in fields that are currently empty</li>
                 </ul>
               </div>
