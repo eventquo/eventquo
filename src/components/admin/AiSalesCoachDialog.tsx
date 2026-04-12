@@ -76,7 +76,7 @@ export default function AiSalesCoachDialog({ open, onOpenChange, clientId, clien
           </DialogHeader>
 
           {!analysis && !loading && (
-            <div className="space-y-4 pt-2">
+            <div className="space-y-4 pt-2 flex-1 overflow-y-auto">
               <p className="text-sm text-foreground">
                 AI will analyze <strong>{clientName}'s</strong> complete profile including notes, emails, engagement (opens & clicks), payments, social activity, and pipeline position to give you specific, actionable advice on how to close this sale.
               </p>
