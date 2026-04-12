@@ -1,0 +1,193 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    { auth: { persistSession: false } }
+  );
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) throw new Error("No authorization header");
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
+    if (authErr || !user) throw new Error("Not authenticated");
+
+    const { vendor_id } = await req.json();
+    if (!vendor_id) {
+      return new Response(JSON.stringify({ error: "vendor_id is required" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Verify admin/staff role
+    const { data: roleData } = await supabase
+      .from("user_roles")
+      .select("org_id")
+      .eq("user_id", user.id)
+      .in("role", ["admin", "staff"])
+      .limit(1)
+      .maybeSingle();
+    if (!roleData?.org_id) throw new Error("No organization found");
+
+    // Deduct 1 Quo
+    const { data: deductData, error: deductErr } = await supabase.functions.invoke("deduct-quos", {
+      body: { action: "ai_vendor_lookup", cost: 1 },
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (deductErr || !deductData?.success) {
+      const isInsufficient = deductData?.error === "insufficient_quos";
+      return new Response(JSON.stringify({
+        error: isInsufficient ? "insufficient_quos" : "Failed to deduct Quos",
+        monthly_quos: deductData?.monthly_quos,
+        top_up_quos: deductData?.top_up_quos,
+        required: 1,
+      }), {
+        status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Fetch vendor info
+    const { data: vendor, error: vendorErr } = await supabase
+      .from("vendors")
+      .select("name, email, phone, website, notes, address, category, instagram, facebook, x_handle, linkedin, tiktok")
+      .eq("id", vendor_id)
+      .single();
+    if (vendorErr || !vendor) throw new Error("Vendor not found");
+
+    const addressHint = vendor.address ? ` located at ${vendor.address}` : "";
+    const categoryHint = vendor.category ? ` (category: ${vendor.category})` : "";
+    const emailHint = vendor.email ? ` with email ${vendor.email}` : "";
+
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+
+    const systemPrompt = `You are a business/company social media research assistant. Given a vendor or company name and details, use your knowledge to find their likely social media profiles and website.
+
+IMPORTANT RULES:
+- Only return social handles/URLs you are reasonably confident about based on the provided details.
+- If you cannot confidently find a profile, leave the field as null.
+- Do NOT make up handles or URLs. If unsure, return null.
+- For Instagram, return just the handle without @.
+- For X/Twitter, return just the handle without @.
+- For TikTok, return just the handle without @.
+- For LinkedIn, return the company page URL slug.
+- For Facebook, return the page URL or name.
+- For website, return the full URL.`;
+
+    const userPrompt = `Find social media profiles and website for this vendor/company:
+
+Name: ${vendor.name}${categoryHint}${addressHint}${emailHint}
+
+Current known info:
+${vendor.instagram ? `Instagram: @${vendor.instagram}` : "Instagram: unknown"}
+${vendor.facebook ? `Facebook: ${vendor.facebook}` : "Facebook: unknown"}
+${vendor.x_handle ? `X/Twitter: @${vendor.x_handle}` : "X/Twitter: unknown"}
+${vendor.linkedin ? `LinkedIn: ${vendor.linkedin}` : "LinkedIn: unknown"}
+${vendor.tiktok ? `TikTok: @${vendor.tiktok}` : "TikTok: unknown"}
+${vendor.website ? `Website: ${vendor.website}` : "Website: unknown"}
+
+Please find any missing profiles and website.`;
+
+    const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+        tools: [{
+          type: "function",
+          function: {
+            name: "return_social_profiles",
+            description: "Return found social media profiles and website for a vendor/company",
+            parameters: {
+              type: "object",
+              properties: {
+                instagram: { type: ["string", "null"], description: "Instagram handle without @, or null" },
+                facebook: { type: ["string", "null"], description: "Facebook page URL or name, or null" },
+                x_handle: { type: ["string", "null"], description: "X/Twitter handle without @, or null" },
+                linkedin: { type: ["string", "null"], description: "LinkedIn company page slug, or null" },
+                tiktok: { type: ["string", "null"], description: "TikTok handle without @, or null" },
+                website: { type: ["string", "null"], description: "Website URL, or null" },
+              },
+              required: ["instagram", "facebook", "x_handle", "linkedin", "tiktok", "website"],
+              additionalProperties: false,
+            },
+          },
+        }],
+        tool_choice: { type: "function", function: { name: "return_social_profiles" } },
+      }),
+    });
+
+    if (!aiResponse.ok) {
+      const status = aiResponse.status;
+      if (status === 429) {
+        return new Response(JSON.stringify({ error: "AI rate limited. Please try again in a moment." }), {
+          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      throw new Error(`AI gateway error: ${status}`);
+    }
+
+    const aiData = await aiResponse.json();
+    const toolCall = aiData.choices?.[0]?.message?.tool_calls?.[0];
+
+    let result = { instagram: null, facebook: null, x_handle: null, linkedin: null, tiktok: null, website: null };
+
+    if (toolCall?.function?.arguments) {
+      try {
+        result = { ...result, ...JSON.parse(toolCall.function.arguments) };
+      } catch {
+        console.error("Failed to parse AI response");
+      }
+    }
+
+    // Only update fields that are currently empty and AI found something
+    const updates: Record<string, any> = {};
+    if (!vendor.instagram && result.instagram) updates.instagram = result.instagram.replace("@", "");
+    if (!vendor.facebook && result.facebook) updates.facebook = result.facebook;
+    if (!vendor.x_handle && result.x_handle) updates.x_handle = result.x_handle.replace("@", "");
+    if (!vendor.linkedin && result.linkedin) updates.linkedin = result.linkedin;
+    if (!vendor.tiktok && result.tiktok) updates.tiktok = result.tiktok.replace("@", "");
+    if (!vendor.website && result.website) updates.website = result.website;
+
+    if (Object.keys(updates).length > 0) {
+      const { error: updateErr } = await supabase
+        .from("vendors")
+        .update(updates)
+        .eq("id", vendor_id);
+      if (updateErr) throw new Error("Failed to update vendor: " + updateErr.message);
+    }
+
+    return new Response(JSON.stringify({
+      success: true,
+      updates,
+      found: result,
+      fields_updated: Object.keys(updates).length,
+    }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("ai-vendor-lookup error:", msg);
+    return new Response(JSON.stringify({ error: msg }), {
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});

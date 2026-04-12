@@ -26,6 +26,8 @@ import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
+import AiVendorLookupDialog from "@/components/admin/AiVendorLookupDialog";
+import { Sparkles, Zap } from "lucide-react";
 
 const VENDOR_CARDS = [
   { key: "vendor_header", label: "Vendor Header" },
@@ -78,6 +80,7 @@ const AdminVendorDetail = () => {
   const [showEdit, setShowEdit] = useState(false);
   const [form, setForm] = useState({ name: "", category: "", phone: "", email: "", website: "", notes: "", address: "", latitude: "", longitude: "", hours: "", google_rating: "", vendor_type: "service", instagram: "", facebook: "", x_handle: "", linkedin: "", tiktok: "" });
   const [saving, setSaving] = useState(false);
+  const [showAiLookup, setShowAiLookup] = useState(false);
   const [vendorCategories, setVendorCategories] = useState<{id: string; name: string; icon: string; color: string}[]>([]);
   const [creatingCategory, setCreatingCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
@@ -448,6 +451,16 @@ const AdminVendorDetail = () => {
                 </Button>
               )}
               <div className="flex-1" />
+              <button
+                onClick={() => setShowAiLookup(true)}
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:from-purple-700 hover:to-blue-700 transition-colors shadow-sm"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                AI Lookup
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-bold">
+                  <Zap className="w-2.5 h-2.5" />1
+                </span>
+              </button>
               <Button variant="ghost" size="sm" onClick={openEdit} className="gap-1.5">
                 <Pencil className="w-3.5 h-3.5" /> Edit
               </Button>
@@ -1037,6 +1050,15 @@ const AdminVendorDetail = () => {
             </div>
           </DialogContent>
         </Dialog>
+      )}
+      {vendor && (
+        <AiVendorLookupDialog
+          open={showAiLookup}
+          onOpenChange={setShowAiLookup}
+          vendorId={vendor.id}
+          vendorName={vendor.name}
+          onComplete={() => fetchVendor()}
+        />
       )}
     </>
   );
