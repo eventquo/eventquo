@@ -727,8 +727,8 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
                                 <Phone className="w-2.5 h-2.5 shrink-0" /> {v.phone}
                               </a>
                             )}
-                            {v.website && (
-                              <a href={v.website.startsWith("http") ? v.website : `https://${v.website}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-accent transition-colors">
+                            {(v as any).website && (
+                              <a href={(v as any).website.startsWith("http") ? (v as any).website : `https://${(v as any).website}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-accent transition-colors">
                                 <Globe className="w-2.5 h-2.5 shrink-0" /> Website
                               </a>
                             )}
