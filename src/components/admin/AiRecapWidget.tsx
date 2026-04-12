@@ -65,7 +65,7 @@ const AiRecapWidget = () => {
             </span>
             AI Executive Assistant
             <span className="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-widest uppercase bg-white/15 text-white/70 border border-white/20">Beta</span>
-            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-yellow-400/90 text-yellow-900 border border-yellow-300">
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-yellow-400/30 text-yellow-200 border border-yellow-300/40 backdrop-blur-md shadow-inner">
               <Zap className="w-2.5 h-2.5" /> 1
             </span>
           </h3>
