@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Sparkles, RefreshCw, ChevronDown } from "lucide-react";
+import { Sparkles, RefreshCw, ChevronDown, Zap } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
+import QuoTopUpModal from "@/components/admin/QuoTopUpModal";
+import { useQuos } from "@/hooks/useQuos";
+import { toast } from "sonner";
 
 const AiRecapWidget = () => {
   const navigate = useNavigate();
