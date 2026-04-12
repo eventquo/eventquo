@@ -12,11 +12,20 @@ const AiRecapWidget = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasFetched, setHasFetched] = useState(false);
+  const [showTopUp, setShowTopUp] = useState(false);
+  const { deductQuos, refreshBalance } = useQuos();
 
   const fetchRecap = async () => {
     setLoading(true);
     setError(null);
     try {
+      // Deduct 1 Quo
+      const canProceed = await deductQuos("ai_executive_assistant", 1);
+      if (!canProceed) {
+        setShowTopUp(true);
+        setLoading(false);
+        return;
+      }
       const { data, error: fnError } = await supabase.functions.invoke("ai-recap");
       if (fnError) throw fnError;
       setRecap(data?.recap || "Welcome back! Everything looks good.");
@@ -53,6 +62,9 @@ const AiRecapWidget = () => {
             </span>
             AI Executive Assistant
             <span className="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-widest uppercase bg-white/15 text-white/70 border border-white/20">Beta</span>
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-yellow-400/90 text-yellow-900 border border-yellow-300">
+              <Zap className="w-2.5 h-2.5" /> 1
+            </span>
           </h3>
           <ChevronDown className={`w-4 h-4 text-white/60 transition-transform ${expanded ? "rotate-180" : ""}`} />
         </button>
@@ -117,6 +129,7 @@ const AiRecapWidget = () => {
           </div>
         )}
       </div>
+      <QuoTopUpModal open={showTopUp} onOpenChange={setShowTopUp} requiredQuos={1} onPurchaseComplete={refreshBalance} />
     </div>
   );
 };
