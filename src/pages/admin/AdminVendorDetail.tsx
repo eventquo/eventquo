@@ -26,6 +26,8 @@ import CardVisibilityToggle from "@/components/admin/CardVisibilityToggle";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import CustomFieldsCard from "@/components/admin/CustomFieldsCard";
+import AiVendorLookupDialog from "@/components/admin/AiVendorLookupDialog";
+import { Sparkles, Zap } from "lucide-react";
 
 const VENDOR_CARDS = [
   { key: "vendor_header", label: "Vendor Header" },
