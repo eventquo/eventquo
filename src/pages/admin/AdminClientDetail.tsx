@@ -198,6 +198,7 @@ const AdminClientDetail = () => {
   const [loadingCard, setLoadingCard] = useState(false);
 
   const [sendingInvite, setSendingInvite] = useState(false);
+  const [showAiSocialLookup, setShowAiSocialLookup] = useState(false);
 
   // Flow enrollments
   interface FlowEnrollment {
