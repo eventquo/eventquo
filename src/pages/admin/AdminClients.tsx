@@ -139,6 +139,9 @@ const AdminClients = () => {
   const [pipelineStages, setPipelineStages] = useState<{ id: string; name: string; client_type_key: string }[]>([]);
   const [deleteProgress, setDeleteProgress] = useState<{ current: number; total: number } | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+  const [showAiSearch, setShowAiSearch] = useState(false);
+  const [aiFilterIds, setAiFilterIds] = useState<string[] | null>(null);
+  const [aiSummary, setAiSummary] = useState("");
 
   // View settings (auto-persisted to localStorage)
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("contacts", DEFAULT_VISIBLE);
