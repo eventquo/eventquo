@@ -5170,6 +5170,91 @@ export type Database = {
         }
         Relationships: []
       }
+      quo_balances: {
+        Row: {
+          created_at: string
+          id: string
+          monthly_quos: number
+          monthly_reset_at: string
+          org_id: string
+          top_up_quos: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          monthly_quos?: number
+          monthly_reset_at?: string
+          org_id: string
+          top_up_quos?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          monthly_quos?: number
+          monthly_reset_at?: string
+          org_id?: string
+          top_up_quos?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quo_balances_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quo_transactions: {
+        Row: {
+          action: string
+          amount: number
+          created_at: string
+          id: string
+          monthly_after: number
+          org_id: string
+          source: string
+          top_up_after: number
+          user_id: string
+        }
+        Insert: {
+          action: string
+          amount: number
+          created_at?: string
+          id?: string
+          monthly_after?: number
+          org_id: string
+          source?: string
+          top_up_after?: number
+          user_id: string
+        }
+        Update: {
+          action?: string
+          amount?: number
+          created_at?: string
+          id?: string
+          monthly_after?: number
+          org_id?: string
+          source?: string
+          top_up_after?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quo_transactions_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       referral_link_clicks: {
         Row: {
           country: string | null
