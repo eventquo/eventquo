@@ -221,6 +221,12 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
 
   const handleScanReceipt = async (file: File) => {
     if (!user || !orgId) return;
+    // Deduct 1 Quo before scanning
+    const canProceed = await deductQuos("scan_receipt", 1);
+    if (!canProceed) {
+      setShowQuoTopUp(true);
+      return;
+    }
     setScanning(true);
     toast.info("Scanning receipt…");
     try {
