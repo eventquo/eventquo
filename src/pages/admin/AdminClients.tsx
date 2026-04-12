@@ -566,8 +566,14 @@ const AdminClients = () => {
       });
     }
 
+    // Apply AI search filter
+    if (aiFilterIds) {
+      const aiSet = new Set(aiFilterIds);
+      result = result.filter(c => aiSet.has(c.id));
+    }
+
     return result;
-  }, [clients, search, filters, contactTagMap, lastEmailMap, sort, matchesCustomFilters]);
+  }, [clients, search, filters, contactTagMap, lastEmailMap, sort, matchesCustomFilters, aiFilterIds]);
 
   // Grouping logic
   const pipelineStageMap = useMemo(() => new Map(pipelineStages.map(s => [s.id, s.name])), [pipelineStages]);
