@@ -73,6 +73,8 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
   const [inlineCategoryId, setInlineCategoryId] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const receiptScanRef = useRef<HTMLInputElement>(null);
+  const { deductQuos, refreshBalance } = useQuos();
+  const [showQuoTopUp, setShowQuoTopUp] = useState(false);
 
   // Form state
   const [form, setForm] = useState({
