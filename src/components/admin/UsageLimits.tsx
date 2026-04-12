@@ -111,46 +111,6 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
           )}
         </div>
 
-        {/* AI Quos */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-sm font-sans text-foreground flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5 text-purple-500" /> AI Quos
-            </span>
-            <span className={`text-sm font-semibold font-sans ${quosEmpty ? "text-destructive" : quosLow ? "text-amber-500" : "text-foreground"}`}>
-              {balance.monthly_quos}/50
-            </span>
-          </div>
-          <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all bg-gradient-to-r from-purple-500 to-blue-500"
-              style={{ width: `${monthlyPct}%` }}
-            />
-          </div>
-          {balance.top_up_quos > 0 && (
-            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
-              <Zap className="w-3 h-3 text-purple-400" />
-              + {balance.top_up_quos} top-up Quos available
-            </p>
-          )}
-          {quosEmpty && (
-            <p className="text-xs text-destructive mt-1.5">Monthly Quos exhausted</p>
-          )}
-          {!quosEmpty && quosLow && (
-            <p className="text-xs text-amber-600 mt-1.5 flex items-center gap-1">
-              <AlertTriangle className="w-3 h-3" />
-              Running low on monthly Quos
-            </p>
-          )}
-          <Button
-            size="sm"
-            className="mt-3 w-full gap-1.5 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md font-semibold"
-            onClick={() => setShowTopUp(true)}
-          >
-            <Zap className="w-3.5 h-3.5" /> Top Up Quos
-          </Button>
-        </div>
-
         {/* Twilio credits */}
         {twilioConnected && balanceNum != null && (
           <div>
@@ -203,6 +163,46 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
             )}
           </div>
         )}
+
+        {/* AI Quos */}
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-sm font-sans text-foreground flex items-center gap-1.5">
+              <Zap className="w-3.5 h-3.5 text-purple-500" /> AI Quos
+            </span>
+            <span className={`text-sm font-semibold font-sans ${quosEmpty ? "text-destructive" : quosLow ? "text-amber-500" : "text-foreground"}`}>
+              {balance.monthly_quos}/50
+            </span>
+          </div>
+          <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all bg-gradient-to-r from-purple-500 to-blue-500"
+              style={{ width: `${monthlyPct}%` }}
+            />
+          </div>
+          {balance.top_up_quos > 0 && (
+            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
+              <Zap className="w-3 h-3 text-purple-400" />
+              + {balance.top_up_quos} top-up Quos available
+            </p>
+          )}
+          {quosEmpty && (
+            <p className="text-xs text-destructive mt-1.5">Monthly Quos exhausted</p>
+          )}
+          {!quosEmpty && quosLow && (
+            <p className="text-xs text-amber-600 mt-1.5 flex items-center gap-1">
+              <AlertTriangle className="w-3 h-3" />
+              Running low on monthly Quos
+            </p>
+          )}
+          <Button
+            size="sm"
+            className="mt-3 w-full gap-1.5 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md font-semibold"
+            onClick={() => setShowTopUp(true)}
+          >
+            <Zap className="w-3.5 h-3.5" /> Top Up Quos
+          </Button>
+        </div>
       </div>
 
       <QuoTopUpModal open={showTopUp} onOpenChange={setShowTopUp} onPurchaseComplete={refreshBalance} />
