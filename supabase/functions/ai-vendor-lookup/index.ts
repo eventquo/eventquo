@@ -22,7 +22,7 @@ serve(async (req) => {
     const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
     if (authErr || !user) throw new Error("Not authenticated");
 
-    const { vendor_id } = await req.json();
+    const { vendor_id, location_hint } = await req.json();
     if (!vendor_id) {
       return new Response(JSON.stringify({ error: "vendor_id is required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -64,7 +64,7 @@ serve(async (req) => {
       .single();
     if (vendorErr || !vendor) throw new Error("Vendor not found");
 
-    const addressHint = vendor.address ? ` located at ${vendor.address}` : "";
+    const addressHint = vendor.address ? ` located at ${vendor.address}` : (location_hint ? ` located in ${location_hint}` : "");
     const categoryHint = vendor.category ? ` (category: ${vendor.category})` : "";
     const emailHint = vendor.email ? ` with email ${vendor.email}` : "";
 
