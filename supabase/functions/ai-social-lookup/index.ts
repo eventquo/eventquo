@@ -39,9 +39,9 @@ serve(async (req) => {
       .maybeSingle();
     if (!roleData?.org_id) throw new Error("No organization found");
 
-    // Deduct 3 Quos
+    // Deduct 1 Quo
     const { data: deductData, error: deductErr } = await supabase.functions.invoke("deduct-quos", {
-      body: { action: "ai_social_lookup", cost: 3 },
+      body: { action: "ai_social_lookup", cost: 1 },
       headers: { Authorization: `Bearer ${token}` },
     });
     if (deductErr || !deductData?.success) {
@@ -50,7 +50,7 @@ serve(async (req) => {
         error: isInsufficient ? "insufficient_quos" : "Failed to deduct Quos",
         monthly_quos: deductData?.monthly_quos,
         top_up_quos: deductData?.top_up_quos,
-        required: 3,
+        required: 1,
       }), {
         status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

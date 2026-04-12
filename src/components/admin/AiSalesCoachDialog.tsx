@@ -8,7 +8,7 @@ import QuoTopUpModal from "@/components/admin/QuoTopUpModal";
 import { useQuos } from "@/hooks/useQuos";
 import ReactMarkdown from "react-markdown";
 
-const QUO_COST = 5;
+const QUO_COST = 1;
 
 interface AiSalesCoachDialogProps {
   open: boolean;
