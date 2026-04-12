@@ -373,6 +373,19 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
             </Button>
           )}
         </div>
+        {/* Hidden file input for receipt scanning */}
+        <input
+          ref={receiptScanRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleScanReceipt(file);
+            e.target.value = "";
+          }}
+        />
       </div>
 
       {/* Expenses table */}
