@@ -2275,8 +2275,34 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
         </DialogContent>
       </Dialog>
 
-    </div>
-  );
-};
+      {/* PDF Download Options Dialog */}
+      <Dialog open={showPdfOptions} onOpenChange={setShowPdfOptions}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Download PDF</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-xs text-muted-foreground">Select what to include in the PDF download.</p>
+            <div className="space-y-3">
+              <label className="flex items-center gap-3 cursor-pointer p-2 rounded-md hover:bg-muted/50 transition-colors">
+                <Checkbox checked={pdfIncludeItinerary} onCheckedChange={(c) => setPdfIncludeItinerary(!!c)} />
+                <div>
+                  <p className="text-sm font-medium">Itinerary</p>
+                  <p className="text-[11px] text-muted-foreground">Timeline with all events, times, and details</p>
+                </div>
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer p-2 rounded-md hover:bg-muted/50 transition-colors">
+                <Checkbox checked={pdfIncludeVendorList} onCheckedChange={(c) => setPdfIncludeVendorList(!!c)} />
+                <div>
+                  <p className="text-sm font-medium">Vendor List</p>
+                  <p className="text-[11px] text-muted-foreground">Summary of all assigned vendors with contact info</p>
+                </div>
+              </label>
+            </div>
+            <Button onClick={handleDownloadFullPdf} disabled={generatingPdf || (!pdfIncludeItinerary && !pdfIncludeVendorList)} className="w-full gap-1.5">
+              <FileText className="w-4 h-4" /> {generatingPdf ? "Generating…" : "Generate & Print"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
-export default ItineraryBlocksSection;
