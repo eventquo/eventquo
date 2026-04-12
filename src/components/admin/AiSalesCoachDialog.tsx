@@ -107,7 +107,7 @@ export default function AiSalesCoachDialog({ open, onOpenChange, clientId, clien
           )}
 
           {loading && (
-            <div className="flex flex-col items-center justify-center py-12 gap-3">
+            <div className="flex flex-col items-center justify-center flex-1 gap-3">
               <Loader2 className="w-8 h-8 animate-spin text-purple-600" />
               <p className="text-sm text-muted-foreground">Analyzing {clientName}'s profile & activity...</p>
               <p className="text-xs text-muted-foreground">This may take a few seconds</p>
