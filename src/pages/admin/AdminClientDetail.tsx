@@ -662,6 +662,24 @@ const AdminClientDetail = () => {
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* Main Content */}
         <div className="flex-1 min-w-0 w-full space-y-6">
+          {/* Tabs at top of page */}
+          <Tabs defaultValue="details" className="w-full">
+            <div className="flex justify-center mb-4">
+              <TabsList>
+                <TabsTrigger value="details" className="gap-1.5">
+                  <Users className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Details</span>
+                </TabsTrigger>
+                <TabsTrigger value="notes" className="gap-1.5">
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Notes</span>
+                </TabsTrigger>
+                <TabsTrigger value="files" className="gap-1.5">
+                  <FolderOpen className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Files</span>
+                </TabsTrigger>
+              </TabsList>
+            </div>
 
           {/* Email delivery warning banners */}
           {(client as any).email_status === "bounced" && (
@@ -987,24 +1005,6 @@ const AdminClientDetail = () => {
           </div>
           )}
 
-          {/* Tabbed Content */}
-            <Tabs defaultValue="details" className="w-full">
-            <div className="flex justify-center mb-4">
-              <TabsList>
-                <TabsTrigger value="details" className="gap-1.5">
-                  <Users className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Details</span>
-                </TabsTrigger>
-                <TabsTrigger value="notes" className="gap-1.5">
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Notes</span>
-                </TabsTrigger>
-                <TabsTrigger value="files" className="gap-1.5">
-                  <FolderOpen className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Files</span>
-                </TabsTrigger>
-              </TabsList>
-            </div>
 
             {/* === DETAILS TAB === */}
             <TabsContent value="details" className="space-y-6 mt-4">
