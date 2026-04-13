@@ -326,13 +326,38 @@ const AdminTodos = () => {
   return (
     <div className="flex flex-col flex-1 -mx-3 sm:-mx-6 lg:-mx-8 -mb-20 sm:-mb-6 lg:-mb-8">
       {/* Header - full width above sidebar */}
-      <div className="bg-background border-b flex items-center z-20 min-h-[65px] px-3 sm:px-6 lg:px-8 shrink-0">
-        <h1 className="text-lg font-semibold text-foreground truncate leading-tight">{selectedListName}</h1>
+      <div className="bg-background border-b flex items-center z-20 min-h-[56px] sm:min-h-[65px] px-3 sm:px-6 lg:px-8 shrink-0 gap-2">
+        {isMobile && (
+          <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="shrink-0 w-8 h-8">
+                <Menu className="w-4 h-4" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-72 p-0">
+              <div className="pt-12 h-full">
+                <TodoListsSidebar
+                  lists={lists}
+                  selectedListId={selectedListId}
+                  onSelectList={(id) => { setSelectedListId(id); setSelectedIds(new Set()); setSidebarOpen(false); }}
+                  onCreateList={(name, color, icon) => createList(name, color, icon)}
+                  onRenameList={(id, name) => updateList(id, { name })}
+                  onDeleteList={(id) => deleteList(id)}
+                  allCount={activeTodos.length}
+                  eventTodoCount={eventTodoCount}
+                  overdueCount={overdueTodos.length}
+                  completedCount={completedTodos.length}
+                />
+              </div>
+            </SheetContent>
+          </Sheet>
+        )}
+        <h1 className="text-base sm:text-lg font-semibold text-foreground truncate leading-tight">{selectedListName}</h1>
         <div className="flex-1 min-w-2" />
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         {selectedListId !== "__completed__" && selectedListId !== "__overdue__" && (
           <Select value={filterStatus} onValueChange={setFilterStatus}>
-            <SelectTrigger className="w-32 h-9 text-xs">
+            <SelectTrigger className="w-[90px] sm:w-32 h-8 sm:h-9 text-xs">
               <Filter className="w-3 h-3 mr-1" />
               <SelectValue />
             </SelectTrigger>
@@ -347,8 +372,8 @@ const AdminTodos = () => {
           </Select>
         )}
         {selectedListId !== eventList?.id && selectedListId !== "__completed__" && selectedListId !== "__overdue__" && (
-          <Button onClick={() => setNewTaskOpen(true)} className="gap-2">
-            <Plus className="w-4 h-4" /> New Task
+          <Button onClick={() => setNewTaskOpen(true)} size={isMobile ? "sm" : "default"} className="gap-1.5 sm:gap-2">
+            <Plus className="w-4 h-4" /> <span className="hidden sm:inline">New Task</span><span className="sm:hidden">New</span>
           </Button>
         )}
         </div>
@@ -356,24 +381,26 @@ const AdminTodos = () => {
 
       {/* Sidebar + content below header */}
       <div className="flex flex-1 min-h-0">
-        <TodoListsSidebar
-          lists={lists}
-          selectedListId={selectedListId}
-          onSelectList={(id) => { setSelectedListId(id); setSelectedIds(new Set()); }}
-          onCreateList={(name, color, icon) => createList(name, color, icon)}
-          onRenameList={(id, name) => updateList(id, { name })}
-          onDeleteList={(id) => deleteList(id)}
-          allCount={activeTodos.length}
-          eventTodoCount={eventTodoCount}
-          overdueCount={overdueTodos.length}
-          completedCount={completedTodos.length}
-        />
+        {!isMobile && (
+          <TodoListsSidebar
+            lists={lists}
+            selectedListId={selectedListId}
+            onSelectList={(id) => { setSelectedListId(id); setSelectedIds(new Set()); }}
+            onCreateList={(name, color, icon) => createList(name, color, icon)}
+            onRenameList={(id, name) => updateList(id, { name })}
+            onDeleteList={(id) => deleteList(id)}
+            allCount={activeTodos.length}
+            eventTodoCount={eventTodoCount}
+            overdueCount={overdueTodos.length}
+            completedCount={completedTodos.length}
+          />
+        )}
 
         {/* Main content */}
-        <div className="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-8 py-6">
+        <div className="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
           {/* Task Table */}
           {filtered.length === 0 ? (
-            <div className="bg-background border border-border rounded-sm p-12 text-center">
+            <div className="bg-background border border-border rounded-sm p-8 sm:p-12 text-center">
               <Inbox className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
               <p className="text-muted-foreground text-sm">No tasks found.</p>
             </div>
