@@ -37,10 +37,10 @@ const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> 
 
 const ACTION_LABELS: Record<string, string> = {
   delay: "Delay / Wait",
-  auto_email: "Automated Email",
-  email: "Email Task",
-  sms: "SMS Task",
-  auto_sms: "Automated SMS",
+  auto_email: "Send Email",
+  email: "Send Email",
+  sms: "Send SMS",
+  auto_sms: "Send SMS",
   phone: "Phone Call",
   todo: "To Do",
   webhook: "Webhook",
@@ -139,7 +139,7 @@ const ActionNode = memo(({ data, selected }: NodeProps) => {
             {step.status === "live" ? "Live" : "Draft"}
           </span>
 
-          {/* Step counts — In Queue / Sent / Failed */}
+          {/* Step counts */}
           {stepCounts && (
             <div className="flex items-center gap-3 mt-1">
               <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground font-medium" title="In Queue">
