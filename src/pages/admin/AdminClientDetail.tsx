@@ -1112,8 +1112,10 @@ const AdminClientDetail = () => {
                               <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive shrink-0" disabled={removingEnrollment === enrollment.id}
                                 onClick={async () => {
                                   setRemovingEnrollment(enrollment.id);
-                                  await supabase.from("flow_step_runs").delete().eq("enrollment_id", enrollment.id).eq("status", "scheduled");
+                                  // First update enrollment status to prevent new step runs from being picked up
                                   const { error } = await supabase.from("flow_enrollments").update({ status: "exited" as any, exit_reason: "manually_removed" }).eq("id", enrollment.id);
+                                  // Then delete ALL pending step runs (scheduled AND processing) to prevent any from executing
+                                  await supabase.from("flow_step_runs").delete().eq("enrollment_id", enrollment.id).in("status", ["scheduled", "processing"]);
                                   setRemovingEnrollment(null);
                                   if (error) { toast.error("Failed to remove from flow"); } else { toast.success("Removed from flow"); fetchData(); }
                                 }}>
