@@ -59,14 +59,12 @@ const WeddingRsvpSection = ({ tripId, accent, sectionBg }: WeddingRsvpSectionPro
   const lookupGuest = async () => {
     if (!email.trim()) return;
     setLoading(true);
-    const { data } = await (supabase
-      .from("event_guests" as any)
-      .select("id, name, email, status, custom_fields")
-      .eq("event_id", tripId)
-      .eq("email", email.trim().toLowerCase())
-      .limit(1) as any);
+    const { data } = await supabase.rpc("rsvp_lookup" as any, {
+      _event_id: tripId,
+      _email: email.trim().toLowerCase(),
+    });
 
-    const found = data?.[0] as Guest | undefined;
+    const found = (data as any)?.[0] as Guest | undefined;
     if (found) {
       setGuest(found);
       setName(found.name);
@@ -81,14 +79,15 @@ const WeddingRsvpSection = ({ tripId, accent, sectionBg }: WeddingRsvpSectionPro
   const saveRsvp = async (newStatus: "confirmed" | "declined") => {
     if (!guest) return;
     setSaving(true);
-    await (supabase
-      .from("event_guests" as any)
-      .update({
+    await supabase.rpc("rsvp_update" as any, {
+      _guest_id: guest.id,
+      _email: guest.email || email.trim().toLowerCase(),
+      _updates: JSON.stringify({
         name: name.trim() || guest.name,
         status: newStatus,
         custom_fields: customValues,
-      })
-      .eq("id", guest.id) as any);
+      }),
+    });
     setGuest({ ...guest, status: newStatus, name: name.trim() || guest.name, custom_fields: customValues });
     setStep("done");
     setSaving(false);
