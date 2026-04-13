@@ -329,12 +329,27 @@ Deno.serve(async (req) => {
             if (v.phone) contactParts.push(escapeHtml(v.phone));
             if (v.email) contactParts.push(escapeHtml(v.email));
             const socialParts: string[] = [];
-            if (v.instagram) socialParts.push(`<a href="https://instagram.com/${escapeHtml(v.instagram.replace(/^@/, ""))}" style="color:${brandColor};text-decoration:none;">IG</a>`);
-            if (v.facebook) socialParts.push(`<a href="${v.facebook.startsWith("http") ? escapeHtml(v.facebook) : "https://facebook.com/" + escapeHtml(v.facebook)}" style="color:${brandColor};text-decoration:none;">FB</a>`);
-            if (v.x_handle) socialParts.push(`<a href="https://x.com/${escapeHtml(v.x_handle.replace(/^@/, ""))}" style="color:${brandColor};text-decoration:none;">X</a>`);
-            if (v.linkedin) socialParts.push(`<a href="${v.linkedin.startsWith("http") ? escapeHtml(v.linkedin) : "https://linkedin.com/in/" + escapeHtml(v.linkedin)}" style="color:${brandColor};text-decoration:none;">LI</a>`);
-            if (v.tiktok) socialParts.push(`<a href="https://tiktok.com/@${escapeHtml(v.tiktok.replace(/^@/, ""))}" style="color:${brandColor};text-decoration:none;">TT</a>`);
-            if (v.website) socialParts.push(`<a href="${v.website.startsWith("http") ? escapeHtml(v.website) : "https://" + escapeHtml(v.website)}" style="color:${brandColor};text-decoration:none;">Web</a>`);
+            if (v.instagram) {
+              const handle = v.instagram.replace(/^@/, "");
+              socialParts.push(`<a href="https://instagram.com/${escapeHtml(handle)}" style="color:${brandColor};text-decoration:none;">@${escapeHtml(handle)}</a>`);
+            }
+            if (v.facebook) {
+              const fbDisplay = v.facebook.replace(/^https?:\/\/(www\.)?facebook\.com\/?/, "").replace(/\/$/, "") || v.facebook;
+              socialParts.push(`<a href="${v.facebook.startsWith("http") ? escapeHtml(v.facebook) : "https://facebook.com/" + escapeHtml(v.facebook)}" style="color:${brandColor};text-decoration:none;">FB: ${escapeHtml(fbDisplay)}</a>`);
+            }
+            if (v.x_handle) {
+              const xHandle = v.x_handle.replace(/^@/, "");
+              socialParts.push(`<a href="https://x.com/${escapeHtml(xHandle)}" style="color:${brandColor};text-decoration:none;">@${escapeHtml(xHandle)}</a>`);
+            }
+            if (v.linkedin) {
+              const liDisplay = v.linkedin.replace(/^https?:\/\/(www\.)?linkedin\.com\/in\/?/, "").replace(/\/$/, "") || v.linkedin;
+              socialParts.push(`<a href="${v.linkedin.startsWith("http") ? escapeHtml(v.linkedin) : "https://linkedin.com/in/" + escapeHtml(v.linkedin)}" style="color:${brandColor};text-decoration:none;">LI: ${escapeHtml(liDisplay)}</a>`);
+            }
+            if (v.tiktok) {
+              const ttHandle = v.tiktok.replace(/^@/, "");
+              socialParts.push(`<a href="https://tiktok.com/@${escapeHtml(ttHandle)}" style="color:${brandColor};text-decoration:none;">@${escapeHtml(ttHandle)}</a>`);
+            }
+            if (v.website) socialParts.push(`<a href="${v.website.startsWith("http") ? escapeHtml(v.website) : "https://" + escapeHtml(v.website)}" style="color:${brandColor};text-decoration:none;">${escapeHtml(v.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a>`);
             vendorListHtml += `<tr>
               <td class="vendor-name-cell">${escapeHtml(v.name)}</td>
               <td>${escapeHtml(v.category || "—")}</td>
