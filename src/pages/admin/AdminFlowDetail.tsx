@@ -12,7 +12,8 @@ import {
   ArrowLeft, Plus, Trash2, Mail, Phone, MessageSquare, CheckSquare, Loader2,
   Tag, X, ChevronDown, ZapOff, LayoutTemplate, PenLine, Users, Zap,
   AlertCircle, ListTodo, Layers, Lock, GitBranch, Filter, Webhook, UserCog, TagIcon,
-  Clock, CalendarIcon, Send, Eye, MousePointerClick, AlertTriangle, MailX, UserX, AlignHorizontalSpaceAround
+  Clock, CalendarIcon, Send, Eye, MousePointerClick, AlertTriangle, MailX, UserX, AlignHorizontalSpaceAround,
+  Sparkles
 } from "lucide-react";
 import FlowTriggerPicker from "@/components/admin/FlowTriggerPicker";
 import { getTriggerDef } from "@/lib/flow-triggers";
@@ -973,6 +974,15 @@ const AdminFlowDetail = () => {
         title={drilldown.title}
         contactIds={drilldown.contactIds}
       />
+
+      {flowId && (
+        <AiFlowBuilderDialog
+          open={showAiBuilder}
+          onOpenChange={setShowAiBuilder}
+          flowId={flowId}
+          onFlowGenerated={() => fetchData()}
+        />
+      )}
     </div>
   );
 };
