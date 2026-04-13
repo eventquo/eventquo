@@ -306,9 +306,9 @@ Deno.serve(async (req) => {
       vendorListHtml += `<div class="vendor-list-header"><span>Vendor List</span></div>`;
 
       if (allVendorIds.size > 0) {
-        const { data: vendorRows } = await serviceClient
+        const { data: vendorRows, error: vendorError } = await serviceClient
           .from("vendors")
-          .select("id, name, category, contact_name, contact_email, contact_phone, website, instagram, facebook, x_handle, linkedin, tiktok")
+          .select("id, name, category, email, phone, website, instagram, facebook, x_handle, linkedin, tiktok")
           .in("id", Array.from(allVendorIds));
 
         if (vendorRows && vendorRows.length > 0) {
@@ -326,8 +326,8 @@ Deno.serve(async (req) => {
 
           for (const v of vendorRows as any[]) {
             const contactParts: string[] = [];
-            if (v.contact_phone) contactParts.push(escapeHtml(v.contact_phone));
-            if (v.contact_email) contactParts.push(escapeHtml(v.contact_email));
+            if (v.phone) contactParts.push(escapeHtml(v.phone));
+            if (v.email) contactParts.push(escapeHtml(v.email));
             const socialParts: string[] = [];
             if (v.instagram) socialParts.push(`<a href="https://instagram.com/${escapeHtml(v.instagram.replace(/^@/, ""))}" style="color:${brandColor};text-decoration:none;">IG</a>`);
             if (v.facebook) socialParts.push(`<a href="${v.facebook.startsWith("http") ? escapeHtml(v.facebook) : "https://facebook.com/" + escapeHtml(v.facebook)}" style="color:${brandColor};text-decoration:none;">FB</a>`);
@@ -338,7 +338,7 @@ Deno.serve(async (req) => {
             vendorListHtml += `<tr>
               <td class="vendor-name-cell">${escapeHtml(v.name)}</td>
               <td>${escapeHtml(v.category || "—")}</td>
-              <td>${escapeHtml(v.contact_name || "—")}</td>
+              <td>—</td>
               <td class="vendor-contact-cell">${contactParts.join("<br/>") || "—"}</td>
               <td style="font-size:10px;">${socialParts.join(" · ") || "—"}</td>
             </tr>`;
