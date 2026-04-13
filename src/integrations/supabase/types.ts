@@ -467,21 +467,21 @@ export type Database = {
           created_at: string
           id: string
           label_id: string | null
-          tag_id: string
+          tag_id: string | null
         }
         Insert: {
           block_event_id: string
           created_at?: string
           id?: string
           label_id?: string | null
-          tag_id: string
+          tag_id?: string | null
         }
         Update: {
           block_event_id?: string
           created_at?: string
           id?: string
           label_id?: string | null
-          tag_id?: string
+          tag_id?: string | null
         }
         Relationships: [
           {

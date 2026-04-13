@@ -1,0 +1,1 @@
+ALTER TABLE public.block_event_tags ALTER COLUMN tag_id DROP NOT NULL;
