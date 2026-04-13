@@ -274,15 +274,36 @@ Deno.serve(async (req) => {
     // Build vendor list HTML if requested
     let vendorListHtml = "";
     if (includeVendorList) {
-      // Get all unique vendor IDs from events
       const allVendorIds = new Set<string>();
+
+      // Pull vendors assigned directly to itinerary events
       for (const ids of Object.values(eventVendorMap)) {
         for (const vid of ids) allVendorIds.add(vid);
       }
-      // Also check legacy vendor_id on events
+
+      // Also support legacy event vendor_id rows
       for (const evt of allBlockEvents) {
         if (evt.vendor_id) allVendorIds.add(evt.vendor_id);
       }
+
+      // And include vendors assigned at the trip level so the PDF matches the Event Vendors section
+      const { data: tripVendorRows } = await serviceClient
+        .from("trip_vendors")
+        .select("vendor_id")
+        .eq("trip_id", tripId);
+
+      for (const row of (tripVendorRows || []) as Array<{ vendor_id: string | null }>) {
+        if (row.vendor_id) allVendorIds.add(row.vendor_id);
+      }
+
+      if (filterByVendor) {
+        for (const vendorId of Array.from(allVendorIds)) {
+          if (vendorId !== filterByVendor) allVendorIds.delete(vendorId);
+        }
+      }
+
+      vendorListHtml += `<div class="vendor-list-section">`;
+      vendorListHtml += `<div class="vendor-list-header"><span>Vendor List</span></div>`;
 
       if (allVendorIds.size > 0) {
         const { data: vendorRows } = await serviceClient
@@ -299,8 +320,6 @@ Deno.serve(async (req) => {
             return (a.name || "").localeCompare(b.name || "");
           });
 
-          vendorListHtml += `<div class="vendor-list-section">`;
-          vendorListHtml += `<div class="vendor-list-header"><span>Vendor List</span></div>`;
           vendorListHtml += `<table class="vendor-table"><thead><tr>
             <th>Vendor</th><th>Category</th><th>Contact</th><th>Phone / Email</th><th>Socials</th>
           </tr></thead><tbody>`;
@@ -325,9 +344,15 @@ Deno.serve(async (req) => {
             </tr>`;
           }
 
-          vendorListHtml += `</tbody></table></div>`;
+          vendorListHtml += `</tbody></table>`;
+        } else {
+          vendorListHtml += `<p class="empty-msg">No vendor details were available for this event.</p>`;
         }
+      } else {
+        vendorListHtml += `<p class="empty-msg">No vendors assigned yet.</p>`;
       }
+
+      vendorListHtml += `</div>`;
     }
 
     // Assemble full HTML with modern styling
