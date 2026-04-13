@@ -558,7 +558,7 @@ const AdminTodos = () => {
       </div>
       {/* Bulk Action Bar */}
       {selectedIds.size > 0 && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-2xl rounded-xl border bg-card border-border shadow-lg px-4 py-3 flex items-center gap-3 flex-wrap">
+        <div className="fixed bottom-16 sm:bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1rem)] sm:w-[calc(100%-2rem)] max-w-2xl rounded-xl border bg-card border-border shadow-lg px-3 sm:px-4 py-2.5 sm:py-3 flex items-center gap-2 sm:gap-3 flex-wrap">
           <div className="flex items-center gap-2 mr-auto">
             <CheckCircle2 className="w-4 h-4 text-primary" />
             <span className="text-sm font-medium text-foreground">{selectedIds.size} selected</span>
