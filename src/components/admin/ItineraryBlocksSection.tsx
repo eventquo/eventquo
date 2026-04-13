@@ -1708,7 +1708,6 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                           <span className="text-[11px] text-muted-foreground/40">—</span>
                                         )}
                                       </div>
-                                      {/* Content */}
                                       <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
                                           <span className="text-sm font-medium text-foreground">{ev.title}</span>
@@ -1716,12 +1715,6 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                             <span key={i} className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
                                               <User className="w-2.5 h-2.5" />
                                               {vn}
-                                            </span>
-                                          ))}
-                                          {evTagList.map(tag => (
-                                            <span key={tag.id} className="inline-flex items-center gap-0.5 text-[9px] font-medium px-1.5 py-0.5 rounded-full" style={{ backgroundColor: tag.color + "20", color: tag.color }}>
-                                              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
-                                              {tag.name}
                                             </span>
                                           ))}
                                         </div>
@@ -1741,9 +1734,16 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                           </div>
                                         )}
                                       </div>
-                                      {/* Cost badge */}
-                                      {ev.cost != null && ev.cost > 0 && (
-                                        <span className="text-[10px] font-medium text-muted-foreground shrink-0 pt-0.5">${ev.cost}</span>
+                                      {/* Labels — far right, color-coded */}
+                                      {evTagList.length > 0 && (
+                                        <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end max-w-[180px]">
+                                          {evTagList.map(tag => (
+                                            <span key={tag.id} className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap" style={{ backgroundColor: tag.color + "20", color: tag.color, borderWidth: 1, borderColor: tag.color + "30" }}>
+                                              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
+                                              {tag.name}
+                                            </span>
+                                          ))}
+                                        </div>
                                       )}
                                       {/* Actions */}
                                       <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
