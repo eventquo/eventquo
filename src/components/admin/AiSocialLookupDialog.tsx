@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Sparkles, Zap, Loader2, AlertTriangle, Check, Instagram, Facebook, Linkedin, Globe, ArrowRight } from "lucide-react";
+import { Sparkles, Zap, Loader2, AlertTriangle, Check, Instagram, Facebook, Linkedin, Globe } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import QuoTopUpModal from "@/components/admin/QuoTopUpModal";
@@ -38,56 +38,50 @@ interface LookupResult {
   about: string | null;
 }
 
-type FieldKey = "instagram" | "facebook" | "x_handle" | "linkedin" | "tiktok" | "website";
-
-const FIELD_META: Record<FieldKey, { label: string; icon: React.ReactNode }> = {
-  instagram: { label: "Instagram", icon: <Instagram className="w-3.5 h-3.5 text-[#E1306C]" /> },
-  facebook: { label: "Facebook", icon: <Facebook className="w-3.5 h-3.5 text-[#1877F2]" /> },
-  x_handle: { label: "X / Twitter", icon: <XIcon className="w-3.5 h-3.5" /> },
-  linkedin: { label: "LinkedIn", icon: <Linkedin className="w-3.5 h-3.5 text-[#0A66C2]" /> },
-  tiktok: { label: "TikTok", icon: <TikTokIcon className="w-3.5 h-3.5" /> },
-  website: { label: "Website", icon: <Globe className="w-3.5 h-3.5 text-muted-foreground" /> },
-};
-
 const AiSocialLookupDialog = ({ open, onOpenChange, clientId, clientName, onComplete }: AiSocialLookupDialogProps) => {
   const [searching, setSearching] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<LookupResult | null>(null);
-  const [existing, setExisting] = useState<Record<string, any> | null>(null);
-  const [decisions, setDecisions] = useState<Record<string, "replace" | "keep">>({});
-  const [saved, setSaved] = useState(false);
+  const [fieldsUpdated, setFieldsUpdated] = useState(0);
   const [showTopUp, setShowTopUp] = useState(false);
-  const { totalQuos, refreshBalance } = useQuos();
+  const { totalQuos, deductQuos, refreshBalance } = useQuos();
 
   const handleSearch = async () => {
-    if (totalQuos < 1) { setShowTopUp(true); return; }
+    if (totalQuos < 1) {
+      setShowTopUp(true);
+      return;
+    }
+
     setSearching(true);
     setResult(null);
-    setExisting(null);
-    setDecisions({});
-    setSaved(false);
 
     try {
       const { data, error } = await supabase.functions.invoke("ai-social-lookup", {
         body: { client_id: clientId },
       });
+
       if (error) {
-        try { const e = JSON.parse(error.message || "{}"); if (e?.error === "insufficient_quos") { setShowTopUp(true); return; } } catch {}
+        // Check for 402 insufficient quos
+        try {
+          const errBody = JSON.parse(error.message || "{}");
+          if (errBody?.error === "insufficient_quos") {
+            setShowTopUp(true);
+            return;
+          }
+        } catch {}
         throw error;
       }
-      if (data?.error === "insufficient_quos") { setShowTopUp(true); return; }
+
+      if (data?.error === "insufficient_quos") {
+        setShowTopUp(true);
+        return;
+      }
+
       if (data?.success) {
         setResult(data.found);
-        setExisting(data.existing);
+        setFieldsUpdated(data.fields_updated);
         refreshBalance();
-        // Default decisions: replace for empty fields, keep for existing
-        const decs: Record<string, "replace" | "keep"> = {};
-        for (const key of Object.keys(FIELD_META) as FieldKey[]) {
-          if (data.found[key]) {
-            decs[key] = data.existing[key] ? "keep" : "replace";
-          }
-        }
-        setDecisions(decs);
+        toast.success(`AI lookup complete — ${data.fields_updated} field${data.fields_updated !== 1 ? "s" : ""} updated`);
+        onComplete();
       } else {
         throw new Error(data?.error || "Unknown error");
       }
@@ -99,52 +93,22 @@ const AiSocialLookupDialog = ({ open, onOpenChange, clientId, clientName, onComp
     }
   };
 
-  const handleSave = async () => {
-    if (!result || !existing) return;
-    setSaving(true);
-    try {
-      const updates: Record<string, any> = {};
-      for (const key of Object.keys(FIELD_META) as FieldKey[]) {
-        if (result[key] && decisions[key] === "replace") {
-          updates[key] = result[key];
-        }
-      }
-      // Always add about to notes if present
-      if (result.about) {
-        const existingNotes = existing.notes || "";
-        const aiAbout = `[AI Generated About]\n${result.about}`;
-        updates.notes = existingNotes ? `${aiAbout}\n\n---\n\n${existingNotes}` : aiAbout;
-      }
-
-      const { data, error } = await supabase.functions.invoke("ai-social-lookup", {
-        body: { client_id: clientId, updates },
-      });
-      if (error) throw error;
-      toast.success(`Updated ${data?.fields_updated || 0} field(s)`);
-      setSaved(true);
-      onComplete();
-    } catch (e: any) {
-      toast.error("Save failed: " + (e.message || "Unknown error"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const handleClose = () => {
-    if (!searching && !saving) {
+    if (!searching) {
       onOpenChange(false);
-      setTimeout(() => { setResult(null); setExisting(null); setDecisions({}); setSaved(false); }, 300);
+      // Reset after close animation
+      setTimeout(() => { setResult(null); setFieldsUpdated(0); }, 300);
     }
   };
 
-  const toggleDecision = (key: string) => {
-    setDecisions(prev => ({ ...prev, [key]: prev[key] === "replace" ? "keep" : "replace" }));
-  };
-
-  // Fields where AI found something
-  const foundFields = result ? (Object.keys(FIELD_META) as FieldKey[]).filter(k => result[k]) : [];
-  const conflicts = foundFields.filter(k => existing?.[k]);
-  const newFields = foundFields.filter(k => !existing?.[k]);
+  const foundItems = result ? [
+    result.instagram && { icon: <Instagram className="w-4 h-4 text-[#E1306C]" />, label: `@${result.instagram}` },
+    result.facebook && { icon: <Facebook className="w-4 h-4 text-[#1877F2]" />, label: result.facebook },
+    result.x_handle && { icon: <XIcon className="w-4 h-4" />, label: `@${result.x_handle}` },
+    result.linkedin && { icon: <Linkedin className="w-4 h-4 text-[#0A66C2]" />, label: result.linkedin },
+    result.tiktok && { icon: <TikTokIcon className="w-4 h-4" />, label: `@${result.tiktok}` },
+    result.website && { icon: <Globe className="w-4 h-4 text-muted-foreground" />, label: result.website },
+  ].filter(Boolean) : [];
 
   return (
     <>
@@ -165,97 +129,83 @@ const AiSocialLookupDialog = ({ open, onOpenChange, clientId, clientName, onComp
               <p className="text-sm text-muted-foreground">
                 AI will search for <strong>{clientName}</strong>'s social media profiles, website, and generate a professional About summary.
               </p>
+
+              {/* Disclaimer */}
               <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
                 <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  <strong className="text-foreground">Disclaimer:</strong> Results may not always be accurate. Always verify before saving.
+                  <strong className="text-foreground">Disclaimer:</strong> Results may not always be complete or accurate. AI lookup is based on publicly available information and may not find all profiles. Some results may belong to a different person with the same name. Always verify before using.
                 </p>
               </div>
-              <Button onClick={handleSearch} disabled={searching} className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white">
-                {searching ? <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Searching...</> : <><Sparkles className="w-4 h-4 mr-2" /> Find Socials & Generate About</>}
+
+              <div className="text-xs text-muted-foreground space-y-1">
+                <p>This will:</p>
+                <ul className="list-disc pl-4 space-y-0.5">
+                  <li>Search for Instagram, Facebook, X, LinkedIn, TikTok profiles</li>
+                  <li>Find their website if available</li>
+                  <li>Generate a professional About summary</li>
+                  <li>Only fill in fields that are currently empty</li>
+                </ul>
+              </div>
+
+              <Button
+                onClick={handleSearch}
+                disabled={searching}
+                className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white"
+              >
+                {searching ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    Searching...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    Find Socials & Generate About
+                  </>
+                )}
               </Button>
             </div>
-          ) : saved ? (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 text-sm font-medium text-green-600 dark:text-green-400">
-                <Check className="w-4 h-4" /> Changes saved successfully
-              </div>
-              <Button onClick={handleClose} variant="outline" className="w-full">Done</Button>
-            </div>
           ) : (
-            <div className="space-y-4 max-h-[60vh] overflow-y-auto">
-              {foundFields.length === 0 && !result.about ? (
-                <p className="text-sm text-muted-foreground">No profiles or info found.</p>
-              ) : (
-                <>
-                  {/* New fields (no conflict) */}
-                  {newFields.length > 0 && (
-                    <div className="space-y-1.5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">New — will be added</p>
-                      {newFields.map(key => (
-                        <div key={key} className="flex items-center gap-2 text-sm py-1.5 px-2 rounded-md bg-green-500/5 border border-green-500/20">
-                          {FIELD_META[key].icon}
-                          <span className="text-foreground truncate">{result![key]}</span>
-                          <Check className="w-3.5 h-3.5 text-green-500 ml-auto shrink-0" />
-                        </div>
-                      ))}
-                    </div>
-                  )}
+            <div className="space-y-4">
+              {/* Results */}
+              <div className="flex items-center gap-2 text-sm font-medium text-green-600 dark:text-green-400">
+                <Check className="w-4 h-4" />
+                {fieldsUpdated > 0 ? `${fieldsUpdated} field${fieldsUpdated !== 1 ? "s" : ""} updated on the contact` : "Lookup complete — no new info found"}
+              </div>
 
-                  {/* Conflicts */}
-                  {conflicts.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Conflicts — choose to replace or keep</p>
-                      {conflicts.map(key => (
-                        <div key={key} className="rounded-lg border border-border p-2.5 space-y-1.5">
-                          <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                            {FIELD_META[key].icon} {FIELD_META[key].label}
-                          </div>
-                          <div className="flex items-center gap-2 text-xs">
-                            <span className="text-muted-foreground truncate flex-1">Current: <strong className="text-foreground">{existing![key]}</strong></span>
-                            <ArrowRight className="w-3 h-3 text-muted-foreground shrink-0" />
-                            <span className="text-muted-foreground truncate flex-1">AI: <strong className="text-foreground">{result![key]}</strong></span>
-                          </div>
-                          <div className="flex gap-1.5 mt-1">
-                            <button
-                              onClick={() => toggleDecision(key)}
-                              className={`text-[11px] font-medium px-2.5 py-1 rounded-full transition-colors ${decisions[key] === "replace" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}
-                            >
-                              Replace
-                            </button>
-                            <button
-                              onClick={() => toggleDecision(key)}
-                              className={`text-[11px] font-medium px-2.5 py-1 rounded-full transition-colors ${decisions[key] === "keep" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}
-                            >
-                              Keep Current
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* About preview */}
-                  {result.about && (
-                    <div className="space-y-1.5">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Generated About</p>
-                      <p className="text-sm text-muted-foreground italic border-l-2 border-purple-400 pl-3">{result.about}</p>
-                    </div>
-                  )}
-                </>
+              {foundItems.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Found Profiles</p>
+                  <div className="space-y-1.5">
+                    {foundItems.map((item: any, i: number) => (
+                      <div key={i} className="flex items-center gap-2 text-sm">
+                        {item.icon}
+                        <span className="text-foreground truncate">{item.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
 
-              <div className="flex gap-2 pt-1">
-                <Button onClick={handleClose} variant="outline" className="flex-1">Cancel</Button>
-                <Button onClick={handleSave} disabled={saving || (foundFields.length === 0 && !result?.about)} className="flex-1 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white">
-                  {saving ? <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Saving...</> : "Save Changes"}
-                </Button>
-              </div>
+              {result.about && (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Generated About</p>
+                  <p className="text-sm text-muted-foreground italic border-l-2 border-purple-400 pl-3">
+                    {result.about}
+                  </p>
+                </div>
+              )}
+
+              <Button onClick={handleClose} variant="outline" className="w-full">
+                Done
+              </Button>
             </div>
           )}
         </DialogContent>
       </Dialog>
-      <QuoTopUpModal open={showTopUp} onOpenChange={setShowTopUp} requiredQuos={1} onPurchaseComplete={refreshBalance} />
+
+      <QuoTopUpModal open={showTopUp} onOpenChange={setShowTopUp} requiredQuos={3} onPurchaseComplete={refreshBalance} />
     </>
   );
 };

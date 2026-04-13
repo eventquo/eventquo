@@ -274,27 +274,45 @@ Deno.serve(async (req) => {
     // Build vendor list HTML if requested
     let vendorListHtml = "";
     if (includeVendorList) {
-      // Get all unique vendor IDs from events
       const allVendorIds = new Set<string>();
+
+      // Pull vendors assigned directly to itinerary events
       for (const ids of Object.values(eventVendorMap)) {
         for (const vid of ids) allVendorIds.add(vid);
       }
-      // Also check legacy vendor_id on events
+
+      // Also support legacy event vendor_id rows
       for (const evt of allBlockEvents) {
         if (evt.vendor_id) allVendorIds.add(evt.vendor_id);
       }
 
-      console.log(`Vendor list: includeVendorList=${includeVendorList}, allBlockEvents=${allBlockEvents.length}, eventVendorMap keys=${Object.keys(eventVendorMap).length}, allVendorIds=${allVendorIds.size}`);
+      // And include vendors assigned at the trip level so the PDF matches the Event Vendors section
+      const { data: tripVendorRows } = await serviceClient
+        .from("trip_vendors")
+        .select("vendor_id")
+        .eq("trip_id", tripId);
+
+      for (const row of (tripVendorRows || []) as Array<{ vendor_id: string | null }>) {
+        if (row.vendor_id) allVendorIds.add(row.vendor_id);
+      }
+
+      if (filterByVendor) {
+        for (const vendorId of Array.from(allVendorIds)) {
+          if (vendorId !== filterByVendor) allVendorIds.delete(vendorId);
+        }
+      }
+
+      vendorListHtml += `<div class="vendor-list-section">`;
+      vendorListHtml += `<div class="vendor-list-header"><span>Vendor List</span></div>`;
 
       if (allVendorIds.size > 0) {
-        const { data: vendorRows, error: vendorErr } = await serviceClient
+        const { data: vendorRows } = await serviceClient
           .from("vendors")
           .select("id, name, category, contact_name, contact_email, contact_phone, website, instagram, facebook, x_handle, linkedin, tiktok")
           .in("id", Array.from(allVendorIds));
 
-        console.log(`Vendor query: found=${vendorRows?.length || 0}, error=${vendorErr?.message || 'none'}`);
-
         if (vendorRows && vendorRows.length > 0) {
+          // Sort by category then name
           vendorRows.sort((a: any, b: any) => {
             const catA = (a.category || "").toLowerCase();
             const catB = (b.category || "").toLowerCase();
@@ -302,8 +320,6 @@ Deno.serve(async (req) => {
             return (a.name || "").localeCompare(b.name || "");
           });
 
-          vendorListHtml += `<div class="vendor-list-section">`;
-          vendorListHtml += `<div class="vendor-list-header"><span>Vendor List</span></div>`;
           vendorListHtml += `<table class="vendor-table"><thead><tr>
             <th>Vendor</th><th>Category</th><th>Contact</th><th>Phone / Email</th><th>Socials</th>
           </tr></thead><tbody>`;
@@ -328,11 +344,15 @@ Deno.serve(async (req) => {
             </tr>`;
           }
 
-          vendorListHtml += `</tbody></table></div>`;
+          vendorListHtml += `</tbody></table>`;
+        } else {
+          vendorListHtml += `<p class="empty-msg">No vendor details were available for this event.</p>`;
         }
       } else {
-        vendorListHtml = `<div class="vendor-list-section"><div class="vendor-list-header"><span>Vendor List</span></div><p class="empty-msg">No vendors assigned to itinerary events.</p></div>`;
+        vendorListHtml += `<p class="empty-msg">No vendors assigned yet.</p>`;
       }
+
+      vendorListHtml += `</div>`;
     }
 
     // Assemble full HTML with modern styling
@@ -376,7 +396,7 @@ Deno.serve(async (req) => {
     .tagline { color: #888; font-size: 12px; margin-top: 4px; font-weight: 300; letter-spacing: 0.5px; text-transform: uppercase; }
 
     /* Title block */
-    .title-block { text-align: center; margin-top: 28px; margin-bottom: 32px; padding-bottom: 20px; border-bottom: 2px solid ${brandColor}; }
+    .title-block { text-align: center; margin-bottom: 32px; padding-bottom: 20px; border-bottom: 2px solid ${brandColor}; }
     .trip-name { font-size: 20px; font-weight: 700; color: #1a1a2e; margin-bottom: 4px; letter-spacing: -0.3px; }
     .trip-subtitle { font-size: 13px; color: #666; font-weight: 400; }
     .trip-meta { font-size: 12px; color: #999; margin-top: 4px; font-weight: 300; }
@@ -586,8 +606,9 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
-    console.error("PDF generation error:", error.message);
-    return new Response(JSON.stringify({ error: error.message }), {
+    const message = error instanceof Error ? error.message : "Unknown PDF generation error";
+    console.error("PDF generation error:", message);
+    return new Response(JSON.stringify({ error: message }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 500,
     });
