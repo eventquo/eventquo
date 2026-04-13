@@ -26,6 +26,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import FlowAnalyticsPanel from "@/components/admin/FlowAnalyticsPanel";
 import FlowContactsDrilldown from "@/components/admin/FlowContactsDrilldown";
+import AiFlowBuilderDialog from "@/components/admin/AiFlowBuilderDialog";
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -185,6 +186,7 @@ const AdminFlowDetail = () => {
   const [backfillLoading, setBackfillLoading] = useState(false);
   const [eligibleCount, setEligibleCount] = useState<number>(0);
   const [drilldown, setDrilldown] = useState<{ open: boolean; title: string; contactIds: string[] }>({ open: false, title: "", contactIds: [] });
+  const [showAiBuilder, setShowAiBuilder] = useState(false);
   const { hasConnectedInbox } = useConnectedInbox();
 
   const fetchData = async () => {
@@ -838,6 +840,16 @@ const AdminFlowDetail = () => {
               }}
             />
           </div>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setShowAiBuilder(true)}
+            className="gap-1.5 border-violet-300 text-violet-700 hover:bg-violet-50 dark:border-violet-600 dark:text-violet-400 dark:hover:bg-violet-900/30"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            Create with Quo AI
+          </Button>
 
           <Button size="sm" variant="outline" onClick={handleAutoAlign} className="gap-1.5">
             <AlignHorizontalSpaceAround className="w-3.5 h-3.5" />
