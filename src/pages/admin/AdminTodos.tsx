@@ -42,6 +42,7 @@ const AdminTodos = () => {
   const { user } = useAuth();
   const { orgId } = useOrgId();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const { lists, loading: listsLoading, fetchLists, ensureSystemLists, createList, updateList, deleteList } = useTodoLists();
 
   const [todos, setTodos] = useState<Todo[]>([]);
@@ -53,6 +54,7 @@ const AdminTodos = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [reassignOpen, setReassignOpen] = useState(false);
   const [newTaskOpen, setNewTaskOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Ensure system lists exist on mount
   useEffect(() => {
