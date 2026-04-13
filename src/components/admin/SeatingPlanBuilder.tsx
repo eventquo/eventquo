@@ -2803,7 +2803,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   )}
 
                   {/* Asymmetric seating toggles */}
-                  {selected.shape === "rect" && (selected.seats > 0 || true) && (
+                  {selected.shape === "rect" && (
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1.5 block">Seat Sides</label>
                       <div className="flex flex-wrap gap-3">
