@@ -66,6 +66,79 @@ const TRIGGER_TO_ENTITY: Record<string, { entity: string; event: string }> = {
   task_completed: { entity: "task", event: "completed" },
 };
 
+const ACTION_TYPE_ALIASES: Record<string, string> = {
+  email: "auto_email",
+  send_email: "auto_email",
+  automated_email: "auto_email",
+  sms: "auto_sms",
+  send_sms: "auto_sms",
+  text: "auto_sms",
+  text_message: "auto_sms",
+};
+
+const stripCodeFences = (value: string) =>
+  value
+    .trim()
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/```$/i, "")
+    .trim();
+
+const normalizeActionType = (value: unknown) => {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  const mapped = ACTION_TYPE_ALIASES[normalized] || normalized;
+  return AVAILABLE_ACTION_TYPES.includes(mapped) ? mapped : null;
+};
+
+const parseGeneratedFlow = (aiData: any) => {
+  const message = aiData?.choices?.[0]?.message;
+  const toolArgs = message?.tool_calls?.[0]?.function?.arguments;
+  const rawContent = typeof message?.content === "string" ? message.content : "";
+
+  let parsed: any = null;
+
+  if (typeof toolArgs === "string") {
+    parsed = JSON.parse(toolArgs);
+  } else if (rawContent.trim()) {
+    parsed = JSON.parse(stripCodeFences(rawContent));
+  }
+
+  if (!parsed || typeof parsed !== "object") {
+    throw new Error("AI did not return a valid flow format");
+  }
+
+  if (typeof parsed.trigger !== "string" || !AVAILABLE_TRIGGERS.includes(parsed.trigger)) {
+    throw new Error("AI returned an invalid trigger");
+  }
+
+  const steps = Array.isArray(parsed.steps)
+    ? parsed.steps
+        .map((step: any, index: number) => {
+          const action_type = normalizeActionType(step?.action_type);
+          if (!action_type) return null;
+
+          return {
+            action_type,
+            name: typeof step?.name === "string" && step.name.trim() ? step.name.trim() : `Step ${index + 1}`,
+            delay_days:
+              typeof step?.delay_days === "number" && Number.isFinite(step.delay_days)
+                ? Math.max(0, Math.round(step.delay_days))
+                : 0,
+            subject: typeof step?.subject === "string" && step.subject.trim() ? step.subject.trim() : null,
+            body: typeof step?.body === "string" && step.body.trim() ? step.body.trim() : null,
+          };
+        })
+        .filter(Boolean)
+    : [];
+
+  if (!steps.length) {
+    throw new Error("AI did not return any valid modules");
+  }
+
+  return { trigger: parsed.trigger, steps };
+};
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -227,16 +300,12 @@ For SMS, keep under 160 characters.`;
     }
 
     const aiData = await aiResponse.json();
-    const toolCall = aiData.choices?.[0]?.message?.tool_calls?.[0];
-    if (!toolCall) throw new Error("AI did not return expected format");
-
-    const generated = JSON.parse(toolCall.function.arguments);
-    const { trigger, steps: generatedSteps } = generated;
+    const { trigger, steps: generatedSteps } = parseGeneratedFlow(aiData);
 
     // Update flow trigger
     const triggerMapping = TRIGGER_TO_ENTITY[trigger];
     if (triggerMapping) {
-      await adminClient
+      const { error: updateErr } = await adminClient
         .from("flows")
         .update({
           trigger_type: trigger,
@@ -244,6 +313,10 @@ For SMS, keep under 160 characters.`;
           trigger_event: triggerMapping.event,
         })
         .eq("id", flow_id);
+
+      if (updateErr) {
+        throw new Error(`Failed to update flow trigger: ${updateErr.message}`);
+      }
     }
 
     // Insert steps
@@ -267,7 +340,7 @@ For SMS, keep under 160 characters.`;
 
     if (insertErr) {
       console.error("Insert error:", insertErr);
-      throw new Error("Failed to create steps");
+      throw new Error(`Failed to create steps: ${insertErr.message}`);
     }
 
     // Deduct quos: 8 base + 2 per module
@@ -282,6 +355,7 @@ For SMS, keep under 160 characters.`;
       body: JSON.stringify({ action: "ai_flow_builder", cost: totalCost }),
     });
     const deductData = await deductRes.json();
+
     if (deductData?.error === "insufficient_quos") {
       // Rollback: delete inserted steps
       if (insertedSteps?.length) {
@@ -294,6 +368,17 @@ For SMS, keep under 160 characters.`;
         status: 402,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    if (!deductRes.ok) {
+      if (insertedSteps?.length) {
+        await adminClient
+          .from("flow_steps")
+          .delete()
+          .in("id", insertedSteps.map((s: any) => s.id));
+      }
+
+      throw new Error(deductData?.error || "Failed to deduct Quos");
     }
 
     return new Response(
