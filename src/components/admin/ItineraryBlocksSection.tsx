@@ -1430,6 +1430,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                   {pdfAttachmentMode === "image" ? "Image files will be embedded inline in the PDF" : "Attachments will appear as clickable links"}
                 </p>
               </div>
+            </div>
             <Button onClick={handleDownloadFullPdf} disabled={generatingPdf || (!pdfIncludeItinerary && !pdfIncludeVendorList)} className="w-full gap-1.5">
               <FileText className="w-4 h-4" /> {generatingPdf ? "Generating…" : "Generate & Print"}
             </Button>
