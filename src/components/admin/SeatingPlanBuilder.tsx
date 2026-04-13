@@ -2776,7 +2776,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     )}
 
                   {/* Table Category Tags */}
-                  {selected.seats > 0 && (
+                  {(selected.seats > 0 || ["round", "rect", "highboy"].includes(selected.shape)) && (
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1.5 block">Guest Categories</label>
                       <p className="text-[9px] text-muted-foreground/60 mb-2">Auto-seat will prioritize placing guests from these categories at this table.</p>
@@ -2803,7 +2803,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   )}
 
                   {/* Asymmetric seating toggles */}
-                  {selected.shape === "rect" && selected.seats > 0 && (
+                  {selected.shape === "rect" && (selected.seats > 0 || true) && (
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1.5 block">Seat Sides</label>
                       <div className="flex flex-wrap gap-3">
