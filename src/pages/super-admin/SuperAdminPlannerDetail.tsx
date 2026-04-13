@@ -786,7 +786,55 @@ const SuperAdminPlannerDetail = () => {
             </div>
           </div>
 
-          {/* Subscription Info */}
+          {/* AI Quos */}
+          <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-5 space-y-3">
+            <h3 className="text-xs uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold flex items-center gap-1.5">
+              <Zap className="w-3.5 h-3.5 text-purple-400" /> AI Quos
+            </h3>
+            {quoBalance && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[hsl(220,10%,55%)] text-xs">Monthly</span>
+                  <span className="text-white text-xs font-semibold">{quoBalance.monthly_quos}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[hsl(220,10%,55%)] text-xs">Top-Up</span>
+                  <span className="text-purple-400 text-xs font-semibold">{quoBalance.top_up_quos}</span>
+                </div>
+                <div className="border-t border-[hsl(220,15%,20%)] pt-2 flex items-center justify-between">
+                  <span className="text-[hsl(220,10%,70%)] text-sm font-semibold">Total</span>
+                  <span className="text-white text-sm font-bold">{quoBalance.monthly_quos + quoBalance.top_up_quos}</span>
+                </div>
+              </div>
+            )}
+            <div className="space-y-2 pt-1">
+              <Input
+                type="number"
+                min="1"
+                placeholder="Amount"
+                value={grantAmount}
+                onChange={(e) => setGrantAmount(e.target.value)}
+                className="h-8 text-xs bg-[hsl(220,15%,10%)] border-[hsl(220,15%,20%)] text-white"
+              />
+              <Input
+                placeholder="Reason (optional)"
+                value={grantReason}
+                onChange={(e) => setGrantReason(e.target.value)}
+                className="h-8 text-xs bg-[hsl(220,15%,10%)] border-[hsl(220,15%,20%)] text-white"
+              />
+              <Button
+                size="sm"
+                onClick={handleGrantQuos}
+                disabled={granting || !grantAmount}
+                className="w-full gap-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs"
+              >
+                {granting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Gift className="w-3.5 h-3.5" />}
+                Grant Free Quos
+              </Button>
+            </div>
+          </div>
+
+
           <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-5 space-y-3">
             <h3 className="text-xs uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold">Subscription</h3>
             <div className="space-y-2">
