@@ -1340,6 +1340,8 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     }
   };
 
+  return (
+    <div>
       {/* PDF Download Options Dialog */}
       <Dialog open={showPdfOptions} onOpenChange={setShowPdfOptions}>
         <DialogContent className="max-w-sm">
@@ -1371,9 +1373,6 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
         </DialogContent>
       </Dialog>
 
-
-  return (
-    <div>
       {/* Header */}
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
