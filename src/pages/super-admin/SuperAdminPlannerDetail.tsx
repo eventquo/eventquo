@@ -79,6 +79,12 @@ const SuperAdminPlannerDetail = () => {
   const [chargeDesc, setChargeDesc] = useState("");
   const [charging, setCharging] = useState(false);
 
+  // Quos grant
+  const [quoBalance, setQuoBalance] = useState<{ monthly_quos: number; top_up_quos: number } | null>(null);
+  const [grantAmount, setGrantAmount] = useState("");
+  const [grantReason, setGrantReason] = useState("");
+  const [granting, setGranting] = useState(false);
+
   const fetchData = async () => {
     if (!orgId) return;
     const { data: orgData } = await supabase
