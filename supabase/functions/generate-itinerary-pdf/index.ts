@@ -538,6 +538,16 @@ Deno.serve(async (req) => {
     .attach-icon { font-size: 12px; }
     .attach-link { color: ${brandColor}; text-decoration: none; font-weight: 500; }
     .attach-link:hover { text-decoration: underline; }
+    .attachment-image {
+      margin-top: 8px;
+    }
+    .attachment-image img {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 6px;
+      border: 1px solid #e8e8ee;
+      object-fit: contain;
+    }
 
     .divider {
       height: 1px;
