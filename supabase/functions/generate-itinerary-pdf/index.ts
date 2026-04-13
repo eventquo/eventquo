@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { tripId, vendorId, includeItinerary = true, includeVendorList = false } = await req.json();
+    const { tripId, vendorId, includeItinerary = true, includeVendorList = false, attachmentMode = "link" } = await req.json();
     const filterByVendor = vendorId || null;
     if (!tripId) throw new Error("tripId is required");
 
@@ -256,7 +256,11 @@ Deno.serve(async (req) => {
               ${vendorPillsHtml}
               ${confirmation ? `<span class="conf-pill">Conf# ${escapeHtml(confirmation)}</span>` : ""}
               ${description ? `<p class="event-details">${escapeHtml(description)}</p>` : ""}
-              ${fileName && fileUrl && /^https:\/\//.test(fileUrl) ? `<div class="attachment"><span class="attach-icon">📎</span> <a href="${escapeHtml(fileUrl)}" class="attach-link">${escapeHtml(fileName)}</a></div>` : ""}
+              ${fileName && fileUrl && /^https:\/\//.test(fileUrl) ? (
+                attachmentMode === "image" && /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(fileName)
+                  ? `<div class="attachment-image"><img src="${escapeHtml(fileUrl)}" alt="${escapeHtml(fileName)}" /></div>`
+                  : `<div class="attachment"><span class="attach-icon">📎</span> <a href="${escapeHtml(fileUrl)}" class="attach-link">${escapeHtml(fileName)}</a></div>`
+              ) : ""}
               <div class="divider"></div>
             </div>
           </div>`;
@@ -534,6 +538,16 @@ Deno.serve(async (req) => {
     .attach-icon { font-size: 12px; }
     .attach-link { color: ${brandColor}; text-decoration: none; font-weight: 500; }
     .attach-link:hover { text-decoration: underline; }
+    .attachment-image {
+      margin-top: 8px;
+    }
+    .attachment-image img {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 6px;
+      border: 1px solid #e8e8ee;
+      object-fit: contain;
+    }
 
     .divider {
       height: 1px;
