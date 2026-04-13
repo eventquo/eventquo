@@ -2765,10 +2765,10 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     </>
                   )}
 
-                  {selected.seats > 0 && (
+                  {(selected.seats > 0 || ["round", "rect", "highboy"].includes(selected.shape)) && selected.shape !== "ceremony-chairs" && (
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1 block">Seats</label>
-                      <NumericInput min={1} max={20}
+                      <NumericInput min={0} max={20}
                         value={selected.seats}
                         onChange={(v) => updateTable(selected.id, { seats: v })}
                       />
