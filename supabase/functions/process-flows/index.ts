@@ -941,6 +941,22 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
       const enrollment = run.flow_enrollments;
       const flow = step.flows;
 
+      // ── RE-CHECK enrollment status: catch manual removals that happened after the query ──
+      const { data: freshEnrollment } = await supabase
+        .from("flow_enrollments")
+        .select("status")
+        .eq("id", enrollment.id)
+        .single();
+
+      if (!freshEnrollment || freshEnrollment.status !== "active") {
+        console.log(`[process-flows] Enrollment ${enrollment.id} is no longer active (status: ${freshEnrollment?.status}), skipping run ${run.id}`);
+        await supabase
+          .from("flow_step_runs")
+          .update({ status: "skipped", completed_at: now })
+          .eq("id", run.id);
+        continue;
+      }
+
       // Re-check stop conditions
       const shouldStop = await checkStopConditions(
         supabase,
