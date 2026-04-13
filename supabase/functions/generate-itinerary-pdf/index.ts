@@ -306,12 +306,10 @@ Deno.serve(async (req) => {
       vendorListHtml += `<div class="vendor-list-header"><span>Vendor List</span></div>`;
 
       if (allVendorIds.size > 0) {
-        console.log("[PDF] Vendor IDs to fetch:", Array.from(allVendorIds));
         const { data: vendorRows, error: vendorError } = await serviceClient
           .from("vendors")
           .select("id, name, category, email, phone, website, instagram, facebook, x_handle, linkedin, tiktok")
           .in("id", Array.from(allVendorIds));
-        console.log("[PDF] Vendor query result:", vendorRows?.length, "error:", vendorError?.message);
 
         if (vendorRows && vendorRows.length > 0) {
           // Sort by category then name
