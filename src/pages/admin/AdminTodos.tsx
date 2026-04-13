@@ -486,7 +486,7 @@ const AdminTodos = () => {
                                 </span>
                               </div>
                               {/* Meta row */}
-                              <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                              <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 flex-wrap">
                                 <span className={cn("text-[11px] font-semibold uppercase", priorityColor(todo.priority))}>
                                   {todo.priority}
                                 </span>
@@ -496,8 +496,13 @@ const AdminTodos = () => {
                                   </span>
                                 )}
                                 {getAssigneeName(todo.assigned_to) && (
-                                  <span className="text-[11px] text-muted-foreground">
+                                  <span className="text-[11px] text-muted-foreground truncate max-w-[100px] sm:max-w-none">
                                     → {getAssigneeName(todo.assigned_to)}
+                                  </span>
+                                )}
+                                {todo.client_id && isMobile && (
+                                  <span className="text-[11px] text-primary truncate max-w-[100px]">
+                                    → {getClientName(todo.client_id)}
                                   </span>
                                 )}
                                 {todo._source === "event_todo" && todo._trip_name && (
