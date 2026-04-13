@@ -144,6 +144,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [eventTags, setEventTags] = useState<Record<string, string[]>>({});
   const [allTags, setAllTags] = useState<EventTagRow[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [tripVendorRecords, setTripVendorRecords] = useState<TripVendorRecord[]>(tripVendors);
   const [loading, setLoading] = useState(true);
   const [staffUsers, setStaffUsers] = useState<StaffUser[]>([]);
   const [staffAssignments, setStaffAssignments] = useState<StaffAssignment[]>([]);
@@ -251,15 +252,19 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
 
   const fetchAll = async () => {
     setLoading(true);
-    const [{ data: b }, { data: v }, { data: tgs }] = await Promise.all([
+    const [{ data: b }, { data: v }, { data: tgs }, { data: tv }] = await Promise.all([
       supabase.from("itinerary_blocks" as any).select("*").eq("trip_id", tripId).order("start_time"),
       supabase.from("vendors").select("id, name, category, vendor_type").eq("org_id", orgId).order("name"),
       (supabase.from("itinerary_labels" as any) as any).select("id, name, color").eq("org_id", orgId).order("name"),
+      (supabase.from("trip_vendors" as any) as any)
+        .select("id, vendor_id, cost, confirmation_number")
+        .eq("trip_id", tripId),
     ]);
     const blockData = (b as unknown as ItineraryBlock[]) || [];
     setBlocks(blockData);
     setVendors((v as unknown as Vendor[]) || []);
     setAllTags((tgs as EventTagRow[]) || []);
+    setTripVendorRecords((tv as TripVendorRecord[]) || tripVendors || []);
 
     // Fetch events for all blocks
     if (blockData.length > 0) {
@@ -610,8 +615,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
         <div>
           <label className="text-[10px] text-muted-foreground mb-1.5 block flex items-center gap-1"><User className="w-2.5 h-2.5" /> Vendors</label>
           {(() => {
-            // Get vendors associated with this event's trip (tripVendors prop)
-            const tripVendorIds = tripVendors.map(tv => tv.vendor_id);
+            const tripVendorIds = tripVendorRecords.map(tv => tv.vendor_id);
             const availableVendors = allVendors.filter(v => tripVendorIds.includes(v.id));
             const allSelected = availableVendors.length > 0 && availableVendors.every(v => eventForm.vendor_ids.includes(v.id));
             
