@@ -1057,8 +1057,7 @@ const ConfigPanel = (props: ConfigPanelProps) => {
                     <Select
                       value={selectedLeadType}
                       onValueChange={(v) => {
-                        updateStepCond(step, "pipeline_lead_type", v);
-                        updateStepCond(step, "pipeline_stage_id", "");
+                        onUpdateStep(step.id, { conditions: { ...getStepCond(step), pipeline_lead_type: v, pipeline_stage_id: "" } as any });
                       }}
                     >
                       <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Select lead type first…" /></SelectTrigger>
