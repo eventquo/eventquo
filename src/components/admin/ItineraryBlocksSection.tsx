@@ -530,7 +530,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       promises.push((supabase.from("block_event_vendors" as any) as any).insert(inserts));
     }
     if (eventId && eventForm.tag_ids.length > 0) {
-      const tagInserts = eventForm.tag_ids.map(tid => ({ block_event_id: eventId, tag_id: tid, label_id: tid }));
+      const tagInserts = eventForm.tag_ids.map(tid => ({ block_event_id: eventId, label_id: tid }));
       promises.push((supabase.from("block_event_tags" as any) as any).insert(tagInserts));
     }
     await Promise.all(promises);
