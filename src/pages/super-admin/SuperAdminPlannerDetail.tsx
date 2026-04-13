@@ -126,6 +126,26 @@ const SuperAdminPlannerDetail = () => {
 
   useEffect(() => { fetchData(); }, [orgId]);
 
+  const handleGrantQuos = async () => {
+    const amt = parseInt(grantAmount);
+    if (!orgId || !amt || amt < 1) { toast.error("Enter a valid amount"); return; }
+    setGranting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("grant-free-quos", {
+        body: { org_id: orgId, amount: amt, reason: grantReason },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setQuoBalance({ monthly_quos: data.monthly_quos, top_up_quos: data.top_up_quos });
+      setGrantAmount("");
+      setGrantReason("");
+      toast.success(`Granted ${amt} free Quos`);
+    } catch (e: any) {
+      toast.error("Failed: " + (e.message || "Unknown error"));
+    }
+    setGranting(false);
+  };
+
   const handleSaveSubscription = async () => {
     if (!orgId) return;
     setSaving(true);
