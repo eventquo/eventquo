@@ -112,6 +112,14 @@ const SuperAdminPlannerDetail = () => {
         vendors: vendorsRes.count || 0,
       });
       setNotes((notesRes.data as unknown as OrgNote[]) || []);
+
+      // Fetch quo balance
+      const { data: quoData } = await supabase
+        .from("quo_balances")
+        .select("monthly_quos, top_up_quos")
+        .eq("org_id", orgId)
+        .maybeSingle();
+      setQuoBalance(quoData ? { monthly_quos: (quoData as any).monthly_quos ?? 0, top_up_quos: (quoData as any).top_up_quos ?? 0 } : { monthly_quos: 50, top_up_quos: 0 });
     }
     setLoading(false);
   };
