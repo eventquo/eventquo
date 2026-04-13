@@ -69,8 +69,11 @@ const RsvpPortal = () => {
   const lookupGuest = async () => {
     if (!email.trim() || !eventId) return;
     setLoading(true);
-    const { data } = await (supabase.from("event_guests" as any).select("*").eq("event_id", eventId).eq("email", email.trim().toLowerCase()).limit(1) as any);
-    const found = data?.[0] as Guest | undefined;
+    const { data } = await supabase.rpc("rsvp_lookup" as any, {
+      _event_id: eventId,
+      _email: email.trim().toLowerCase(),
+    });
+    const found = (data as any)?.[0] as Guest | undefined;
     if (found) {
       setGuest(found);
       setName(found.name);
@@ -105,36 +108,49 @@ const RsvpPortal = () => {
 
         // Create or update the +1 guest record
         if (guest.plus_one_id) {
-          await (supabase.from("event_guests" as any).update({
-            name: plusOneName.trim(),
-            status: "confirmed",
-            custom_fields: plusOneCustomValues,
-          }).eq("id", guest.plus_one_id) as any);
+          // Update existing plus-one via RPC
+          await supabase.rpc("rsvp_update" as any, {
+            _guest_id: guest.plus_one_id,
+            _email: guest.email || email.trim().toLowerCase(),
+            _updates: JSON.stringify({
+              name: plusOneName.trim(),
+              status: "confirmed",
+              custom_fields: plusOneCustomValues,
+            }),
+          });
         } else {
-          const { data: newPlusOne } = await (supabase.from("event_guests" as any).insert({
-            event_id: guest.event_id,
-            name: plusOneName.trim(),
-            category: "Plus One",
-            status: "confirmed",
-            custom_fields: plusOneCustomValues,
-            invited_by_id: guest.id,
-            org_id: (guest as any).org_id,
-          }).select("id").single() as any);
-          if (newPlusOne) {
-            guestUpdates.plus_one_id = newPlusOne.id;
+          // Create new plus-one via RPC
+          const { data: newPlusOneId } = await supabase.rpc("rsvp_add_plus_one" as any, {
+            _event_id: guest.event_id,
+            _parent_guest_id: guest.id,
+            _email: guest.email || email.trim().toLowerCase(),
+            _plus_one_name: plusOneName.trim(),
+            _category: "Plus One",
+          });
+          if (newPlusOneId) {
+            guestUpdates.plus_one_id = newPlusOneId;
           }
         }
       } else {
         // Not bringing +1 — remove if previously created
         if (guest.plus_one_id) {
-          await (supabase.from("event_guests" as any).delete().eq("id", guest.plus_one_id) as any);
+          await supabase.rpc("rsvp_remove_plus_one" as any, {
+            _parent_guest_id: guest.id,
+            _email: guest.email || email.trim().toLowerCase(),
+            _plus_one_id: guest.plus_one_id,
+          });
           guestUpdates.plus_one_id = null;
           guestUpdates.plus_one_name = null;
         }
       }
     }
 
-    await (supabase.from("event_guests" as any).update(guestUpdates).eq("id", guest.id) as any);
+    // Update main guest via RPC
+    await supabase.rpc("rsvp_update" as any, {
+      _guest_id: guest.id,
+      _email: guest.email || email.trim().toLowerCase(),
+      _updates: JSON.stringify(guestUpdates),
+    });
     setGuest({ ...guest, ...guestUpdates });
     toast.success("RSVP updated!");
     setSaving(false);
