@@ -1775,7 +1775,7 @@ const AdminClientDetail = () => {
         <AiEmailWriterDialog
           open={showAiWriter}
           onOpenChange={setShowAiWriter}
-          clientId={id!}
+          clientId={clientId!}
           onGenerated={(aiSubject, aiBody) => {
             setComposeSubject(aiSubject);
             setComposeBody(aiBody);
