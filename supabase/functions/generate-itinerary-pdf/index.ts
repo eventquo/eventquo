@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { tripId, vendorId, includeItinerary = true, includeVendorList = false } = await req.json();
+    const { tripId, vendorId, includeItinerary = true, includeVendorList = false, attachmentMode = "link" } = await req.json();
     const filterByVendor = vendorId || null;
     if (!tripId) throw new Error("tripId is required");
 
@@ -256,7 +256,11 @@ Deno.serve(async (req) => {
               ${vendorPillsHtml}
               ${confirmation ? `<span class="conf-pill">Conf# ${escapeHtml(confirmation)}</span>` : ""}
               ${description ? `<p class="event-details">${escapeHtml(description)}</p>` : ""}
-              ${fileName && fileUrl && /^https:\/\//.test(fileUrl) ? `<div class="attachment"><span class="attach-icon">📎</span> <a href="${escapeHtml(fileUrl)}" class="attach-link">${escapeHtml(fileName)}</a></div>` : ""}
+              ${fileName && fileUrl && /^https:\/\//.test(fileUrl) ? (
+                attachmentMode === "image" && /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(fileName)
+                  ? `<div class="attachment-image"><img src="${escapeHtml(fileUrl)}" alt="${escapeHtml(fileName)}" /></div>`
+                  : `<div class="attachment"><span class="attach-icon">📎</span> <a href="${escapeHtml(fileUrl)}" class="attach-link">${escapeHtml(fileName)}</a></div>`
+              ) : ""}
               <div class="divider"></div>
             </div>
           </div>`;
