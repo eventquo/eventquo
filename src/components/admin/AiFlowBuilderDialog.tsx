@@ -38,6 +38,22 @@ export default function AiFlowBuilderDialog({
   const estimatedModules = Math.max(1, Math.min(15, Math.ceil(description.split(/[,.\n]/).filter(s => s.trim()).length)));
   const estimatedCost = 8 + estimatedModules * 2;
 
+  const getFunctionErrorMessage = async (error: any) => {
+    const context = error?.context;
+    if (context?.json) {
+      try {
+        const payload = await context.json();
+        if (payload?.error || payload?.message) {
+          return payload.error || payload.message;
+        }
+      } catch {
+        // fall through to default message
+      }
+    }
+
+    return error?.message || "Failed to generate flow";
+  };
+
   const handleGenerate = async () => {
     if (!description.trim()) {
       toast.error("Please describe what you want the flow to do");
@@ -60,11 +76,12 @@ export default function AiFlowBuilderDialog({
       });
 
       if (error) {
-        if (error.message?.includes("402")) {
+        const detailedMessage = await getFunctionErrorMessage(error);
+        if (detailedMessage?.includes("insufficient_quos") || error.message?.includes("402")) {
           setShowTopUp(true);
           return;
         }
-        throw error;
+        throw new Error(detailedMessage);
       }
 
       if (data?.error === "insufficient_quos") {
@@ -87,7 +104,8 @@ export default function AiFlowBuilderDialog({
       }
     } catch (e: any) {
       console.error("AI flow generation failed:", e);
-      toast.error(e.message || "Failed to generate flow");
+      const detailedMessage = await getFunctionErrorMessage(e);
+      toast.error(detailedMessage || "Failed to generate flow");
     } finally {
       setLoading(false);
     }
