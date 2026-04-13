@@ -211,6 +211,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [showPdfOptions, setShowPdfOptions] = useState(false);
   const [pdfIncludeItinerary, setPdfIncludeItinerary] = useState(true);
   const [pdfIncludeVendorList, setPdfIncludeVendorList] = useState(false);
+  const [pdfAttachmentMode, setPdfAttachmentMode] = useState<"link" | "image">("link");
 
   // File attachments
   const [uploadingFile, setUploadingFile] = useState(false);
@@ -983,7 +984,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("Not authenticated");
       const res = await supabase.functions.invoke("generate-itinerary-pdf", {
-        body: { tripId, includeItinerary: pdfIncludeItinerary, includeVendorList: pdfIncludeVendorList },
+        body: { tripId, includeItinerary: pdfIncludeItinerary, includeVendorList: pdfIncludeVendorList, attachmentMode: pdfAttachmentMode },
       });
       if (res.error) throw new Error(res.error.message);
       const { html } = res.data;
