@@ -912,7 +912,7 @@ const AdminClientDetail = () => {
                       </PopoverContent>
                     </Popover>
                   )}
-                  {!(client.instagram && client.facebook && client.x_handle && client.linkedin && client.tiktok && client.website && client.notes) && (
+                  {!(client.instagram && client.facebook && client.x_handle && client.linkedin && client.notes) && (
                     <button
                       onClick={() => setShowAiSocialLookup(true)}
                       className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:from-purple-700 hover:to-blue-700 transition-colors"
