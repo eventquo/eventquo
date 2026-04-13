@@ -1,0 +1,1 @@
+ALTER TABLE public.block_event_tags DROP CONSTRAINT block_event_tags_block_event_id_tag_id_key;
