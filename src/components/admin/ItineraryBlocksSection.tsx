@@ -1405,23 +1405,21 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                 <div className="flex gap-2">
                   <button
                     onClick={() => setPdfAttachmentMode("link")}
-                    className={cn(
-                      "flex-1 text-xs py-2 px-3 rounded-md border transition-colors text-center",
+                    className={`flex-1 text-xs py-2 px-3 rounded-md border transition-colors text-center ${
                       pdfAttachmentMode === "link"
                         ? "border-primary bg-primary/10 text-primary font-medium"
                         : "border-border text-muted-foreground hover:bg-muted/50"
-                    )}
+                    }`}
                   >
                     📎 Show as Links
                   </button>
                   <button
                     onClick={() => setPdfAttachmentMode("image")}
-                    className={cn(
-                      "flex-1 text-xs py-2 px-3 rounded-md border transition-colors text-center",
+                    className={`flex-1 text-xs py-2 px-3 rounded-md border transition-colors text-center ${
                       pdfAttachmentMode === "image"
                         ? "border-primary bg-primary/10 text-primary font-medium"
                         : "border-border text-muted-foreground hover:bg-muted/50"
-                    )}
+                    }`}
                   >
                     🖼️ Show as Images
                   </button>
