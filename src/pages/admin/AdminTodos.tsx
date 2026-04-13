@@ -4,12 +4,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
 import { useTodoLists } from "@/hooks/useTodoLists";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import {
   Plus, CheckCircle2, Circle, Clock, XCircle, AlertTriangle,
-  Filter, Inbox, Check, X, Trash2, UserPlus, Loader2,
+  Filter, Inbox, Check, X, Trash2, UserPlus, Loader2, Menu,
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, isToday, isTomorrow, isThisWeek, isPast } from "date-fns";
