@@ -593,8 +593,10 @@ const AdminFlowDetail = () => {
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
   // Restore V2 canvas state from flow conditions
+  const canvasRestoredRef = useRef(false);
   useEffect(() => {
     if (!flow?.conditions) return;
+    canvasRestoredRef.current = false; // reset while restoring
     if (flow.conditions.canvas_triggers) {
       setCanvasTriggers(flow.conditions.canvas_triggers);
       const triggerNodes: Node[] = Object.entries(flow.conditions.canvas_triggers).map(([id, t]: [string, any]) => ({
@@ -620,14 +622,11 @@ const AdminFlowDetail = () => {
     }
     if (flow.conditions.trigger_counter) triggerIdCounter.current = flow.conditions.trigger_counter;
     if (flow.conditions.folder_counter) folderIdCounter.current = flow.conditions.folder_counter;
-  }, [flow?.id]);
-
-  // Restore folder actions from conditions
-  useEffect(() => {
-    if (!flow?.conditions) return;
     if (flow.conditions.folder_actions) {
       setFolderActions(flow.conditions.folder_actions);
     }
+    // Mark restore complete after a tick so auto-save doesn't fire with stale data
+    setTimeout(() => { canvasRestoredRef.current = true; }, 2000);
   }, [flow?.id]);
 
   const handleExpandFolder = useCallback((folderId: string) => {
@@ -642,8 +641,14 @@ const AdminFlowDetail = () => {
 
   // Auto-save canvas state whenever triggers, folders, folder actions, or nodes change
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const userHasEditedRef = useRef(false);
   useEffect(() => {
-    if (!flow?.id) return;
+    if (!flow?.id || !canvasRestoredRef.current) return;
+    // Skip the first change after restore (the restore itself triggers this)
+    if (!userHasEditedRef.current) {
+      userHasEditedRef.current = true;
+      return;
+    }
     if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
     autoSaveTimer.current = setTimeout(async () => {
       const nodePositions: Record<string, { x: number; y: number }> = {};
@@ -668,7 +673,6 @@ const AdminFlowDetail = () => {
         .update({ conditions: updatedConditions })
         .eq("id", flow.id);
       if (error) console.error("Auto-save error:", error);
-      else setFlow(prev => prev ? { ...prev, conditions: updatedConditions } : prev);
     }, 1500);
     return () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current); };
   }, [canvasTriggers, canvasFolders, folderActions, nodes, edges]);
