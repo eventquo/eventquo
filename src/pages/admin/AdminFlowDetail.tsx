@@ -593,8 +593,10 @@ const AdminFlowDetail = () => {
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
   // Restore V2 canvas state from flow conditions
+  const canvasRestoredRef = useRef(false);
   useEffect(() => {
     if (!flow?.conditions) return;
+    canvasRestoredRef.current = false; // reset while restoring
     if (flow.conditions.canvas_triggers) {
       setCanvasTriggers(flow.conditions.canvas_triggers);
       const triggerNodes: Node[] = Object.entries(flow.conditions.canvas_triggers).map(([id, t]: [string, any]) => ({
@@ -620,14 +622,11 @@ const AdminFlowDetail = () => {
     }
     if (flow.conditions.trigger_counter) triggerIdCounter.current = flow.conditions.trigger_counter;
     if (flow.conditions.folder_counter) folderIdCounter.current = flow.conditions.folder_counter;
-  }, [flow?.id]);
-
-  // Restore folder actions from conditions
-  useEffect(() => {
-    if (!flow?.conditions) return;
     if (flow.conditions.folder_actions) {
       setFolderActions(flow.conditions.folder_actions);
     }
+    // Mark restore complete after a tick so auto-save doesn't fire with stale data
+    setTimeout(() => { canvasRestoredRef.current = true; }, 2000);
   }, [flow?.id]);
 
   const handleExpandFolder = useCallback((folderId: string) => {
