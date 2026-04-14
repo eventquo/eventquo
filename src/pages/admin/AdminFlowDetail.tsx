@@ -768,6 +768,44 @@ const AdminFlowDetail = () => {
     setSelectedNodeId(id);
   }, [setNodes, setEdges]);
 
+  const handleTriggerBehaviorChange = useCallback((nodeId: string, behavior: TriggerBehavior) => {
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], behavior } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, behavior } } : n));
+  }, [setNodes]);
+
+  const handleTriggerSubOptionChange = useCallback((nodeId: string, subOption: string) => {
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], subOption } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, subOption } } : n));
+  }, [setNodes]);
+
+  const handleTriggerTagChange = useCallback((nodeId: string, tagId: string) => {
+    const tagName = tags.find(t => t.id === tagId)?.name || "";
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], tagId, label: tagName || prev[nodeId]?.label } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, selectedTagId: tagId, tagName } } : n));
+  }, [setNodes, tags]);
+
+  const handleTriggerLabelChange = useCallback((nodeId: string, label: string) => {
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], label } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, label } } : n));
+  }, [setNodes]);
+
+  const handleFolderNameChange = useCallback((nodeId: string, name: string) => {
+    setCanvasFolders(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], name } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, folderName: name } } : n));
+  }, [setNodes]);
+
+  const handleDeleteCanvasNode = useCallback((nodeId: string) => {
+    if (nodeId.startsWith("trigger-")) {
+      setCanvasTriggers(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
+    } else if (nodeId.startsWith("folder-")) {
+      setCanvasFolders(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
+      setFolderActions(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
+    }
+    setNodes(prev => prev.filter(n => n.id !== nodeId));
+    setEdges(prev => prev.filter(e => e.source !== nodeId && e.target !== nodeId));
+    setSelectedNodeId(null);
+  }, [setNodes, setEdges]);
+
   const handleUpdateEdgeFilter = useCallback((edgeId: string, conditions: any) => {
     setEdgeFilters(prev => {
       const updated = { ...prev, [edgeId]: conditions };
