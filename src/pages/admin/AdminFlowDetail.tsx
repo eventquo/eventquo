@@ -1153,6 +1153,18 @@ const AdminFlowDetail = () => {
         </div>
       )}
 
+      {expandedFolderId && canvasFolders[expandedFolderId] && (
+        <FolderExpandedDialog
+          open={true}
+          onOpenChange={(open) => { if (!open) setExpandedFolderId(null); }}
+          folderId={expandedFolderId}
+          folderName={canvasFolders[expandedFolderId].name}
+          actions={folderActions[expandedFolderId] || []}
+          onActionsChange={handleFolderActionsChange}
+          onNameChange={handleFolderNameChange}
+        />
+      )}
+
       <FlowContactsDrilldown
         open={drilldown.open}
         onOpenChange={(open) => setDrilldown(prev => ({ ...prev, open }))}
