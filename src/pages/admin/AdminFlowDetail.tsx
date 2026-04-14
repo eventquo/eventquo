@@ -550,7 +550,13 @@ const AdminFlowDetail = () => {
   const [edgeFilters, setEdgeFilters] = useState<Record<string, any>>({});
   const [copiedFilter, setCopiedFilter] = useState<any>(null);
 
-  const nodeTypes = useMemo(() => ({ triggerNode: TriggerNode, actionNode: ActionNode, routerNode: RouterNode }), []);
+  const nodeTypes = useMemo(() => ({
+    triggerNode: TriggerNode,
+    triggerNodeV2: TriggerNodeV2,
+    actionNode: ActionNode,
+    routerNode: RouterNode,
+    moduleFolderNode: ModuleFolderNode,
+  }), []);
   const edgeTypes = useMemo(() => ({ customFilter: CustomFilterEdge }), []);
 
   const handleEdgeFilterClick = useCallback((edgeId: string) => {
