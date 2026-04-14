@@ -53,7 +53,8 @@ import TriggerSidebar from "@/components/admin/flow-canvas/TriggerSidebar";
 import ConfigPanel from "@/components/admin/flow-canvas/ConfigPanel";
 import TriggerConfigPanel from "@/components/admin/flow-canvas/TriggerConfigPanel";
 import FolderConfigPanel from "@/components/admin/flow-canvas/FolderConfigPanel";
-import FolderExpandedDialog, { type FolderAction } from "@/components/admin/flow-canvas/FolderExpandedDialog";
+import { type FolderAction } from "@/components/admin/flow-canvas/FolderExpandedDialog";
+import FolderCanvasView from "@/components/admin/flow-canvas/FolderCanvasView";
 import { flowToReactFlow } from "@/components/admin/flow-canvas/flowToReactFlow";
 import type { TriggerBehavior } from "@/lib/flow-triggers-v2";
 import {
@@ -1031,7 +1032,22 @@ const AdminFlowDetail = () => {
       )}
 
       {/* ── Canvas area ── */}
-      {activeTab === "flow" && (
+      {activeTab === "flow" && expandedFolderId && canvasFolders[expandedFolderId] && (
+        <div className={cn(
+          "flex flex-1 overflow-hidden",
+          isLive && "opacity-70 pointer-events-none select-none"
+        )}>
+          <FolderCanvasView
+            folderId={expandedFolderId}
+            folderName={canvasFolders[expandedFolderId].name}
+            actions={folderActions[expandedFolderId] || []}
+            onActionsChange={handleFolderActionsChange}
+            onBack={() => setExpandedFolderId(null)}
+          />
+        </div>
+      )}
+
+      {activeTab === "flow" && !expandedFolderId && (
         <div className={cn(
           "flex flex-1 overflow-hidden",
           isLive && "opacity-70 pointer-events-none select-none"
@@ -1048,6 +1064,9 @@ const AdminFlowDetail = () => {
               onEdgesChange={onEdgesChange}
               onConnect={onConnect}
               onNodeClick={onNodeClick}
+              onNodeDoubleClick={(_: React.MouseEvent, node: Node) => {
+                if (node.id.startsWith("folder-")) handleExpandFolder(node.id);
+              }}
               onEdgeClick={onEdgeClick}
               onPaneClick={onPaneClick}
               onDrop={onDrop}
@@ -1153,17 +1172,6 @@ const AdminFlowDetail = () => {
         </div>
       )}
 
-      {expandedFolderId && canvasFolders[expandedFolderId] && (
-        <FolderExpandedDialog
-          open={true}
-          onOpenChange={(open) => { if (!open) setExpandedFolderId(null); }}
-          folderId={expandedFolderId}
-          folderName={canvasFolders[expandedFolderId].name}
-          actions={folderActions[expandedFolderId] || []}
-          onActionsChange={handleFolderActionsChange}
-          onNameChange={handleFolderNameChange}
-        />
-      )}
 
       <FlowContactsDrilldown
         open={drilldown.open}
