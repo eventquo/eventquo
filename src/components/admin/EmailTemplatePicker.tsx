@@ -70,7 +70,7 @@ const EmailTemplatePicker = ({ onSelect }: EmailTemplatePickerProps) => {
         .eq("org_id", orgId)
         .eq("channel", "email")
         .order("updated_at", { ascending: false });
-      setTemplates((data as EmailTemplate[]) || []);
+      setTemplates((data as unknown as EmailTemplate[]) || []);
       setLoading(false);
     };
     fetch();
