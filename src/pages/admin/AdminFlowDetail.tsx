@@ -868,6 +868,8 @@ const AdminFlowDetail = () => {
     } else if (nodeId.startsWith("folder-")) {
       delete nextCanvasFolders[nodeId];
       delete nextFolderActions[nodeId];
+    } else {
+      return;
     }
 
     const nextNodes = nodes.filter((node) => node.id !== nodeId);
@@ -883,8 +885,8 @@ const AdminFlowDetail = () => {
     setEdgeFilters(nextEdgeFilters);
     setNodes(nextNodes);
     setEdges(nextEdges);
-    setSelectedNodeId(null);
-    setSelectedEdgeId(null);
+    setSelectedNodeId((current) => (current === nodeId ? null : current));
+    setSelectedEdgeId((current) => (current && !retainedEdgeIds.has(current) ? null : current));
     setExpandedFolderId((current) => (current === nodeId ? null : current));
 
     const saved = await persistCanvasState({
@@ -898,6 +900,55 @@ const AdminFlowDetail = () => {
 
     if (!saved) {
       toast.error("Failed to delete module");
+    }
+  }, [canvasTriggers, canvasFolders, folderActions, nodes, edges, edgeFilters, persistCanvasState, setNodes, setEdges]);
+
+  const handleDeleteCanvasNodes = useCallback(async (deletedNodes: Node[]) => {
+    const canvasNodeIds = deletedNodes
+      .map((node) => node.id)
+      .filter((id) => id.startsWith("trigger-") || id.startsWith("folder-"));
+
+    if (canvasNodeIds.length === 0) return;
+    if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+
+    const deletedIdSet = new Set(canvasNodeIds);
+    const nextCanvasTriggers = Object.fromEntries(
+      Object.entries(canvasTriggers).filter(([id]) => !deletedIdSet.has(id))
+    );
+    const nextCanvasFolders = Object.fromEntries(
+      Object.entries(canvasFolders).filter(([id]) => !deletedIdSet.has(id))
+    );
+    const nextFolderActions = Object.fromEntries(
+      Object.entries(folderActions).filter(([id]) => !deletedIdSet.has(id))
+    );
+    const nextNodes = nodes.filter((node) => !deletedIdSet.has(node.id));
+    const nextEdges = edges.filter((edge) => !deletedIdSet.has(edge.source) && !deletedIdSet.has(edge.target));
+    const retainedEdgeIds = new Set(nextEdges.map((edge) => edge.id));
+    const nextEdgeFilters = Object.fromEntries(
+      Object.entries(edgeFilters).filter(([edgeId]) => retainedEdgeIds.has(edgeId))
+    );
+
+    setCanvasTriggers(nextCanvasTriggers);
+    setCanvasFolders(nextCanvasFolders);
+    setFolderActions(nextFolderActions);
+    setEdgeFilters(nextEdgeFilters);
+    setNodes(nextNodes);
+    setEdges(nextEdges);
+    setSelectedNodeId((current) => (current && deletedIdSet.has(current) ? null : current));
+    setSelectedEdgeId((current) => (current && !retainedEdgeIds.has(current) ? null : current));
+    setExpandedFolderId((current) => (current && deletedIdSet.has(current) ? null : current));
+
+    const saved = await persistCanvasState({
+      canvasTriggers: nextCanvasTriggers,
+      canvasFolders: nextCanvasFolders,
+      folderActions: nextFolderActions,
+      nodes: nextNodes,
+      edges: nextEdges,
+      edgeFilters: nextEdgeFilters,
+    });
+
+    if (!saved) {
+      toast.error("Failed to delete modules");
     }
   }, [canvasTriggers, canvasFolders, folderActions, nodes, edges, edgeFilters, persistCanvasState, setNodes, setEdges]);
 
@@ -1295,6 +1346,7 @@ const AdminFlowDetail = () => {
               nodes={nodes}
               edges={edges}
               onNodesChange={onNodesChange}
+              onNodesDelete={handleDeleteCanvasNodes}
               onEdgesChange={onEdgesChange}
               onConnect={onConnect}
               onNodeClick={onNodeClick}
