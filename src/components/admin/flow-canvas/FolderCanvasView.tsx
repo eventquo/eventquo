@@ -241,7 +241,7 @@ function ActionConfigSidebar({ action, onUpdate, onDelete, onClose, orgId }: {
                     placeholder="Subject line…"
                   />
                   <RichTextEditor
-                    value={newTemplateBody}
+                    content={newTemplateBody}
                     onChange={setNewTemplateBody}
                     placeholder="Email body…"
                     tokens={EMAIL_TOKENS}
