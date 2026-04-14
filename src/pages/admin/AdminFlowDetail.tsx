@@ -649,19 +649,23 @@ const AdminFlowDetail = () => {
 
   // Auto-save canvas state whenever triggers, folders, folder actions, or nodes change
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flowRef = useRef(flow);
+  flowRef.current = flow;
   useEffect(() => {
-    if (!flow?.id || !canvasRestoredRef.current) return;
+    if (!flowRef.current?.id || !canvasRestoredRef.current) return;
     if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
     autoSaveTimer.current = setTimeout(async () => {
+      const currentFlow = flowRef.current;
+      if (!currentFlow) return;
       const nodePositions: Record<string, { x: number; y: number }> = {};
       nodes.forEach(n => { nodePositions[n.id] = n.position; });
-      const { edges: generatedEdges } = flowToReactFlow(flow, steps, stepCounts, edgeFilters, handleEdgeFilterClick);
+      const { edges: generatedEdges } = flowToReactFlow(currentFlow, steps, stepCounts, edgeFilters, handleEdgeFilterClick);
       const generatedEdgeIds = new Set(generatedEdges.map(e => e.id));
       const customEdges = edges
         .filter(e => !generatedEdgeIds.has(e.id))
         .map(e => ({ id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle, targetHandle: e.targetHandle }));
       const updatedConditions = {
-        ...(flow.conditions || {}),
+        ...(currentFlow.conditions || {}),
         edge_filters: edgeFilters,
         node_positions: nodePositions,
         custom_edges: customEdges,
@@ -673,7 +677,7 @@ const AdminFlowDetail = () => {
       };
       const { error } = await (supabase.from("flows") as any)
         .update({ conditions: updatedConditions })
-        .eq("id", flow.id);
+        .eq("id", currentFlow.id);
       if (!error) {
         // Keep flow.conditions in sync so subsequent saves don't use stale data
         setFlow(prev => prev ? { ...prev, conditions: updatedConditions } : prev);
@@ -682,7 +686,7 @@ const AdminFlowDetail = () => {
       }
     }, 1500);
     return () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current); };
-  }, [canvasTriggers, canvasFolders, folderActions, nodes, edges, flow]);
+  }, [canvasTriggers, canvasFolders, folderActions, nodes, edges]);
 
   // V2 canvas callbacks
   const handleAddCanvasTrigger = useCallback((triggerValue: string) => {
