@@ -1,16 +1,18 @@
 import { memo } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { Play, FolderOpen, Plus, GripVertical } from "lucide-react";
+import { Play, FolderOpen, Plus, GripVertical, ChevronRight } from "lucide-react";
 
 /**
  * Module Folder Node — Blue container that holds flow action steps.
  * Has a "Play" button indicating where the internal sequence begins.
  */
 const ModuleFolderNode = memo(({ data, selected }: NodeProps) => {
-  const { folderName, stepCount, folderId } = data as {
+  const { folderName, stepCount, folderId, onAddAction, onExpand } = data as {
     folderName: string;
     stepCount: number;
     folderId: string;
+    onAddAction?: (folderId: string) => void;
+    onExpand?: (folderId: string) => void;
   };
 
   return (
@@ -24,6 +26,10 @@ const ModuleFolderNode = memo(({ data, selected }: NodeProps) => {
         }
         bg-gradient-to-b from-blue-500/[0.08] to-blue-500/[0.03]
       `}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        onExpand?.(folderId);
+      }}
     >
       <Handle type="target" position={Position.Left} id="left" className="!w-3.5 !h-3.5 !bg-blue-500 !border-2 !border-background" />
       <Handle type="source" position={Position.Right} id="right" className="!w-3.5 !h-3.5 !bg-blue-500 !border-2 !border-background" />
@@ -67,16 +73,29 @@ const ModuleFolderNode = memo(({ data, selected }: NodeProps) => {
           </div>
         )}
 
-        {/* Add action placeholder */}
-        <button className="w-full flex items-center justify-center gap-2 py-2 rounded-lg border-2 border-dashed border-blue-300/40 hover:border-blue-400/60 text-blue-500 hover:text-blue-600 transition-all text-xs font-medium hover:bg-blue-500/5">
+        {/* Add action button */}
+        <button
+          className="w-full flex items-center justify-center gap-2 py-2 rounded-lg border-2 border-dashed border-blue-300/40 hover:border-blue-400/60 text-blue-500 hover:text-blue-600 transition-all text-xs font-medium hover:bg-blue-500/5"
+          onClick={(e) => {
+            e.stopPropagation();
+            onAddAction?.(folderId);
+          }}
+        >
           <Plus className="w-3.5 h-3.5" />
           Add Action
         </button>
       </div>
 
       {/* Footer */}
-      <div className="px-4 py-2 border-t border-blue-300/20 bg-blue-500/5 rounded-b-[13px]">
+      <div
+        className="px-4 py-2 border-t border-blue-300/20 bg-blue-500/5 rounded-b-[13px] flex items-center justify-between cursor-pointer hover:bg-blue-500/10 transition-colors"
+        onClick={(e) => {
+          e.stopPropagation();
+          onExpand?.(folderId);
+        }}
+      >
         <p className="text-[10px] text-blue-500/70 font-medium">Double-click to expand</p>
+        <ChevronRight className="w-3 h-3 text-blue-500/50" />
       </div>
     </div>
   );

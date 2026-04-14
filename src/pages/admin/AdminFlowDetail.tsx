@@ -53,6 +53,7 @@ import TriggerSidebar from "@/components/admin/flow-canvas/TriggerSidebar";
 import ConfigPanel from "@/components/admin/flow-canvas/ConfigPanel";
 import TriggerConfigPanel from "@/components/admin/flow-canvas/TriggerConfigPanel";
 import FolderConfigPanel from "@/components/admin/flow-canvas/FolderConfigPanel";
+import FolderExpandedDialog, { type FolderAction } from "@/components/admin/flow-canvas/FolderExpandedDialog";
 import { flowToReactFlow } from "@/components/admin/flow-canvas/flowToReactFlow";
 import type { TriggerBehavior } from "@/lib/flow-triggers-v2";
 import {
@@ -292,7 +293,7 @@ const AdminFlowDetail = () => {
       trigger_entity: flow.trigger_entity,
       trigger_event: flow.trigger_event,
       trigger_type: flow.trigger_type || `${flow.trigger_entity}_${flow.trigger_event}`,
-      conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters, node_positions: nodePositions, custom_edges: customEdges, canvas_triggers: canvasTriggers, canvas_folders: canvasFolders, trigger_counter: triggerIdCounter.current, folder_counter: folderIdCounter.current },
+      conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters, node_positions: nodePositions, custom_edges: customEdges, canvas_triggers: canvasTriggers, canvas_folders: canvasFolders, folder_actions: folderActions, trigger_counter: triggerIdCounter.current, folder_counter: folderIdCounter.current },
     }).eq("id", flow.id);
     if (error) { console.error("Flow save error:", error); toast.error("Failed to save: " + (error.message || error.code)); setSaving(false); return; }
     savedPositionsRef.current = nodePositions;
@@ -562,6 +563,8 @@ const AdminFlowDetail = () => {
     name: string;
     stepCount: number;
   }>>({});
+  const [folderActions, setFolderActions] = useState<Record<string, FolderAction[]>>({});
+  const [expandedFolderId, setExpandedFolderId] = useState<string | null>(null);
   const triggerIdCounter = useRef(0);
   const folderIdCounter = useRef(0);
 
@@ -604,11 +607,12 @@ const AdminFlowDetail = () => {
     }
     if (flow.conditions.canvas_folders) {
       setCanvasFolders(flow.conditions.canvas_folders);
+      const restoredFolderActions = flow.conditions.folder_actions || {};
       const folderNodes: Node[] = Object.entries(flow.conditions.canvas_folders).map(([id, f]: [string, any]) => ({
         id,
         type: "moduleFolderNode",
         position: flow.conditions.node_positions?.[id] || { x: 300, y: 200 },
-        data: { folderName: f.name, stepCount: f.stepCount || 0, folderId: id },
+        data: { folderName: f.name, stepCount: (restoredFolderActions[id] || []).length, folderId: id, onAddAction: handleExpandFolder, onExpand: handleExpandFolder },
         draggable: true,
       }));
       setNodes(prev => [...prev.filter(n => !n.id.startsWith("folder-")), ...folderNodes]);
@@ -617,16 +621,35 @@ const AdminFlowDetail = () => {
     if (flow.conditions.folder_counter) folderIdCounter.current = flow.conditions.folder_counter;
   }, [flow?.id]);
 
+  // Restore folder actions from conditions
+  useEffect(() => {
+    if (!flow?.conditions) return;
+    if (flow.conditions.folder_actions) {
+      setFolderActions(flow.conditions.folder_actions);
+    }
+  }, [flow?.id]);
+
+  const handleExpandFolder = useCallback((folderId: string) => {
+    setExpandedFolderId(folderId);
+  }, []);
+
+  const handleFolderActionsChange = useCallback((folderId: string, actions: FolderAction[]) => {
+    setFolderActions(prev => ({ ...prev, [folderId]: actions }));
+    setCanvasFolders(prev => ({ ...prev, [folderId]: { ...prev[folderId], stepCount: actions.length } }));
+    setNodes(prev => prev.map(n => n.id === folderId ? { ...n, data: { ...n.data, stepCount: actions.length } } : n));
+  }, [setNodes]);
+
   // V2 canvas callbacks
   const handleAddCanvasTrigger = useCallback((triggerValue: string) => {
     if (triggerValue === "__folder__") {
       const id = `folder-${folderIdCounter.current++}`;
       setCanvasFolders(prev => ({ ...prev, [id]: { name: "Untitled Folder", stepCount: 0 } }));
+      setFolderActions(prev => ({ ...prev, [id]: [] }));
       setNodes(prev => [...prev, {
         id,
         type: "moduleFolderNode",
         position: { x: 200 + prev.filter(n => n.id.startsWith("folder-")).length * 350, y: 200 },
-        data: { folderName: "Untitled Folder", stepCount: 0, folderId: id },
+        data: { folderName: "Untitled Folder", stepCount: 0, folderId: id, onAddAction: handleExpandFolder, onExpand: handleExpandFolder },
         draggable: true,
       }]);
       setSelectedNodeId(id);
@@ -675,6 +698,7 @@ const AdminFlowDetail = () => {
       setCanvasTriggers(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
     } else if (nodeId.startsWith("folder-")) {
       setCanvasFolders(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
+      setFolderActions(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
     }
     setNodes(prev => prev.filter(n => n.id !== nodeId));
     setEdges(prev => prev.filter(e => e.source !== nodeId && e.target !== nodeId));
@@ -1066,8 +1090,10 @@ const AdminFlowDetail = () => {
             <FolderConfigPanel
               nodeId={selectedNodeId}
               folderName={canvasFolders[selectedNodeId].name}
+              actionCount={(folderActions[selectedNodeId] || []).length}
               onNameChange={handleFolderNameChange}
               onDelete={handleDeleteCanvasNode}
+              onExpand={handleExpandFolder}
               onClose={() => { setSelectedNodeId(null); setSelectedEdgeId(null); }}
             />
           )}
@@ -1125,6 +1151,18 @@ const AdminFlowDetail = () => {
             explodedStepCount={steps.filter(s => s.action_type === "todo" && !s.is_batch).length}
           />
         </div>
+      )}
+
+      {expandedFolderId && canvasFolders[expandedFolderId] && (
+        <FolderExpandedDialog
+          open={true}
+          onOpenChange={(open) => { if (!open) setExpandedFolderId(null); }}
+          folderId={expandedFolderId}
+          folderName={canvasFolders[expandedFolderId].name}
+          actions={folderActions[expandedFolderId] || []}
+          onActionsChange={handleFolderActionsChange}
+          onNameChange={handleFolderNameChange}
+        />
       )}
 
       <FlowContactsDrilldown
