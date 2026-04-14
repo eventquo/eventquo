@@ -37,6 +37,7 @@ import {
   useEdgesState,
   type OnConnect,
   type Node,
+  type Edge,
   addEdge,
   BackgroundVariant,
   useReactFlow,
