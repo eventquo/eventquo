@@ -304,7 +304,7 @@ const NODE_SPACING = 300;
 const NODE_Y = 200;
 
 export default function FolderCanvasView({ folderId, folderName, actions, onActionsChange, onBack }: FolderCanvasViewProps) {
-  const orgId = useOrgId();
+  const { orgId } = useOrgId();
   const [selectedActionId, setSelectedActionId] = useState<string | null>(null);
 
   // Build nodes & edges from actions
