@@ -669,6 +669,10 @@ const AdminFlowDetail = () => {
     return true;
   }, [canvasTriggers, canvasFolders, folderActions, nodes, edges, edgeFilters, steps, stepCounts, handleEdgeFilterClick]);
 
+  const handleExpandFolder = useCallback((folderId: string) => {
+    setExpandedFolderId(folderId);
+  }, []);
+
   useEffect(() => {
     if (!flow) return;
 
@@ -724,10 +728,6 @@ const AdminFlowDetail = () => {
 
     return () => clearTimeout(restoreTimer);
   }, [flow?.id, tags, handleExpandFolder]);
-
-  const handleExpandFolder = useCallback((folderId: string) => {
-    setExpandedFolderId(folderId);
-  }, []);
 
   const handleFolderActionsChange = useCallback((folderId: string, actions: FolderAction[]) => {
     setFolderActions(prev => ({ ...prev, [folderId]: actions }));
