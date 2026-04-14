@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect } from "react";
+import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useOrgId } from "@/hooks/useOrgId";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -18,11 +18,14 @@ import {
 import "@xyflow/react/dist/style.css";
 import { Button } from "@/components/ui/button";
 import {
-  ArrowLeft, Play, Plus,
+  ArrowLeft, Play, Plus, X,
   Mail, MessageSquare, Phone, CheckSquare, Webhook, Send,
   UserCog, Tag as TagIcon, XCircle, ArrowRightLeft, GitBranch,
-  Bell, Users, StickyNote, CalendarPlus, Link2, Timer,
+  Bell, Users, StickyNote, CalendarPlus, Link2, Timer, Save, Loader2,
 } from "lucide-react";
+import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
+import RichTextEditor from "@/components/admin/RichTextEditor";
+import { toast } from "sonner";
 import { memo } from "react";
 import type { FolderAction } from "./FolderExpandedDialog";
 
@@ -99,21 +102,77 @@ function ActionConfigSidebar({ action, onUpdate, onDelete, onClose, orgId }: {
 }) {
   const [templates, setTemplates] = useState<{ id: string; name: string; subject: string | null }[]>([]);
   const [loadingTemplates, setLoadingTemplates] = useState(false);
+  const [showCreateTemplate, setShowCreateTemplate] = useState(false);
+  const [newTemplateName, setNewTemplateName] = useState("");
+  const [newTemplateSubject, setNewTemplateSubject] = useState("");
+  const [newTemplateBody, setNewTemplateBody] = useState("");
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const smsRef = useRef<HTMLTextAreaElement>(null);
+
+  const loadTemplates = useCallback(() => {
+    if (!orgId) return;
+    setLoadingTemplates(true);
+    (supabase.from("message_templates") as any)
+      .select("id, name, subject")
+      .eq("channel", "email")
+      .eq("org_id", orgId)
+      .order("name")
+      .then(({ data }: any) => {
+        setTemplates(data || []);
+        setLoadingTemplates(false);
+      });
+  }, [orgId]);
 
   useEffect(() => {
     if ((action.actionType === "auto_email" || action.actionType === "email") && orgId) {
-      setLoadingTemplates(true);
-      (supabase.from("message_templates") as any)
-        .select("id, name, subject")
-        .eq("channel", "email")
-        .eq("org_id", orgId)
-        .order("name")
-        .then(({ data }: any) => {
-          setTemplates(data || []);
-          setLoadingTemplates(false);
-        });
+      loadTemplates();
     }
-  }, [action.actionType, orgId]);
+  }, [action.actionType, orgId, loadTemplates]);
+
+  const handleCreateTemplate = async () => {
+    if (!newTemplateName.trim() || !orgId) return;
+    setSavingTemplate(true);
+    const { data, error } = await (supabase.from("message_templates" as any) as any).insert({
+      name: newTemplateName.trim(),
+      subject: newTemplateSubject.trim() || null,
+      body: newTemplateBody || "",
+      channel: "email",
+      org_id: orgId,
+    }).select("id, name, subject").single();
+    setSavingTemplate(false);
+    if (error) { toast.error("Failed to create template"); return; }
+    toast.success("Template created");
+    setShowCreateTemplate(false);
+    setNewTemplateName("");
+    setNewTemplateSubject("");
+    setNewTemplateBody("");
+    loadTemplates();
+    // Auto-select the new template
+    if (data) {
+      onUpdate(action.id, {
+        config: { ...action.config, templateId: data.id, templateName: data.name, subject: data.subject || "" },
+      });
+    }
+  };
+
+  const insertSmsToken = (token: string) => {
+    const ta = smsRef.current;
+    if (!ta) {
+      onUpdate(action.id, { config: { ...action.config, message: (action.config?.message || "") + token } });
+      return;
+    }
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const current = action.config?.message || "";
+    const newVal = current.slice(0, start) + token + current.slice(end);
+    onUpdate(action.id, { config: { ...action.config, message: newVal } });
+    setTimeout(() => { ta.selectionStart = ta.selectionEnd = start + token.length; ta.focus(); }, 0);
+  };
+
+  const smsMessage = action.config?.message || "";
+  const smsLength = smsMessage.length;
+  const smsSegments = smsLength <= 160 ? 1 : Math.ceil(smsLength / 153);
+
   const opt = ACTION_OPTIONS.find(a => a.value === action.actionType);
   const Icon = opt?.icon || CheckSquare;
 
@@ -152,15 +211,56 @@ function ActionConfigSidebar({ action, onUpdate, onDelete, onClose, orgId }: {
           />
         </div>
 
-        {/* Action-type specific fields */}
+        {/* ── Send Email ── */}
         {(action.actionType === "auto_email" || action.actionType === "email") && (
           <>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Email Template</label>
-              {loadingTemplates ? (
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-medium text-muted-foreground">Email Template</label>
+                <button
+                  onClick={() => setShowCreateTemplate(!showCreateTemplate)}
+                  className="text-[10px] font-semibold text-primary hover:text-primary/80 flex items-center gap-0.5"
+                >
+                  <Plus className="w-3 h-3" />
+                  {showCreateTemplate ? "Cancel" : "New Template"}
+                </button>
+              </div>
+
+              {showCreateTemplate ? (
+                <div className="space-y-2 p-3 rounded-lg border border-primary/20 bg-primary/5">
+                  <input
+                    value={newTemplateName}
+                    onChange={(e) => setNewTemplateName(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                    placeholder="Template name…"
+                  />
+                  <input
+                    value={newTemplateSubject}
+                    onChange={(e) => setNewTemplateSubject(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                    placeholder="Subject line…"
+                  />
+                  <RichTextEditor
+                    content={newTemplateBody}
+                    onChange={setNewTemplateBody}
+                    placeholder="Email body…"
+                    tokens={EMAIL_TOKENS}
+                    compact
+                  />
+                  <Button
+                    size="sm"
+                    className="w-full"
+                    onClick={handleCreateTemplate}
+                    disabled={!newTemplateName.trim() || savingTemplate}
+                  >
+                    {savingTemplate ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" /> : <Save className="w-3.5 h-3.5 mr-1" />}
+                    Save Template
+                  </Button>
+                </div>
+              ) : loadingTemplates ? (
                 <p className="text-xs text-muted-foreground">Loading templates…</p>
               ) : templates.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No templates found. Create one in Settings → Message Templates.</p>
+                <p className="text-xs text-muted-foreground">No templates yet — click "New Template" above to create one.</p>
               ) : (
                 <select
                   value={action.config?.templateId || ""}
@@ -196,16 +296,38 @@ function ActionConfigSidebar({ action, onUpdate, onDelete, onClose, orgId }: {
           </>
         )}
 
+        {/* ── Send SMS ── */}
         {(action.actionType === "auto_sms" || action.actionType === "sms") && (
-          <div>
-            <label className="text-xs font-medium text-muted-foreground mb-1 block">Message</label>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-medium text-muted-foreground">Message</label>
+              <span className={`text-[10px] font-mono ${smsLength > 160 ? "text-amber-600" : "text-muted-foreground"}`}>
+                {smsLength}/160 · {smsSegments} segment{smsSegments !== 1 ? "s" : ""}
+              </span>
+            </div>
             <textarea
-              value={action.config?.message || ""}
+              ref={smsRef}
+              value={smsMessage}
               onChange={(e) => onUpdate(action.id, { config: { ...action.config, message: e.target.value } })}
               rows={4}
               className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none"
               placeholder="SMS message…"
             />
+            <div>
+              <p className="text-[10px] font-medium text-muted-foreground mb-1">Insert Token</p>
+              <div className="flex flex-wrap gap-1">
+                {EMAIL_TOKENS.map(t => (
+                  <button
+                    key={t.token}
+                    type="button"
+                    onClick={() => insertSmsToken(t.token)}
+                    className="px-2 py-0.5 text-[10px] font-medium rounded-md border border-border bg-muted/50 hover:bg-primary/10 hover:border-primary/30 hover:text-primary transition-colors"
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
