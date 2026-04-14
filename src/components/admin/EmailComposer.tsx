@@ -168,6 +168,17 @@ const EmailComposer = ({
       <div className="flex items-center justify-between">
         <EmailTagApply selectedTagId={applyTagId} onTagChange={setApplyTagId} />
         <div className="flex items-center gap-2">
+          <EmailTemplatePicker
+            onSelect={(template) => {
+              if (template.subject) setSubject(template.subject);
+              if (template.builder_data) {
+                setBody(renderToHtml(template.builder_data));
+              } else {
+                setBody(template.body);
+              }
+              toast.success(`Template "${template.name}" applied`);
+            }}
+          />
           {clientId && (
             <button
               onClick={() => setShowAiWriter(true)}
