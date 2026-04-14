@@ -798,6 +798,24 @@ const AdminFlowDetail = () => {
     setNodes(prev => prev.filter(n => n.id !== nodeId));
     setEdges(prev => prev.filter(e => e.source !== nodeId && e.target !== nodeId));
     setSelectedNodeId(null);
+    // Also update the flow.conditions state so subsequent saves don't use stale data
+    setFlow(prev => {
+      if (!prev) return prev;
+      const conds = { ...(prev.conditions || {}) };
+      if (nodeId.startsWith("trigger-")) {
+        const ct = { ...(conds.canvas_triggers || {}) };
+        delete ct[nodeId];
+        conds.canvas_triggers = ct;
+      } else if (nodeId.startsWith("folder-")) {
+        const cf = { ...(conds.canvas_folders || {}) };
+        delete cf[nodeId];
+        conds.canvas_folders = cf;
+        const fa = { ...(conds.folder_actions || {}) };
+        delete fa[nodeId];
+        conds.folder_actions = fa;
+      }
+      return { ...prev, conditions: conds };
+    });
   }, [setNodes, setEdges]);
 
   const handleUpdateEdgeFilter = useCallback((edgeId: string, conditions: any) => {
