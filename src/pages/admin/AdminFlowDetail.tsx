@@ -635,10 +635,23 @@ const AdminFlowDetail = () => {
   }, []);
 
   const handleFolderActionsChange = useCallback((folderId: string, actions: FolderAction[]) => {
-    setFolderActions(prev => ({ ...prev, [folderId]: actions }));
+    setFolderActions(prev => {
+      const next = { ...prev, [folderId]: actions };
+      // Auto-save folder actions to DB
+      if (flow) {
+        const nodePositions: Record<string, { x: number; y: number }> = {};
+        nodes.forEach(n => { nodePositions[n.id] = n.position; });
+        (supabase.from("flows") as any).update({
+          conditions: { ...(flow.conditions || {}), folder_actions: next, canvas_triggers: canvasTriggers, canvas_folders: { ...canvasFolders, [folderId]: { ...canvasFolders[folderId], stepCount: actions.length } }, node_positions: nodePositions, trigger_counter: triggerIdCounter.current, folder_counter: folderIdCounter.current },
+        }).eq("id", flow.id).then(({ error }: any) => {
+          if (error) console.error("Auto-save folder actions error:", error);
+        });
+      }
+      return next;
+    });
     setCanvasFolders(prev => ({ ...prev, [folderId]: { ...prev[folderId], stepCount: actions.length } }));
     setNodes(prev => prev.map(n => n.id === folderId ? { ...n, data: { ...n.data, stepCount: actions.length } } : n));
-  }, [setNodes]);
+  }, [setNodes, flow, nodes, canvasTriggers, canvasFolders]);
 
   // V2 canvas callbacks
   const handleAddCanvasTrigger = useCallback((triggerValue: string) => {
@@ -929,11 +942,17 @@ const AdminFlowDetail = () => {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => navigate("/admin/flows")}
+            onClick={() => {
+              if (expandedFolderId) {
+                setExpandedFolderId(null);
+              } else {
+                navigate("/admin/flows");
+              }
+            }}
             className="gap-1.5 text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Flows</span>
+            <span className="hidden sm:inline">{expandedFolderId ? "Back to Canvas" : "Flows"}</span>
           </Button>
           <div className="h-5 w-px bg-border" />
           <h1 className="text-sm font-semibold text-foreground truncate max-w-[200px] sm:max-w-[300px]">
