@@ -1,17 +1,18 @@
-import { useState } from "react";
-import { X, Trash2, GripVertical } from "lucide-react";
+import { X, Trash2, Expand } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 interface FolderConfigPanelProps {
   nodeId: string;
   folderName: string;
+  actionCount: number;
   onNameChange: (nodeId: string, name: string) => void;
   onDelete: (nodeId: string) => void;
+  onExpand: (nodeId: string) => void;
   onClose: () => void;
 }
 
-const FolderConfigPanel = ({ nodeId, folderName, onNameChange, onDelete, onClose }: FolderConfigPanelProps) => {
+const FolderConfigPanel = ({ nodeId, folderName, actionCount, onNameChange, onDelete, onExpand, onClose }: FolderConfigPanelProps) => {
   return (
     <div className="w-[400px] border-l border-border bg-card flex flex-col shrink-0 overflow-hidden">
       {/* Header */}
@@ -36,11 +37,20 @@ const FolderConfigPanel = ({ nodeId, folderName, onNameChange, onDelete, onClose
         <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-300/30">
           <p className="text-xs font-semibold text-blue-700 dark:text-blue-400 mb-1">Module Folder</p>
           <p className="text-[11px] text-muted-foreground leading-relaxed">
-            This folder acts as a container for organizing flow action steps. 
-            Connect triggers and other folders to create your workflow.
-            The Play button inside indicates where the internal sequence of actions begins.
+            This folder contains {actionCount} action{actionCount !== 1 ? "s" : ""}. 
+            Double-click the folder on the canvas, or click "Expand" below to view and edit actions.
           </p>
         </div>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onExpand(nodeId)}
+          className="w-full gap-1.5 border-blue-300/40 text-blue-600 hover:bg-blue-500/5"
+        >
+          <Expand className="w-3.5 h-3.5" />
+          Expand Folder ({actionCount} action{actionCount !== 1 ? "s" : ""})
+        </Button>
 
         <div className="pt-3 border-t border-border">
           <Button
