@@ -649,19 +649,23 @@ const AdminFlowDetail = () => {
 
   // Auto-save canvas state whenever triggers, folders, folder actions, or nodes change
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flowRef = useRef(flow);
+  flowRef.current = flow;
   useEffect(() => {
-    if (!flow?.id || !canvasRestoredRef.current) return;
+    if (!flowRef.current?.id || !canvasRestoredRef.current) return;
     if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
     autoSaveTimer.current = setTimeout(async () => {
+      const currentFlow = flowRef.current;
+      if (!currentFlow) return;
       const nodePositions: Record<string, { x: number; y: number }> = {};
       nodes.forEach(n => { nodePositions[n.id] = n.position; });
-      const { edges: generatedEdges } = flowToReactFlow(flow, steps, stepCounts, edgeFilters, handleEdgeFilterClick);
+      const { edges: generatedEdges } = flowToReactFlow(currentFlow, steps, stepCounts, edgeFilters, handleEdgeFilterClick);
       const generatedEdgeIds = new Set(generatedEdges.map(e => e.id));
       const customEdges = edges
         .filter(e => !generatedEdgeIds.has(e.id))
         .map(e => ({ id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle, targetHandle: e.targetHandle }));
       const updatedConditions = {
-        ...(flow.conditions || {}),
+        ...(currentFlow.conditions || {}),
         edge_filters: edgeFilters,
         node_positions: nodePositions,
         custom_edges: customEdges,
@@ -673,8 +677,13 @@ const AdminFlowDetail = () => {
       };
       const { error } = await (supabase.from("flows") as any)
         .update({ conditions: updatedConditions })
-        .eq("id", flow.id);
-      if (error) console.error("Auto-save error:", error);
+        .eq("id", currentFlow.id);
+      if (!error) {
+        // Keep flow.conditions in sync so subsequent saves don't use stale data
+        setFlow(prev => prev ? { ...prev, conditions: updatedConditions } : prev);
+      } else {
+        console.error("Auto-save error:", error);
+      }
     }, 1500);
     return () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current); };
   }, [canvasTriggers, canvasFolders, folderActions, nodes, edges]);
@@ -798,6 +807,24 @@ const AdminFlowDetail = () => {
     setNodes(prev => prev.filter(n => n.id !== nodeId));
     setEdges(prev => prev.filter(e => e.source !== nodeId && e.target !== nodeId));
     setSelectedNodeId(null);
+    // Also update the flow.conditions state so subsequent saves don't use stale data
+    setFlow(prev => {
+      if (!prev) return prev;
+      const conds = { ...(prev.conditions || {}) };
+      if (nodeId.startsWith("trigger-")) {
+        const ct = { ...(conds.canvas_triggers || {}) };
+        delete ct[nodeId];
+        conds.canvas_triggers = ct;
+      } else if (nodeId.startsWith("folder-")) {
+        const cf = { ...(conds.canvas_folders || {}) };
+        delete cf[nodeId];
+        conds.canvas_folders = cf;
+        const fa = { ...(conds.folder_actions || {}) };
+        delete fa[nodeId];
+        conds.folder_actions = fa;
+      }
+      return { ...prev, conditions: conds };
+    });
   }, [setNodes, setEdges]);
 
   const handleUpdateEdgeFilter = useCallback((edgeId: string, conditions: any) => {
