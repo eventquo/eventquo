@@ -7,6 +7,8 @@ export interface TriggerDefV2 {
   label: string;
   entity: string;
   dbEvent: string;
+  /** Color theme for this trigger type */
+  color: string;
   /** Sub-options shown in config sidebar */
   subOptions?: { value: string; label: string }[];
   /** Type of sub-option selector: "toggle" | "dropdown" */
@@ -17,18 +19,31 @@ export interface TriggerDefV2 {
   dynamicLabel?: string;
 }
 
+/** Tailwind color classes per trigger type */
+export const TRIGGER_COLORS: Record<string, { text: string; bg: string; border: string; icon: string }> = {
+  contact_created: { text: "text-violet-600", bg: "bg-violet-500/10", border: "border-violet-400/40", icon: "text-violet-500" },
+  tag_added:       { text: "text-teal-600",   bg: "bg-teal-500/10",   border: "border-teal-400/40",   icon: "text-teal-500" },
+  event_created_deleted: { text: "text-pink-600", bg: "bg-pink-500/10", border: "border-pink-400/40", icon: "text-pink-500" },
+  booking_link_status:   { text: "text-sky-600",  bg: "bg-sky-500/10",  border: "border-sky-400/40",  icon: "text-sky-500" },
+  appointment_status:    { text: "text-indigo-600", bg: "bg-indigo-500/10", border: "border-indigo-400/40", icon: "text-indigo-500" },
+  form_status:           { text: "text-orange-600", bg: "bg-orange-500/10", border: "border-orange-400/40", icon: "text-orange-500" },
+  invoice_status:        { text: "text-emerald-600", bg: "bg-emerald-500/10", border: "border-emerald-400/40", icon: "text-emerald-500" },
+};
+
 export const FLOW_TRIGGERS_V2: TriggerDefV2[] = [
   {
     value: "contact_created",
     label: "Contact Created",
     entity: "contact",
     dbEvent: "created",
+    color: "violet",
   },
   {
     value: "tag_added",
     label: "Tag Added",
     entity: "contact",
     dbEvent: "tag_added",
+    color: "teal",
     dynamicParam: "tag_select",
     dynamicLabel: "Select which tag",
   },
@@ -37,6 +52,7 @@ export const FLOW_TRIGGERS_V2: TriggerDefV2[] = [
     label: "Event Created / Deleted",
     entity: "event",
     dbEvent: "event_status",
+    color: "pink",
     subOptions: [
       { value: "created", label: "Created" },
       { value: "deleted", label: "Deleted" },
@@ -49,6 +65,7 @@ export const FLOW_TRIGGERS_V2: TriggerDefV2[] = [
     label: "Booking Link Created / Completed",
     entity: "booking",
     dbEvent: "booking_link_status",
+    color: "sky",
     subOptions: [
       { value: "created", label: "Created" },
       { value: "completed", label: "Completed" },
@@ -61,6 +78,7 @@ export const FLOW_TRIGGERS_V2: TriggerDefV2[] = [
     label: "Appointment Booked / Updated / Canceled",
     entity: "appointment",
     dbEvent: "appointment_status",
+    color: "indigo",
     subOptions: [
       { value: "booked", label: "Booked" },
       { value: "updated", label: "Updated" },
@@ -74,6 +92,7 @@ export const FLOW_TRIGGERS_V2: TriggerDefV2[] = [
     label: "Form Submitted / Updated",
     entity: "form",
     dbEvent: "form_status",
+    color: "orange",
     subOptions: [
       { value: "submitted", label: "Submitted" },
       { value: "updated", label: "Updated" },
@@ -86,6 +105,7 @@ export const FLOW_TRIGGERS_V2: TriggerDefV2[] = [
     label: "Invoice Created / Due / Paid / Canceled",
     entity: "payment",
     dbEvent: "invoice_status",
+    color: "emerald",
     subOptions: [
       { value: "created", label: "Created" },
       { value: "due", label: "Due" },
