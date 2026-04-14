@@ -700,14 +700,6 @@ const AdminFlowDetail = () => {
           draggable: true,
         }];
       });
-      // Auto-connect: connect the last existing node to this new folder
-      setEdges(prev => {
-        // Find the last node that doesn't already have an outgoing edge
-        const sourcesUsed = new Set(prev.map(e => e.source));
-        // Get current nodes to find candidates
-        // We'll connect from any unconnected trigger or folder
-        return prev;
-      });
       // Use a microtask to read current nodes state for auto-connect
       setTimeout(() => {
         setNodes(currentNodes => {
