@@ -607,11 +607,12 @@ const AdminFlowDetail = () => {
     }
     if (flow.conditions.canvas_folders) {
       setCanvasFolders(flow.conditions.canvas_folders);
+      const restoredFolderActions = flow.conditions.folder_actions || {};
       const folderNodes: Node[] = Object.entries(flow.conditions.canvas_folders).map(([id, f]: [string, any]) => ({
         id,
         type: "moduleFolderNode",
         position: flow.conditions.node_positions?.[id] || { x: 300, y: 200 },
-        data: { folderName: f.name, stepCount: f.stepCount || 0, folderId: id },
+        data: { folderName: f.name, stepCount: (restoredFolderActions[id] || []).length, folderId: id, onAddAction: handleExpandFolder, onExpand: handleExpandFolder },
         draggable: true,
       }));
       setNodes(prev => [...prev.filter(n => !n.id.startsWith("folder-")), ...folderNodes]);
