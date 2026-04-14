@@ -156,22 +156,41 @@ function ActionConfigSidebar({ action, onUpdate, onDelete, onClose, orgId }: {
         {(action.actionType === "auto_email" || action.actionType === "email") && (
           <>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Subject</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Email Template</label>
+              {loadingTemplates ? (
+                <p className="text-xs text-muted-foreground">Loading templates…</p>
+              ) : templates.length === 0 ? (
+                <p className="text-xs text-muted-foreground">No templates found. Create one in Settings → Message Templates.</p>
+              ) : (
+                <select
+                  value={action.config?.templateId || ""}
+                  onChange={(e) => {
+                    const tpl = templates.find(t => t.id === e.target.value);
+                    onUpdate(action.id, {
+                      config: {
+                        ...action.config,
+                        templateId: e.target.value,
+                        templateName: tpl?.name || "",
+                        subject: tpl?.subject || action.config?.subject || "",
+                      },
+                    });
+                  }}
+                  className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                >
+                  <option value="">Select a template…</option>
+                  {templates.map(t => (
+                    <option key={t.id} value={t.id}>{t.name}{t.subject ? ` — ${t.subject}` : ""}</option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Subject Override</label>
               <input
                 value={action.config?.subject || ""}
                 onChange={(e) => onUpdate(action.id, { config: { ...action.config, subject: e.target.value } })}
                 className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
-                placeholder="Email subject…"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Body</label>
-              <textarea
-                value={action.config?.body || ""}
-                onChange={(e) => onUpdate(action.id, { config: { ...action.config, body: e.target.value } })}
-                rows={6}
-                className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none"
-                placeholder="Email body…"
+                placeholder="Leave blank to use template subject…"
               />
             </div>
           </>
@@ -477,6 +496,7 @@ export default function FolderCanvasView({ folderId, folderName, actions, onActi
           onUpdate={updateAction}
           onDelete={deleteAction}
           onClose={() => setSelectedActionId(null)}
+          orgId={orgId}
         />
       )}
     </div>
