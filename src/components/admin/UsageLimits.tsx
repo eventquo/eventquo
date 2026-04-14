@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Mail, AlertTriangle, Ban, Phone, ExternalLink, Zap } from "lucide-react";
 import { DAILY_EMAIL_LIMIT } from "@/hooks/usePlanLimits";
 import { useQuos } from "@/hooks/useQuos";
-import { Button } from "@/components/ui/button";
+
 import QuoTopUpModal from "@/components/admin/QuoTopUpModal";
 
 interface UsageLimitsProps {
