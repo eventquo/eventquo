@@ -1012,8 +1012,8 @@ const AdminFlowDetail = () => {
           "flex flex-1 overflow-hidden",
           isLive && "opacity-70 pointer-events-none select-none"
         )}>
-          {/* Left: Module sidebar */}
-          <ModuleSidebar onAddStep={handleAddStepWithType} />
+          {/* Left: Trigger & Folder sidebar */}
+          <TriggerSidebar onAddTrigger={handleAddCanvasTrigger} />
 
           {/* Center: Canvas */}
           <div className="flex-1 relative">
@@ -1043,12 +1043,42 @@ const AdminFlowDetail = () => {
                 className="!bg-card !border-border !shadow-md [&>button]:!bg-card [&>button]:!border-border [&>button]:!text-foreground [&>button:hover]:!bg-muted"
               />
             </ReactFlow>
+
+            {/* Floating module sidebar toggle */}
+            <div className="absolute bottom-4 left-4 z-10">
+              <ModuleSidebar onAddStep={handleAddStepWithType} />
+            </div>
           </div>
 
-          {/* Right: Config panel */}
-          {(selectedNodeId || selectedEdgeId) && (
+          {/* Right: Config panel — V2 triggers, folders, or legacy */}
+          {selectedNodeId?.startsWith("trigger-") && canvasTriggers[selectedNodeId] && (
+            <TriggerConfigPanel
+              nodeId={selectedNodeId}
+              triggerValue={canvasTriggers[selectedNodeId].triggerValue}
+              behavior={canvasTriggers[selectedNodeId].behavior}
+              subOption={canvasTriggers[selectedNodeId].subOption}
+              selectedTagId={canvasTriggers[selectedNodeId].tagId}
+              tags={tags}
+              onBehaviorChange={handleTriggerBehaviorChange}
+              onSubOptionChange={handleTriggerSubOptionChange}
+              onTagChange={handleTriggerTagChange}
+              onLabelChange={handleTriggerLabelChange}
+              onDelete={handleDeleteCanvasNode}
+              onClose={() => { setSelectedNodeId(null); setSelectedEdgeId(null); }}
+            />
+          )}
+          {selectedNodeId?.startsWith("folder-") && canvasFolders[selectedNodeId] && (
+            <FolderConfigPanel
+              nodeId={selectedNodeId}
+              folderName={canvasFolders[selectedNodeId].name}
+              onNameChange={handleFolderNameChange}
+              onDelete={handleDeleteCanvasNode}
+              onClose={() => { setSelectedNodeId(null); setSelectedEdgeId(null); }}
+            />
+          )}
+          {(selectedNodeId && !selectedNodeId.startsWith("trigger-") && !selectedNodeId.startsWith("folder-")) || selectedEdgeId ? (
             <ConfigPanel
-              selectedNodeId={selectedNodeId}
+              selectedNodeId={selectedNodeId?.startsWith("trigger-") || selectedNodeId?.startsWith("folder-") ? null : selectedNodeId}
               selectedEdgeId={selectedEdgeId}
               edgeFilters={edgeFilters}
               onUpdateEdgeFilter={handleUpdateEdgeFilter}
@@ -1079,7 +1109,7 @@ const AdminFlowDetail = () => {
               onToggleStopClientType={toggleStopClientType}
               onClose={() => { setSelectedNodeId(null); setSelectedEdgeId(null); }}
             />
-          )}
+          ) : null}
         </div>
       )}
 
