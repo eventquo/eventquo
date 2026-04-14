@@ -293,7 +293,7 @@ const AdminFlowDetail = () => {
       trigger_entity: flow.trigger_entity,
       trigger_event: flow.trigger_event,
       trigger_type: flow.trigger_type || `${flow.trigger_entity}_${flow.trigger_event}`,
-      conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters, node_positions: nodePositions, custom_edges: customEdges, canvas_triggers: canvasTriggers, canvas_folders: canvasFolders, trigger_counter: triggerIdCounter.current, folder_counter: folderIdCounter.current },
+      conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters, node_positions: nodePositions, custom_edges: customEdges, canvas_triggers: canvasTriggers, canvas_folders: canvasFolders, folder_actions: folderActions, trigger_counter: triggerIdCounter.current, folder_counter: folderIdCounter.current },
     }).eq("id", flow.id);
     if (error) { console.error("Flow save error:", error); toast.error("Failed to save: " + (error.message || error.code)); setSaving(false); return; }
     savedPositionsRef.current = nodePositions;
@@ -698,6 +698,7 @@ const AdminFlowDetail = () => {
       setCanvasTriggers(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
     } else if (nodeId.startsWith("folder-")) {
       setCanvasFolders(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
+      setFolderActions(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
     }
     setNodes(prev => prev.filter(n => n.id !== nodeId));
     setEdges(prev => prev.filter(e => e.source !== nodeId && e.target !== nodeId));
@@ -1089,8 +1090,10 @@ const AdminFlowDetail = () => {
             <FolderConfigPanel
               nodeId={selectedNodeId}
               folderName={canvasFolders[selectedNodeId].name}
+              actionCount={(folderActions[selectedNodeId] || []).length}
               onNameChange={handleFolderNameChange}
               onDelete={handleDeleteCanvasNode}
+              onExpand={handleExpandFolder}
               onClose={() => { setSelectedNodeId(null); setSelectedEdgeId(null); }}
             />
           )}
