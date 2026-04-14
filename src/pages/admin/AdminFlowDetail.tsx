@@ -53,6 +53,7 @@ import TriggerSidebar from "@/components/admin/flow-canvas/TriggerSidebar";
 import ConfigPanel from "@/components/admin/flow-canvas/ConfigPanel";
 import TriggerConfigPanel from "@/components/admin/flow-canvas/TriggerConfigPanel";
 import FolderConfigPanel from "@/components/admin/flow-canvas/FolderConfigPanel";
+import FolderExpandedDialog, { type FolderAction } from "@/components/admin/flow-canvas/FolderExpandedDialog";
 import { flowToReactFlow } from "@/components/admin/flow-canvas/flowToReactFlow";
 import type { TriggerBehavior } from "@/lib/flow-triggers-v2";
 import {
@@ -562,6 +563,8 @@ const AdminFlowDetail = () => {
     name: string;
     stepCount: number;
   }>>({});
+  const [folderActions, setFolderActions] = useState<Record<string, FolderAction[]>>({});
+  const [expandedFolderId, setExpandedFolderId] = useState<string | null>(null);
   const triggerIdCounter = useRef(0);
   const folderIdCounter = useRef(0);
 
