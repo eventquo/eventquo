@@ -683,27 +683,95 @@ const AdminFlowDetail = () => {
       const id = `folder-${folderIdCounter.current++}`;
       setCanvasFolders(prev => ({ ...prev, [id]: { name: "Untitled Folder", stepCount: 0 } }));
       setFolderActions(prev => ({ ...prev, [id]: [] }));
-      setNodes(prev => [...prev, {
-        id,
-        type: "moduleFolderNode",
-        position: { x: 200 + prev.filter(n => n.id.startsWith("folder-")).length * 350, y: 200 },
-        data: { folderName: "Untitled Folder", stepCount: 0, folderId: id, onAddAction: handleExpandFolder, onExpand: handleExpandFolder },
-        draggable: true,
-      }]);
+      setNodes(prev => {
+        // Find the rightmost node to position after it
+        const existingFolders = prev.filter(n => n.id.startsWith("folder-"));
+        const allNodes = prev;
+        const rightmostNode = allNodes.length > 0
+          ? allNodes.reduce((max, n) => n.position.x > max.position.x ? n : max, allNodes[0])
+          : null;
+        const newX = rightmostNode ? rightmostNode.position.x + 400 : 200;
+        const newY = rightmostNode ? rightmostNode.position.y : 200;
+        return [...prev, {
+          id,
+          type: "moduleFolderNode",
+          position: { x: newX, y: newY },
+          data: { folderName: "Untitled Folder", stepCount: 0, folderId: id, onAddAction: handleExpandFolder, onExpand: handleExpandFolder },
+          draggable: true,
+        }];
+      });
+      // Auto-connect: connect the last existing node to this new folder
+      setEdges(prev => {
+        // Find the last node that doesn't already have an outgoing edge
+        const sourcesUsed = new Set(prev.map(e => e.source));
+        // Get current nodes to find candidates
+        // We'll connect from any unconnected trigger or folder
+        return prev;
+      });
+      // Use a microtask to read current nodes state for auto-connect
+      setTimeout(() => {
+        setNodes(currentNodes => {
+          const newFolder = currentNodes.find(n => n.id === id);
+          if (!newFolder) return currentNodes;
+          // Find the node just before this one (rightmost excluding this one)
+          const otherNodes = currentNodes.filter(n => n.id !== id);
+          if (otherNodes.length === 0) return currentNodes;
+          const prevNode = otherNodes.reduce((max, n) => n.position.x > max.position.x ? n : max, otherNodes[0]);
+          setEdges(eds => {
+            // Don't add if this source already connects to something
+            const alreadyConnected = eds.some(e => e.source === prevNode.id && e.target === id);
+            if (alreadyConnected) return eds;
+            return [...eds, {
+              id: `edge-${prevNode.id}-${id}`,
+              source: prevNode.id,
+              target: id,
+              sourceHandle: "right",
+              targetHandle: "left",
+              animated: true,
+              style: { stroke: "hsl(217, 91%, 60%)", strokeWidth: 2 },
+            }];
+          });
+          return currentNodes;
+        });
+      }, 0);
       setSelectedNodeId(id);
       return;
     }
     const id = `trigger-${triggerIdCounter.current++}`;
     setCanvasTriggers(prev => ({ ...prev, [id]: { triggerValue, behavior: "start" as TriggerBehavior, label: triggerValue } }));
-    setNodes(prev => [...prev, {
-      id,
-      type: "triggerNodeV2",
-      position: { x: 100 + prev.filter(n => n.id.startsWith("trigger-")).length * 200, y: 100 },
-      data: { triggerValue, behavior: "start", label: triggerValue },
-      draggable: true,
-    }]);
+    setNodes(prev => {
+      const existingTriggers = prev.filter(n => n.id.startsWith("trigger-"));
+      return [...prev, {
+        id,
+        type: "triggerNodeV2",
+        position: { x: 100 + existingTriggers.length * 200, y: 100 },
+        data: { triggerValue, behavior: "start", label: triggerValue },
+        draggable: true,
+      }];
+    });
+    // Auto-connect trigger to the first folder if one exists
+    setTimeout(() => {
+      setNodes(currentNodes => {
+        const firstFolder = currentNodes.find(n => n.id.startsWith("folder-"));
+        if (!firstFolder) return currentNodes;
+        setEdges(eds => {
+          const alreadyConnected = eds.some(e => e.source === id && e.target === firstFolder.id);
+          if (alreadyConnected) return eds;
+          return [...eds, {
+            id: `edge-${id}-${firstFolder.id}`,
+            source: id,
+            target: firstFolder.id,
+            sourceHandle: "right",
+            targetHandle: "left",
+            animated: true,
+            style: { stroke: "hsl(217, 91%, 60%)", strokeWidth: 2 },
+          }];
+        });
+        return currentNodes;
+      });
+    }, 0);
     setSelectedNodeId(id);
-  }, [setNodes]);
+  }, [setNodes, setEdges]);
 
   const handleTriggerBehaviorChange = useCallback((nodeId: string, behavior: TriggerBehavior) => {
     setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], behavior } }));
