@@ -772,15 +772,28 @@ const AdminFlowDetail = () => {
     setSelectedEdgeId(null);
   }, []);
 
-  // Handle drop from module sidebar
+  // Handle drop from sidebar (triggers, folders, and action modules)
   const onDrop = useCallback(
     (event: React.DragEvent) => {
       event.preventDefault();
+      // V2 trigger drop
+      const triggerType = event.dataTransfer.getData("application/reactflow-trigger");
+      if (triggerType) {
+        handleAddCanvasTrigger(triggerType);
+        return;
+      }
+      // V2 folder drop
+      const folderType = event.dataTransfer.getData("application/reactflow-folder");
+      if (folderType) {
+        handleAddCanvasTrigger("__folder__");
+        return;
+      }
+      // Legacy action module drop
       const actionType = event.dataTransfer.getData("application/reactflow-action");
       if (!actionType) return;
       handleAddStepWithType(actionType);
     },
-    [flow, steps]
+    [flow, steps, handleAddCanvasTrigger]
   );
 
   const onDragOver = useCallback((event: React.DragEvent) => {
