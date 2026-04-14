@@ -60,7 +60,7 @@ StartNode.displayName = "StartNode";
 
 // ── Folder action node ──
 const FolderActionNode = memo(({ data, selected }: NodeProps) => {
-  const { action } = data as { action: FolderAction };
+  const { action, cumulativeDay } = data as { action: FolderAction; cumulativeDay: number };
   const opt = ACTION_OPTIONS.find(a => a.value === action.actionType);
   const Icon = opt?.icon || CheckSquare;
 
@@ -79,10 +79,15 @@ const FolderActionNode = memo(({ data, selected }: NodeProps) => {
         </div>
       </div>
 
-      <div className="px-4 py-2.5">
+      <div className="px-4 py-2.5 flex items-center justify-between">
         <p className="text-[11px] text-muted-foreground">
-          {action.delayDays === 0 ? "Immediately" : `After ${action.delayDays} day${action.delayDays !== 1 ? "s" : ""}`}
+          {cumulativeDay === 0 ? "Immediately" : `On Day ${cumulativeDay}`}
         </p>
+        {action.delayDays > 0 && (
+          <p className="text-[10px] text-muted-foreground/60">
+            +{action.delayDays}d delay
+          </p>
+        )}
       </div>
     </div>
   );
@@ -140,16 +145,24 @@ function ActionConfigSidebar({ action, onUpdate, onDelete, onClose, orgId }: {
           />
         </div>
 
-        {/* Delay */}
+        {/* Delay from last */}
         <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">Delay (days)</label>
+          <label className="text-xs font-medium text-muted-foreground mb-1 block">Delay from last action (days)</label>
           <input
             type="number"
             min={0}
-            value={action.delayDays}
-            onChange={(e) => onUpdate(action.id, { delayDays: parseInt(e.target.value) || 0 })}
+            value={action.delayDays === 0 ? "" : action.delayDays}
+            onChange={(e) => {
+              const raw = e.target.value;
+              onUpdate(action.id, { delayDays: raw === "" ? 0 : parseInt(raw) || 0 });
+            }}
+            onBlur={(e) => {
+              if (e.target.value === "") onUpdate(action.id, { delayDays: 0 });
+            }}
             className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+            placeholder="0"
           />
+          <p className="text-[10px] text-muted-foreground mt-1">0 = runs immediately after previous action</p>
         </div>
 
         {/* Action-type specific fields */}
@@ -320,13 +333,15 @@ export default function FolderCanvasView({ folderId, folderName, actions, onActi
     ];
     const edges: any[] = [];
 
+    let cumulativeDay = 0;
     acts.forEach((action, index) => {
+      cumulativeDay += action.delayDays;
       const nodeId = `action-${action.id}`;
       nodes.push({
         id: nodeId,
         type: "folderActionNode",
         position: { x: 50 + (index + 1) * NODE_SPACING, y: NODE_Y },
-        data: { action },
+        data: { action, cumulativeDay },
         draggable: true,
       });
 
