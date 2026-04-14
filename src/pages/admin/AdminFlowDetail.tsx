@@ -292,7 +292,7 @@ const AdminFlowDetail = () => {
       trigger_entity: flow.trigger_entity,
       trigger_event: flow.trigger_event,
       trigger_type: flow.trigger_type || `${flow.trigger_entity}_${flow.trigger_event}`,
-      conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters, node_positions: nodePositions, custom_edges: customEdges },
+      conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters, node_positions: nodePositions, custom_edges: customEdges, canvas_triggers: canvasTriggers, canvas_folders: canvasFolders, trigger_counter: triggerIdCounter.current, folder_counter: folderIdCounter.current },
     }).eq("id", flow.id);
     if (error) { console.error("Flow save error:", error); toast.error("Failed to save: " + (error.message || error.code)); setSaving(false); return; }
     savedPositionsRef.current = nodePositions;
