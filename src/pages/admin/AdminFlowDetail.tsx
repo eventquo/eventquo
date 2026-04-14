@@ -583,6 +583,14 @@ const AdminFlowDetail = () => {
     setSelectedEdgeId(edgeId);
   }, []);
 
+  const hasV2CanvasData = useMemo(() => {
+    const conds = flow?.conditions || {};
+    return Boolean(
+      (conds.canvas_triggers && Object.keys(conds.canvas_triggers).length > 0) ||
+      (conds.canvas_folders && Object.keys(conds.canvas_folders).length > 0)
+    );
+  }, [flow]);
+
   // Convert flow + steps to React Flow format
   const { nodes: initialNodes, edges: initialEdges } = useMemo(
     () => flow ? flowToReactFlow(flow, steps, stepCounts, edgeFilters, handleEdgeFilterClick) : { nodes: [], edges: [] },
@@ -684,8 +692,6 @@ const AdminFlowDetail = () => {
       setCanvasFolders(prev => ({ ...prev, [id]: { name: "Untitled Folder", stepCount: 0 } }));
       setFolderActions(prev => ({ ...prev, [id]: [] }));
       setNodes(prev => {
-        // Find the rightmost node to position after it
-        const existingFolders = prev.filter(n => n.id.startsWith("folder-"));
         const allNodes = prev;
         const rightmostNode = allNodes.length > 0
           ? allNodes.reduce((max, n) => n.position.x > max.position.x ? n : max, allNodes[0])
@@ -700,17 +706,14 @@ const AdminFlowDetail = () => {
           draggable: true,
         }];
       });
-      // Use a microtask to read current nodes state for auto-connect
       setTimeout(() => {
         setNodes(currentNodes => {
           const newFolder = currentNodes.find(n => n.id === id);
           if (!newFolder) return currentNodes;
-          // Find the node just before this one (rightmost excluding this one)
           const otherNodes = currentNodes.filter(n => n.id !== id);
           if (otherNodes.length === 0) return currentNodes;
           const prevNode = otherNodes.reduce((max, n) => n.position.x > max.position.x ? n : max, otherNodes[0]);
           setEdges(eds => {
-            // Don't add if this source already connects to something
             const alreadyConnected = eds.some(e => e.source === prevNode.id && e.target === id);
             if (alreadyConnected) return eds;
             return [...eds, {
@@ -729,6 +732,7 @@ const AdminFlowDetail = () => {
       setSelectedNodeId(id);
       return;
     }
+
     const id = `trigger-${triggerIdCounter.current++}`;
     setCanvasTriggers(prev => ({ ...prev, [id]: { triggerValue, behavior: "start" as TriggerBehavior, label: triggerValue } }));
     setNodes(prev => {
@@ -741,7 +745,6 @@ const AdminFlowDetail = () => {
         draggable: true,
       }];
     });
-    // Auto-connect trigger to the first folder if one exists
     setTimeout(() => {
       setNodes(currentNodes => {
         const firstFolder = currentNodes.find(n => n.id.startsWith("folder-"));
@@ -822,36 +825,41 @@ const AdminFlowDetail = () => {
    // Sync when flow/steps change from backend
   useEffect(() => {
     if (!flow) return;
-    const { nodes: n, edges: e } = flowToReactFlow(flow, steps, stepCounts, edgeFilters, handleEdgeFilterClick);
-    // Preserve user-dragged positions, then saved positions from DB
-    const posMap = new Map(nodes.map(nd => [nd.id, nd.position]));
-    setNodes(n.map(nd => ({
-      ...nd,
-      position: posMap.get(nd.id) || savedPositionsRef.current[nd.id] || nd.position,
-    })));
+    const { nodes: generatedNodes, edges: generatedEdges } = flowToReactFlow(flow, steps, stepCounts, edgeFilters, handleEdgeFilterClick);
 
-    // Collect all custom edges (current user edges + saved from DB)
-    const generatedIds = new Set(e.map(ed => ed.id));
-    const currentUserEdges = edges.filter(ed => !generatedIds.has(ed.id));
-    const savedCustom = savedCustomEdgesRef.current
-      .filter((se: any) => !generatedIds.has(se.id))
-      .map((se: any) => ({
-        ...se,
-        type: "customFilter",
-        animated: flow?.status === "live",
-        style: { stroke: "hsl(var(--primary))", strokeWidth: 2 },
-        data: { conditions: edgeFilters[se.id] || null, onFilterClick: handleEdgeFilterClick },
-      }));
-    const currentUserEdgeIds = new Set(currentUserEdges.map(ed => ed.id));
-    const allCustomEdges = [...currentUserEdges, ...savedCustom.filter((se: any) => !currentUserEdgeIds.has(se.id))];
+    if (!hasV2CanvasData) {
+      setNodes(currentNodes => {
+        const posMap = new Map(currentNodes.map(nd => [nd.id, nd.position] as const));
+        return generatedNodes.map(nd => ({
+          ...nd,
+          position: posMap.get(nd.id) || savedPositionsRef.current[nd.id] || nd.position,
+        }));
+      });
+    }
 
-    // Find nodes that are targets of custom edges — these have explicit branching
-    // so we should suppress auto-generated linear edges pointing to them
-    const customTargets = new Set(allCustomEdges.map(ce => ce.target));
-    const filteredGenerated = e.filter(ge => !customTargets.has(ge.target));
+    setEdges(currentEdges => {
+      const generatedIds = new Set(generatedEdges.map(ed => ed.id));
+      const currentUserEdges = currentEdges.filter(ed => !generatedIds.has(ed.id));
+      const savedCustom = savedCustomEdgesRef.current
+        .filter((se: any) => !generatedIds.has(se.id))
+        .map((se: any) => ({
+          ...se,
+          type: "customFilter",
+          animated: flow?.status === "live",
+          style: { stroke: "hsl(var(--primary))", strokeWidth: 2 },
+          data: { conditions: edgeFilters[se.id] || null, onFilterClick: handleEdgeFilterClick },
+        }));
+      const currentUserEdgeIds = new Set(currentUserEdges.map(ed => ed.id));
+      const allCustomEdges = [...currentUserEdges, ...savedCustom.filter((se: any) => !currentUserEdgeIds.has(se.id))];
 
-    setEdges([...filteredGenerated, ...allCustomEdges]);
-  }, [flow, steps, stepCounts]);
+      // Find nodes that are targets of custom edges — these have explicit branching
+      // so we should suppress auto-generated linear edges pointing to them
+      const customTargets = new Set(allCustomEdges.map(ce => ce.target));
+      const filteredGenerated = generatedEdges.filter(ge => !customTargets.has(ge.target));
+
+      return [...filteredGenerated, ...allCustomEdges];
+    });
+  }, [flow, steps, stepCounts, edgeFilters, handleEdgeFilterClick, hasV2CanvasData, setNodes, setEdges]);
 
   // Auto-align nodes evenly spaced horizontally
   const handleAutoAlign = useCallback(() => {
