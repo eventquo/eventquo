@@ -551,7 +551,6 @@ const AdminFlowDetail = () => {
   const [copiedFilter, setCopiedFilter] = useState<any>(null);
 
   // ── V2 Canvas trigger & folder state ──
-  // Each canvas trigger node stores: { triggerValue, behavior, subOption, tagId, label }
   const [canvasTriggers, setCanvasTriggers] = useState<Record<string, {
     triggerValue: string;
     behavior: TriggerBehavior;
@@ -559,7 +558,6 @@ const AdminFlowDetail = () => {
     tagId?: string;
     label?: string;
   }>>({});
-  // Each folder node stores: { name, stepCount }
   const [canvasFolders, setCanvasFolders] = useState<Record<string, {
     name: string;
     stepCount: number;
@@ -567,24 +565,67 @@ const AdminFlowDetail = () => {
   const triggerIdCounter = useRef(0);
   const folderIdCounter = useRef(0);
 
+  const nodeTypes = useMemo(() => ({
+    triggerNode: TriggerNode,
+    triggerNodeV2: TriggerNodeV2,
+    actionNode: ActionNode,
+    routerNode: RouterNode,
+    moduleFolderNode: ModuleFolderNode,
+  }), []);
+  const edgeTypes = useMemo(() => ({ customFilter: CustomFilterEdge }), []);
+
+  const handleEdgeFilterClick = useCallback((edgeId: string) => {
+    setSelectedNodeId(null);
+    setSelectedEdgeId(edgeId);
+  }, []);
+
+  // Convert flow + steps to React Flow format
+  const { nodes: initialNodes, edges: initialEdges } = useMemo(
+    () => flow ? flowToReactFlow(flow, steps, stepCounts, edgeFilters, handleEdgeFilterClick) : { nodes: [], edges: [] },
+    [flow, steps, stepCounts]
+  );
+
+  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+
   // Restore V2 canvas state from flow conditions
   useEffect(() => {
     if (!flow?.conditions) return;
-    if (flow.conditions.canvas_triggers) setCanvasTriggers(flow.conditions.canvas_triggers);
-    if (flow.conditions.canvas_folders) setCanvasFolders(flow.conditions.canvas_folders);
+    if (flow.conditions.canvas_triggers) {
+      setCanvasTriggers(flow.conditions.canvas_triggers);
+      const triggerNodes: Node[] = Object.entries(flow.conditions.canvas_triggers).map(([id, t]: [string, any]) => ({
+        id,
+        type: "triggerNodeV2",
+        position: flow.conditions.node_positions?.[id] || { x: 100, y: 100 },
+        data: { triggerValue: t.triggerValue, behavior: t.behavior, label: t.label, subOption: t.subOption, tagName: tags.find((tg: any) => tg.id === t.tagId)?.name },
+        draggable: true,
+      }));
+      setNodes(prev => [...prev.filter(n => !n.id.startsWith("trigger-")), ...triggerNodes]);
+    }
+    if (flow.conditions.canvas_folders) {
+      setCanvasFolders(flow.conditions.canvas_folders);
+      const folderNodes: Node[] = Object.entries(flow.conditions.canvas_folders).map(([id, f]: [string, any]) => ({
+        id,
+        type: "moduleFolderNode",
+        position: flow.conditions.node_positions?.[id] || { x: 300, y: 200 },
+        data: { folderName: f.name, stepCount: f.stepCount || 0, folderId: id },
+        draggable: true,
+      }));
+      setNodes(prev => [...prev.filter(n => !n.id.startsWith("folder-")), ...folderNodes]);
+    }
     if (flow.conditions.trigger_counter) triggerIdCounter.current = flow.conditions.trigger_counter;
     if (flow.conditions.folder_counter) folderIdCounter.current = flow.conditions.folder_counter;
   }, [flow?.id]);
 
+  // V2 canvas callbacks
   const handleAddCanvasTrigger = useCallback((triggerValue: string) => {
     if (triggerValue === "__folder__") {
       const id = `folder-${folderIdCounter.current++}`;
       setCanvasFolders(prev => ({ ...prev, [id]: { name: "Untitled Folder", stepCount: 0 } }));
-      // Add folder node to canvas
       setNodes(prev => [...prev, {
         id,
         type: "moduleFolderNode",
-        position: { x: 200 + Object.keys(canvasFolders).length * 350, y: 200 },
+        position: { x: 200 + prev.filter(n => n.id.startsWith("folder-")).length * 350, y: 200 },
         data: { folderName: "Untitled Folder", stepCount: 0, folderId: id },
         draggable: true,
       }]);
@@ -592,17 +633,16 @@ const AdminFlowDetail = () => {
       return;
     }
     const id = `trigger-${triggerIdCounter.current++}`;
-    const newTrigger = { triggerValue, behavior: "start" as TriggerBehavior, label: triggerValue };
-    setCanvasTriggers(prev => ({ ...prev, [id]: newTrigger }));
+    setCanvasTriggers(prev => ({ ...prev, [id]: { triggerValue, behavior: "start" as TriggerBehavior, label: triggerValue } }));
     setNodes(prev => [...prev, {
       id,
       type: "triggerNodeV2",
-      position: { x: 100 + Object.keys(canvasTriggers).length * 200, y: 100 },
+      position: { x: 100 + prev.filter(n => n.id.startsWith("trigger-")).length * 200, y: 100 },
       data: { triggerValue, behavior: "start", label: triggerValue },
       draggable: true,
     }]);
     setSelectedNodeId(id);
-  }, [canvasTriggers, canvasFolders, setNodes]);
+  }, [setNodes]);
 
   const handleTriggerBehaviorChange = useCallback((nodeId: string, behavior: TriggerBehavior) => {
     setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], behavior } }));
@@ -640,29 +680,6 @@ const AdminFlowDetail = () => {
     setEdges(prev => prev.filter(e => e.source !== nodeId && e.target !== nodeId));
     setSelectedNodeId(null);
   }, [setNodes, setEdges]);
-
-  const nodeTypes = useMemo(() => ({
-    triggerNode: TriggerNode,
-    triggerNodeV2: TriggerNodeV2,
-    actionNode: ActionNode,
-    routerNode: RouterNode,
-    moduleFolderNode: ModuleFolderNode,
-  }), []);
-  const edgeTypes = useMemo(() => ({ customFilter: CustomFilterEdge }), []);
-
-  const handleEdgeFilterClick = useCallback((edgeId: string) => {
-    setSelectedNodeId(null);
-    setSelectedEdgeId(edgeId);
-  }, []);
-
-  // Convert flow + steps to React Flow format
-  const { nodes: initialNodes, edges: initialEdges } = useMemo(
-    () => flow ? flowToReactFlow(flow, steps, stepCounts, edgeFilters, handleEdgeFilterClick) : { nodes: [], edges: [] },
-    [flow, steps, stepCounts]
-  );
-
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
   const handleUpdateEdgeFilter = useCallback((edgeId: string, conditions: any) => {
     setEdgeFilters(prev => {
