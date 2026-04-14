@@ -388,20 +388,20 @@ const AdminVendorDetail = () => {
 
           {/* Vendor Identity Card */}
           {isVisible("vendor_header") && (
-          <div className="rounded-xl border bg-card p-6 space-y-5">
-            <div className="flex items-start justify-between gap-4">
+          <div className="rounded-xl border bg-card p-4 sm:p-6 space-y-4 sm:space-y-5">
+            <div className="flex items-start justify-between gap-3">
               <div className="flex-1 space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
                     {vendor.vendor_type === "location" ? (
-                      <MapPin className="w-6 h-6 text-primary" />
+                      <MapPin className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
                     ) : (
-                      <HandHeart className="w-6 h-6 text-primary" />
+                      <HandHeart className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
                     )}
                   </div>
-                  <div>
-                    <h1 className="text-xl font-semibold text-foreground">{vendor.name}</h1>
-                    <div className="flex items-center gap-2 mt-1">
+                  <div className="min-w-0">
+                    <h1 className="text-lg sm:text-xl font-semibold text-foreground truncate">{vendor.name}</h1>
+                    <div className="flex items-center gap-2 mt-1 flex-wrap">
                       <Badge variant={vendor.vendor_type === "location" ? "default" : "secondary"} className="text-xs gap-1">
                         {vendor.vendor_type === "location" ? <><MapPin className="w-3 h-3" /> Location</> : <><HandHeart className="w-3 h-3" /> Service</>}
                       </Badge>
@@ -429,40 +429,40 @@ const AdminVendorDetail = () => {
             </div>
 
             {/* Action Buttons Row */}
-            <div className="flex items-center gap-2 pt-3 border-t border-border">
+            <div className="flex items-center gap-1.5 sm:gap-2 pt-3 border-t border-border flex-wrap">
               {vendor.email && (
-                <Button variant="outline" size="sm" onClick={() => openCompose("email")} className="gap-1.5">
+                <Button variant="outline" size="sm" onClick={() => openCompose("email")} className="gap-1 sm:gap-1.5 text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3">
                   <Mail className="w-3.5 h-3.5" /> Email
                 </Button>
               )}
               {vendor.phone && (
                 <>
-                  <Button variant="outline" size="sm" onClick={() => openCompose("sms")} className="gap-1.5">
+                  <Button variant="outline" size="sm" onClick={() => openCompose("sms")} className="gap-1 sm:gap-1.5 text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3">
                     <MessageSquare className="w-3.5 h-3.5" /> Text
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => window.open(`tel:${vendor.phone}`, "_blank")} className="gap-1.5">
+                  <Button variant="outline" size="sm" onClick={() => window.open(`tel:${vendor.phone}`, "_blank")} className="gap-1 sm:gap-1.5 text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3">
                     <Phone className="w-3.5 h-3.5" /> Call
                   </Button>
                 </>
               )}
               {vendor.website && (
-                <Button variant="outline" size="sm" onClick={() => window.open(vendor.website!, "_blank")} className="gap-1.5">
+                <Button variant="outline" size="sm" onClick={() => window.open(vendor.website!, "_blank")} className="gap-1 sm:gap-1.5 text-xs sm:text-sm h-8 sm:h-9 px-2 sm:px-3">
                   <Globe className="w-3.5 h-3.5" /> Website
                 </Button>
               )}
-              <div className="flex-1" />
+              <div className="flex-1 min-w-1" />
               <button
                 onClick={() => setShowAiLookup(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:from-purple-700 hover:to-blue-700 transition-colors shadow-sm"
+                className="inline-flex items-center gap-1 sm:gap-1.5 text-xs font-medium px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:from-purple-700 hover:to-blue-700 transition-colors shadow-sm"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                AI Lookup
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-bold">
+                <span className="hidden sm:inline">AI Lookup</span>
+                <span className="inline-flex items-center gap-0.5 px-1 sm:px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-bold">
                   <Zap className="w-2.5 h-2.5" />1
                 </span>
               </button>
-              <Button variant="ghost" size="sm" onClick={openEdit} className="gap-1.5">
-                <Pencil className="w-3.5 h-3.5" /> Edit
+              <Button variant="ghost" size="sm" onClick={openEdit} className="gap-1 sm:gap-1.5 h-8 sm:h-9 px-2 sm:px-3">
+                <Pencil className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Edit</span>
               </Button>
               <Button
                 variant="ghost"
@@ -473,7 +473,7 @@ const AdminVendorDetail = () => {
                   toast.success("Vendor deleted");
                   navigate("/admin/vendors");
                 }}
-                className="gap-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                className="gap-1 h-8 sm:h-9 px-2 sm:px-3 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </Button>
