@@ -53,7 +53,8 @@ import TriggerSidebar from "@/components/admin/flow-canvas/TriggerSidebar";
 import ConfigPanel from "@/components/admin/flow-canvas/ConfigPanel";
 import TriggerConfigPanel from "@/components/admin/flow-canvas/TriggerConfigPanel";
 import FolderConfigPanel from "@/components/admin/flow-canvas/FolderConfigPanel";
-import FolderExpandedDialog, { type FolderAction } from "@/components/admin/flow-canvas/FolderExpandedDialog";
+import { type FolderAction } from "@/components/admin/flow-canvas/FolderExpandedDialog";
+import FolderCanvasView from "@/components/admin/flow-canvas/FolderCanvasView";
 import { flowToReactFlow } from "@/components/admin/flow-canvas/flowToReactFlow";
 import type { TriggerBehavior } from "@/lib/flow-triggers-v2";
 import {
