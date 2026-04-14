@@ -1064,6 +1064,9 @@ const AdminFlowDetail = () => {
               onEdgesChange={onEdgesChange}
               onConnect={onConnect}
               onNodeClick={onNodeClick}
+              onNodeDoubleClick={(_: React.MouseEvent, node: Node) => {
+                if (node.id.startsWith("folder-")) handleExpandFolder(node.id);
+              }}
               onEdgeClick={onEdgeClick}
               onPaneClick={onPaneClick}
               onDrop={onDrop}
