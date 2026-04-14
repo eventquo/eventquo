@@ -550,6 +550,97 @@ const AdminFlowDetail = () => {
   const [edgeFilters, setEdgeFilters] = useState<Record<string, any>>({});
   const [copiedFilter, setCopiedFilter] = useState<any>(null);
 
+  // ── V2 Canvas trigger & folder state ──
+  // Each canvas trigger node stores: { triggerValue, behavior, subOption, tagId, label }
+  const [canvasTriggers, setCanvasTriggers] = useState<Record<string, {
+    triggerValue: string;
+    behavior: TriggerBehavior;
+    subOption?: string;
+    tagId?: string;
+    label?: string;
+  }>>({});
+  // Each folder node stores: { name, stepCount }
+  const [canvasFolders, setCanvasFolders] = useState<Record<string, {
+    name: string;
+    stepCount: number;
+  }>>({});
+  const triggerIdCounter = useRef(0);
+  const folderIdCounter = useRef(0);
+
+  // Restore V2 canvas state from flow conditions
+  useEffect(() => {
+    if (!flow?.conditions) return;
+    if (flow.conditions.canvas_triggers) setCanvasTriggers(flow.conditions.canvas_triggers);
+    if (flow.conditions.canvas_folders) setCanvasFolders(flow.conditions.canvas_folders);
+    if (flow.conditions.trigger_counter) triggerIdCounter.current = flow.conditions.trigger_counter;
+    if (flow.conditions.folder_counter) folderIdCounter.current = flow.conditions.folder_counter;
+  }, [flow?.id]);
+
+  const handleAddCanvasTrigger = useCallback((triggerValue: string) => {
+    if (triggerValue === "__folder__") {
+      const id = `folder-${folderIdCounter.current++}`;
+      setCanvasFolders(prev => ({ ...prev, [id]: { name: "Untitled Folder", stepCount: 0 } }));
+      // Add folder node to canvas
+      setNodes(prev => [...prev, {
+        id,
+        type: "moduleFolderNode",
+        position: { x: 200 + Object.keys(canvasFolders).length * 350, y: 200 },
+        data: { folderName: "Untitled Folder", stepCount: 0, folderId: id },
+        draggable: true,
+      }]);
+      setSelectedNodeId(id);
+      return;
+    }
+    const id = `trigger-${triggerIdCounter.current++}`;
+    const newTrigger = { triggerValue, behavior: "start" as TriggerBehavior, label: triggerValue };
+    setCanvasTriggers(prev => ({ ...prev, [id]: newTrigger }));
+    setNodes(prev => [...prev, {
+      id,
+      type: "triggerNodeV2",
+      position: { x: 100 + Object.keys(canvasTriggers).length * 200, y: 100 },
+      data: { triggerValue, behavior: "start", label: triggerValue },
+      draggable: true,
+    }]);
+    setSelectedNodeId(id);
+  }, [canvasTriggers, canvasFolders, setNodes]);
+
+  const handleTriggerBehaviorChange = useCallback((nodeId: string, behavior: TriggerBehavior) => {
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], behavior } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, behavior } } : n));
+  }, [setNodes]);
+
+  const handleTriggerSubOptionChange = useCallback((nodeId: string, subOption: string) => {
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], subOption } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, subOption } } : n));
+  }, [setNodes]);
+
+  const handleTriggerTagChange = useCallback((nodeId: string, tagId: string) => {
+    const tagName = tags.find(t => t.id === tagId)?.name || "";
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], tagId, label: tagName || prev[nodeId]?.label } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, selectedTagId: tagId, tagName } } : n));
+  }, [setNodes, tags]);
+
+  const handleTriggerLabelChange = useCallback((nodeId: string, label: string) => {
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], label } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, label } } : n));
+  }, [setNodes]);
+
+  const handleFolderNameChange = useCallback((nodeId: string, name: string) => {
+    setCanvasFolders(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], name } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, folderName: name } } : n));
+  }, [setNodes]);
+
+  const handleDeleteCanvasNode = useCallback((nodeId: string) => {
+    if (nodeId.startsWith("trigger-")) {
+      setCanvasTriggers(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
+    } else if (nodeId.startsWith("folder-")) {
+      setCanvasFolders(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
+    }
+    setNodes(prev => prev.filter(n => n.id !== nodeId));
+    setEdges(prev => prev.filter(e => e.source !== nodeId && e.target !== nodeId));
+    setSelectedNodeId(null);
+  }, [setNodes, setEdges]);
+
   const nodeTypes = useMemo(() => ({
     triggerNode: TriggerNode,
     triggerNodeV2: TriggerNodeV2,
