@@ -1100,6 +1100,34 @@ const AdminFlowDetail = () => {
 
           {/* Center: Canvas */}
           <div className="flex-1 relative">
+            {/* Empty state guide */}
+            {nodes.length === 0 && (
+              <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+                <div className="pointer-events-auto text-center max-w-sm space-y-4 p-8 rounded-2xl bg-card/80 backdrop-blur-sm border border-border shadow-lg">
+                  <div className="mx-auto w-14 h-14 rounded-xl bg-blue-500/15 flex items-center justify-center">
+                    <svg className="w-7 h-7 text-blue-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-foreground">Build Your Flow</h3>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Start by dragging a <span className="font-medium text-foreground">Trigger</span> and a <span className="font-medium text-blue-500">Module Folder</span> from the left sidebar onto the canvas. Actions go inside folders.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-muted/60 border border-border">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" /> Trigger
+                    </span>
+                    <span className="text-muted-foreground/50">→</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-blue-500/10 border border-blue-400/30 text-blue-600">
+                      <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" /></svg>
+                      Module Folder
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
             <ReactFlow
               nodes={nodes}
               edges={edges}
