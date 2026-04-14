@@ -620,16 +620,35 @@ const AdminFlowDetail = () => {
     if (flow.conditions.folder_counter) folderIdCounter.current = flow.conditions.folder_counter;
   }, [flow?.id]);
 
+  // Restore folder actions from conditions
+  useEffect(() => {
+    if (!flow?.conditions) return;
+    if (flow.conditions.folder_actions) {
+      setFolderActions(flow.conditions.folder_actions);
+    }
+  }, [flow?.id]);
+
+  const handleExpandFolder = useCallback((folderId: string) => {
+    setExpandedFolderId(folderId);
+  }, []);
+
+  const handleFolderActionsChange = useCallback((folderId: string, actions: FolderAction[]) => {
+    setFolderActions(prev => ({ ...prev, [folderId]: actions }));
+    setCanvasFolders(prev => ({ ...prev, [folderId]: { ...prev[folderId], stepCount: actions.length } }));
+    setNodes(prev => prev.map(n => n.id === folderId ? { ...n, data: { ...n.data, stepCount: actions.length } } : n));
+  }, [setNodes]);
+
   // V2 canvas callbacks
   const handleAddCanvasTrigger = useCallback((triggerValue: string) => {
     if (triggerValue === "__folder__") {
       const id = `folder-${folderIdCounter.current++}`;
       setCanvasFolders(prev => ({ ...prev, [id]: { name: "Untitled Folder", stepCount: 0 } }));
+      setFolderActions(prev => ({ ...prev, [id]: [] }));
       setNodes(prev => [...prev, {
         id,
         type: "moduleFolderNode",
         position: { x: 200 + prev.filter(n => n.id.startsWith("folder-")).length * 350, y: 200 },
-        data: { folderName: "Untitled Folder", stepCount: 0, folderId: id },
+        data: { folderName: "Untitled Folder", stepCount: 0, folderId: id, onAddAction: handleExpandFolder, onExpand: handleExpandFolder },
         draggable: true,
       }]);
       setSelectedNodeId(id);
