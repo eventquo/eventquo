@@ -90,12 +90,30 @@ const FolderActionNode = memo(({ data, selected }: NodeProps) => {
 FolderActionNode.displayName = "FolderActionNode";
 
 // ── Action config sidebar (right panel inside folder canvas) ──
-function ActionConfigSidebar({ action, onUpdate, onDelete, onClose }: {
+function ActionConfigSidebar({ action, onUpdate, onDelete, onClose, orgId }: {
   action: FolderAction;
   onUpdate: (id: string, updates: Partial<FolderAction>) => void;
   onDelete: (id: string) => void;
   onClose: () => void;
+  orgId: string | null;
 }) {
+  const [templates, setTemplates] = useState<{ id: string; name: string; subject: string | null }[]>([]);
+  const [loadingTemplates, setLoadingTemplates] = useState(false);
+
+  useEffect(() => {
+    if ((action.actionType === "auto_email" || action.actionType === "email") && orgId) {
+      setLoadingTemplates(true);
+      (supabase.from("message_templates") as any)
+        .select("id, name, subject")
+        .eq("channel", "email")
+        .eq("org_id", orgId)
+        .order("name")
+        .then(({ data }: any) => {
+          setTemplates(data || []);
+          setLoadingTemplates(false);
+        });
+    }
+  }, [action.actionType, orgId]);
   const opt = ACTION_OPTIONS.find(a => a.value === action.actionType);
   const Icon = opt?.icon || CheckSquare;
 
