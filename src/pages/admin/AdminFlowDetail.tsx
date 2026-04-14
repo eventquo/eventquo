@@ -39,15 +39,22 @@ import {
   type Node,
   addEdge,
   BackgroundVariant,
+  useReactFlow,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import TriggerNode from "@/components/admin/flow-canvas/TriggerNode";
+import TriggerNodeV2 from "@/components/admin/flow-canvas/TriggerNodeV2";
 import ActionNode from "@/components/admin/flow-canvas/ActionNode";
 import RouterNode from "@/components/admin/flow-canvas/RouterNode";
+import ModuleFolderNode from "@/components/admin/flow-canvas/ModuleFolderNode";
 import CustomFilterEdge from "@/components/admin/flow-canvas/CustomFilterEdge";
+import TriggerSidebar from "@/components/admin/flow-canvas/TriggerSidebar";
 import ModuleSidebar from "@/components/admin/flow-canvas/ModuleSidebar";
 import ConfigPanel from "@/components/admin/flow-canvas/ConfigPanel";
+import TriggerConfigPanel from "@/components/admin/flow-canvas/TriggerConfigPanel";
+import FolderConfigPanel from "@/components/admin/flow-canvas/FolderConfigPanel";
 import { flowToReactFlow } from "@/components/admin/flow-canvas/flowToReactFlow";
+import type { TriggerBehavior } from "@/lib/flow-triggers-v2";
 import {
   Dialog,
   DialogContent,
