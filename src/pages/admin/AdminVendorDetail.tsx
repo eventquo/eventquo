@@ -621,7 +621,7 @@ const AdminVendorDetail = () => {
 
           {/* Client Ratings */}
           {isVisible("client_ratings") && avgRating && (
-          <div className="rounded-xl border bg-card p-5 space-y-3">
+          <div className="rounded-xl border bg-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-lg bg-yellow-500/10 flex items-center justify-center">
                 <Star className="w-3.5 h-3.5 text-yellow-600 fill-yellow-600" />
