@@ -39,15 +39,22 @@ import {
   type Node,
   addEdge,
   BackgroundVariant,
+  useReactFlow,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import TriggerNode from "@/components/admin/flow-canvas/TriggerNode";
+import TriggerNodeV2 from "@/components/admin/flow-canvas/TriggerNodeV2";
 import ActionNode from "@/components/admin/flow-canvas/ActionNode";
 import RouterNode from "@/components/admin/flow-canvas/RouterNode";
+import ModuleFolderNode from "@/components/admin/flow-canvas/ModuleFolderNode";
 import CustomFilterEdge from "@/components/admin/flow-canvas/CustomFilterEdge";
-import ModuleSidebar from "@/components/admin/flow-canvas/ModuleSidebar";
+import TriggerSidebar from "@/components/admin/flow-canvas/TriggerSidebar";
+
 import ConfigPanel from "@/components/admin/flow-canvas/ConfigPanel";
+import TriggerConfigPanel from "@/components/admin/flow-canvas/TriggerConfigPanel";
+import FolderConfigPanel from "@/components/admin/flow-canvas/FolderConfigPanel";
 import { flowToReactFlow } from "@/components/admin/flow-canvas/flowToReactFlow";
+import type { TriggerBehavior } from "@/lib/flow-triggers-v2";
 import {
   Dialog,
   DialogContent,
@@ -285,7 +292,7 @@ const AdminFlowDetail = () => {
       trigger_entity: flow.trigger_entity,
       trigger_event: flow.trigger_event,
       trigger_type: flow.trigger_type || `${flow.trigger_entity}_${flow.trigger_event}`,
-      conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters, node_positions: nodePositions, custom_edges: customEdges },
+      conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters, node_positions: nodePositions, custom_edges: customEdges, canvas_triggers: canvasTriggers, canvas_folders: canvasFolders, trigger_counter: triggerIdCounter.current, folder_counter: folderIdCounter.current },
     }).eq("id", flow.id);
     if (error) { console.error("Flow save error:", error); toast.error("Failed to save: " + (error.message || error.code)); setSaving(false); return; }
     savedPositionsRef.current = nodePositions;
@@ -543,7 +550,28 @@ const AdminFlowDetail = () => {
   const [edgeFilters, setEdgeFilters] = useState<Record<string, any>>({});
   const [copiedFilter, setCopiedFilter] = useState<any>(null);
 
-  const nodeTypes = useMemo(() => ({ triggerNode: TriggerNode, actionNode: ActionNode, routerNode: RouterNode }), []);
+  // ── V2 Canvas trigger & folder state ──
+  const [canvasTriggers, setCanvasTriggers] = useState<Record<string, {
+    triggerValue: string;
+    behavior: TriggerBehavior;
+    subOption?: string;
+    tagId?: string;
+    label?: string;
+  }>>({});
+  const [canvasFolders, setCanvasFolders] = useState<Record<string, {
+    name: string;
+    stepCount: number;
+  }>>({});
+  const triggerIdCounter = useRef(0);
+  const folderIdCounter = useRef(0);
+
+  const nodeTypes = useMemo(() => ({
+    triggerNode: TriggerNode,
+    triggerNodeV2: TriggerNodeV2,
+    actionNode: ActionNode,
+    routerNode: RouterNode,
+    moduleFolderNode: ModuleFolderNode,
+  }), []);
   const edgeTypes = useMemo(() => ({ customFilter: CustomFilterEdge }), []);
 
   const handleEdgeFilterClick = useCallback((edgeId: string) => {
@@ -559,6 +587,99 @@ const AdminFlowDetail = () => {
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
+
+  // Restore V2 canvas state from flow conditions
+  useEffect(() => {
+    if (!flow?.conditions) return;
+    if (flow.conditions.canvas_triggers) {
+      setCanvasTriggers(flow.conditions.canvas_triggers);
+      const triggerNodes: Node[] = Object.entries(flow.conditions.canvas_triggers).map(([id, t]: [string, any]) => ({
+        id,
+        type: "triggerNodeV2",
+        position: flow.conditions.node_positions?.[id] || { x: 100, y: 100 },
+        data: { triggerValue: t.triggerValue, behavior: t.behavior, label: t.label, subOption: t.subOption, tagName: tags.find((tg: any) => tg.id === t.tagId)?.name },
+        draggable: true,
+      }));
+      setNodes(prev => [...prev.filter(n => !n.id.startsWith("trigger-")), ...triggerNodes]);
+    }
+    if (flow.conditions.canvas_folders) {
+      setCanvasFolders(flow.conditions.canvas_folders);
+      const folderNodes: Node[] = Object.entries(flow.conditions.canvas_folders).map(([id, f]: [string, any]) => ({
+        id,
+        type: "moduleFolderNode",
+        position: flow.conditions.node_positions?.[id] || { x: 300, y: 200 },
+        data: { folderName: f.name, stepCount: f.stepCount || 0, folderId: id },
+        draggable: true,
+      }));
+      setNodes(prev => [...prev.filter(n => !n.id.startsWith("folder-")), ...folderNodes]);
+    }
+    if (flow.conditions.trigger_counter) triggerIdCounter.current = flow.conditions.trigger_counter;
+    if (flow.conditions.folder_counter) folderIdCounter.current = flow.conditions.folder_counter;
+  }, [flow?.id]);
+
+  // V2 canvas callbacks
+  const handleAddCanvasTrigger = useCallback((triggerValue: string) => {
+    if (triggerValue === "__folder__") {
+      const id = `folder-${folderIdCounter.current++}`;
+      setCanvasFolders(prev => ({ ...prev, [id]: { name: "Untitled Folder", stepCount: 0 } }));
+      setNodes(prev => [...prev, {
+        id,
+        type: "moduleFolderNode",
+        position: { x: 200 + prev.filter(n => n.id.startsWith("folder-")).length * 350, y: 200 },
+        data: { folderName: "Untitled Folder", stepCount: 0, folderId: id },
+        draggable: true,
+      }]);
+      setSelectedNodeId(id);
+      return;
+    }
+    const id = `trigger-${triggerIdCounter.current++}`;
+    setCanvasTriggers(prev => ({ ...prev, [id]: { triggerValue, behavior: "start" as TriggerBehavior, label: triggerValue } }));
+    setNodes(prev => [...prev, {
+      id,
+      type: "triggerNodeV2",
+      position: { x: 100 + prev.filter(n => n.id.startsWith("trigger-")).length * 200, y: 100 },
+      data: { triggerValue, behavior: "start", label: triggerValue },
+      draggable: true,
+    }]);
+    setSelectedNodeId(id);
+  }, [setNodes]);
+
+  const handleTriggerBehaviorChange = useCallback((nodeId: string, behavior: TriggerBehavior) => {
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], behavior } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, behavior } } : n));
+  }, [setNodes]);
+
+  const handleTriggerSubOptionChange = useCallback((nodeId: string, subOption: string) => {
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], subOption } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, subOption } } : n));
+  }, [setNodes]);
+
+  const handleTriggerTagChange = useCallback((nodeId: string, tagId: string) => {
+    const tagName = tags.find(t => t.id === tagId)?.name || "";
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], tagId, label: tagName || prev[nodeId]?.label } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, selectedTagId: tagId, tagName } } : n));
+  }, [setNodes, tags]);
+
+  const handleTriggerLabelChange = useCallback((nodeId: string, label: string) => {
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], label } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, label } } : n));
+  }, [setNodes]);
+
+  const handleFolderNameChange = useCallback((nodeId: string, name: string) => {
+    setCanvasFolders(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], name } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, folderName: name } } : n));
+  }, [setNodes]);
+
+  const handleDeleteCanvasNode = useCallback((nodeId: string) => {
+    if (nodeId.startsWith("trigger-")) {
+      setCanvasTriggers(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
+    } else if (nodeId.startsWith("folder-")) {
+      setCanvasFolders(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
+    }
+    setNodes(prev => prev.filter(n => n.id !== nodeId));
+    setEdges(prev => prev.filter(e => e.source !== nodeId && e.target !== nodeId));
+    setSelectedNodeId(null);
+  }, [setNodes, setEdges]);
 
   const handleUpdateEdgeFilter = useCallback((edgeId: string, conditions: any) => {
     setEdgeFilters(prev => {
@@ -651,15 +772,28 @@ const AdminFlowDetail = () => {
     setSelectedEdgeId(null);
   }, []);
 
-  // Handle drop from module sidebar
+  // Handle drop from sidebar (triggers, folders, and action modules)
   const onDrop = useCallback(
     (event: React.DragEvent) => {
       event.preventDefault();
+      // V2 trigger drop
+      const triggerType = event.dataTransfer.getData("application/reactflow-trigger");
+      if (triggerType) {
+        handleAddCanvasTrigger(triggerType);
+        return;
+      }
+      // V2 folder drop
+      const folderType = event.dataTransfer.getData("application/reactflow-folder");
+      if (folderType) {
+        handleAddCanvasTrigger("__folder__");
+        return;
+      }
+      // Legacy action module drop
       const actionType = event.dataTransfer.getData("application/reactflow-action");
       if (!actionType) return;
       handleAddStepWithType(actionType);
     },
-    [flow, steps]
+    [flow, steps, handleAddCanvasTrigger]
   );
 
   const onDragOver = useCallback((event: React.DragEvent) => {
@@ -878,8 +1012,8 @@ const AdminFlowDetail = () => {
           "flex flex-1 overflow-hidden",
           isLive && "opacity-70 pointer-events-none select-none"
         )}>
-          {/* Left: Module sidebar */}
-          <ModuleSidebar onAddStep={handleAddStepWithType} />
+          {/* Left: Trigger & Folder sidebar */}
+          <TriggerSidebar onAddTrigger={handleAddCanvasTrigger} />
 
           {/* Center: Canvas */}
           <div className="flex-1 relative">
@@ -911,10 +1045,35 @@ const AdminFlowDetail = () => {
             </ReactFlow>
           </div>
 
-          {/* Right: Config panel */}
-          {(selectedNodeId || selectedEdgeId) && (
+          {/* Right: Config panel — V2 triggers, folders, or legacy */}
+          {selectedNodeId?.startsWith("trigger-") && canvasTriggers[selectedNodeId] && (
+            <TriggerConfigPanel
+              nodeId={selectedNodeId}
+              triggerValue={canvasTriggers[selectedNodeId].triggerValue}
+              behavior={canvasTriggers[selectedNodeId].behavior}
+              subOption={canvasTriggers[selectedNodeId].subOption}
+              selectedTagId={canvasTriggers[selectedNodeId].tagId}
+              tags={tags}
+              onBehaviorChange={handleTriggerBehaviorChange}
+              onSubOptionChange={handleTriggerSubOptionChange}
+              onTagChange={handleTriggerTagChange}
+              onLabelChange={handleTriggerLabelChange}
+              onDelete={handleDeleteCanvasNode}
+              onClose={() => { setSelectedNodeId(null); setSelectedEdgeId(null); }}
+            />
+          )}
+          {selectedNodeId?.startsWith("folder-") && canvasFolders[selectedNodeId] && (
+            <FolderConfigPanel
+              nodeId={selectedNodeId}
+              folderName={canvasFolders[selectedNodeId].name}
+              onNameChange={handleFolderNameChange}
+              onDelete={handleDeleteCanvasNode}
+              onClose={() => { setSelectedNodeId(null); setSelectedEdgeId(null); }}
+            />
+          )}
+          {(selectedNodeId && !selectedNodeId.startsWith("trigger-") && !selectedNodeId.startsWith("folder-")) || selectedEdgeId ? (
             <ConfigPanel
-              selectedNodeId={selectedNodeId}
+              selectedNodeId={selectedNodeId?.startsWith("trigger-") || selectedNodeId?.startsWith("folder-") ? null : selectedNodeId}
               selectedEdgeId={selectedEdgeId}
               edgeFilters={edgeFilters}
               onUpdateEdgeFilter={handleUpdateEdgeFilter}
@@ -945,7 +1104,7 @@ const AdminFlowDetail = () => {
               onToggleStopClientType={toggleStopClientType}
               onClose={() => { setSelectedNodeId(null); setSelectedEdgeId(null); }}
             />
-          )}
+          ) : null}
         </div>
       )}
 
