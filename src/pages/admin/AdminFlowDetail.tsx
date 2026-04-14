@@ -674,10 +674,15 @@ const AdminFlowDetail = () => {
       const { error } = await (supabase.from("flows") as any)
         .update({ conditions: updatedConditions })
         .eq("id", flow.id);
-      if (error) console.error("Auto-save error:", error);
+      if (!error) {
+        // Keep flow.conditions in sync so subsequent saves don't use stale data
+        setFlow(prev => prev ? { ...prev, conditions: updatedConditions } : prev);
+      } else {
+        console.error("Auto-save error:", error);
+      }
     }, 1500);
     return () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current); };
-  }, [canvasTriggers, canvasFolders, folderActions, nodes, edges]);
+  }, [canvasTriggers, canvasFolders, folderActions, nodes, edges, flow]);
 
   // V2 canvas callbacks
   const handleAddCanvasTrigger = useCallback((triggerValue: string) => {
