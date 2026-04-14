@@ -37,6 +37,7 @@ import {
   useEdgesState,
   type OnConnect,
   type Node,
+  type Edge,
   addEdge,
   BackgroundVariant,
   useReactFlow,
@@ -602,44 +603,131 @@ const AdminFlowDetail = () => {
 
   // Restore V2 canvas state from flow conditions
   const canvasRestoredRef = useRef(false);
-  useEffect(() => {
-    if (!flow?.conditions) return;
-    canvasRestoredRef.current = false; // reset while restoring
-    if (flow.conditions.canvas_triggers) {
-      setCanvasTriggers(flow.conditions.canvas_triggers);
-      const triggerNodes: Node[] = Object.entries(flow.conditions.canvas_triggers).map(([id, t]: [string, any]) => ({
-        id,
-        type: "triggerNodeV2",
-        position: flow.conditions.node_positions?.[id] || { x: 100, y: 100 },
-        data: { triggerValue: t.triggerValue, behavior: t.behavior, label: t.label, subOption: t.subOption, tagName: tags.find((tg: any) => tg.id === t.tagId)?.name },
-        draggable: true,
+  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flowRef = useRef(flow);
+  flowRef.current = flow;
+
+  const persistCanvasState = useCallback(async (overrides?: {
+    canvasTriggers?: typeof canvasTriggers;
+    canvasFolders?: typeof canvasFolders;
+    folderActions?: typeof folderActions;
+    nodes?: Node[];
+    edges?: Edge[];
+    edgeFilters?: Record<string, any>;
+  }) => {
+    const currentFlow = flowRef.current;
+    if (!currentFlow?.id) return false;
+
+    const nextCanvasTriggers = overrides?.canvasTriggers ?? canvasTriggers;
+    const nextCanvasFolders = overrides?.canvasFolders ?? canvasFolders;
+    const nextFolderActions = overrides?.folderActions ?? folderActions;
+    const nextNodes = overrides?.nodes ?? nodes;
+    const nextEdges = overrides?.edges ?? edges;
+    const nextEdgeFilters = overrides?.edgeFilters ?? edgeFilters;
+
+    const nodePositions: Record<string, { x: number; y: number }> = {};
+    nextNodes.forEach((node) => {
+      nodePositions[node.id] = node.position;
+    });
+
+    const { edges: generatedEdges } = flowToReactFlow(currentFlow, steps, stepCounts, nextEdgeFilters, handleEdgeFilterClick);
+    const generatedEdgeIds = new Set(generatedEdges.map((edge) => edge.id));
+    const customEdges = nextEdges
+      .filter((edge) => !generatedEdgeIds.has(edge.id))
+      .map((edge) => ({
+        id: edge.id,
+        source: edge.source,
+        target: edge.target,
+        sourceHandle: edge.sourceHandle,
+        targetHandle: edge.targetHandle,
       }));
-      setNodes(prev => [...prev.filter(n => !n.id.startsWith("trigger-")), ...triggerNodes]);
+
+    const updatedConditions = {
+      ...(currentFlow.conditions || {}),
+      edge_filters: nextEdgeFilters,
+      node_positions: nodePositions,
+      custom_edges: customEdges,
+      canvas_triggers: nextCanvasTriggers,
+      canvas_folders: nextCanvasFolders,
+      folder_actions: nextFolderActions,
+      trigger_counter: triggerIdCounter.current,
+      folder_counter: folderIdCounter.current,
+    };
+
+    const { error } = await (supabase.from("flows") as any)
+      .update({ conditions: updatedConditions })
+      .eq("id", currentFlow.id);
+
+    if (error) {
+      console.error("Canvas save error:", error);
+      return false;
     }
-    if (flow.conditions.canvas_folders) {
-      setCanvasFolders(flow.conditions.canvas_folders);
-      const restoredFolderActions = flow.conditions.folder_actions || {};
-      const folderNodes: Node[] = Object.entries(flow.conditions.canvas_folders).map(([id, f]: [string, any]) => ({
-        id,
-        type: "moduleFolderNode",
-        position: flow.conditions.node_positions?.[id] || { x: 300, y: 200 },
-        data: { folderName: f.name, stepCount: (restoredFolderActions[id] || []).length, folderId: id, onAddAction: handleExpandFolder, onExpand: handleExpandFolder },
-        draggable: true,
-      }));
-      setNodes(prev => [...prev.filter(n => !n.id.startsWith("folder-")), ...folderNodes]);
-    }
-    if (flow.conditions.trigger_counter) triggerIdCounter.current = flow.conditions.trigger_counter;
-    if (flow.conditions.folder_counter) folderIdCounter.current = flow.conditions.folder_counter;
-    if (flow.conditions.folder_actions) {
-      setFolderActions(flow.conditions.folder_actions);
-    }
-    // Mark restore complete after a tick so auto-save doesn't fire with stale data
-    setTimeout(() => { canvasRestoredRef.current = true; }, 2000);
-  }, [flow?.id]);
+
+    savedPositionsRef.current = nodePositions;
+    savedCustomEdgesRef.current = customEdges;
+    setFlow((prev) => (prev ? { ...prev, conditions: updatedConditions } : prev));
+    return true;
+  }, [canvasTriggers, canvasFolders, folderActions, nodes, edges, edgeFilters, steps, stepCounts, handleEdgeFilterClick]);
 
   const handleExpandFolder = useCallback((folderId: string) => {
     setExpandedFolderId(folderId);
   }, []);
+
+  useEffect(() => {
+    if (!flow) return;
+
+    canvasRestoredRef.current = false;
+    const conds = flow.conditions || {};
+    const restoredTriggers = conds.canvas_triggers || {};
+    const restoredFolders = conds.canvas_folders || {};
+    const restoredFolderActions = conds.folder_actions || {};
+
+    setCanvasTriggers(restoredTriggers);
+    setCanvasFolders(restoredFolders);
+    setFolderActions(restoredFolderActions);
+    triggerIdCounter.current = conds.trigger_counter || 0;
+    folderIdCounter.current = conds.folder_counter || 0;
+    setExpandedFolderId((current) => (current && !restoredFolders[current] ? null : current));
+
+    const triggerNodes: Node[] = Object.entries(restoredTriggers).map(([id, t]: [string, any]) => ({
+      id,
+      type: "triggerNodeV2",
+      position: conds.node_positions?.[id] || { x: 100, y: 100 },
+      data: {
+        triggerValue: t.triggerValue,
+        behavior: t.behavior,
+        label: t.label,
+        subOption: t.subOption,
+        tagName: tags.find((tg: any) => tg.id === t.tagId)?.name,
+      },
+      draggable: true,
+    }));
+
+    const folderNodes: Node[] = Object.entries(restoredFolders).map(([id, f]: [string, any]) => ({
+      id,
+      type: "moduleFolderNode",
+      position: conds.node_positions?.[id] || { x: 300, y: 200 },
+      data: {
+        folderName: f.name,
+        stepCount: (restoredFolderActions[id] || []).length,
+        folderId: id,
+        onAddAction: handleExpandFolder,
+        onExpand: handleExpandFolder,
+      },
+      draggable: true,
+    }));
+
+    setNodes((prev) => {
+      const nonCanvasNodes = prev.filter((node) => !node.id.startsWith("trigger-") && !node.id.startsWith("folder-"));
+      return [...nonCanvasNodes, ...triggerNodes, ...folderNodes];
+    });
+
+    const restoreTimer = setTimeout(() => {
+      canvasRestoredRef.current = true;
+    }, 2000);
+
+    return () => clearTimeout(restoreTimer);
+  }, [flow?.id, tags, handleExpandFolder]);
 
   const handleFolderActionsChange = useCallback((folderId: string, actions: FolderAction[]) => {
     setFolderActions(prev => ({ ...prev, [folderId]: actions }));
@@ -648,45 +736,16 @@ const AdminFlowDetail = () => {
   }, [setNodes]);
 
   // Auto-save canvas state whenever triggers, folders, folder actions, or nodes change
-  const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const flowRef = useRef(flow);
-  flowRef.current = flow;
   useEffect(() => {
     if (!flowRef.current?.id || !canvasRestoredRef.current) return;
     if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
     autoSaveTimer.current = setTimeout(async () => {
-      const currentFlow = flowRef.current;
-      if (!currentFlow) return;
-      const nodePositions: Record<string, { x: number; y: number }> = {};
-      nodes.forEach(n => { nodePositions[n.id] = n.position; });
-      const { edges: generatedEdges } = flowToReactFlow(currentFlow, steps, stepCounts, edgeFilters, handleEdgeFilterClick);
-      const generatedEdgeIds = new Set(generatedEdges.map(e => e.id));
-      const customEdges = edges
-        .filter(e => !generatedEdgeIds.has(e.id))
-        .map(e => ({ id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle, targetHandle: e.targetHandle }));
-      const updatedConditions = {
-        ...(currentFlow.conditions || {}),
-        edge_filters: edgeFilters,
-        node_positions: nodePositions,
-        custom_edges: customEdges,
-        canvas_triggers: canvasTriggers,
-        canvas_folders: canvasFolders,
-        folder_actions: folderActions,
-        trigger_counter: triggerIdCounter.current,
-        folder_counter: folderIdCounter.current,
-      };
-      const { error } = await (supabase.from("flows") as any)
-        .update({ conditions: updatedConditions })
-        .eq("id", currentFlow.id);
-      if (!error) {
-        // Keep flow.conditions in sync so subsequent saves don't use stale data
-        setFlow(prev => prev ? { ...prev, conditions: updatedConditions } : prev);
-      } else {
-        console.error("Auto-save error:", error);
-      }
+      await persistCanvasState();
     }, 1500);
-    return () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current); };
-  }, [canvasTriggers, canvasFolders, folderActions, nodes, edges]);
+    return () => {
+      if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+    };
+  }, [canvasTriggers, canvasFolders, folderActions, nodes, edges, edgeFilters, persistCanvasState]);
 
   // V2 canvas callbacks
   const handleAddCanvasTrigger = useCallback((triggerValue: string) => {
@@ -797,35 +856,50 @@ const AdminFlowDetail = () => {
     setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, folderName: name } } : n));
   }, [setNodes]);
 
-  const handleDeleteCanvasNode = useCallback((nodeId: string) => {
+  const handleDeleteCanvasNode = useCallback(async (nodeId: string) => {
+    if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
+
+    const nextCanvasTriggers = { ...canvasTriggers };
+    const nextCanvasFolders = { ...canvasFolders };
+    const nextFolderActions = { ...folderActions };
+
     if (nodeId.startsWith("trigger-")) {
-      setCanvasTriggers(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
+      delete nextCanvasTriggers[nodeId];
     } else if (nodeId.startsWith("folder-")) {
-      setCanvasFolders(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
-      setFolderActions(prev => { const next = { ...prev }; delete next[nodeId]; return next; });
+      delete nextCanvasFolders[nodeId];
+      delete nextFolderActions[nodeId];
     }
-    setNodes(prev => prev.filter(n => n.id !== nodeId));
-    setEdges(prev => prev.filter(e => e.source !== nodeId && e.target !== nodeId));
+
+    const nextNodes = nodes.filter((node) => node.id !== nodeId);
+    const nextEdges = edges.filter((edge) => edge.source !== nodeId && edge.target !== nodeId);
+    const retainedEdgeIds = new Set(nextEdges.map((edge) => edge.id));
+    const nextEdgeFilters = Object.fromEntries(
+      Object.entries(edgeFilters).filter(([edgeId]) => retainedEdgeIds.has(edgeId))
+    );
+
+    setCanvasTriggers(nextCanvasTriggers);
+    setCanvasFolders(nextCanvasFolders);
+    setFolderActions(nextFolderActions);
+    setEdgeFilters(nextEdgeFilters);
+    setNodes(nextNodes);
+    setEdges(nextEdges);
     setSelectedNodeId(null);
-    // Also update the flow.conditions state so subsequent saves don't use stale data
-    setFlow(prev => {
-      if (!prev) return prev;
-      const conds = { ...(prev.conditions || {}) };
-      if (nodeId.startsWith("trigger-")) {
-        const ct = { ...(conds.canvas_triggers || {}) };
-        delete ct[nodeId];
-        conds.canvas_triggers = ct;
-      } else if (nodeId.startsWith("folder-")) {
-        const cf = { ...(conds.canvas_folders || {}) };
-        delete cf[nodeId];
-        conds.canvas_folders = cf;
-        const fa = { ...(conds.folder_actions || {}) };
-        delete fa[nodeId];
-        conds.folder_actions = fa;
-      }
-      return { ...prev, conditions: conds };
+    setSelectedEdgeId(null);
+    setExpandedFolderId((current) => (current === nodeId ? null : current));
+
+    const saved = await persistCanvasState({
+      canvasTriggers: nextCanvasTriggers,
+      canvasFolders: nextCanvasFolders,
+      folderActions: nextFolderActions,
+      nodes: nextNodes,
+      edges: nextEdges,
+      edgeFilters: nextEdgeFilters,
     });
-  }, [setNodes, setEdges]);
+
+    if (!saved) {
+      toast.error("Failed to delete module");
+    }
+  }, [canvasTriggers, canvasFolders, folderActions, nodes, edges, edgeFilters, persistCanvasState, setNodes, setEdges]);
 
   const handleUpdateEdgeFilter = useCallback((edgeId: string, conditions: any) => {
     setEdgeFilters(prev => {
