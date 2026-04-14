@@ -9,6 +9,8 @@ import RichTextEditor from "@/components/admin/RichTextEditor";
 import EmailTagApply, { applyTagToContacts } from "@/components/admin/EmailTagApply";
 import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import AiEmailWriterDialog from "@/components/admin/AiEmailWriterDialog";
+import EmailTemplatePicker from "@/components/admin/EmailTemplatePicker";
+import { renderToHtml } from "@/components/admin/email-builder/renderToHtml";
 
 interface EmailComposerProps {
   clientId?: string;
@@ -166,6 +168,17 @@ const EmailComposer = ({
       <div className="flex items-center justify-between">
         <EmailTagApply selectedTagId={applyTagId} onTagChange={setApplyTagId} />
         <div className="flex items-center gap-2">
+          <EmailTemplatePicker
+            onSelect={(template) => {
+              if (template.subject) setSubject(template.subject);
+              if (template.builder_data) {
+                setBody(renderToHtml(template.builder_data));
+              } else {
+                setBody(template.body);
+              }
+              toast.success(`Template "${template.name}" applied`);
+            }}
+          />
           {clientId && (
             <button
               onClick={() => setShowAiWriter(true)}
