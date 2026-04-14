@@ -1032,7 +1032,22 @@ const AdminFlowDetail = () => {
       )}
 
       {/* ── Canvas area ── */}
-      {activeTab === "flow" && (
+      {activeTab === "flow" && expandedFolderId && canvasFolders[expandedFolderId] && (
+        <div className={cn(
+          "flex flex-1 overflow-hidden",
+          isLive && "opacity-70 pointer-events-none select-none"
+        )}>
+          <FolderCanvasView
+            folderId={expandedFolderId}
+            folderName={canvasFolders[expandedFolderId].name}
+            actions={folderActions[expandedFolderId] || []}
+            onActionsChange={handleFolderActionsChange}
+            onBack={() => setExpandedFolderId(null)}
+          />
+        </div>
+      )}
+
+      {activeTab === "flow" && !expandedFolderId && (
         <div className={cn(
           "flex flex-1 overflow-hidden",
           isLive && "opacity-70 pointer-events-none select-none"
