@@ -687,7 +687,87 @@ const AdminFlowDetail = () => {
 
   // V2 canvas callbacks
   const handleAddCanvasTrigger = useCallback((triggerValue: string) => {
-...
+    if (triggerValue === "__folder__") {
+      const id = `folder-${folderIdCounter.current++}`;
+      setCanvasFolders(prev => ({ ...prev, [id]: { name: "Untitled Folder", stepCount: 0 } }));
+      setFolderActions(prev => ({ ...prev, [id]: [] }));
+      setNodes(prev => {
+        const allNodes = prev;
+        const rightmostNode = allNodes.length > 0
+          ? allNodes.reduce((max, n) => n.position.x > max.position.x ? n : max, allNodes[0])
+          : null;
+        const newX = rightmostNode ? rightmostNode.position.x + 400 : 200;
+        const newY = rightmostNode ? rightmostNode.position.y : 200;
+        return [...prev, {
+          id,
+          type: "moduleFolderNode",
+          position: { x: newX, y: newY },
+          data: { folderName: "Untitled Folder", stepCount: 0, folderId: id, onAddAction: handleExpandFolder, onExpand: handleExpandFolder },
+          draggable: true,
+        }];
+      });
+      setTimeout(() => {
+        setNodes(currentNodes => {
+          const newFolder = currentNodes.find(n => n.id === id);
+          if (!newFolder) return currentNodes;
+          const otherNodes = currentNodes.filter(n => n.id !== id);
+          if (otherNodes.length === 0) return currentNodes;
+          const prevNode = otherNodes.reduce((max, n) => n.position.x > max.position.x ? n : max, otherNodes[0]);
+          setEdges(eds => {
+            const alreadyConnected = eds.some(e => e.source === prevNode.id && e.target === id);
+            if (alreadyConnected) return eds;
+            return [...eds, {
+              id: `edge-${prevNode.id}-${id}`,
+              source: prevNode.id,
+              target: id,
+              sourceHandle: "right",
+              targetHandle: "left",
+              animated: true,
+              style: { stroke: "hsl(217, 91%, 60%)", strokeWidth: 2 },
+            }];
+          });
+          return currentNodes;
+        });
+      }, 0);
+      setSelectedNodeId(id);
+      return;
+    }
+
+    const id = `trigger-${triggerIdCounter.current++}`;
+    setCanvasTriggers(prev => ({ ...prev, [id]: { triggerValue, behavior: "start" as TriggerBehavior, label: triggerValue } }));
+    setNodes(prev => {
+      const existingTriggers = prev.filter(n => n.id.startsWith("trigger-"));
+      return [...prev, {
+        id,
+        type: "triggerNodeV2",
+        position: { x: 100 + existingTriggers.length * 200, y: 100 },
+        data: { triggerValue, behavior: "start", label: triggerValue },
+        draggable: true,
+      }];
+    });
+    setTimeout(() => {
+      setNodes(currentNodes => {
+        const firstFolder = currentNodes.find(n => n.id.startsWith("folder-"));
+        if (!firstFolder) return currentNodes;
+        setEdges(eds => {
+          const alreadyConnected = eds.some(e => e.source === id && e.target === firstFolder.id);
+          if (alreadyConnected) return eds;
+          return [...eds, {
+            id: `edge-${id}-${firstFolder.id}`,
+            source: id,
+            target: firstFolder.id,
+            sourceHandle: "right",
+            targetHandle: "left",
+            animated: true,
+            style: { stroke: "hsl(217, 91%, 60%)", strokeWidth: 2 },
+          }];
+        });
+        return currentNodes;
+      });
+    }, 0);
+    setSelectedNodeId(id);
+  }, [setNodes, setEdges]);
+
   const handleUpdateEdgeFilter = useCallback((edgeId: string, conditions: any) => {
     setEdgeFilters(prev => {
       const updated = { ...prev, [edgeId]: conditions };
