@@ -384,7 +384,7 @@ const AdminVendorDetail = () => {
       </AdminPageHeader>
       <div className="flex gap-6 items-start">
         {/* Main Content */}
-        <div className="flex-1 min-w-0 space-y-6">
+        <div className="flex-1 min-w-0 space-y-4 sm:space-y-6">
 
           {/* Vendor Identity Card */}
           {isVisible("vendor_header") && (
@@ -483,7 +483,7 @@ const AdminVendorDetail = () => {
 
           {/* Portal Access */}
           {isVisible("portal_access") && (
-          <div className="rounded-xl border bg-card p-5 space-y-4">
+          <div className="rounded-xl border bg-card p-4 sm:p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
@@ -535,7 +535,7 @@ const AdminVendorDetail = () => {
 
           {/* Contact */}
           {isVisible("contact") && (
-          <div className="rounded-xl border bg-card p-5 space-y-3">
+          <div className="rounded-xl border bg-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-lg bg-blue-500/10 flex items-center justify-center">
                 <Phone className="w-3.5 h-3.5 text-blue-600" />
@@ -589,7 +589,7 @@ const AdminVendorDetail = () => {
 
           {/* Details */}
           {isVisible("details") && (
-          <div className="rounded-xl border bg-card p-5 space-y-3">
+          <div className="rounded-xl border bg-card p-4 sm:p-5 space-y-3">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-lg bg-orange-500/10 flex items-center justify-center">
                 <MapPin className="w-3.5 h-3.5 text-orange-600" />
@@ -657,7 +657,7 @@ const AdminVendorDetail = () => {
 
           {/* Communications */}
           {isVisible("communications") && (
-          <div className="rounded-xl border bg-card p-6 space-y-4">
+          <div className="rounded-xl border bg-card p-4 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-lg bg-purple-500/10 flex items-center justify-center">
