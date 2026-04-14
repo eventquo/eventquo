@@ -1043,11 +1043,6 @@ const AdminFlowDetail = () => {
                 className="!bg-card !border-border !shadow-md [&>button]:!bg-card [&>button]:!border-border [&>button]:!text-foreground [&>button:hover]:!bg-muted"
               />
             </ReactFlow>
-
-            {/* Floating module sidebar toggle */}
-            <div className="absolute bottom-4 left-4 z-10">
-              <ModuleSidebar onAddStep={handleAddStepWithType} />
-            </div>
           </div>
 
           {/* Right: Config panel — V2 triggers, folders, or legacy */}
