@@ -18,11 +18,14 @@ import {
 import "@xyflow/react/dist/style.css";
 import { Button } from "@/components/ui/button";
 import {
-  ArrowLeft, Play, Plus,
+  ArrowLeft, Play, Plus, X,
   Mail, MessageSquare, Phone, CheckSquare, Webhook, Send,
   UserCog, Tag as TagIcon, XCircle, ArrowRightLeft, GitBranch,
-  Bell, Users, StickyNote, CalendarPlus, Link2, Timer,
+  Bell, Users, StickyNote, CalendarPlus, Link2, Timer, Save, Loader2,
 } from "lucide-react";
+import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
+import RichTextEditor from "@/components/admin/RichTextEditor";
+import { toast } from "sonner";
 import { memo } from "react";
 import type { FolderAction } from "./FolderExpandedDialog";
 
