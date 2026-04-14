@@ -9,6 +9,8 @@ import RichTextEditor from "@/components/admin/RichTextEditor";
 import EmailTagApply, { applyTagToContacts } from "@/components/admin/EmailTagApply";
 import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
 import AiEmailWriterDialog from "@/components/admin/AiEmailWriterDialog";
+import EmailTemplatePicker from "@/components/admin/EmailTemplatePicker";
+import { renderToHtml } from "@/components/admin/email-builder/renderToHtml";
 
 interface EmailComposerProps {
   clientId?: string;
