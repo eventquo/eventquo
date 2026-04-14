@@ -1346,6 +1346,7 @@ const AdminFlowDetail = () => {
               nodes={nodes}
               edges={edges}
               onNodesChange={onNodesChange}
+              onNodesDelete={handleDeleteCanvasNodes}
               onEdgesChange={onEdgesChange}
               onConnect={onConnect}
               onNodeClick={onNodeClick}
