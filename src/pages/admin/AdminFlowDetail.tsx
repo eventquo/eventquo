@@ -49,7 +49,7 @@ import RouterNode from "@/components/admin/flow-canvas/RouterNode";
 import ModuleFolderNode from "@/components/admin/flow-canvas/ModuleFolderNode";
 import CustomFilterEdge from "@/components/admin/flow-canvas/CustomFilterEdge";
 import TriggerSidebar from "@/components/admin/flow-canvas/TriggerSidebar";
-import ModuleSidebar from "@/components/admin/flow-canvas/ModuleSidebar";
+
 import ConfigPanel from "@/components/admin/flow-canvas/ConfigPanel";
 import TriggerConfigPanel from "@/components/admin/flow-canvas/TriggerConfigPanel";
 import FolderConfigPanel from "@/components/admin/flow-canvas/FolderConfigPanel";
