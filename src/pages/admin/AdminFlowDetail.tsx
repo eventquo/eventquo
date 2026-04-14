@@ -649,14 +649,8 @@ const AdminFlowDetail = () => {
 
   // Auto-save canvas state whenever triggers, folders, folder actions, or nodes change
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const userHasEditedRef = useRef(false);
   useEffect(() => {
     if (!flow?.id || !canvasRestoredRef.current) return;
-    // Skip the first change after restore (the restore itself triggers this)
-    if (!userHasEditedRef.current) {
-      userHasEditedRef.current = true;
-      return;
-    }
     if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
     autoSaveTimer.current = setTimeout(async () => {
       const nodePositions: Record<string, { x: number; y: number }> = {};
