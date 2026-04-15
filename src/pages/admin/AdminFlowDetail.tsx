@@ -559,6 +559,7 @@ const AdminFlowDetail = () => {
     behavior: TriggerBehavior;
     subOption?: string;
     tagId?: string;
+    tagIds?: string[];
     label?: string;
   }>>({});
   const [canvasFolders, setCanvasFolders] = useState<Record<string, {
