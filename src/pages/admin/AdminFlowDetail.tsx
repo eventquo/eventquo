@@ -858,8 +858,15 @@ const AdminFlowDetail = () => {
 
   const handleTriggerTagChange = useCallback((nodeId: string, tagId: string) => {
     const tagName = tags.find(t => t.id === tagId)?.name || "";
-    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], tagId, label: tagName || prev[nodeId]?.label } }));
-    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, selectedTagId: tagId, tagName } } : n));
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], tagId, tagIds: tagId ? [tagId] : [], label: tagName || prev[nodeId]?.label } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, selectedTagId: tagId, selectedTagIds: tagId ? [tagId] : [], tagName, tagNames: tagName ? [tagName] : [] } } : n));
+  }, [setNodes, tags]);
+
+  const handleTriggerTagsChange = useCallback((nodeId: string, tagIds: string[]) => {
+    const tagNames = tagIds.map(id => tags.find(t => t.id === id)?.name || "").filter(Boolean);
+    const label = tagNames.length > 0 ? (tagNames.length <= 2 ? tagNames.join(", ") : `${tagNames.length} tags`) : "";
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], tagId: tagIds[0] || "", tagIds, label: label || prev[nodeId]?.label } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, selectedTagId: tagIds[0] || "", selectedTagIds: tagIds, tagName: tagNames[0] || "", tagNames } } : n));
   }, [setNodes, tags]);
 
   const handleTriggerLabelChange = useCallback((nodeId: string, label: string) => {
