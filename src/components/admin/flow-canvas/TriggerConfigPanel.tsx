@@ -13,23 +13,47 @@ interface TriggerConfigPanelProps {
   behavior: TriggerBehavior;
   subOption?: string;
   selectedTagId?: string;
+  selectedTagIds?: string[];
   tags: { id: string; name: string; color: string }[];
   onBehaviorChange: (nodeId: string, behavior: TriggerBehavior) => void;
   onSubOptionChange: (nodeId: string, subOption: string) => void;
   onTagChange: (nodeId: string, tagId: string) => void;
+  onTagsChange?: (nodeId: string, tagIds: string[]) => void;
   onLabelChange: (nodeId: string, label: string) => void;
   onDelete: (nodeId: string) => void;
   onClose: () => void;
 }
 
 const TriggerConfigPanel = ({
-  nodeId, triggerValue, behavior, subOption, selectedTagId,
-  tags, onBehaviorChange, onSubOptionChange, onTagChange, onLabelChange, onDelete, onClose,
+  nodeId, triggerValue, behavior, subOption, selectedTagId, selectedTagIds,
+  tags, onBehaviorChange, onSubOptionChange, onTagChange, onTagsChange, onLabelChange, onDelete, onClose,
 }: TriggerConfigPanelProps) => {
   const [tagSearch, setTagSearch] = useState("");
   const triggerDef = getTriggerDefV2(triggerValue);
 
   if (!triggerDef) return null;
+
+  // Support both legacy single tag and new multi-tag
+  const activeTagIds: string[] = selectedTagIds?.length ? selectedTagIds : (selectedTagId ? [selectedTagId] : []);
+
+  const handleAddTag = (tagId: string) => {
+    const updated = [...activeTagIds, tagId];
+    if (onTagsChange) {
+      onTagsChange(nodeId, updated);
+    } else {
+      onTagChange(nodeId, tagId);
+    }
+    setTagSearch("");
+  };
+
+  const handleRemoveTag = (tagId: string) => {
+    const updated = activeTagIds.filter(id => id !== tagId);
+    if (onTagsChange) {
+      onTagsChange(nodeId, updated);
+    } else {
+      onTagChange(nodeId, updated[0] || "");
+    }
+  };
 
   return (
     <div className="w-[400px] border-l border-border bg-card flex flex-col shrink-0 overflow-hidden">
@@ -165,26 +189,27 @@ const TriggerConfigPanel = ({
           </div>
         )}
 
-        {/* Tag selector */}
+        {/* Tag selector — now supports multiple */}
         {triggerDef.dynamicParam === "tag_select" && (
           <div className="space-y-2">
             <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-              {triggerDef.dynamicLabel || "Select Tag"}
+              {triggerDef.dynamicLabel || "Select Tags"}
             </p>
-            {selectedTagId && (
-              <div className="flex items-center gap-2 p-2 rounded-lg bg-muted/50 border border-border">
-                {(() => {
-                  const tag = tags.find(t => t.id === selectedTagId);
-                  return tag ? (
-                    <Badge variant="secondary" className="gap-1.5 pr-1 text-xs">
+            {activeTagIds.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-lg bg-muted/50 border border-border">
+                {activeTagIds.map(tid => {
+                  const tag = tags.find(t => t.id === tid);
+                  if (!tag) return null;
+                  return (
+                    <Badge key={tid} variant="secondary" className="gap-1.5 pr-1 text-xs">
                       <div className="w-2 h-2 rounded-full" style={{ background: tag.color }} />
                       {tag.name}
-                      <button onClick={() => onTagChange(nodeId, "")} className="hover:text-destructive ml-1">
+                      <button onClick={() => handleRemoveTag(tid)} className="hover:text-destructive ml-1">
                         <X className="w-3 h-3" />
                       </button>
                     </Badge>
-                  ) : null;
-                })()}
+                  );
+                })}
               </div>
             )}
             <div className="relative">
@@ -196,15 +221,15 @@ const TriggerConfigPanel = ({
                 className="h-8 pl-8 text-xs"
               />
             </div>
-            {(tagSearch.trim() || !selectedTagId) && (
+            {(tagSearch.trim() || activeTagIds.length === 0) && (
               <div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto p-2 rounded-lg border border-border bg-background">
                 {tags
-                  .filter(t => t.id !== selectedTagId && (!tagSearch.trim() || t.name.toLowerCase().includes(tagSearch.toLowerCase())))
+                  .filter(t => !activeTagIds.includes(t.id) && (!tagSearch.trim() || t.name.toLowerCase().includes(tagSearch.toLowerCase())))
                   .slice(0, 20)
                   .map(tag => (
                     <button
                       key={tag.id}
-                      onClick={() => { onTagChange(nodeId, tag.id); setTagSearch(""); }}
+                      onClick={() => handleAddTag(tag.id)}
                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border border-border bg-background hover:border-primary/60 hover:bg-primary/5 transition-all"
                     >
                       <div className="w-1.5 h-1.5 rounded-full" style={{ background: tag.color }} />
@@ -212,11 +237,12 @@ const TriggerConfigPanel = ({
                       <Plus className="w-2.5 h-2.5 text-muted-foreground" />
                     </button>
                   ))}
-                {tags.filter(t => t.id !== selectedTagId && (!tagSearch.trim() || t.name.toLowerCase().includes(tagSearch.toLowerCase()))).length === 0 && (
+                {tags.filter(t => !activeTagIds.includes(t.id) && (!tagSearch.trim() || t.name.toLowerCase().includes(tagSearch.toLowerCase()))).length === 0 && (
                   <span className="text-xs text-muted-foreground px-1 py-0.5">No matching tags</span>
                 )}
               </div>
             )}
+            <p className="text-[10px] text-muted-foreground">Contacts with <strong>any</strong> of the selected tags will trigger this flow.</p>
           </div>
         )}
 

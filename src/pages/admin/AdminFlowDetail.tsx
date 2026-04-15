@@ -58,6 +58,36 @@ import { type FolderAction } from "@/components/admin/flow-canvas/FolderExpanded
 import FolderCanvasView from "@/components/admin/flow-canvas/FolderCanvasView";
 import { flowToReactFlow } from "@/components/admin/flow-canvas/flowToReactFlow";
 import type { TriggerBehavior } from "@/lib/flow-triggers-v2";
+
+/** Aggregate step counts across all steps into a single stats object for folder display */
+function aggregateFlowStats(stepCounts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }>) {
+  const result = { completed: 0, scheduled: 0, failed: 0, skipped: 0 };
+  for (const counts of Object.values(stepCounts)) {
+    result.completed += counts.completed;
+    result.scheduled += counts.scheduled;
+    result.failed += counts.failed;
+    result.skipped += counts.skipped;
+  }
+  return result;
+}
+
+/** Extract all tag IDs from canvas trigger nodes into a flat trigger_tag_ids array for process-flows */
+function extractTriggerTagIds(canvasTriggers: Record<string, { tagId?: string; tagIds?: string[]; triggerValue?: string }>) {
+  const allTagIds = new Set<string>();
+  for (const t of Object.values(canvasTriggers)) {
+    if (t.tagIds?.length) {
+      t.tagIds.forEach(id => allTagIds.add(id));
+    } else if (t.tagId) {
+      allTagIds.add(t.tagId);
+    }
+  }
+  const tagIdsArray = [...allTagIds];
+  return {
+    trigger_tag_ids: tagIdsArray,
+    // Keep backward compat: set single trigger_tag_id to first tag
+    trigger_tag_id: tagIdsArray[0] || "",
+  };
+}
 import {
   Dialog,
   DialogContent,
@@ -295,7 +325,7 @@ const AdminFlowDetail = () => {
       trigger_entity: flow.trigger_entity,
       trigger_event: flow.trigger_event,
       trigger_type: flow.trigger_type || `${flow.trigger_entity}_${flow.trigger_event}`,
-      conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters, node_positions: nodePositions, custom_edges: customEdges, canvas_triggers: canvasTriggers, canvas_folders: canvasFolders, folder_actions: folderActions, trigger_counter: triggerIdCounter.current, folder_counter: folderIdCounter.current },
+      conditions: { ...(flow.conditions || {}), edge_filters: edgeFilters, node_positions: nodePositions, custom_edges: customEdges, canvas_triggers: canvasTriggers, canvas_folders: canvasFolders, folder_actions: folderActions, trigger_counter: triggerIdCounter.current, folder_counter: folderIdCounter.current, ...extractTriggerTagIds(canvasTriggers) },
     }).eq("id", flow.id);
     if (error) { console.error("Flow save error:", error); toast.error("Failed to save: " + (error.message || error.code)); setSaving(false); return; }
     savedPositionsRef.current = nodePositions;
@@ -559,6 +589,7 @@ const AdminFlowDetail = () => {
     behavior: TriggerBehavior;
     subOption?: string;
     tagId?: string;
+    tagIds?: string[];
     label?: string;
   }>>({});
   const [canvasFolders, setCanvasFolders] = useState<Record<string, {
@@ -652,6 +683,7 @@ const AdminFlowDetail = () => {
       folder_actions: nextFolderActions,
       trigger_counter: triggerIdCounter.current,
       folder_counter: folderIdCounter.current,
+      ...extractTriggerTagIds(nextCanvasTriggers),
     };
 
     const { error } = await (supabase.from("flows") as any)
@@ -698,7 +730,9 @@ const AdminFlowDetail = () => {
         behavior: t.behavior,
         label: t.label,
         subOption: t.subOption,
-        tagName: tags.find((tg: any) => tg.id === t.tagId)?.name,
+        tagName: t.tagId ? tags.find((tg: any) => tg.id === t.tagId)?.name : undefined,
+        tagNames: t.tagIds?.map((tid: string) => tags.find((tg: any) => tg.id === tid)?.name).filter(Boolean),
+        selectedTagIds: t.tagIds,
       },
       draggable: true,
     }));
@@ -713,6 +747,7 @@ const AdminFlowDetail = () => {
         folderId: id,
         onAddAction: handleExpandFolder,
         onExpand: handleExpandFolder,
+        stats: aggregateFlowStats(stepCounts),
       },
       draggable: true,
     }));
@@ -842,8 +877,15 @@ const AdminFlowDetail = () => {
 
   const handleTriggerTagChange = useCallback((nodeId: string, tagId: string) => {
     const tagName = tags.find(t => t.id === tagId)?.name || "";
-    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], tagId, label: tagName || prev[nodeId]?.label } }));
-    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, selectedTagId: tagId, tagName } } : n));
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], tagId, tagIds: tagId ? [tagId] : [], label: tagName || prev[nodeId]?.label } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, selectedTagId: tagId, selectedTagIds: tagId ? [tagId] : [], tagName, tagNames: tagName ? [tagName] : [] } } : n));
+  }, [setNodes, tags]);
+
+  const handleTriggerTagsChange = useCallback((nodeId: string, tagIds: string[]) => {
+    const tagNames = tagIds.map(id => tags.find(t => t.id === id)?.name || "").filter(Boolean);
+    const label = tagNames.length > 0 ? (tagNames.length <= 2 ? tagNames.join(", ") : `${tagNames.length} tags`) : "";
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], tagId: tagIds[0] || "", tagIds, label: label || prev[nodeId]?.label } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, selectedTagId: tagIds[0] || "", selectedTagIds: tagIds, tagName: tagNames[0] || "", tagNames } } : n));
   }, [setNodes, tags]);
 
   const handleTriggerLabelChange = useCallback((nodeId: string, label: string) => {
@@ -1382,10 +1424,12 @@ const AdminFlowDetail = () => {
               behavior={canvasTriggers[selectedNodeId].behavior}
               subOption={canvasTriggers[selectedNodeId].subOption}
               selectedTagId={canvasTriggers[selectedNodeId].tagId}
+              selectedTagIds={canvasTriggers[selectedNodeId].tagIds}
               tags={tags}
               onBehaviorChange={handleTriggerBehaviorChange}
               onSubOptionChange={handleTriggerSubOptionChange}
               onTagChange={handleTriggerTagChange}
+              onTagsChange={handleTriggerTagsChange}
               onLabelChange={handleTriggerLabelChange}
               onDelete={handleDeleteCanvasNode}
               onClose={() => { setSelectedNodeId(null); setSelectedEdgeId(null); }}
