@@ -70,6 +70,24 @@ function aggregateFlowStats(stepCounts: Record<string, { completed: number; sche
   }
   return result;
 }
+
+/** Extract all tag IDs from canvas trigger nodes into a flat trigger_tag_ids array for process-flows */
+function extractTriggerTagIds(canvasTriggers: Record<string, { tagId?: string; tagIds?: string[]; triggerValue?: string }>) {
+  const allTagIds = new Set<string>();
+  for (const t of Object.values(canvasTriggers)) {
+    if (t.tagIds?.length) {
+      t.tagIds.forEach(id => allTagIds.add(id));
+    } else if (t.tagId) {
+      allTagIds.add(t.tagId);
+    }
+  }
+  const tagIdsArray = [...allTagIds];
+  return {
+    trigger_tag_ids: tagIdsArray,
+    // Keep backward compat: set single trigger_tag_id to first tag
+    trigger_tag_id: tagIdsArray[0] || "",
+  };
+}
 import {
   Dialog,
   DialogContent,
