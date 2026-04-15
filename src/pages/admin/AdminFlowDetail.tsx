@@ -1405,10 +1405,12 @@ const AdminFlowDetail = () => {
               behavior={canvasTriggers[selectedNodeId].behavior}
               subOption={canvasTriggers[selectedNodeId].subOption}
               selectedTagId={canvasTriggers[selectedNodeId].tagId}
+              selectedTagIds={canvasTriggers[selectedNodeId].tagIds}
               tags={tags}
               onBehaviorChange={handleTriggerBehaviorChange}
               onSubOptionChange={handleTriggerSubOptionChange}
               onTagChange={handleTriggerTagChange}
+              onTagsChange={handleTriggerTagsChange}
               onLabelChange={handleTriggerLabelChange}
               onDelete={handleDeleteCanvasNode}
               onClose={() => { setSelectedNodeId(null); setSelectedEdgeId(null); }}
