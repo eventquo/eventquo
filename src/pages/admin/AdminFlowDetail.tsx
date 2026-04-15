@@ -683,6 +683,7 @@ const AdminFlowDetail = () => {
       folder_actions: nextFolderActions,
       trigger_counter: triggerIdCounter.current,
       folder_counter: folderIdCounter.current,
+      ...extractTriggerTagIds(nextCanvasTriggers),
     };
 
     const { error } = await (supabase.from("flows") as any)
