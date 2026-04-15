@@ -699,7 +699,9 @@ const AdminFlowDetail = () => {
         behavior: t.behavior,
         label: t.label,
         subOption: t.subOption,
-        tagName: tags.find((tg: any) => tg.id === t.tagId)?.name,
+        tagName: t.tagId ? tags.find((tg: any) => tg.id === t.tagId)?.name : undefined,
+        tagNames: t.tagIds?.map((tid: string) => tags.find((tg: any) => tg.id === tid)?.name).filter(Boolean),
+        selectedTagIds: t.tagIds,
       },
       draggable: true,
     }));
@@ -714,6 +716,7 @@ const AdminFlowDetail = () => {
         folderId: id,
         onAddAction: handleExpandFolder,
         onExpand: handleExpandFolder,
+        stats: aggregateFlowStats(stepCounts),
       },
       draggable: true,
     }));
