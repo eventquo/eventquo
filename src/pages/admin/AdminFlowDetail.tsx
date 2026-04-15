@@ -58,6 +58,18 @@ import { type FolderAction } from "@/components/admin/flow-canvas/FolderExpanded
 import FolderCanvasView from "@/components/admin/flow-canvas/FolderCanvasView";
 import { flowToReactFlow } from "@/components/admin/flow-canvas/flowToReactFlow";
 import type { TriggerBehavior } from "@/lib/flow-triggers-v2";
+
+/** Aggregate step counts across all steps into a single stats object for folder display */
+function aggregateFlowStats(stepCounts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }>) {
+  const result = { completed: 0, scheduled: 0, failed: 0, skipped: 0 };
+  for (const counts of Object.values(stepCounts)) {
+    result.completed += counts.completed;
+    result.scheduled += counts.scheduled;
+    result.failed += counts.failed;
+    result.skipped += counts.skipped;
+  }
+  return result;
+}
 import {
   Dialog,
   DialogContent,
