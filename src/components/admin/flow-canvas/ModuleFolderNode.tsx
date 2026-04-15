@@ -5,15 +5,19 @@ import { Play, FolderOpen, Plus, GripVertical, ChevronRight } from "lucide-react
 /**
  * Module Folder Node — Blue container that holds flow action steps.
  * Has a "Play" button indicating where the internal sequence begins.
+ * Shows Queued / Sent / Failed stats when available.
  */
 const ModuleFolderNode = memo(({ data, selected }: NodeProps) => {
-  const { folderName, stepCount, folderId, onAddAction, onExpand } = data as {
+  const { folderName, stepCount, folderId, onAddAction, onExpand, stats } = data as {
     folderName: string;
     stepCount: number;
     folderId: string;
     onAddAction?: (folderId: string) => void;
     onExpand?: (folderId: string) => void;
+    stats?: { scheduled: number; completed: number; failed: number; skipped: number };
   };
+
+  const hasStats = stats && (stats.scheduled > 0 || stats.completed > 0 || stats.failed > 0);
 
   return (
     <div
@@ -61,8 +65,31 @@ const ModuleFolderNode = memo(({ data, selected }: NodeProps) => {
           </div>
         </div>
 
+        {/* Stats badges */}
+        {hasStats && (
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-400/30">
+              <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+              <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400">{stats!.scheduled}</span>
+              <span className="text-[10px] text-amber-600/70 dark:text-amber-400/70">Queued</span>
+            </div>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-400/30">
+              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">{stats!.completed}</span>
+              <span className="text-[10px] text-emerald-600/70 dark:text-emerald-400/70">Sent</span>
+            </div>
+            {stats!.failed > 0 && (
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-500/10 border border-red-400/30">
+                <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                <span className="text-[11px] font-semibold text-red-700 dark:text-red-400">{stats!.failed}</span>
+                <span className="text-[10px] text-red-600/70 dark:text-red-400/70">Failed</span>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Step count indicator */}
-        {stepCount > 0 && (
+        {stepCount > 0 && !hasStats && (
           <div className="space-y-1.5">
             {Array.from({ length: Math.min(stepCount, 4) }).map((_, i) => (
               <div key={i} className="h-2 rounded-full bg-blue-400/20 animate-pulse" style={{ width: `${90 - i * 15}%`, animationDelay: `${i * 150}ms` }} />
