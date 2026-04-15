@@ -2765,10 +2765,10 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     </>
                   )}
 
-                  {selected.seats > 0 && (
+                  {(selected.seats > 0 || ["round", "rect", "highboy"].includes(selected.shape)) && selected.shape !== "ceremony-chairs" && (
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1 block">Seats</label>
-                      <NumericInput min={1} max={20}
+                      <NumericInput min={0} max={20}
                         value={selected.seats}
                         onChange={(v) => updateTable(selected.id, { seats: v })}
                       />
@@ -2776,7 +2776,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                     )}
 
                   {/* Table Category Tags */}
-                  {selected.seats > 0 && (
+                  {(selected.seats > 0 || ["round", "rect", "highboy"].includes(selected.shape)) && (
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1.5 block">Guest Categories</label>
                       <p className="text-[9px] text-muted-foreground/60 mb-2">Auto-seat will prioritize placing guests from these categories at this table.</p>
@@ -2803,7 +2803,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
                   )}
 
                   {/* Asymmetric seating toggles */}
-                  {selected.shape === "rect" && selected.seats > 0 && (
+                  {selected.shape === "rect" && (
                     <div>
                       <label className="text-[11px] text-muted-foreground mb-1.5 block">Seat Sides</label>
                       <div className="flex flex-wrap gap-3">

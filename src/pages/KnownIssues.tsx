@@ -56,12 +56,7 @@ const KnownIssues = () => {
   const [votedIds, setVotedIds] = useState<Set<string>>(new Set());
 
   const fetchIssues = async () => {
-    const { data, error } = await supabase
-      .from("bug_reports" as any)
-      .select("id, admin_title, admin_description, estimated_fix_date, status, report_count, subject")
-      .eq("is_known_issue", true)
-      .is("parent_bug_id", null)
-      .order("report_count", { ascending: false });
+    const { data, error } = await supabase.rpc("get_public_known_issues" as any);
     if (error) console.error(error.message);
     setIssues((data as any as KnownIssue[]) || []);
     setLoading(false);

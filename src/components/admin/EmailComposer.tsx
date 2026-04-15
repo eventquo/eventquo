@@ -3,11 +3,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Send, Loader2 } from "lucide-react";
+import { Send, Loader2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import EmailTagApply, { applyTagToContacts } from "@/components/admin/EmailTagApply";
 import { EMAIL_TOKENS } from "@/components/admin/EmailTemplatesSettings";
+import AiEmailWriterDialog from "@/components/admin/AiEmailWriterDialog";
+import EmailTemplatePicker from "@/components/admin/EmailTemplatePicker";
+import { renderToHtml } from "@/components/admin/email-builder/renderToHtml";
 
 interface EmailComposerProps {
   clientId?: string;
@@ -38,6 +41,7 @@ const EmailComposer = ({
   const [sending, setSending] = useState(false);
   const [showCc, setShowCc] = useState(false);
   const [applyTagId, setApplyTagId] = useState<string | null>(null);
+  const [showAiWriter, setShowAiWriter] = useState(false);
 
   const handleSend = async () => {
     if (!to.trim() || !subject.trim() || !body.trim()) {
@@ -163,15 +167,50 @@ const EmailComposer = ({
 
       <div className="flex items-center justify-between">
         <EmailTagApply selectedTagId={applyTagId} onTagChange={setApplyTagId} />
-        <Button onClick={handleSend} disabled={sending} size="sm" className="gap-2">
-          {sending ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Send className="h-3.5 w-3.5" />
+        <div className="flex items-center gap-2">
+          <EmailTemplatePicker
+            onSelect={(template) => {
+              if (template.subject) setSubject(template.subject);
+              if (template.builder_data) {
+                setBody(renderToHtml(template.builder_data));
+              } else {
+                setBody(template.body);
+              }
+              toast.success(`Template "${template.name}" applied`);
+            }}
+          />
+          {clientId && (
+            <button
+              onClick={() => setShowAiWriter(true)}
+              className="flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md bg-gradient-to-r from-purple-600/10 to-blue-600/10 text-purple-600 hover:from-purple-600/20 hover:to-blue-600/20 border border-purple-300/40 transition-all"
+              title="AI Email Writer (1 Quo)"
+            >
+              <Wand2 className="h-3.5 w-3.5" />
+              AI Write
+            </button>
           )}
-          Send
-        </Button>
+          <Button onClick={handleSend} disabled={sending} size="sm" className="gap-2">
+            {sending ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Send className="h-3.5 w-3.5" />
+            )}
+            Send
+          </Button>
+        </div>
       </div>
+
+      {clientId && (
+        <AiEmailWriterDialog
+          open={showAiWriter}
+          onOpenChange={setShowAiWriter}
+          clientId={clientId}
+          onGenerated={(aiSubject, aiBody) => {
+            setSubject(aiSubject);
+            setBody(aiBody);
+          }}
+        />
+      )}
     </div>
   );
 };
