@@ -8179,28 +8179,6 @@ export type Database = {
         }[]
       }
       get_client_id_for_user: { Args: never; Returns: string }
-      get_org_branding: {
-        Args: { _org_id: string }
-        Returns: {
-          brand_color: string
-          id: string
-          logo_url: string
-          name: string
-          slug: string
-        }[]
-      }
-      get_public_known_issues: {
-        Args: never
-        Returns: {
-          admin_description: string
-          admin_title: string
-          estimated_fix_date: string
-          id: string
-          report_count: number
-          status: string
-          subject: string
-        }[]
-      }
       get_rental_item_available_qty: {
         Args: {
           p_delivery_date: string
@@ -8255,40 +8233,6 @@ export type Database = {
           msg_id: number
           read_ct: number
         }[]
-      }
-      rsvp_add_plus_one: {
-        Args: {
-          _category?: string
-          _email: string
-          _event_id: string
-          _parent_guest_id: string
-          _plus_one_name: string
-        }
-        Returns: string
-      }
-      rsvp_lookup: {
-        Args: { _email: string; _event_id: string }
-        Returns: {
-          category: string
-          custom_fields: Json
-          email: string
-          event_id: string
-          id: string
-          name: string
-          notes: string
-          plus_one_allowed: boolean
-          plus_one_id: string
-          plus_one_name: string
-          status: string
-        }[]
-      }
-      rsvp_remove_plus_one: {
-        Args: { _email: string; _parent_guest_id: string; _plus_one_id: string }
-        Returns: undefined
-      }
-      rsvp_update: {
-        Args: { _email: string; _guest_id: string; _updates: Json }
-        Returns: undefined
       }
       staff_has_trip_access: { Args: { p_trip_id: string }; Returns: boolean }
       vendor_has_block_trip_access: {

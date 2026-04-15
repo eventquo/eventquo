@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Mail, AlertTriangle, Ban, Phone, ExternalLink, Zap } from "lucide-react";
 import { DAILY_EMAIL_LIMIT } from "@/hooks/usePlanLimits";
 import { useQuos } from "@/hooks/useQuos";
-
+import { Button } from "@/components/ui/button";
 import QuoTopUpModal from "@/components/admin/QuoTopUpModal";
 
 interface UsageLimitsProps {
@@ -170,17 +170,9 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
             <span className="text-sm font-sans text-foreground flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-purple-500" /> AI Quos
             </span>
-            <div className="flex items-center gap-2">
-              <span className={`text-sm font-semibold font-sans ${quosEmpty ? "text-destructive" : quosLow ? "text-amber-500" : "text-foreground"}`}>
-                {balance.monthly_quos}/50
-              </span>
-              <button
-                onClick={() => setShowTopUp(true)}
-                className="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:text-white hover:bg-gradient-to-r hover:from-purple-600 hover:to-blue-600 px-2.5 py-1 rounded-md transition-all duration-200 flex items-center gap-1"
-              >
-                <Zap className="w-3 h-3" /> Top Up
-              </button>
-            </div>
+            <span className={`text-sm font-semibold font-sans ${quosEmpty ? "text-destructive" : quosLow ? "text-amber-500" : "text-foreground"}`}>
+              {balance.monthly_quos}/50
+            </span>
           </div>
           <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
             <div
@@ -203,6 +195,13 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
               Running low on monthly Quos
             </p>
           )}
+          <Button
+            size="sm"
+            className="mt-3 w-full gap-1.5 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md font-semibold"
+            onClick={() => setShowTopUp(true)}
+          >
+            <Zap className="w-3.5 h-3.5" /> Top Up Quos
+          </Button>
         </div>
       </div>
 

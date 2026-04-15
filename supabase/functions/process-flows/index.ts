@@ -440,10 +440,9 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
 
   if (flow.trigger_event === "tag_added") {
     const triggerTagId = flow.conditions?.trigger_tag_id;
-    const triggerTagIds: string[] = flow.conditions?.trigger_tag_ids || [];
     const triggerTagType = flow.conditions?.trigger_tag_type || "tag";
-    console.log("[process-flows] tag_added trigger. type:", triggerTagType, "id:", triggerTagId, "ids:", triggerTagIds, "orgId:", orgId, "isBackfill:", isBackfill);
-    if (!triggerTagId && triggerTagIds.length === 0) { console.log("[process-flows] No trigger_tag_id(s) in conditions, skipping"); return []; }
+    console.log("[process-flows] tag_added trigger. type:", triggerTagType, "id:", triggerTagId, "orgId:", orgId, "isBackfill:", isBackfill);
+    if (!triggerTagId) { console.log("[process-flows] No trigger_tag_id in conditions, skipping"); return []; }
 
     // Resolve tag IDs to match
     let tagIdsToMatch: string[] = [];
@@ -456,9 +455,6 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
       tagIdsToMatch = (groupTags || []).map((t: any) => t.id);
       console.log("[process-flows] Tag group resolved to", tagIdsToMatch.length, "tags:", tagIdsToMatch);
       if (tagIdsToMatch.length === 0) return [];
-    } else if (triggerTagIds.length > 0) {
-      // Multi-tag support: use all tag IDs from the array
-      tagIdsToMatch = [...triggerTagIds];
     } else {
       tagIdsToMatch = [triggerTagId];
     }

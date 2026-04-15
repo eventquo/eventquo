@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { clearOrgIdCache } from "@/hooks/useOrgId";
 import {
   Building2, Users, CalendarCheck, CreditCard, LogIn, Loader2, Save, RotateCcw,
-  Mail, Phone, MessageSquare, FileText, Plus, Send, Trash2, Pencil, Search, Globe, ListChecks, Zap, Gift
+  Mail, Phone, MessageSquare, FileText, Plus, Send, Trash2, Pencil, Search, Globe, ListChecks
 } from "lucide-react";
 import OrgOverridesCard from "@/components/super-admin/OrgOverridesCard";
 import OrgModulesCard from "@/components/super-admin/OrgModulesCard";
@@ -79,12 +79,6 @@ const SuperAdminPlannerDetail = () => {
   const [chargeDesc, setChargeDesc] = useState("");
   const [charging, setCharging] = useState(false);
 
-  // Quos grant
-  const [quoBalance, setQuoBalance] = useState<{ monthly_quos: number; top_up_quos: number } | null>(null);
-  const [grantAmount, setGrantAmount] = useState("");
-  const [grantReason, setGrantReason] = useState("");
-  const [granting, setGranting] = useState(false);
-
   const fetchData = async () => {
     if (!orgId) return;
     const { data: orgData } = await supabase
@@ -112,39 +106,11 @@ const SuperAdminPlannerDetail = () => {
         vendors: vendorsRes.count || 0,
       });
       setNotes((notesRes.data as unknown as OrgNote[]) || []);
-
-      // Fetch quo balance
-      const { data: quoData } = await supabase
-        .from("quo_balances")
-        .select("monthly_quos, top_up_quos")
-        .eq("org_id", orgId)
-        .maybeSingle();
-      setQuoBalance(quoData ? { monthly_quos: (quoData as any).monthly_quos ?? 0, top_up_quos: (quoData as any).top_up_quos ?? 0 } : { monthly_quos: 50, top_up_quos: 0 });
     }
     setLoading(false);
   };
 
   useEffect(() => { fetchData(); }, [orgId]);
-
-  const handleGrantQuos = async () => {
-    const amt = parseInt(grantAmount);
-    if (!orgId || !amt || amt < 1) { toast.error("Enter a valid amount"); return; }
-    setGranting(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("grant-free-quos", {
-        body: { org_id: orgId, amount: amt, reason: grantReason },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      setQuoBalance({ monthly_quos: data.monthly_quos, top_up_quos: data.top_up_quos });
-      setGrantAmount("");
-      setGrantReason("");
-      toast.success(`Granted ${amt} free Quos`);
-    } catch (e: any) {
-      toast.error("Failed: " + (e.message || "Unknown error"));
-    }
-    setGranting(false);
-  };
 
   const handleSaveSubscription = async () => {
     if (!orgId) return;
@@ -786,55 +752,7 @@ const SuperAdminPlannerDetail = () => {
             </div>
           </div>
 
-          {/* AI Quos */}
-          <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-5 space-y-3">
-            <h3 className="text-xs uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5 text-purple-400" /> AI Quos
-            </h3>
-            {quoBalance && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[hsl(220,10%,55%)] text-xs">Monthly</span>
-                  <span className="text-white text-xs font-semibold">{quoBalance.monthly_quos}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[hsl(220,10%,55%)] text-xs">Top-Up</span>
-                  <span className="text-purple-400 text-xs font-semibold">{quoBalance.top_up_quos}</span>
-                </div>
-                <div className="border-t border-[hsl(220,15%,20%)] pt-2 flex items-center justify-between">
-                  <span className="text-[hsl(220,10%,70%)] text-sm font-semibold">Total</span>
-                  <span className="text-white text-sm font-bold">{quoBalance.monthly_quos + quoBalance.top_up_quos}</span>
-                </div>
-              </div>
-            )}
-            <div className="space-y-2 pt-1">
-              <Input
-                type="number"
-                min="1"
-                placeholder="Amount"
-                value={grantAmount}
-                onChange={(e) => setGrantAmount(e.target.value)}
-                className="h-8 text-xs bg-[hsl(220,15%,10%)] border-[hsl(220,15%,20%)] text-white"
-              />
-              <Input
-                placeholder="Reason (optional)"
-                value={grantReason}
-                onChange={(e) => setGrantReason(e.target.value)}
-                className="h-8 text-xs bg-[hsl(220,15%,10%)] border-[hsl(220,15%,20%)] text-white"
-              />
-              <Button
-                size="sm"
-                onClick={handleGrantQuos}
-                disabled={granting || !grantAmount}
-                className="w-full gap-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs"
-              >
-                {granting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Gift className="w-3.5 h-3.5" />}
-                Grant Free Quos
-              </Button>
-            </div>
-          </div>
-
-
+          {/* Subscription Info */}
           <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-5 space-y-3">
             <h3 className="text-xs uppercase tracking-wider text-[hsl(220,10%,50%)] font-semibold">Subscription</h3>
             <div className="space-y-2">

@@ -50,15 +50,6 @@ export function flowToReactFlow(
   const nodes: Node[] = [];
   const edges: Edge[] = [];
 
-  // If V2 canvas data exists (triggers or folders), skip legacy node generation
-  // Also skip legacy generation when there are no steps (new empty flow → show empty state guide)
-  const conds = flow.conditions || {};
-  const hasV2Data = (conds.canvas_triggers && Object.keys(conds.canvas_triggers).length > 0) ||
-                    (conds.canvas_folders && Object.keys(conds.canvas_folders).length > 0);
-  if (hasV2Data || steps.length === 0) {
-    return { nodes, edges };
-  }
-
   const triggerDef = getTriggerDef(flow.trigger_type || `${flow.trigger_entity}_${flow.trigger_event}`);
 
   // Trigger Node

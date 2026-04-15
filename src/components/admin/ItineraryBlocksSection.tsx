@@ -211,7 +211,6 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [showPdfOptions, setShowPdfOptions] = useState(false);
   const [pdfIncludeItinerary, setPdfIncludeItinerary] = useState(true);
   const [pdfIncludeVendorList, setPdfIncludeVendorList] = useState(false);
-  const [pdfAttachmentMode, setPdfAttachmentMode] = useState<"link" | "image">("link");
 
   // File attachments
   const [uploadingFile, setUploadingFile] = useState(false);
@@ -984,7 +983,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("Not authenticated");
       const res = await supabase.functions.invoke("generate-itinerary-pdf", {
-        body: { tripId, includeItinerary: pdfIncludeItinerary, includeVendorList: pdfIncludeVendorList, attachmentMode: pdfAttachmentMode },
+        body: { tripId, includeItinerary: pdfIncludeItinerary, includeVendorList: pdfIncludeVendorList },
       });
       if (res.error) throw new Error(res.error.message);
       const { html } = res.data;
@@ -1400,34 +1399,6 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                   <p className="text-[11px] text-muted-foreground">Summary of all assigned vendors with contact info</p>
                 </div>
               </label>
-              <div className="border-t border-border pt-3 mt-1">
-                <p className="text-xs font-medium text-foreground mb-2">Attachments</p>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setPdfAttachmentMode("link")}
-                    className={`flex-1 text-xs py-2 px-3 rounded-md border transition-colors text-center ${
-                      pdfAttachmentMode === "link"
-                        ? "border-primary bg-primary/10 text-primary font-medium"
-                        : "border-border text-muted-foreground hover:bg-muted/50"
-                    }`}
-                  >
-                    📎 Show as Links
-                  </button>
-                  <button
-                    onClick={() => setPdfAttachmentMode("image")}
-                    className={`flex-1 text-xs py-2 px-3 rounded-md border transition-colors text-center ${
-                      pdfAttachmentMode === "image"
-                        ? "border-primary bg-primary/10 text-primary font-medium"
-                        : "border-border text-muted-foreground hover:bg-muted/50"
-                    }`}
-                  >
-                    🖼️ Show as Images
-                  </button>
-                </div>
-                <p className="text-[10px] text-muted-foreground mt-1">
-                  {pdfAttachmentMode === "image" ? "Image files will be embedded inline in the PDF" : "Attachments will appear as clickable links"}
-                </p>
-              </div>
             </div>
             <Button onClick={handleDownloadFullPdf} disabled={generatingPdf || (!pdfIncludeItinerary && !pdfIncludeVendorList)} className="w-full gap-1.5">
               <FileText className="w-4 h-4" /> {generatingPdf ? "Generating…" : "Generate & Print"}
