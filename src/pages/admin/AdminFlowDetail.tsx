@@ -779,6 +779,20 @@ const AdminFlowDetail = () => {
     setNodes(prev => prev.map(n => n.id === folderId ? { ...n, data: { ...n.data, stepCount: actions.length } } : n));
   }, [setNodes]);
 
+  // Update isConnected data on nodes whenever edges change
+  useEffect(() => {
+    setNodes(prev => {
+      const connectedNodeIds = new Set<string>();
+      edges.forEach(e => { connectedNodeIds.add(e.source); connectedNodeIds.add(e.target); });
+      return prev.map(n => {
+        if (!n.id.startsWith("trigger-") && !n.id.startsWith("folder-")) return n;
+        const isConnected = connectedNodeIds.has(n.id);
+        if (n.data.isConnected === isConnected) return n;
+        return { ...n, data: { ...n.data, isConnected } };
+      });
+    });
+  }, [edges, setNodes]);
+
   // Auto-save canvas state whenever triggers, folders, folder actions, or nodes change
   useEffect(() => {
     if (!flowRef.current?.id || !canvasRestoredRef.current) return;
