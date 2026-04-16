@@ -306,13 +306,24 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
   if (newEntities.length === 0) return;
 
   // ── BATCH STOP CONDITION CHECK ──
-  // Pre-fetch stop tag memberships and stop client types in bulk
   const conditions = flow.conditions || {};
-  // Merge explicit stop_tag_ids with stop_trigger_tag_ids (from canvas stop-behavior triggers)
+  
+  // Derive stop trigger tag IDs from canvas_triggers behaviors (runtime, handles legacy data)
+  const canvasTriggers = conditions.canvas_triggers || {};
+  const derivedStopTagIds: string[] = [];
+  for (const ct of Object.values(canvasTriggers) as any[]) {
+    if (ct.behavior === "stop") {
+      const ids = ct.tagIds?.length ? ct.tagIds : (ct.tagId ? [ct.tagId] : []);
+      derivedStopTagIds.push(...ids);
+    }
+  }
+  
   const stopTagIds: string[] = [
     ...(conditions.stop_tag_ids || []),
     ...(conditions.stop_trigger_tag_ids || []),
-  ];
+    ...derivedStopTagIds,
+  ].filter((v, i, a) => a.indexOf(v) === i); // dedupe
+  
   const stopClientTypes: string[] = conditions.stop_client_types || [];
   const stoppedIds = new Set<string>();
 
