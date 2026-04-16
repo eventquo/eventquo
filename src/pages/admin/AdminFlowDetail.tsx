@@ -828,28 +828,8 @@ const AdminFlowDetail = () => {
         draggable: true,
       }];
     });
-    setTimeout(() => {
-      setNodes(currentNodes => {
-        const firstFolder = currentNodes.find(n => n.id.startsWith("folder-"));
-        if (!firstFolder) return currentNodes;
-        setEdges(eds => {
-          const alreadyConnected = eds.some(e => e.source === id && e.target === firstFolder.id);
-          if (alreadyConnected) return eds;
-          return [...eds, {
-            id: `edge-${id}-${firstFolder.id}`,
-            source: id,
-            target: firstFolder.id,
-            sourceHandle: "right",
-            targetHandle: "left",
-            animated: true,
-            style: { stroke: "hsl(217, 91%, 60%)", strokeWidth: 2 },
-          }];
-        });
-        return currentNodes;
-      });
-    }, 0);
     setSelectedNodeId(id);
-  }, [setNodes, setEdges]);
+  }, [setNodes]);
 
   const handleTriggerBehaviorChange = useCallback((nodeId: string, behavior: TriggerBehavior) => {
     setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], behavior } }));
