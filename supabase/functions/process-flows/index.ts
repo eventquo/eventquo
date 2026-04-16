@@ -460,21 +460,21 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
     console.log("[process-flows] tag_added trigger. type:", triggerTagType, "id:", triggerTagId, "ids:", triggerTagIds, "orgId:", orgId, "isBackfill:", isBackfill);
     if (!triggerTagId && triggerTagIds.length === 0) { console.log("[process-flows] No trigger_tag_id(s) in conditions, skipping"); return []; }
 
-    // Resolve tag IDs to match — only use START/PULL trigger tags, not STOP triggers
+    // Resolve tag IDs to match — only use START trigger tags for enrollment
+    // Pull and Stop triggers should NOT cause new enrollments
     let tagIdsToMatch: string[] = [];
     
-    // Derive stop tag IDs from canvas triggers to exclude from enrollment
+    // Derive non-start (stop + pull) tag IDs from canvas triggers to exclude from enrollment
     const canvasTriggers = flow.conditions?.canvas_triggers || {};
-    const stopBehaviorTagIds = new Set<string>();
+    const nonStartTagIds = new Set<string>();
     for (const ct of Object.values(canvasTriggers) as any[]) {
-      if (ct.behavior === "stop") {
+      if (ct.behavior === "stop" || ct.behavior === "pull") {
         const ids = ct.tagIds?.length ? ct.tagIds : (ct.tagId ? [ct.tagId] : []);
-        ids.forEach((id: string) => stopBehaviorTagIds.add(id));
+        ids.forEach((id: string) => nonStartTagIds.add(id));
       }
     }
     
     if (triggerTagType === "tag_group") {
-      // Get all tags belonging to this group
       const { data: groupTags } = await supabase
         .from("tags")
         .select("id")
@@ -483,15 +483,15 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
       console.log("[process-flows] Tag group resolved to", tagIdsToMatch.length, "tags:", tagIdsToMatch);
       if (tagIdsToMatch.length === 0) return [];
     } else if (triggerTagIds.length > 0) {
-      // Multi-tag support: filter out stop-behavior tags
-      tagIdsToMatch = triggerTagIds.filter((id: string) => !stopBehaviorTagIds.has(id));
-      console.log("[process-flows] Filtered trigger_tag_ids to", tagIdsToMatch.length, "start tags (excluded", stopBehaviorTagIds.size, "stop tags)");
+      // Filter out stop and pull behavior tags — only start tags trigger enrollment
+      tagIdsToMatch = triggerTagIds.filter((id: string) => !nonStartTagIds.has(id));
+      console.log("[process-flows] Filtered trigger_tag_ids to", tagIdsToMatch.length, "start tags (excluded", nonStartTagIds.size, "non-start tags)");
     } else {
       tagIdsToMatch = [triggerTagId];
     }
     
     if (tagIdsToMatch.length === 0) {
-      console.log("[process-flows] No start trigger tags after filtering, skipping");
+      console.log("[process-flows] No start trigger tags after filtering, skipping enrollment");
       return [];
     }
 
