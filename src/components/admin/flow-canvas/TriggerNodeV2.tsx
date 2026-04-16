@@ -109,6 +109,7 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
           <p className={`text-xs font-semibold ${colors.text} truncate`}>{displayLabel}</p>
           {subOption && <p className="text-[10px] text-muted-foreground truncate">{subOption}</p>}
           {tagDisplay}
+          {unconnectedBadge}
         </div>
       </div>
     );
@@ -144,6 +145,7 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
         <p className={`text-xs font-semibold ${colors.text} truncate`}>{displayLabel}</p>
         {subOption && <p className="text-[10px] text-muted-foreground truncate">{subOption}</p>}
         {tagDisplay}
+        {unconnectedBadge}
       </div>
     </div>
   );
