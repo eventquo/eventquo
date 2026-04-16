@@ -306,9 +306,24 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
   if (newEntities.length === 0) return;
 
   // ── BATCH STOP CONDITION CHECK ──
-  // Pre-fetch stop tag memberships and stop client types in bulk
   const conditions = flow.conditions || {};
-  const stopTagIds: string[] = conditions.stop_tag_ids || [];
+  
+  // Derive stop trigger tag IDs from canvas_triggers behaviors (runtime, handles legacy data)
+  const canvasTriggers = conditions.canvas_triggers || {};
+  const derivedStopTagIds: string[] = [];
+  for (const ct of Object.values(canvasTriggers) as any[]) {
+    if (ct.behavior === "stop") {
+      const ids = ct.tagIds?.length ? ct.tagIds : (ct.tagId ? [ct.tagId] : []);
+      derivedStopTagIds.push(...ids);
+    }
+  }
+  
+  const stopTagIds: string[] = [
+    ...(conditions.stop_tag_ids || []),
+    ...(conditions.stop_trigger_tag_ids || []),
+    ...derivedStopTagIds,
+  ].filter((v, i, a) => a.indexOf(v) === i); // dedupe
+  
   const stopClientTypes: string[] = conditions.stop_client_types || [];
   const stoppedIds = new Set<string>();
 
@@ -445,8 +460,19 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
     console.log("[process-flows] tag_added trigger. type:", triggerTagType, "id:", triggerTagId, "ids:", triggerTagIds, "orgId:", orgId, "isBackfill:", isBackfill);
     if (!triggerTagId && triggerTagIds.length === 0) { console.log("[process-flows] No trigger_tag_id(s) in conditions, skipping"); return []; }
 
-    // Resolve tag IDs to match
+    // Resolve tag IDs to match — only use START/PULL trigger tags, not STOP triggers
     let tagIdsToMatch: string[] = [];
+    
+    // Derive stop tag IDs from canvas triggers to exclude from enrollment
+    const canvasTriggers = flow.conditions?.canvas_triggers || {};
+    const stopBehaviorTagIds = new Set<string>();
+    for (const ct of Object.values(canvasTriggers) as any[]) {
+      if (ct.behavior === "stop") {
+        const ids = ct.tagIds?.length ? ct.tagIds : (ct.tagId ? [ct.tagId] : []);
+        ids.forEach((id: string) => stopBehaviorTagIds.add(id));
+      }
+    }
+    
     if (triggerTagType === "tag_group") {
       // Get all tags belonging to this group
       const { data: groupTags } = await supabase
@@ -457,10 +483,16 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
       console.log("[process-flows] Tag group resolved to", tagIdsToMatch.length, "tags:", tagIdsToMatch);
       if (tagIdsToMatch.length === 0) return [];
     } else if (triggerTagIds.length > 0) {
-      // Multi-tag support: use all tag IDs from the array
-      tagIdsToMatch = [...triggerTagIds];
+      // Multi-tag support: filter out stop-behavior tags
+      tagIdsToMatch = triggerTagIds.filter((id: string) => !stopBehaviorTagIds.has(id));
+      console.log("[process-flows] Filtered trigger_tag_ids to", tagIdsToMatch.length, "start tags (excluded", stopBehaviorTagIds.size, "stop tags)");
     } else {
       tagIdsToMatch = [triggerTagId];
+    }
+    
+    if (tagIdsToMatch.length === 0) {
+      console.log("[process-flows] No start trigger tags after filtering, skipping");
+      return [];
     }
 
     // Query contact_tags for any of the matched tag IDs
