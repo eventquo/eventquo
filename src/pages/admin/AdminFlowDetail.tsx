@@ -71,23 +71,27 @@ function aggregateFlowStats(stepCounts: Record<string, { completed: number; sche
   return result;
 }
 
-/** Extract tag IDs from canvas trigger nodes, separated by behavior (start/pull vs stop) */
+/** Extract tag IDs from canvas trigger nodes, separated by behavior */
 function extractTriggerTagIds(canvasTriggers: Record<string, { tagId?: string; tagIds?: string[]; triggerValue?: string; behavior?: string }>) {
   const startTagIds = new Set<string>();
   const stopTagIds = new Set<string>();
+  const pullTagIds = new Set<string>();
   for (const t of Object.values(canvasTriggers)) {
     const ids = t.tagIds?.length ? t.tagIds : (t.tagId ? [t.tagId] : []);
-    const target = t.behavior === "stop" ? stopTagIds : startTagIds;
-    ids.forEach(id => target.add(id));
+    if (t.behavior === "stop") {
+      ids.forEach(id => stopTagIds.add(id));
+    } else if (t.behavior === "pull") {
+      ids.forEach(id => pullTagIds.add(id));
+    } else {
+      ids.forEach(id => startTagIds.add(id));
+    }
   }
   const startArray = [...startTagIds];
-  const stopArray = [...stopTagIds];
   return {
-    // Only start/pull trigger tags used for enrollment
     trigger_tag_ids: startArray,
     trigger_tag_id: startArray[0] || "",
-    // Stop trigger tags used to exit contacts from the flow
-    stop_trigger_tag_ids: stopArray,
+    stop_trigger_tag_ids: [...stopTagIds],
+    pull_trigger_tag_ids: [...pullTagIds],
   };
 }
 import {
