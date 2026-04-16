@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { Play, FolderOpen, Plus, GripVertical, ChevronRight } from "lucide-react";
+import { Play, FolderOpen, Plus, GripVertical, ChevronRight, Unplug } from "lucide-react";
 
 /**
  * Module Folder Node — Blue container that holds flow action steps.
@@ -8,13 +8,14 @@ import { Play, FolderOpen, Plus, GripVertical, ChevronRight } from "lucide-react
  * Shows Queued / Sent / Failed stats when available.
  */
 const ModuleFolderNode = memo(({ data, selected }: NodeProps) => {
-  const { folderName, stepCount, folderId, onAddAction, onExpand, stats } = data as {
+  const { folderName, stepCount, folderId, onAddAction, onExpand, stats, isConnected } = data as {
     folderName: string;
     stepCount: number;
     folderId: string;
     onAddAction?: (folderId: string) => void;
     onExpand?: (folderId: string) => void;
     stats?: { scheduled: number; completed: number; failed: number; skipped: number };
+    isConnected?: boolean;
   };
 
   const hasStats = stats && (stats.scheduled > 0 || stats.completed > 0 || stats.failed > 0);
@@ -112,6 +113,14 @@ const ModuleFolderNode = memo(({ data, selected }: NodeProps) => {
           Add Action
         </button>
       </div>
+
+      {/* Unconnected warning */}
+      {isConnected === false && (
+        <div className="absolute -top-3 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500 text-white text-[10px] font-bold shadow-lg whitespace-nowrap z-10">
+          <Unplug className="w-3 h-3" />
+          Drag to connect
+        </div>
+      )}
 
       {/* Footer */}
       <div
