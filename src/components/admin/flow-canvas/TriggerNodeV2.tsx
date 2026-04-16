@@ -37,6 +37,13 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
 
   // Build tag display — support multi-tag
   const displayTags = tagNames?.length ? tagNames : (tagName ? [tagName] : []);
+  const unconnectedBadge = isConnected === false ? (
+    <div className="flex items-center justify-center gap-1 px-2.5 py-1 rounded-full bg-amber-500 text-white text-[10px] font-bold shadow-lg whitespace-nowrap">
+      <Unplug className="w-3 h-3" />
+      Drag to connect
+    </div>
+  ) : null;
+
   const tagDisplay = displayTags.length > 0 ? (
     displayTags.length <= 2
       ? <p className={`text-[10px] ${colors.text} truncate`}>Tags: {displayTags.join(", ")}</p>
