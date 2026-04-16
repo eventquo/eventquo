@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { Play, Zap, StopCircle, ChevronRight, UserPlus, Tag, Calendar, Link2, CalendarCheck, FileText, Receipt } from "lucide-react";
+import { Play, Zap, StopCircle, ChevronRight, UserPlus, Tag, Calendar, Link2, CalendarCheck, FileText, Receipt, Unplug } from "lucide-react";
 import type { TriggerBehavior } from "@/lib/flow-triggers-v2";
 import { getTriggerDefV2, TRIGGER_COLORS } from "@/lib/flow-triggers-v2";
 
@@ -19,13 +19,14 @@ const TRIGGER_ICONS: Record<string, React.ComponentType<{ className?: string }>>
  * with trigger-type color accents.
  */
 const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
-  const { triggerValue, behavior, label, subOption, tagName, tagNames } = data as {
+  const { triggerValue, behavior, label, subOption, tagName, tagNames, isConnected } = data as {
     triggerValue: string;
     behavior: TriggerBehavior;
     label: string;
     subOption?: string;
     tagName?: string;
     tagNames?: string[];
+    isConnected?: boolean;
   };
 
   const triggerDef = getTriggerDefV2(triggerValue);
@@ -36,6 +37,13 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
 
   // Build tag display — support multi-tag
   const displayTags = tagNames?.length ? tagNames : (tagName ? [tagName] : []);
+  const unconnectedBadge = isConnected === false ? (
+    <div className="flex items-center justify-center gap-1 px-2.5 py-1 rounded-full bg-amber-500 text-white text-[10px] font-bold shadow-lg whitespace-nowrap">
+      <Unplug className="w-3 h-3" />
+      Drag to connect
+    </div>
+  ) : null;
+
   const tagDisplay = displayTags.length > 0 ? (
     displayTags.length <= 2
       ? <p className={`text-[10px] ${colors.text} truncate`}>Tags: {displayTags.join(", ")}</p>
@@ -64,6 +72,7 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
           <p className={`text-xs font-semibold ${colors.text} truncate`}>{displayLabel}</p>
           {subOption && <p className="text-[10px] text-muted-foreground truncate">{subOption}</p>}
           {tagDisplay}
+          {unconnectedBadge}
         </div>
       </div>
     );
@@ -100,6 +109,7 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
           <p className={`text-xs font-semibold ${colors.text} truncate`}>{displayLabel}</p>
           {subOption && <p className="text-[10px] text-muted-foreground truncate">{subOption}</p>}
           {tagDisplay}
+          {unconnectedBadge}
         </div>
       </div>
     );
@@ -135,6 +145,7 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
         <p className={`text-xs font-semibold ${colors.text} truncate`}>{displayLabel}</p>
         {subOption && <p className="text-[10px] text-muted-foreground truncate">{subOption}</p>}
         {tagDisplay}
+        {unconnectedBadge}
       </div>
     </div>
   );

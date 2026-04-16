@@ -727,10 +727,13 @@ const AdminFlowDetail = () => {
     folderIdCounter.current = conds.folder_counter || 0;
     setExpandedFolderId((current) => (current && !restoredFolders[current] ? null : current));
 
+    // Use savedPositionsRef for latest positions (survives re-renders before auto-save)
+    const posMap = savedPositionsRef.current || conds.node_positions || {};
+
     const triggerNodes: Node[] = Object.entries(restoredTriggers).map(([id, t]: [string, any]) => ({
       id,
       type: "triggerNodeV2",
-      position: conds.node_positions?.[id] || { x: 100, y: 100 },
+      position: posMap[id] || { x: 100, y: 100 },
       data: {
         triggerValue: t.triggerValue,
         behavior: t.behavior,
@@ -746,7 +749,7 @@ const AdminFlowDetail = () => {
     const folderNodes: Node[] = Object.entries(restoredFolders).map(([id, f]: [string, any]) => ({
       id,
       type: "moduleFolderNode",
-      position: conds.node_positions?.[id] || { x: 300, y: 200 },
+      position: posMap[id] || { x: 300, y: 200 },
       data: {
         folderName: f.name,
         stepCount: (restoredFolderActions[id] || []).length,
@@ -775,6 +778,20 @@ const AdminFlowDetail = () => {
     setCanvasFolders(prev => ({ ...prev, [folderId]: { ...prev[folderId], stepCount: actions.length } }));
     setNodes(prev => prev.map(n => n.id === folderId ? { ...n, data: { ...n.data, stepCount: actions.length } } : n));
   }, [setNodes]);
+
+  // Update isConnected data on nodes whenever edges change
+  useEffect(() => {
+    setNodes(prev => {
+      const connectedNodeIds = new Set<string>();
+      edges.forEach(e => { connectedNodeIds.add(e.source); connectedNodeIds.add(e.target); });
+      return prev.map(n => {
+        if (!n.id.startsWith("trigger-") && !n.id.startsWith("folder-")) return n;
+        const isConnected = connectedNodeIds.has(n.id);
+        if (n.data.isConnected === isConnected) return n;
+        return { ...n, data: { ...n.data, isConnected } };
+      });
+    });
+  }, [edges, setNodes]);
 
   // Auto-save canvas state whenever triggers, folders, folder actions, or nodes change
   useEffect(() => {
@@ -809,29 +826,6 @@ const AdminFlowDetail = () => {
           draggable: true,
         }];
       });
-      setTimeout(() => {
-        setNodes(currentNodes => {
-          const newFolder = currentNodes.find(n => n.id === id);
-          if (!newFolder) return currentNodes;
-          const otherNodes = currentNodes.filter(n => n.id !== id);
-          if (otherNodes.length === 0) return currentNodes;
-          const prevNode = otherNodes.reduce((max, n) => n.position.x > max.position.x ? n : max, otherNodes[0]);
-          setEdges(eds => {
-            const alreadyConnected = eds.some(e => e.source === prevNode.id && e.target === id);
-            if (alreadyConnected) return eds;
-            return [...eds, {
-              id: `edge-${prevNode.id}-${id}`,
-              source: prevNode.id,
-              target: id,
-              sourceHandle: "right",
-              targetHandle: "left",
-              animated: true,
-              style: { stroke: "hsl(217, 91%, 60%)", strokeWidth: 2 },
-            }];
-          });
-          return currentNodes;
-        });
-      }, 0);
       setSelectedNodeId(id);
       return;
     }
@@ -848,28 +842,8 @@ const AdminFlowDetail = () => {
         draggable: true,
       }];
     });
-    setTimeout(() => {
-      setNodes(currentNodes => {
-        const firstFolder = currentNodes.find(n => n.id.startsWith("folder-"));
-        if (!firstFolder) return currentNodes;
-        setEdges(eds => {
-          const alreadyConnected = eds.some(e => e.source === id && e.target === firstFolder.id);
-          if (alreadyConnected) return eds;
-          return [...eds, {
-            id: `edge-${id}-${firstFolder.id}`,
-            source: id,
-            target: firstFolder.id,
-            sourceHandle: "right",
-            targetHandle: "left",
-            animated: true,
-            style: { stroke: "hsl(217, 91%, 60%)", strokeWidth: 2 },
-          }];
-        });
-        return currentNodes;
-      });
-    }, 0);
     setSelectedNodeId(id);
-  }, [setNodes, setEdges]);
+  }, [setNodes]);
 
   const handleTriggerBehaviorChange = useCallback((nodeId: string, behavior: TriggerBehavior) => {
     setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], behavior } }));
