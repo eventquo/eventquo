@@ -812,29 +812,6 @@ const AdminFlowDetail = () => {
           draggable: true,
         }];
       });
-      setTimeout(() => {
-        setNodes(currentNodes => {
-          const newFolder = currentNodes.find(n => n.id === id);
-          if (!newFolder) return currentNodes;
-          const otherNodes = currentNodes.filter(n => n.id !== id);
-          if (otherNodes.length === 0) return currentNodes;
-          const prevNode = otherNodes.reduce((max, n) => n.position.x > max.position.x ? n : max, otherNodes[0]);
-          setEdges(eds => {
-            const alreadyConnected = eds.some(e => e.source === prevNode.id && e.target === id);
-            if (alreadyConnected) return eds;
-            return [...eds, {
-              id: `edge-${prevNode.id}-${id}`,
-              source: prevNode.id,
-              target: id,
-              sourceHandle: "right",
-              targetHandle: "left",
-              animated: true,
-              style: { stroke: "hsl(217, 91%, 60%)", strokeWidth: 2 },
-            }];
-          });
-          return currentNodes;
-        });
-      }, 0);
       setSelectedNodeId(id);
       return;
     }
