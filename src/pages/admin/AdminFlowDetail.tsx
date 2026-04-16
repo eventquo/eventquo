@@ -71,21 +71,23 @@ function aggregateFlowStats(stepCounts: Record<string, { completed: number; sche
   return result;
 }
 
-/** Extract all tag IDs from canvas trigger nodes into a flat trigger_tag_ids array for process-flows */
-function extractTriggerTagIds(canvasTriggers: Record<string, { tagId?: string; tagIds?: string[]; triggerValue?: string }>) {
-  const allTagIds = new Set<string>();
+/** Extract tag IDs from canvas trigger nodes, separated by behavior (start/pull vs stop) */
+function extractTriggerTagIds(canvasTriggers: Record<string, { tagId?: string; tagIds?: string[]; triggerValue?: string; behavior?: string }>) {
+  const startTagIds = new Set<string>();
+  const stopTagIds = new Set<string>();
   for (const t of Object.values(canvasTriggers)) {
-    if (t.tagIds?.length) {
-      t.tagIds.forEach(id => allTagIds.add(id));
-    } else if (t.tagId) {
-      allTagIds.add(t.tagId);
-    }
+    const ids = t.tagIds?.length ? t.tagIds : (t.tagId ? [t.tagId] : []);
+    const target = t.behavior === "stop" ? stopTagIds : startTagIds;
+    ids.forEach(id => target.add(id));
   }
-  const tagIdsArray = [...allTagIds];
+  const startArray = [...startTagIds];
+  const stopArray = [...stopTagIds];
   return {
-    trigger_tag_ids: tagIdsArray,
-    // Keep backward compat: set single trigger_tag_id to first tag
-    trigger_tag_id: tagIdsArray[0] || "",
+    // Only start/pull trigger tags used for enrollment
+    trigger_tag_ids: startArray,
+    trigger_tag_id: startArray[0] || "",
+    // Stop trigger tags used to exit contacts from the flow
+    stop_trigger_tag_ids: stopArray,
   };
 }
 import {
