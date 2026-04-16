@@ -727,10 +727,13 @@ const AdminFlowDetail = () => {
     folderIdCounter.current = conds.folder_counter || 0;
     setExpandedFolderId((current) => (current && !restoredFolders[current] ? null : current));
 
+    // Use savedPositionsRef for latest positions (survives re-renders before auto-save)
+    const posMap = savedPositionsRef.current || conds.node_positions || {};
+
     const triggerNodes: Node[] = Object.entries(restoredTriggers).map(([id, t]: [string, any]) => ({
       id,
       type: "triggerNodeV2",
-      position: conds.node_positions?.[id] || { x: 100, y: 100 },
+      position: posMap[id] || { x: 100, y: 100 },
       data: {
         triggerValue: t.triggerValue,
         behavior: t.behavior,
@@ -746,7 +749,7 @@ const AdminFlowDetail = () => {
     const folderNodes: Node[] = Object.entries(restoredFolders).map(([id, f]: [string, any]) => ({
       id,
       type: "moduleFolderNode",
-      position: conds.node_positions?.[id] || { x: 300, y: 200 },
+      position: posMap[id] || { x: 300, y: 200 },
       data: {
         folderName: f.name,
         stepCount: (restoredFolderActions[id] || []).length,
