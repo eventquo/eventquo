@@ -19,13 +19,14 @@ const TRIGGER_ICONS: Record<string, React.ComponentType<{ className?: string }>>
  * with trigger-type color accents.
  */
 const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
-  const { triggerValue, behavior, label, subOption, tagName, tagNames } = data as {
+  const { triggerValue, behavior, label, subOption, tagName, tagNames, isConnected } = data as {
     triggerValue: string;
     behavior: TriggerBehavior;
     label: string;
     subOption?: string;
     tagName?: string;
     tagNames?: string[];
+    isConnected?: boolean;
   };
 
   const triggerDef = getTriggerDefV2(triggerValue);
