@@ -14,7 +14,7 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
   const emailPct = Math.min((emailsSentToday / DAILY_EMAIL_LIMIT) * 100, 100);
   const emailOver = emailsSentToday >= DAILY_EMAIL_LIMIT;
   const emailWarning = emailPct >= 75;
-  const { balance, loading: quosLoading, refreshBalance } = useQuos();
+  const { balance, isUnlimited, loading: quosLoading, refreshBalance } = useQuos();
   const [showTopUp, setShowTopUp] = useState(false);
 
   const [twilioBalance, setTwilioBalance] = useState<string | null>(null);
