@@ -435,78 +435,121 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
     .eq("id", flow.id);
 }
 
+function getConnectedStartTriggerTagConfig(conditions: any): { tagIds: string[]; tagGroupId: string | null } {
+  const canvasTriggers = conditions?.canvas_triggers || {};
+  const customEdges = Array.isArray(conditions?.custom_edges) ? conditions.custom_edges : [];
+  const triggerEntries = Object.entries(canvasTriggers) as [string, { tagId?: string; tagIds?: string[]; behavior?: string }][];
+
+  if (triggerEntries.length > 0) {
+    const connectedSourceIds = new Set(
+      customEdges
+        .map((edge: any) => edge?.source)
+        .filter(Boolean)
+    );
+    const connectedStartTagIds = new Set<string>();
+
+    for (const [nodeId, trigger] of triggerEntries) {
+      if ((trigger?.behavior || "start") !== "start") continue;
+      if (!connectedSourceIds.has(nodeId)) continue;
+      const ids = trigger?.tagIds?.length ? trigger.tagIds : (trigger?.tagId ? [trigger.tagId] : []);
+      ids.filter(Boolean).forEach((id) => connectedStartTagIds.add(id));
+    }
+
+    return { tagIds: [...connectedStartTagIds], tagGroupId: null };
+  }
+
+  const legacyTagId = conditions?.trigger_tag_id || null;
+  if (!legacyTagId) return { tagIds: [], tagGroupId: null };
+
+  if ((conditions?.trigger_tag_type || "tag") === "tag_group") {
+    return { tagIds: [], tagGroupId: legacyTagId };
+  }
+
+  const legacyTagIds = conditions?.trigger_tag_ids?.length
+    ? conditions.trigger_tag_ids
+    : [legacyTagId];
+
+  return { tagIds: legacyTagIds.filter(Boolean), tagGroupId: null };
+}
+
+async function fetchPaginatedRows<T>(fetchPage: (from: number, to: number) => Promise<{ data: T[] | null; error?: { message?: string } | null }>, pageSize = 1000): Promise<T[]> {
+  const rows: T[] = [];
+
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await fetchPage(from, from + pageSize - 1);
+    if (error) throw new Error(error.message || "Failed to fetch rows");
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+  }
+
+  return rows;
+}
+
 async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean = false): Promise<{ id: string; created_at: string }[]> {
   const orgId = flow.org_id;
   // For non-backfill runs, only pick up contacts created after the flow was created
   const flowCreatedAt = flow.created_at;
 
   if (flow.trigger_event === "created") {
-    let query = supabase
-      .from("clients")
-      .select("id, created_at")
-      .eq("org_id", orgId);
-    // Only enroll contacts created AFTER the flow, unless backfilling
-    if (!isBackfill && flowCreatedAt) {
-      query = query.gte("created_at", flowCreatedAt);
-    }
-    const { data } = await query.limit(25000);
-    return data || [];
+    return await fetchPaginatedRows<{ id: string; created_at: string }>((from, to) => {
+      let query = supabase
+        .from("clients")
+        .select("id, created_at")
+        .eq("org_id", orgId)
+        .range(from, to);
+      if (!isBackfill && flowCreatedAt) {
+        query = query.gte("created_at", flowCreatedAt);
+      }
+      return query;
+    });
   }
 
   if (flow.trigger_event === "tag_added") {
-    const triggerTagId = flow.conditions?.trigger_tag_id;
-    const triggerTagIds: string[] = flow.conditions?.trigger_tag_ids || [];
-    const triggerTagType = flow.conditions?.trigger_tag_type || "tag";
-    console.log("[process-flows] tag_added trigger. type:", triggerTagType, "id:", triggerTagId, "ids:", triggerTagIds, "orgId:", orgId, "isBackfill:", isBackfill);
-    if (!triggerTagId && triggerTagIds.length === 0) { console.log("[process-flows] No trigger_tag_id(s) in conditions, skipping"); return []; }
-
-    // Resolve tag IDs to match — only use START trigger tags for enrollment
-    // Pull and Stop triggers should NOT cause new enrollments
-    let tagIdsToMatch: string[] = [];
-    
-    // Derive non-start (stop + pull) tag IDs from canvas triggers to exclude from enrollment
-    const canvasTriggers = flow.conditions?.canvas_triggers || {};
-    const nonStartTagIds = new Set<string>();
-    for (const ct of Object.values(canvasTriggers) as any[]) {
-      if (ct.behavior === "stop" || ct.behavior === "pull") {
-        const ids = ct.tagIds?.length ? ct.tagIds : (ct.tagId ? [ct.tagId] : []);
-        ids.forEach((id: string) => nonStartTagIds.add(id));
-      }
+    const triggerConfig = getConnectedStartTriggerTagConfig(flow.conditions || {});
+    console.log("[process-flows] tag_added trigger. connected start tags:", triggerConfig.tagIds.length, "tagGroupId:", triggerConfig.tagGroupId, "orgId:", orgId, "isBackfill:", isBackfill);
+    if (!triggerConfig.tagGroupId && triggerConfig.tagIds.length === 0) {
+      console.log("[process-flows] No connected start triggers with tags, skipping enrollment");
+      return [];
     }
-    
-    if (triggerTagType === "tag_group") {
-      const { data: groupTags } = await supabase
-        .from("tags")
-        .select("id")
-        .eq("group_id", triggerTagId);
+
+    let tagIdsToMatch: string[] = [];
+
+    if (triggerConfig.tagGroupId) {
+      const groupTags = await fetchPaginatedRows<{ id: string }>((from, to) =>
+        supabase
+          .from("tags")
+          .select("id")
+          .eq("group_id", triggerConfig.tagGroupId)
+          .range(from, to)
+      );
       tagIdsToMatch = (groupTags || []).map((t: any) => t.id);
       console.log("[process-flows] Tag group resolved to", tagIdsToMatch.length, "tags:", tagIdsToMatch);
       if (tagIdsToMatch.length === 0) return [];
-    } else if (triggerTagIds.length > 0) {
-      // Filter out stop and pull behavior tags — only start tags trigger enrollment
-      tagIdsToMatch = triggerTagIds.filter((id: string) => !nonStartTagIds.has(id));
-      console.log("[process-flows] Filtered trigger_tag_ids to", tagIdsToMatch.length, "start tags (excluded", nonStartTagIds.size, "non-start tags)");
     } else {
-      tagIdsToMatch = [triggerTagId];
+      tagIdsToMatch = triggerConfig.tagIds;
+      console.log("[process-flows] Using", tagIdsToMatch.length, "connected start tags for enrollment");
     }
-    
+
     if (tagIdsToMatch.length === 0) {
       console.log("[process-flows] No start trigger tags after filtering, skipping enrollment");
       return [];
     }
 
-    // Query contact_tags for any of the matched tag IDs
-    let query = supabase
-      .from("contact_tags")
-      .select("client_id, created_at, clients!inner(org_id)")
-      .in("tag_id", tagIdsToMatch)
-      .eq("clients.org_id", orgId);
-    if (!isBackfill && flowCreatedAt) {
-      query = query.gte("created_at", flowCreatedAt);
-    }
-    const { data, error: tagErr } = await query.limit(25000);
+    const data = await fetchPaginatedRows<{ client_id: string; created_at: string }>((from, to) => {
+      let query = supabase
+        .from("contact_tags")
+        .select("client_id, created_at, clients!inner(org_id)")
+        .in("tag_id", tagIdsToMatch)
+        .eq("clients.org_id", orgId)
+        .range(from, to);
+      if (!isBackfill && flowCreatedAt) {
+        query = query.gte("created_at", flowCreatedAt);
+      }
+      return query;
+    });
 
-    console.log("[process-flows] tag_added query result count:", (data || []).length, "error:", tagErr?.message);
+    console.log("[process-flows] tag_added query result count:", (data || []).length);
 
     // Deduplicate by client_id (a contact might have multiple tags from the group)
     const seen = new Set<string>();
@@ -524,12 +567,13 @@ async function getEligibleContacts(supabase: any, flow: any, isBackfill: boolean
     // type_changed is reactive — only the DB trigger fires it when client_type changes
     // For backfill, return all contacts; otherwise return none (trigger handles it)
     if (!isBackfill) return [];
-    const { data } = await supabase
-      .from("clients")
-      .select("id, created_at")
-      .eq("org_id", orgId)
-      .limit(25000);
-    return data || [];
+    return await fetchPaginatedRows<{ id: string; created_at: string }>((from, to) =>
+      supabase
+        .from("clients")
+        .select("id, created_at")
+        .eq("org_id", orgId)
+        .range(from, to)
+    );
   }
 
   if (flow.trigger_event === "event_date") {

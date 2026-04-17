@@ -94,6 +94,57 @@ function extractTriggerTagIds(canvasTriggers: Record<string, { tagId?: string; t
     pull_trigger_tag_ids: [...pullTagIds],
   };
 }
+
+function getConnectedStartTriggerConfig(conditions: any): { tagIds: string[]; tagGroupId: string | null } {
+  const canvasTriggers = conditions?.canvas_triggers || {};
+  const customEdges = Array.isArray(conditions?.custom_edges) ? conditions.custom_edges : [];
+  const triggerEntries = Object.entries(canvasTriggers) as [string, { tagId?: string; tagIds?: string[]; behavior?: string }][];
+
+  if (triggerEntries.length > 0) {
+    const connectedSourceIds = new Set(
+      customEdges
+        .map((edge: any) => edge?.source)
+        .filter(Boolean)
+    );
+    const connectedStartTagIds = new Set<string>();
+
+    for (const [nodeId, trigger] of triggerEntries) {
+      if ((trigger?.behavior || "start") !== "start") continue;
+      if (!connectedSourceIds.has(nodeId)) continue;
+      const ids = trigger?.tagIds?.length ? trigger.tagIds : (trigger?.tagId ? [trigger.tagId] : []);
+      ids.filter(Boolean).forEach((id) => connectedStartTagIds.add(id));
+    }
+
+    return { tagIds: [...connectedStartTagIds], tagGroupId: null };
+  }
+
+  const legacyTagId = conditions?.trigger_tag_id || null;
+  if (!legacyTagId) return { tagIds: [], tagGroupId: null };
+
+  if ((conditions?.trigger_tag_type || "tag") === "tag_group") {
+    return { tagIds: [], tagGroupId: legacyTagId };
+  }
+
+  const legacyTagIds = conditions?.trigger_tag_ids?.length
+    ? conditions.trigger_tag_ids
+    : [legacyTagId];
+
+  return { tagIds: legacyTagIds.filter(Boolean), tagGroupId: null };
+}
+
+async function fetchAllRows<T>(fetchPage: (from: number, to: number) => Promise<{ data: T[] | null; error?: { message?: string } | null }>, pageSize = 1000): Promise<T[]> {
+  const rows: T[] = [];
+
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await fetchPage(from, from + pageSize - 1);
+    if (error) throw new Error(error.message || "Failed to fetch rows");
+    const page = data || [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+  }
+
+  return rows;
+}
 import {
   Dialog,
   DialogContent,
@@ -342,59 +393,77 @@ const AdminFlowDetail = () => {
   // Estimate eligible count for backfill dialog — returns the count
   const estimateEligible = async (currentFlow: Flow): Promise<number> => {
     // First, get contacts already enrolled in this flow
-    const { data: existingEnrollments } = await (supabase.from("flow_enrollments") as any)
-      .select("entity_id")
-      .eq("flow_id", currentFlow.id);
+    const existingEnrollments = await fetchAllRows<any>((from, to) =>
+      (supabase.from("flow_enrollments") as any)
+        .select("entity_id")
+        .eq("flow_id", currentFlow.id)
+        .range(from, to)
+    );
     const enrolledIds = new Set((existingEnrollments || []).map((e: any) => e.entity_id));
 
     let count = 0;
     if (currentFlow.trigger_entity === "contact") {
       if (currentFlow.trigger_event === "created" || currentFlow.trigger_event === "type_changed") {
-        const { data: clients } = await (supabase.from("clients") as any)
-          .select("id")
-          .eq("org_id", currentFlow.org_id);
+        const clients = await fetchAllRows<any>((from, to) =>
+          (supabase.from("clients") as any)
+            .select("id")
+            .eq("org_id", currentFlow.org_id)
+            .range(from, to)
+        );
         count = (clients || []).filter((c: any) => !enrolledIds.has(c.id)).length;
       } else if (currentFlow.trigger_event === "tag_added") {
-        const tagId = currentFlow.conditions?.trigger_tag_id;
-        const tagType = currentFlow.conditions?.trigger_tag_type || "tag";
-        if (tagId) {
+        const { tagIds, tagGroupId } = getConnectedStartTriggerConfig(currentFlow.conditions || {});
+        if (tagIds.length > 0 || tagGroupId) {
           let tagIdsToMatch: string[] = [];
-          if (tagType === "tag_group") {
-            // Get all tags in this group
-            const { data: groupTags } = await (supabase.from("tags") as any)
-              .select("id")
-              .eq("group_id", tagId);
+          if (tagGroupId) {
+            const groupTags = await fetchAllRows<any>((from, to) =>
+              (supabase.from("tags") as any)
+                .select("id")
+                .eq("group_id", tagGroupId)
+                .range(from, to)
+            );
             tagIdsToMatch = (groupTags || []).map((t: any) => t.id);
           } else {
-            tagIdsToMatch = [tagId];
+            tagIdsToMatch = tagIds;
           }
+
           if (tagIdsToMatch.length > 0) {
-            const { data: contactTags } = await (supabase.from("contact_tags") as any)
-              .select("client_id")
-              .in("tag_id", tagIdsToMatch);
+            const contactTags = await fetchAllRows<any>((from, to) =>
+              (supabase.from("contact_tags") as any)
+                .select("client_id, clients!inner(org_id)")
+                .eq("clients.org_id", currentFlow.org_id)
+                .in("tag_id", tagIdsToMatch)
+                .range(from, to)
+            );
             const uniqueClients = new Set((contactTags || []).map((ct: any) => ct.client_id));
             count = [...uniqueClients].filter(id => !enrolledIds.has(id)).length;
           }
         }
       }
     } else if (currentFlow.trigger_entity === "payment") {
-      let query = (supabase.from("payments") as any)
-        .select("client_id, clients!inner(org_id)")
-        .eq("clients.org_id", currentFlow.org_id);
-      if (currentFlow.trigger_event === "payment_paid") {
-        query = query.eq("status", "paid");
-      }
-      const { data } = await query;
+      const data = await fetchAllRows<any>((from, to) => {
+        let query = (supabase.from("payments") as any)
+          .select("client_id, clients!inner(org_id)")
+          .eq("clients.org_id", currentFlow.org_id)
+          .range(from, to);
+        if (currentFlow.trigger_event === "payment_paid") {
+          query = query.eq("status", "paid");
+        }
+        return query;
+      });
       const uniqueClients = new Set((data || []).map((p: any) => p.client_id));
       count = [...uniqueClients].filter(id => !enrolledIds.has(id)).length;
     } else if (currentFlow.trigger_entity === "form_submission") {
-      let query = (supabase.from("form_submissions") as any)
-        .select("client_id, forms!inner(org_id)")
-        .eq("forms.org_id", currentFlow.org_id)
-        .not("client_id", "is", null);
       const formId = currentFlow.conditions?.trigger_form_id;
-      if (formId) query = query.eq("form_id", formId);
-      const { data } = await query;
+      const data = await fetchAllRows<any>((from, to) => {
+        let query = (supabase.from("form_submissions") as any)
+          .select("client_id, forms!inner(org_id)")
+          .eq("forms.org_id", currentFlow.org_id)
+          .not("client_id", "is", null)
+          .range(from, to);
+        if (formId) query = query.eq("form_id", formId);
+        return query;
+      });
       const uniqueClients = new Set((data || []).map((fs: any) => fs.client_id));
       count = [...uniqueClients].filter(id => !enrolledIds.has(id)).length;
     }
