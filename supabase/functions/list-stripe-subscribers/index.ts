@@ -1,0 +1,112 @@
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import Stripe from "https://esm.sh/stripe@18.5.0";
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+// Restricted to the EventQuo CRM org (swequity10@gmail.com)
+const ALLOWED_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
+
+const log = (step: string, details?: unknown) => {
+  const d = details ? ` - ${JSON.stringify(details)}` : "";
+  console.log(`[LIST-STRIPE-SUBSCRIBERS] ${step}${d}`);
+};
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
+    if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
+
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      { auth: { persistSession: false } }
+    );
+
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) throw new Error("No authorization header");
+    const token = authHeader.replace("Bearer ", "");
+    const { data: userData, error: userErr } = await supabase.auth.getUser(token);
+    if (userErr) throw new Error(`Auth error: ${userErr.message}`);
+    const user = userData.user;
+    if (!user) throw new Error("Not authenticated");
+
+    // Verify user belongs to the allowed org as admin
+    const { data: roles } = await supabase
+      .from("user_roles")
+      .select("org_id, role")
+      .eq("user_id", user.id);
+
+    const isAllowed = (roles ?? []).some(
+      (r: any) => r.org_id === ALLOWED_ORG_ID && (r.role === "admin" || r.role === "super_admin")
+    );
+
+    if (!isAllowed) {
+      log("Forbidden — not an admin of allowed org", { userId: user.id });
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 403,
+      });
+    }
+
+    const url = new URL(req.url);
+    const limitParam = parseInt(url.searchParams.get("limit") || "100", 10);
+    const limit = Math.min(Math.max(limitParam, 1), 100);
+    const startingAfter = url.searchParams.get("starting_after") || undefined;
+
+    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
+
+    log("Fetching invoices", { limit, startingAfter });
+    const invoices = await stripe.invoices.list({
+      limit,
+      starting_after: startingAfter,
+      expand: ["data.customer", "data.subscription"],
+    });
+
+    const rows = invoices.data.map((inv: any) => ({
+      id: inv.id,
+      number: inv.number,
+      status: inv.status,
+      amount_due: inv.amount_due,
+      amount_paid: inv.amount_paid,
+      amount_remaining: inv.amount_remaining,
+      total: inv.total,
+      currency: inv.currency,
+      created: inv.created,
+      due_date: inv.due_date,
+      period_start: inv.period_start,
+      period_end: inv.period_end,
+      hosted_invoice_url: inv.hosted_invoice_url,
+      invoice_pdf: inv.invoice_pdf,
+      customer_id: typeof inv.customer === "string" ? inv.customer : inv.customer?.id,
+      customer_email:
+        typeof inv.customer === "object" && inv.customer ? inv.customer.email : inv.customer_email,
+      customer_name:
+        typeof inv.customer === "object" && inv.customer ? inv.customer.name : null,
+      subscription_id:
+        typeof inv.subscription === "string" ? inv.subscription : inv.subscription?.id ?? null,
+      description: inv.description,
+    }));
+
+    return new Response(
+      JSON.stringify({
+        invoices: rows,
+        has_more: invoices.has_more,
+        next_starting_after: rows.length > 0 ? rows[rows.length - 1].id : null,
+      }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
+    );
+  } catch (e: any) {
+    log("ERROR", { message: e.message });
+    return new Response(JSON.stringify({ error: e.message ?? "Unknown error" }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500,
+    });
+  }
+});

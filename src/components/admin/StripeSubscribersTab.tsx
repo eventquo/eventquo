@@ -1,0 +1,265 @@
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Loader2, RefreshCw, ExternalLink, FileText, Search, DollarSign, AlertCircle, CheckCircle2 } from "lucide-react";
+import { toast } from "sonner";
+
+interface StripeInvoice {
+  id: string;
+  number: string | null;
+  status: string;
+  amount_due: number;
+  amount_paid: number;
+  amount_remaining: number;
+  total: number;
+  currency: string;
+  created: number;
+  due_date: number | null;
+  period_start: number;
+  period_end: number;
+  hosted_invoice_url: string | null;
+  invoice_pdf: string | null;
+  customer_id: string | null;
+  customer_email: string | null;
+  customer_name: string | null;
+  subscription_id: string | null;
+  description: string | null;
+}
+
+const fmtMoney = (cents: number, currency: string) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: (currency || "usd").toUpperCase() })
+    .format((cents || 0) / 100);
+
+const fmtDate = (unix: number | null) =>
+  unix ? new Date(unix * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—";
+
+const statusStyle = (status: string) => {
+  switch (status) {
+    case "paid":
+      return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20";
+    case "open":
+      return "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20";
+    case "draft":
+      return "bg-muted text-muted-foreground border-border";
+    case "uncollectible":
+      return "bg-destructive/10 text-destructive border-destructive/20";
+    case "void":
+      return "bg-muted text-muted-foreground border-border line-through";
+    default:
+      return "bg-muted text-muted-foreground border-border";
+  }
+};
+
+const StripeSubscribersTab = () => {
+  const [loading, setLoading] = useState(false);
+  const [invoices, setInvoices] = useState<StripeInvoice[]>([]);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [error, setError] = useState<string | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("list-stripe-subscribers", {
+        body: { limit: 100 },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setInvoices(data?.invoices ?? []);
+    } catch (e: any) {
+      console.error(e);
+      setError(e.message || "Failed to load Stripe invoices");
+      toast.error("Failed to load Stripe invoices");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return invoices.filter(inv => {
+      if (statusFilter !== "all" && inv.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        (inv.customer_email || "").toLowerCase().includes(q) ||
+        (inv.customer_name || "").toLowerCase().includes(q) ||
+        (inv.number || "").toLowerCase().includes(q) ||
+        (inv.description || "").toLowerCase().includes(q)
+      );
+    });
+  }, [invoices, search, statusFilter]);
+
+  const totals = useMemo(() => {
+    const paid = filtered.filter(i => i.status === "paid").reduce((a, i) => a + (i.amount_paid || 0), 0);
+    const open = filtered.filter(i => i.status === "open").reduce((a, i) => a + (i.amount_remaining || 0), 0);
+    return { paid, open, count: filtered.length };
+  }, [filtered]);
+
+  const statuses = ["all", "paid", "open", "draft", "uncollectible", "void"];
+
+  return (
+    <div className="space-y-4">
+      {/* Stat cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+            Collected (filtered)
+          </div>
+          <div className="text-2xl font-semibold text-foreground">{fmtMoney(totals.paid, "usd")}</div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+            <AlertCircle className="w-3.5 h-3.5 text-amber-500" />
+            Outstanding (filtered)
+          </div>
+          <div className="text-2xl font-semibold text-foreground">{fmtMoney(totals.open, "usd")}</div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-4">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+            <DollarSign className="w-3.5 h-3.5 text-primary" />
+            Invoices shown
+          </div>
+          <div className="text-2xl font-semibold text-foreground">{totals.count}</div>
+        </div>
+      </div>
+
+      {/* Controls */}
+      <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Search by customer email, name, invoice #…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <div className="flex flex-wrap gap-1 rounded-full bg-muted/60 border border-border p-1">
+          {statuses.map(s => (
+            <button
+              key={s}
+              onClick={() => setStatusFilter(s)}
+              className={`px-3 py-1 rounded-full text-xs font-medium capitalize transition-colors ${
+                statusFilter === s ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+        <Button variant="outline" size="sm" onClick={load} disabled={loading} className="gap-1.5">
+          {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+          Refresh
+        </Button>
+      </div>
+
+      {/* Error */}
+      {error && (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 text-destructive text-sm p-3">
+          {error}
+        </div>
+      )}
+
+      {/* Table */}
+      <div className="rounded-xl border border-border overflow-hidden bg-card">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-xs text-muted-foreground">
+              <tr>
+                <th className="text-left font-medium px-4 py-3">Invoice</th>
+                <th className="text-left font-medium px-4 py-3">Customer</th>
+                <th className="text-left font-medium px-4 py-3">Status</th>
+                <th className="text-right font-medium px-4 py-3">Amount</th>
+                <th className="text-right font-medium px-4 py-3">Paid</th>
+                <th className="text-left font-medium px-4 py-3">Created</th>
+                <th className="text-left font-medium px-4 py-3">Period</th>
+                <th className="text-right font-medium px-4 py-3">Links</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && invoices.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-12 text-center text-muted-foreground">
+                    <Loader2 className="w-5 h-5 animate-spin inline mr-2" />
+                    Loading from Stripe…
+                  </td>
+                </tr>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="px-4 py-12 text-center text-muted-foreground">
+                    No invoices match the current filters.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map(inv => (
+                  <tr key={inv.id} className="border-t border-border hover:bg-muted/30 transition-colors">
+                    <td className="px-4 py-3 font-mono text-xs text-foreground">
+                      {inv.number || inv.id.slice(0, 14)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="text-foreground">{inv.customer_name || "—"}</div>
+                      <div className="text-xs text-muted-foreground">{inv.customer_email || inv.customer_id || "—"}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant="outline" className={`capitalize ${statusStyle(inv.status)}`}>
+                        {inv.status}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3 text-right font-medium tabular-nums text-foreground">
+                      {fmtMoney(inv.total, inv.currency)}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
+                      {fmtMoney(inv.amount_paid, inv.currency)}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">{fmtDate(inv.created)}</td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {fmtDate(inv.period_start)} – {fmtDate(inv.period_end)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        {inv.hosted_invoice_url && (
+                          <a
+                            href={inv.hosted_invoice_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-muted-foreground hover:text-primary transition-colors"
+                            title="View hosted invoice"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </a>
+                        )}
+                        {inv.invoice_pdf && (
+                          <a
+                            href={inv.invoice_pdf}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-muted-foreground hover:text-primary transition-colors"
+                            title="Download PDF"
+                          >
+                            <FileText className="w-4 h-4" />
+                          </a>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p className="text-xs text-muted-foreground text-center">
+        Read-only feed from Stripe. Showing the most recent 100 invoices. No emails are sent to customers from this view.
+      </p>
+    </div>
+  );
+};
+
+export default StripeSubscribersTab;
