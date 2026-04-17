@@ -57,6 +57,7 @@ import FolderConfigPanel from "@/components/admin/flow-canvas/FolderConfigPanel"
 import { type FolderAction } from "@/components/admin/flow-canvas/FolderExpandedDialog";
 import FolderCanvasView from "@/components/admin/flow-canvas/FolderCanvasView";
 import { flowToReactFlow } from "@/components/admin/flow-canvas/flowToReactFlow";
+import { materializeFlowToSteps } from "@/components/admin/flow-canvas/materializeFlow";
 import type { TriggerBehavior } from "@/lib/flow-triggers-v2";
 
 /** Aggregate step counts across all steps into a single stats object for folder display */
