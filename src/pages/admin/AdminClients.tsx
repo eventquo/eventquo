@@ -29,6 +29,7 @@ import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths }
 import { useCrmViewSettings } from "@/hooks/useCrmViewSettings";
 import { cn } from "@/lib/utils";
 import { useCustomFieldFilters } from "@/hooks/useCustomFieldFilters";
+import DeletingContactOverlay from "@/components/admin/DeletingContactOverlay";
 
 interface Client {
   id: string;
@@ -138,6 +139,7 @@ const AdminClients = () => {
   const [clientTypes, setClientTypes] = useState<{ key: string; label: string; color: string }[]>([]);
   const [pipelineStages, setPipelineStages] = useState<{ id: string; name: string; client_type_key: string }[]>([]);
   const [deleteProgress, setDeleteProgress] = useState<{ current: number; total: number } | null>(null);
+  const [singleDelete, setSingleDelete] = useState<{ current: number; total: number; label: string } | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [showAiSearch, setShowAiSearch] = useState(false);
   const [aiFilterIds, setAiFilterIds] = useState<string[] | null>(null);
@@ -318,30 +320,40 @@ const AdminClients = () => {
 
   const deleteClient = async (id: string) => {
     if (!window.confirm("Delete this contact and all associated data?")) return;
+    const steps: Array<{ label: string; run: () => Promise<any> }> = [
+      { label: "Removing flow enrollments…", run: () => (supabase.from("flow_enrollments" as any) as any).delete().eq("entity_id", id).eq("entity_type", "contact") },
+      { label: "Removing event to-dos…", run: () => (supabase.from("event_todos" as any) as any).delete().eq("assigned_client_id", id) },
+      { label: "Removing tags…", run: () => (supabase.from("contact_tags" as any) as any).delete().eq("client_id", id) },
+      { label: "Removing lead tags…", run: () => (supabase.from("sa_client_tags" as any) as any).delete().eq("client_id", id) },
+      { label: "Removing notes & comments…", run: () => (supabase.from("client_comments" as any) as any).delete().eq("client_id", id) },
+      { label: "Removing chat messages…", run: () => (supabase.from("chat_messages" as any) as any).delete().eq("client_id", id) },
+      { label: "Removing emails…", run: () => (supabase.from("emails" as any) as any).delete().eq("client_id", id) },
+      { label: "Removing form submissions…", run: () => (supabase.from("form_submissions" as any) as any).delete().eq("client_id", id) },
+      { label: "Removing payments…", run: () => (supabase.from("payments" as any) as any).delete().eq("client_id", id) },
+      { label: "Removing SMS history…", run: () => (supabase.from("sms_log" as any) as any).delete().eq("client_id", id) },
+      { label: "Removing call history…", run: () => (supabase.from("call_log" as any) as any).delete().eq("client_id", id) },
+      { label: "Removing to-dos…", run: () => (supabase.from("todos" as any) as any).delete().eq("client_id", id) },
+      { label: "Unlinking from events…", run: () => (supabase.from("trip_clients" as any) as any).delete().eq("client_id", id) },
+      { label: "Removing owned events…", run: () => (supabase.from("trips" as any) as any).delete().eq("client_id", id) },
+      { label: "Deleting contact record…", run: async () => {
+          const { error } = await supabase.from("clients").delete().eq("id", id);
+          if (error) throw error;
+        } },
+    ];
+    setSingleDelete({ current: 0, total: steps.length, label: "Starting…" });
     try {
-      // Clean up related records first (same as bulk delete)
-      await (supabase.from("flow_enrollments" as any) as any).delete().eq("entity_id", id).eq("entity_type", "contact");
-      await (supabase.from("event_todos" as any) as any).delete().eq("assigned_client_id", id);
-      await (supabase.from("contact_tags" as any) as any).delete().eq("client_id", id);
-      await (supabase.from("sa_client_tags" as any) as any).delete().eq("client_id", id);
-      await (supabase.from("client_comments" as any) as any).delete().eq("client_id", id);
-      await (supabase.from("chat_messages" as any) as any).delete().eq("client_id", id);
-      await (supabase.from("emails" as any) as any).delete().eq("client_id", id);
-      await (supabase.from("form_submissions" as any) as any).delete().eq("client_id", id);
-      await (supabase.from("payments" as any) as any).delete().eq("client_id", id);
-      await (supabase.from("sms_log" as any) as any).delete().eq("client_id", id);
-      await (supabase.from("call_log" as any) as any).delete().eq("client_id", id);
-      await (supabase.from("todos" as any) as any).delete().eq("client_id", id);
-      await (supabase.from("trip_clients" as any) as any).delete().eq("client_id", id);
-      await (supabase.from("trips" as any) as any).delete().eq("client_id", id);
-
-      const { error } = await supabase.from("clients").delete().eq("id", id);
-      if (error) throw error;
+      for (let i = 0; i < steps.length; i++) {
+        setSingleDelete({ current: i, total: steps.length, label: steps[i].label });
+        await steps[i].run();
+      }
+      setSingleDelete({ current: steps.length, total: steps.length, label: "Done" });
       toast.success("Contact deleted");
       fetchClients();
     } catch (e: any) {
       console.error("Delete client error:", e);
       toast.error("Failed to delete contact: " + (e.message || "Unknown error"));
+    } finally {
+      setTimeout(() => setSingleDelete(null), 250);
     }
   };
 
@@ -1281,22 +1293,20 @@ const AdminClients = () => {
         hasSms={addons.communication_hub}
       />
 
-      {deleteProgress && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-background/80 backdrop-blur-sm">
-          <div className="bg-card border border-border rounded-xl shadow-xl p-6 w-full max-w-sm space-y-3">
-            <p className="text-sm font-medium text-foreground">
-              Deleting contacts… {deleteProgress.current} / {deleteProgress.total}
-            </p>
-            <Progress
-              className="h-2.5"
-              value={deleteProgress.total > 0 ? (deleteProgress.current / deleteProgress.total) * 100 : 0}
-            />
-            <p className="text-xs text-muted-foreground">
-              Please don't close this page.
-            </p>
-          </div>
-        </div>
-      )}
+      <DeletingContactOverlay
+        open={!!deleteProgress}
+        current={deleteProgress?.current ?? 0}
+        total={deleteProgress?.total ?? 0}
+        title={`Deleting contacts… ${deleteProgress?.current ?? 0} / ${deleteProgress?.total ?? 0}`}
+        label="Please don't close this page."
+      />
+
+      <DeletingContactOverlay
+        open={!!singleDelete}
+        current={singleDelete?.current ?? 0}
+        total={singleDelete?.total ?? 0}
+        label={singleDelete?.label}
+      />
 
       <AddClientDialog open={showAdd} onOpenChange={setShowAdd} onCreated={fetchClients} />
       <CsvImportDialog
