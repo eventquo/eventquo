@@ -1475,7 +1475,6 @@ const AdminClientDetail = () => {
                 <ContactFilesStorage clientId={clientId!} contactName={`${client.first_name} ${client.last_name || ""}`.trim()} />
               </div>
             </TabsContent>
-          </Tabs>
         </div>
 
         {/* Right Sidebar — Stats (sticky) */}
@@ -1552,6 +1551,7 @@ const AdminClientDetail = () => {
           </div>
         </div>
       </div>
+      </Tabs>
 
       {/* Compose Email/SMS Dialog */}
       {composeMode && (
