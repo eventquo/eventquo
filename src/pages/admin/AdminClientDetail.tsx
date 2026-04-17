@@ -1001,28 +1001,39 @@ const AdminClientDetail = () => {
                 size="sm"
                 onClick={async () => {
                   if (!window.confirm("Delete this contact and all associated data? This cannot be undone.")) return;
+                  const steps: Array<{ label: string; run: () => Promise<any> }> = [
+                    { label: "Removing flow enrollments…", run: () => (supabase.from("flow_enrollments" as any) as any).delete().eq("entity_id", clientId!).eq("entity_type", "contact") },
+                    { label: "Removing event to-dos…", run: () => (supabase.from("event_todos" as any) as any).delete().eq("assigned_client_id", clientId!) },
+                    { label: "Removing tags…", run: () => (supabase.from("contact_tags" as any) as any).delete().eq("client_id", clientId!) },
+                    { label: "Removing lead tags…", run: () => (supabase.from("sa_client_tags" as any) as any).delete().eq("client_id", clientId!) },
+                    { label: "Removing notes & comments…", run: () => (supabase.from("client_comments" as any) as any).delete().eq("client_id", clientId!) },
+                    { label: "Removing chat messages…", run: () => (supabase.from("chat_messages" as any) as any).delete().eq("client_id", clientId!) },
+                    { label: "Removing emails…", run: () => (supabase.from("emails" as any) as any).delete().eq("client_id", clientId!) },
+                    { label: "Removing form submissions…", run: () => (supabase.from("form_submissions" as any) as any).delete().eq("client_id", clientId!) },
+                    { label: "Removing payments…", run: () => (supabase.from("payments" as any) as any).delete().eq("client_id", clientId!) },
+                    { label: "Removing SMS history…", run: () => (supabase.from("sms_log" as any) as any).delete().eq("client_id", clientId!) },
+                    { label: "Removing call history…", run: () => (supabase.from("call_log" as any) as any).delete().eq("client_id", clientId!) },
+                    { label: "Removing to-dos…", run: () => (supabase.from("todos" as any) as any).delete().eq("client_id", clientId!) },
+                    { label: "Unlinking from events…", run: () => (supabase.from("trip_clients" as any) as any).delete().eq("client_id", clientId!) },
+                    { label: "Removing owned events…", run: () => (supabase.from("trips" as any) as any).delete().eq("client_id", clientId!) },
+                    { label: "Deleting contact record…", run: async () => {
+                        const { error } = await supabase.from("clients").delete().eq("id", clientId!);
+                        if (error) throw error;
+                      } },
+                  ];
+                  setDeleteProgress({ current: 0, total: steps.length, label: "Starting…" });
                   try {
-                    await (supabase.from("flow_enrollments" as any) as any).delete().eq("entity_id", clientId!).eq("entity_type", "contact");
-                    await (supabase.from("event_todos" as any) as any).delete().eq("assigned_client_id", clientId!);
-                    await (supabase.from("contact_tags" as any) as any).delete().eq("client_id", clientId!);
-                    await (supabase.from("sa_client_tags" as any) as any).delete().eq("client_id", clientId!);
-                    await (supabase.from("client_comments" as any) as any).delete().eq("client_id", clientId!);
-                    await (supabase.from("chat_messages" as any) as any).delete().eq("client_id", clientId!);
-                    await (supabase.from("emails" as any) as any).delete().eq("client_id", clientId!);
-                    await (supabase.from("form_submissions" as any) as any).delete().eq("client_id", clientId!);
-                    await (supabase.from("payments" as any) as any).delete().eq("client_id", clientId!);
-                    await (supabase.from("sms_log" as any) as any).delete().eq("client_id", clientId!);
-                    await (supabase.from("call_log" as any) as any).delete().eq("client_id", clientId!);
-                    await (supabase.from("todos" as any) as any).delete().eq("client_id", clientId!);
-                    await (supabase.from("trip_clients" as any) as any).delete().eq("client_id", clientId!);
-                    await (supabase.from("trips" as any) as any).delete().eq("client_id", clientId!);
-                    const { error } = await supabase.from("clients").delete().eq("id", clientId!);
-                    if (error) throw error;
+                    for (let i = 0; i < steps.length; i++) {
+                      setDeleteProgress({ current: i, total: steps.length, label: steps[i].label });
+                      await steps[i].run();
+                    }
+                    setDeleteProgress({ current: steps.length, total: steps.length, label: "Done" });
                     toast.success("Contact deleted");
                     navigate("/admin/clients");
                   } catch (e: any) {
                     console.error("Delete client error:", e);
                     toast.error("Failed to delete contact: " + (e.message || "Unknown error"));
+                    setDeleteProgress(null);
                   }
                 }}
                 className="gap-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
