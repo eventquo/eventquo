@@ -237,10 +237,10 @@ Deno.serve(async (req) => {
         links: true,
         thread_replies: true,
       },
-      headers: {
-        "List-Unsubscribe": `<${unsubUrl}>`,
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-      },
+      custom_headers: [
+        { name: "List-Unsubscribe", value: `<${unsubUrl}>` },
+        { name: "List-Unsubscribe-Post", value: "List-Unsubscribe=One-Click" },
+      ],
     };
 
     if (toArray.length > 0) {
