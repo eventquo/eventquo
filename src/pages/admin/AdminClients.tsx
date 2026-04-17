@@ -1293,22 +1293,20 @@ const AdminClients = () => {
         hasSms={addons.communication_hub}
       />
 
-      {deleteProgress && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-background/80 backdrop-blur-sm">
-          <div className="bg-card border border-border rounded-xl shadow-xl p-6 w-full max-w-sm space-y-3">
-            <p className="text-sm font-medium text-foreground">
-              Deleting contacts… {deleteProgress.current} / {deleteProgress.total}
-            </p>
-            <Progress
-              className="h-2.5"
-              value={deleteProgress.total > 0 ? (deleteProgress.current / deleteProgress.total) * 100 : 0}
-            />
-            <p className="text-xs text-muted-foreground">
-              Please don't close this page.
-            </p>
-          </div>
-        </div>
-      )}
+      <DeletingContactOverlay
+        open={!!deleteProgress}
+        current={deleteProgress?.current ?? 0}
+        total={deleteProgress?.total ?? 0}
+        title={`Deleting contacts… ${deleteProgress?.current ?? 0} / ${deleteProgress?.total ?? 0}`}
+        label="Please don't close this page."
+      />
+
+      <DeletingContactOverlay
+        open={!!singleDelete}
+        current={singleDelete?.current ?? 0}
+        total={singleDelete?.total ?? 0}
+        label={singleDelete?.label}
+      />
 
       <AddClientDialog open={showAdd} onOpenChange={setShowAdd} onCreated={fetchClients} />
       <CsvImportDialog
