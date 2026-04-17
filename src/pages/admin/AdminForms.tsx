@@ -146,6 +146,44 @@ const AdminForms = () => {
         </div>
       </AdminPageHeader>
 
+      <Tabs defaultValue="forms" className="w-full">
+        <TabsList className="mb-6">
+          <TabsTrigger value="forms" className="gap-2">
+            <FileText className="w-4 h-4" /> My Forms
+          </TabsTrigger>
+          <TabsTrigger value="email-gateway" className="gap-2">
+            <Mail className="w-4 h-4" /> Use Your Own Form
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="forms" className="mt-0">
+
+            New Form
+          </Button>
+          {createType !== null && (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setCreateType(null)} />
+              <div className="absolute right-0 top-full mt-2 z-50 bg-card border border-border rounded-xl shadow-lg p-2 min-w-[240px]">
+                <button onClick={() => createForm("external")} className="w-full flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left">
+                  <Globe className="w-4 h-4 text-accent mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">External Form</p>
+                    <p className="text-[11px] text-muted-foreground">Creates new contacts from submissions. Embeddable on your website.</p>
+                  </div>
+                </button>
+                <button onClick={() => createForm("internal")} className="w-full flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left">
+                  <FolderOpen className="w-4 h-4 text-accent mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">Internal Form</p>
+                    <p className="text-[11px] text-muted-foreground">Collects info from existing contacts. Can be attached to events.</p>
+                  </div>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </AdminPageHeader>
+
       {/* Stats row */}
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
