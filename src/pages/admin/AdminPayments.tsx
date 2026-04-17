@@ -8,13 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2, Pencil, Clock, ArrowDownRight, Receipt, BarChart3 } from "lucide-react";
+import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2, Pencil, Clock, ArrowDownRight, Receipt, BarChart3, Users } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import PaymentsAnalytics from "@/components/admin/analytics/PaymentsAnalytics";
 import PaymentsActivity from "@/components/admin/activity/PaymentsActivity";
 import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
 import ExpensesTab from "@/components/admin/ExpensesTab";
 import AccountingReports from "@/components/admin/AccountingReports";
+import StripeSubscribersTab from "@/components/admin/StripeSubscribersTab";
 import { toast } from "sonner";
 import AddTripDialog from "@/components/admin/AddTripDialog";
 import { cn } from "@/lib/utils";
@@ -55,7 +56,10 @@ interface InvoiceLineItem {
   is_active: boolean;
 }
 
-type AccountingSubTab = "invoices" | "expenses" | "reports";
+type AccountingSubTab = "invoices" | "expenses" | "reports" | "subscribers";
+
+// Restricted: Stripe subscribers tab only visible to the EventQuo CRM org (swequity10@gmail.com)
+const SUBSCRIBERS_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
 
 const AdminPayments = () => {
   const { orgId, loading: orgLoading } = useOrgId();
@@ -390,10 +394,11 @@ const AdminPayments = () => {
       <div className="flex justify-center mb-6">
         <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
           {([
-            { key: "invoices" as const, label: "Invoices", icon: CreditCard },
-            { key: "expenses" as const, label: "Expenses", icon: Receipt },
-            { key: "reports" as const, label: "Reports", icon: BarChart3 },
-          ]).map(tab => (
+            { key: "invoices" as const, label: "Invoices", icon: CreditCard, show: true },
+            { key: "expenses" as const, label: "Expenses", icon: Receipt, show: true },
+            { key: "reports" as const, label: "Reports", icon: BarChart3, show: true },
+            { key: "subscribers" as const, label: "Subscribers", icon: Users, show: orgId === SUBSCRIBERS_ORG_ID },
+          ]).filter(t => t.show).map(tab => (
             <button
               key={tab.key}
               onClick={() => setAccountingTab(tab.key)}
@@ -416,6 +421,9 @@ const AdminPayments = () => {
 
       {/* Reports Tab */}
       {accountingTab === "reports" && <AccountingReports />}
+
+      {/* Subscribers Tab — gated to swequity10 org */}
+      {accountingTab === "subscribers" && orgId === SUBSCRIBERS_ORG_ID && <StripeSubscribersTab />}
 
       {/* Invoices Tab (existing payments UI) */}
       {accountingTab === "invoices" && <>
