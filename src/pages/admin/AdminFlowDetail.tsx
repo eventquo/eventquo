@@ -787,24 +787,25 @@ const AdminFlowDetail = () => {
     };
 
     // ── Materialize folder actions into flow_steps so the engine can run them.
-    // This must happen BEFORE the flows.update so the materialization metadata
-    // (folder→stepIds map, used for per-folder stats) is included in conditions.
+    // Only runs when the flow uses the V2 canvas (has triggers or folders).
+    // Legacy step-based flows are untouched.
     let materialization: { folderOrder: string[]; folderStepIds: Record<string, string[]>; totalSteps: number } | null = null;
-    try {
-      materialization = await materializeFlowToSteps({
-        flowId: currentFlow.id,
-        canvasTriggers: nextCanvasTriggers,
-        canvasFolders: nextCanvasFolders,
-        folderActions: nextFolderActions,
-        edges: [
-          ...customEdges,
-          // include any generated edges that connect canvas nodes (none today,
-          // but keeps the API forward-compatible)
-        ],
-      });
-    } catch (err: any) {
-      console.error("Materialization failed:", err);
-      toast.error("Failed to sync flow steps: " + (err?.message || "unknown"));
+    const usesV2Canvas =
+      Object.keys(nextCanvasTriggers).length > 0 ||
+      Object.keys(nextCanvasFolders).length > 0;
+    if (usesV2Canvas) {
+      try {
+        materialization = await materializeFlowToSteps({
+          flowId: currentFlow.id,
+          canvasTriggers: nextCanvasTriggers,
+          canvasFolders: nextCanvasFolders,
+          folderActions: nextFolderActions,
+          edges: customEdges,
+        });
+      } catch (err: any) {
+        console.error("Materialization failed:", err);
+        toast.error("Failed to sync flow steps: " + (err?.message || "unknown"));
+      }
     }
 
     if (materialization) {
