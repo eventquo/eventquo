@@ -13,7 +13,7 @@ import {
   Tag, X, ChevronDown, ZapOff, LayoutTemplate, PenLine, Users, Zap,
   AlertCircle, ListTodo, Layers, Lock, GitBranch, Filter, Webhook, UserCog, TagIcon,
   Clock, CalendarIcon, Send, Eye, MousePointerClick, AlertTriangle, MailX, UserX, AlignHorizontalSpaceAround,
-  Sparkles
+  Sparkles, Pencil
 } from "lucide-react";
 import FlowTriggerPicker from "@/components/admin/FlowTriggerPicker";
 import { getTriggerDef } from "@/lib/flow-triggers";
@@ -284,6 +284,12 @@ const AdminFlowDetail = () => {
   const [backfillLoading, setBackfillLoading] = useState(false);
   const [eligibleCount, setEligibleCount] = useState<number>(0);
   const [drilldown, setDrilldown] = useState<{ open: boolean; title: string; contactIds: string[] }>({ open: false, title: "", contactIds: [] });
+
+  // Edit title/description dialog state
+  const [showEditMetaDialog, setShowEditMetaDialog] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [savingMeta, setSavingMeta] = useState(false);
   const [showAiBuilder, setShowAiBuilder] = useState(false);
   const { hasConnectedInbox } = useConnectedInbox();
 
