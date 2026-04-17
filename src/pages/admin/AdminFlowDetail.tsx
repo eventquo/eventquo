@@ -925,6 +925,16 @@ const AdminFlowDetail = () => {
     });
   }, [edges, setNodes]);
 
+  // Refresh per-folder stats whenever stepCounts or materialization map changes
+  useEffect(() => {
+    const folderStepIdsMap: Record<string, string[]> =
+      (flow?.conditions as any)?.materialization?.folderStepIds || {};
+    setNodes(prev => prev.map(n => {
+      if (!n.id.startsWith("folder-")) return n;
+      return { ...n, data: { ...n.data, stats: aggregateFolderStats(stepCounts, folderStepIdsMap[n.id]) } };
+    }));
+  }, [stepCounts, flow?.conditions, setNodes]);
+
   // Auto-save canvas state whenever triggers, folders, folder actions, or nodes change
   useEffect(() => {
     if (!flowRef.current?.id || !canvasRestoredRef.current) return;
