@@ -37,6 +37,26 @@ serve(async (req) => {
     const orgId = roleData?.org_id;
     if (!orgId) throw new Error("No organization found");
 
+    // Unlimited Quos for Swequity10 org (EventQuo internal CRM)
+    const UNLIMITED_ORG_IDS = ["59a972be-c98e-43c2-bcb7-9f18d10e6bcc"];
+    if (UNLIMITED_ORG_IDS.includes(orgId)) {
+      // Log the action but don't deduct
+      await supabase.from("quo_transactions").insert({
+        org_id: orgId,
+        user_id: user.id,
+        action,
+        amount: 0,
+        source: "unlimited",
+        monthly_after: 999999,
+        top_up_after: 999999,
+      });
+      return new Response(JSON.stringify({
+        success: true,
+        monthly_quos: 999999,
+        top_up_quos: 999999,
+      }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     // Get or create balance row
     let { data: balance } = await supabase
       .from("quo_balances")
