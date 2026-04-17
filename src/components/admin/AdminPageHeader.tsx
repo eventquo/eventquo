@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
 
 interface AdminPageHeaderProps {
-  title: string;
+  title?: string;
   subtitle?: string;
   children?: ReactNode;
   backTo?: string;
@@ -26,14 +26,18 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }:
           {backLabel || "Back"}
         </Link>
       )}
-      <div className="min-w-0 shrink-0 flex items-center gap-2">
-        <h1 className="text-lg font-semibold text-foreground truncate leading-tight">
-          {title}
-        </h1>
-        {subtitle && <span className="text-xs text-muted-foreground truncate leading-tight">{subtitle}</span>}
-      </div>
+      {(title || subtitle) && (
+        <div className="min-w-0 shrink-0 flex items-center gap-2">
+          {title && (
+            <h1 className="text-lg font-semibold text-foreground truncate leading-tight">
+              {title}
+            </h1>
+          )}
+          {subtitle && <span className="text-xs text-muted-foreground truncate leading-tight">{subtitle}</span>}
+        </div>
+      )}
       {tabs && (
-        <div className="hidden lg:flex items-center ml-4 shrink-0">
+        <div className="flex items-center ml-2 shrink-0">
           {tabs}
         </div>
       )}
