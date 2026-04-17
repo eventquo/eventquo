@@ -1227,6 +1227,69 @@ const AdminFlowDetail = () => {
 
   return (
     <div className="h-screen w-screen flex flex-col bg-background overflow-hidden">
+      {/* ── Edit Title & Description Dialog ── */}
+      <Dialog open={showEditMetaDialog} onOpenChange={(open) => { if (!open && !savingMeta) setShowEditMetaDialog(false); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <div className="flex items-center gap-3 mb-1">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <PenLine className="w-5 h-5 text-primary" />
+              </div>
+              <DialogTitle className="text-lg">Edit Flow Details</DialogTitle>
+            </div>
+            <DialogDescription className="text-sm text-muted-foreground">
+              Update the name and description for this flow.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Name</label>
+              <Input
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                placeholder="e.g. New Trial Onboarding"
+                autoFocus
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Description</label>
+              <Textarea
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                placeholder="What does this flow do?"
+                rows={4}
+              />
+            </div>
+          </div>
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={() => setShowEditMetaDialog(false)} disabled={savingMeta} className="flex-1">
+              Cancel
+            </Button>
+            <Button
+              onClick={async () => {
+                if (!flow) return;
+                const trimmedName = editName.trim();
+                if (!trimmedName) { toast.error("Name is required"); return; }
+                setSavingMeta(true);
+                const { error } = await (supabase.from("flows") as any)
+                  .update({ name: trimmedName, description: editDescription.trim() || null })
+                  .eq("id", flow.id);
+                setSavingMeta(false);
+                if (error) { toast.error("Failed to save: " + (error.message || error.code)); return; }
+                setFlow({ ...flow, name: trimmedName, description: editDescription.trim() || null });
+                toast.success("Flow details updated");
+                setShowEditMetaDialog(false);
+              }}
+              disabled={savingMeta}
+              className="flex-1 gap-1.5"
+            >
+              {savingMeta ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* ── Backfill Dialog ── */}
       <Dialog open={showBackfillDialog} onOpenChange={(open) => { if (!open && !backfillLoading) { setShowBackfillDialog(false); setPendingStatus(null); } }}>
         <DialogContent className="max-w-md">
