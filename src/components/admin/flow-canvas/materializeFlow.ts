@@ -1,0 +1,215 @@
+import { supabase } from "@/integrations/supabase/client";
+import type { FolderAction } from "./FolderExpandedDialog";
+
+/**
+ * Materializes the V2 canvas (triggers + folders + folder_actions) into the
+ * `flow_steps` table that the execution engine actually reads.
+ *
+ * Walks: start triggers → connected folders → downstream folders (in edge order),
+ * then flattens each folder's actions into sequential flow_steps rows.
+ *
+ * Each generated step stores its origin in `conditions.canvas_action_id` and
+ * `conditions.canvas_folder_id` so that:
+ *   - re-runs preserve flow_step_runs history (stable IDs across saves)
+ *   - the UI can roll up per-folder stats
+ *
+ * Returns a folder→stepIds map for stat aggregation, and the resulting steps.
+ */
+
+export interface CanvasTrigger {
+  triggerValue?: string;
+  behavior?: string;
+  label?: string;
+  tagId?: string;
+  tagIds?: string[];
+  subOption?: string;
+}
+
+export interface CanvasFolder {
+  name: string;
+  stepCount?: number;
+}
+
+export interface CanvasEdge {
+  id: string;
+  source: string;
+  target: string;
+  sourceHandle?: string | null;
+  targetHandle?: string | null;
+}
+
+export interface MaterializeInput {
+  flowId: string;
+  canvasTriggers: Record<string, CanvasTrigger>;
+  canvasFolders: Record<string, CanvasFolder>;
+  folderActions: Record<string, FolderAction[]>;
+  edges: CanvasEdge[];
+}
+
+export interface MaterializeResult {
+  /** Sequence of folder IDs in execution order (by edge traversal). */
+  folderOrder: string[];
+  /** folderId → stepIds (in order) generated for that folder. */
+  folderStepIds: Record<string, string[]>;
+  /** total flow_steps rows after materialization. */
+  totalSteps: number;
+}
+
+/**
+ * Build a topologically-ordered list of folder IDs starting from connected
+ * "start" triggers, walking outgoing edges.  Each folder appears at most once.
+ */
+function orderFoldersByEdges(input: MaterializeInput): string[] {
+  const { canvasTriggers, canvasFolders, edges } = input;
+
+  // Build adjacency map: source → [targets in deterministic order]
+  const adj: Record<string, string[]> = {};
+  for (const e of edges) {
+    if (!e?.source || !e?.target) continue;
+    (adj[e.source] = adj[e.source] || []).push(e.target);
+  }
+
+  const folderIds = new Set(Object.keys(canvasFolders));
+  const visited = new Set<string>();
+  const ordered: string[] = [];
+
+  // BFS from each start trigger
+  const startTriggerIds = Object.entries(canvasTriggers)
+    .filter(([, t]) => (t?.behavior || "start") === "start")
+    .map(([id]) => id);
+
+  const queue: string[] = [...startTriggerIds];
+  while (queue.length > 0) {
+    const node = queue.shift()!;
+    const targets = adj[node] || [];
+    for (const t of targets) {
+      if (folderIds.has(t) && !visited.has(t)) {
+        visited.add(t);
+        ordered.push(t);
+        queue.push(t);
+      } else if (!folderIds.has(t) && !visited.has(t)) {
+        // pass-through (e.g. trigger→trigger), keep walking
+        visited.add(t);
+        queue.push(t);
+      }
+    }
+  }
+
+  // Append any folders that had no path from a start trigger (orphans) so they
+  // still get persisted but at the end. They won't run unless connected.
+  for (const id of folderIds) {
+    if (!visited.has(id)) {
+      ordered.push(id);
+    }
+  }
+
+  return ordered;
+}
+
+/** Map a FolderAction.actionType to a flow_steps.action_type enum value. */
+function normalizeActionType(actionType: string): string {
+  // All FolderExpandedDialog action types already match the enum.
+  return actionType;
+}
+
+/**
+ * Replace flow_steps for `flowId` with rows derived from canvas folders.
+ * Preserves `flow_step_runs` history for actions whose canvas_action_id is unchanged.
+ */
+export async function materializeFlowToSteps(
+  input: MaterializeInput,
+): Promise<MaterializeResult> {
+  const { flowId, folderActions, canvasFolders } = input;
+  const folderOrder = orderFoldersByEdges(input);
+
+  // Fetch existing steps so we can keep stable IDs (preserves run history)
+  const { data: existingSteps } = await (supabase.from("flow_steps") as any)
+    .select("id, conditions")
+    .eq("flow_id", flowId);
+
+  const existingByCanvasId = new Map<string, string>();
+  for (const row of (existingSteps as any[]) || []) {
+    const canvasId = row?.conditions?.canvas_action_id;
+    if (canvasId) existingByCanvasId.set(canvasId, row.id);
+  }
+
+  const folderStepIds: Record<string, string[]> = {};
+  const rowsToUpsert: any[] = [];
+  const keepStepIds = new Set<string>();
+  let sortOrder = 0;
+
+  for (const folderId of folderOrder) {
+    folderStepIds[folderId] = [];
+    const actions = folderActions[folderId] || [];
+    const folderName = canvasFolders[folderId]?.name || "Folder";
+
+    for (const action of actions) {
+      const canvasId = `${folderId}::${action.id}`;
+      const existingId = existingByCanvasId.get(canvasId);
+      const stepId = existingId; // undefined → DB will gen_random_uuid()
+
+      const cfg = action.config || {};
+      const row: any = {
+        flow_id: flowId,
+        sort_order: sortOrder++,
+        name: action.name || folderName,
+        action_type: normalizeActionType(action.actionType),
+        delay_days: action.delayDays || 0,
+        delay_time: cfg.delay_time || "09:00:00",
+        schedule_type: cfg.schedule_type || "delay",
+        scheduled_date: cfg.scheduled_date || null,
+        status: "live",
+        subject: cfg.subject ?? null,
+        body: cfg.body ?? null,
+        is_batch: cfg.is_batch ?? true,
+        conditions: {
+          ...(cfg.conditions || {}),
+          canvas_action_id: canvasId,
+          canvas_folder_id: folderId,
+        },
+      };
+      if (stepId) row.id = stepId;
+
+      rowsToUpsert.push(row);
+      if (stepId) keepStepIds.add(stepId);
+    }
+  }
+
+  // Delete steps that are no longer represented in the canvas
+  const allExistingIds = ((existingSteps as any[]) || []).map((s) => s.id);
+  const toDelete = allExistingIds.filter((id) => !keepStepIds.has(id));
+  if (toDelete.length > 0) {
+    await (supabase.from("flow_steps") as any).delete().in("id", toDelete);
+  }
+
+  // Upsert new/updated rows. Use upsert on id so existing rows preserve runs.
+  if (rowsToUpsert.length > 0) {
+    const { data: upserted, error } = await (supabase.from("flow_steps") as any)
+      .upsert(rowsToUpsert, { onConflict: "id" })
+      .select("id, conditions");
+
+    if (error) {
+      console.error("[materializeFlow] upsert error", error);
+      throw error;
+    }
+
+    // Build folderStepIds map from the actual returned IDs in canvas order
+    const idByCanvasId = new Map<string, string>();
+    for (const row of (upserted as any[]) || []) {
+      const cid = row?.conditions?.canvas_action_id;
+      if (cid) idByCanvasId.set(cid, row.id);
+    }
+    for (const folderId of folderOrder) {
+      const actions = folderActions[folderId] || [];
+      folderStepIds[folderId] = actions
+        .map((a) => idByCanvasId.get(`${folderId}::${a.id}`))
+        .filter((id): id is string => Boolean(id));
+    }
+  }
+
+  return {
+    folderOrder,
+    folderStepIds,
+    totalSteps: rowsToUpsert.length,
+  };
+}

@@ -57,6 +57,7 @@ import FolderConfigPanel from "@/components/admin/flow-canvas/FolderConfigPanel"
 import { type FolderAction } from "@/components/admin/flow-canvas/FolderExpandedDialog";
 import FolderCanvasView from "@/components/admin/flow-canvas/FolderCanvasView";
 import { flowToReactFlow } from "@/components/admin/flow-canvas/flowToReactFlow";
+import { materializeFlowToSteps } from "@/components/admin/flow-canvas/materializeFlow";
 import type { TriggerBehavior } from "@/lib/flow-triggers-v2";
 
 /** Aggregate step counts across all steps into a single stats object for folder display */
@@ -67,6 +68,24 @@ function aggregateFlowStats(stepCounts: Record<string, { completed: number; sche
     result.scheduled += counts.scheduled;
     result.failed += counts.failed;
     result.skipped += counts.skipped;
+  }
+  return result;
+}
+
+/** Aggregate stats only for the steps that belong to a specific folder. */
+function aggregateFolderStats(
+  stepCounts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }>,
+  folderStepIds: string[] | undefined,
+) {
+  const result = { completed: 0, scheduled: 0, failed: 0, skipped: 0 };
+  if (!folderStepIds) return result;
+  for (const id of folderStepIds) {
+    const c = stepCounts[id];
+    if (!c) continue;
+    result.completed += c.completed;
+    result.scheduled += c.scheduled;
+    result.failed += c.failed;
+    result.skipped += c.skipped;
   }
   return result;
 }
@@ -767,6 +786,37 @@ const AdminFlowDetail = () => {
       ...extractTriggerTagIds(nextCanvasTriggers),
     };
 
+    // ── Materialize folder actions into flow_steps so the engine can run them.
+    // Only runs when the flow uses the V2 canvas (has triggers or folders).
+    // Legacy step-based flows are untouched.
+    let materialization: { folderOrder: string[]; folderStepIds: Record<string, string[]>; totalSteps: number } | null = null;
+    const usesV2Canvas =
+      Object.keys(nextCanvasTriggers).length > 0 ||
+      Object.keys(nextCanvasFolders).length > 0;
+    if (usesV2Canvas) {
+      try {
+        materialization = await materializeFlowToSteps({
+          flowId: currentFlow.id,
+          canvasTriggers: nextCanvasTriggers,
+          canvasFolders: nextCanvasFolders,
+          folderActions: nextFolderActions,
+          edges: customEdges,
+        });
+      } catch (err: any) {
+        console.error("Materialization failed:", err);
+        toast.error("Failed to sync flow steps: " + (err?.message || "unknown"));
+      }
+    }
+
+    if (materialization) {
+      updatedConditions.materialization = {
+        folderOrder: materialization.folderOrder,
+        folderStepIds: materialization.folderStepIds,
+        totalSteps: materialization.totalSteps,
+        materializedAt: new Date().toISOString(),
+      };
+    }
+
     const { error } = await (supabase.from("flows") as any)
       .update({ conditions: updatedConditions })
       .eq("id", currentFlow.id);
@@ -779,6 +829,12 @@ const AdminFlowDetail = () => {
     savedPositionsRef.current = nodePositions;
     savedCustomEdgesRef.current = customEdges;
     setFlow((prev) => (prev ? { ...prev, conditions: updatedConditions } : prev));
+
+    // Refresh local steps + counts so the canvas reflects the new flow_steps
+    // (e.g. folder stats, contact_count). Fire-and-forget; UI will update.
+    if (materialization) {
+      void fetchData();
+    }
     return true;
   }, [canvasTriggers, canvasFolders, folderActions, nodes, edges, edgeFilters, steps, stepCounts, handleEdgeFilterClick]);
 
@@ -821,6 +877,8 @@ const AdminFlowDetail = () => {
       draggable: true,
     }));
 
+    const folderStepIdsMap: Record<string, string[]> = conds.materialization?.folderStepIds || {};
+
     const folderNodes: Node[] = Object.entries(restoredFolders).map(([id, f]: [string, any]) => ({
       id,
       type: "moduleFolderNode",
@@ -831,7 +889,7 @@ const AdminFlowDetail = () => {
         folderId: id,
         onAddAction: handleExpandFolder,
         onExpand: handleExpandFolder,
-        stats: aggregateFlowStats(stepCounts),
+        stats: aggregateFolderStats(stepCounts, folderStepIdsMap[id]),
       },
       draggable: true,
     }));
@@ -867,6 +925,16 @@ const AdminFlowDetail = () => {
       });
     });
   }, [edges, setNodes]);
+
+  // Refresh per-folder stats whenever stepCounts or materialization map changes
+  useEffect(() => {
+    const folderStepIdsMap: Record<string, string[]> =
+      (flow?.conditions as any)?.materialization?.folderStepIds || {};
+    setNodes(prev => prev.map(n => {
+      if (!n.id.startsWith("folder-")) return n;
+      return { ...n, data: { ...n.data, stats: aggregateFolderStats(stepCounts, folderStepIdsMap[n.id]) } };
+    }));
+  }, [stepCounts, flow?.conditions, setNodes]);
 
   // Auto-save canvas state whenever triggers, folders, folder actions, or nodes change
   useEffect(() => {
