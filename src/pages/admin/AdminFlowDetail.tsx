@@ -72,6 +72,24 @@ function aggregateFlowStats(stepCounts: Record<string, { completed: number; sche
   return result;
 }
 
+/** Aggregate stats only for the steps that belong to a specific folder. */
+function aggregateFolderStats(
+  stepCounts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }>,
+  folderStepIds: string[] | undefined,
+) {
+  const result = { completed: 0, scheduled: 0, failed: 0, skipped: 0 };
+  if (!folderStepIds) return result;
+  for (const id of folderStepIds) {
+    const c = stepCounts[id];
+    if (!c) continue;
+    result.completed += c.completed;
+    result.scheduled += c.scheduled;
+    result.failed += c.failed;
+    result.skipped += c.skipped;
+  }
+  return result;
+}
+
 /** Extract tag IDs from canvas trigger nodes, separated by behavior */
 function extractTriggerTagIds(canvasTriggers: Record<string, { tagId?: string; tagIds?: string[]; triggerValue?: string; behavior?: string }>) {
   const startTagIds = new Set<string>();
