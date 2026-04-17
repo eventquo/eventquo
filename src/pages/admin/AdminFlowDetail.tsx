@@ -876,6 +876,8 @@ const AdminFlowDetail = () => {
       draggable: true,
     }));
 
+    const folderStepIdsMap: Record<string, string[]> = conds.materialization?.folderStepIds || {};
+
     const folderNodes: Node[] = Object.entries(restoredFolders).map(([id, f]: [string, any]) => ({
       id,
       type: "moduleFolderNode",
@@ -886,7 +888,7 @@ const AdminFlowDetail = () => {
         folderId: id,
         onAddAction: handleExpandFolder,
         onExpand: handleExpandFolder,
-        stats: aggregateFlowStats(stepCounts),
+        stats: aggregateFolderStats(stepCounts, folderStepIdsMap[id]),
       },
       draggable: true,
     }));
