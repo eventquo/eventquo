@@ -284,6 +284,12 @@ const AdminForms = () => {
           </div>
         </div>
       )}
+        </TabsContent>
+
+        <TabsContent value="email-gateway" className="mt-0">
+          <UseYourOwnForm />
+        </TabsContent>
+      </Tabs>
     </div>
     </UpgradeGate>
   );
