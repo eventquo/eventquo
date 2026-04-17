@@ -786,6 +786,36 @@ const AdminFlowDetail = () => {
       ...extractTriggerTagIds(nextCanvasTriggers),
     };
 
+    // ── Materialize folder actions into flow_steps so the engine can run them.
+    // This must happen BEFORE the flows.update so the materialization metadata
+    // (folder→stepIds map, used for per-folder stats) is included in conditions.
+    let materialization: { folderOrder: string[]; folderStepIds: Record<string, string[]>; totalSteps: number } | null = null;
+    try {
+      materialization = await materializeFlowToSteps({
+        flowId: currentFlow.id,
+        canvasTriggers: nextCanvasTriggers,
+        canvasFolders: nextCanvasFolders,
+        folderActions: nextFolderActions,
+        edges: [
+          ...customEdges,
+          // include any generated edges that connect canvas nodes (none today,
+          // but keeps the API forward-compatible)
+        ],
+      });
+    } catch (err: any) {
+      console.error("Materialization failed:", err);
+      toast.error("Failed to sync flow steps: " + (err?.message || "unknown"));
+    }
+
+    if (materialization) {
+      updatedConditions.materialization = {
+        folderOrder: materialization.folderOrder,
+        folderStepIds: materialization.folderStepIds,
+        totalSteps: materialization.totalSteps,
+        materializedAt: new Date().toISOString(),
+      };
+    }
+
     const { error } = await (supabase.from("flows") as any)
       .update({ conditions: updatedConditions })
       .eq("id", currentFlow.id);
@@ -798,6 +828,12 @@ const AdminFlowDetail = () => {
     savedPositionsRef.current = nodePositions;
     savedCustomEdgesRef.current = customEdges;
     setFlow((prev) => (prev ? { ...prev, conditions: updatedConditions } : prev));
+
+    // Refresh local steps + counts so the canvas reflects the new flow_steps
+    // (e.g. folder stats, contact_count). Fire-and-forget; UI will update.
+    if (materialization) {
+      void fetchData();
+    }
     return true;
   }, [canvasTriggers, canvasFolders, folderActions, nodes, edges, edgeFilters, steps, stepCounts, handleEdgeFilterClick]);
 
