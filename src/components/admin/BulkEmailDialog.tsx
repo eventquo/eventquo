@@ -153,84 +153,60 @@ const BulkEmailDialog = ({
           batchId = batchRow?.id ?? null;
         }
 
-        if (hasTokens) {
-          // Send individual personalized emails per contact
-          let successCount = 0;
-          let failCount = 0;
-          setSendProgress(0);
-          setSendTotal(selectedIds.length);
-          for (let i = 0; i < selectedIds.length; i++) {
-            const clientId = selectedIds[i];
-            const email = selectedEmails[i];
-            if (!email) continue;
-            try {
-              const { error } = await supabase.functions.invoke("send-email", {
-                body: {
-                  to: [email],
-                  subject,
-                  body,
-                  preview_text: previewText || undefined,
-                  client_id: clientId,
-                  batch_id: batchId,
-                },
-              });
-              if (error) throw error;
-              successCount++;
-            } catch {
-              failCount++;
-            }
+        // Always send one-at-a-time when an inbox is connected so each
+        // recipient gets an individual, personalized email (and so the
+        // progress bar reflects real progress).
+        let successCount = 0;
+        let failCount = 0;
+        setSendProgress(0);
+        setSendTotal(selectedIds.length);
+        for (let i = 0; i < selectedIds.length; i++) {
+          const clientId = selectedIds[i];
+          const email = selectedEmails[i];
+          if (!email) {
             setSendProgress(i + 1);
-            // Update batch progress
-            if (batchId) {
-              await (supabase.from("email_batches" as any).update({ sent_count: i + 1 } as any).eq("id", batchId) as any);
-            }
+            continue;
           }
-          // Mark batch complete
+          try {
+            const { error } = await supabase.functions.invoke("send-email", {
+              body: {
+                to: [email],
+                subject,
+                body,
+                preview_text: previewText || undefined,
+                client_id: clientId,
+                batch_id: batchId,
+              },
+            });
+            if (error) throw error;
+            successCount++;
+          } catch {
+            failCount++;
+          }
+          setSendProgress(i + 1);
+          // Update batch progress so the Batches page reflects live status
           if (batchId) {
-            await (supabase.from("email_batches" as any).update({ status: "complete", sent_count: successCount, completed_at: new Date().toISOString() } as any).eq("id", batchId) as any);
+            await (supabase.from("email_batches" as any).update({ sent_count: i + 1 } as any).eq("id", batchId) as any);
           }
-
-          if (applyTagId && selectedIds.length > 0) {
-            await applyTagToContacts(applyTagId, selectedIds);
-          }
-
-          setSending(false);
-          sendingRef.current = false;
-          onOpenChange(false);
-          if (failCount > 0) {
-            toast.warning(`Sent ${successCount} personalized emails, ${failCount} failed${applyTagId ? " + tag applied" : ""}`);
-          } else {
-            toast.success(`Sent ${successCount} personalized emails${applyTagId ? " + tag applied" : ""}`);
-          }
-          onComplete?.();
-        } else {
-          // Send single BCC email (no tokens)
-          const { error } = await supabase.functions.invoke("send-email", {
-            body: {
-              bcc: emails,
-              subject,
-              body,
-              preview_text: previewText || undefined,
-              batch_id: batchId,
-            },
-          });
-          if (error) throw error;
-
-          // Mark batch complete immediately for BCC sends
-          if (batchId) {
-            await (supabase.from("email_batches" as any).update({ status: "complete", sent_count: emails.length, completed_at: new Date().toISOString() } as any).eq("id", batchId) as any);
-          }
-
-          if (applyTagId && selectedIds.length > 0) {
-            await applyTagToContacts(applyTagId, selectedIds);
-          }
-
-          setSending(false);
-          sendingRef.current = false;
-          onOpenChange(false);
-          toast.success(`Email sent via connected inbox & logged on ${selectedIds.length} contacts${applyTagId ? " + tag applied" : ""}`);
-          onComplete?.();
         }
+        // Mark batch complete
+        if (batchId) {
+          await (supabase.from("email_batches" as any).update({ status: "complete", sent_count: successCount, completed_at: new Date().toISOString() } as any).eq("id", batchId) as any);
+        }
+
+        if (applyTagId && selectedIds.length > 0) {
+          await applyTagToContacts(applyTagId, selectedIds);
+        }
+
+        setSending(false);
+        sendingRef.current = false;
+        onOpenChange(false);
+        if (failCount > 0) {
+          toast.warning(`Sent ${successCount} emails, ${failCount} failed${applyTagId ? " + tag applied" : ""}`);
+        } else {
+          toast.success(`Sent ${successCount} personalized emails${applyTagId ? " + tag applied" : ""}`);
+        }
+        onComplete?.();
       } catch (err) {
         console.error("Bulk send error:", err);
         toast.error("Failed to send email via connected inbox");
@@ -499,15 +475,9 @@ const BulkEmailDialog = ({
               <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
               <p className="text-xs text-muted-foreground leading-relaxed">
                 {hasConnectedInbox ? (
-                  hasTokens ? (
-                    <>
-                      <span className="font-medium text-foreground">Personalized send:</span> Each of the {emails.length} recipients will receive an individual email with tokens replaced. This may take a moment.
-                    </>
-                  ) : (
-                    <>
-                      <span className="font-medium text-foreground">Connected inbox:</span> This email will be sent directly via your linked account to {emails.length} recipients in BCC with open &amp; click tracking.
-                    </>
-                  )
+                  <>
+                    <span className="font-medium text-foreground">Personalized send:</span> Each of the {emails.length} recipients will receive an individual email through your connected inbox{hasTokens ? ", with tokens replaced per contact" : ""}. This may take a moment — keep this window open.
+                  </>
                 ) : (
                   <>
                     <span className="font-medium text-foreground">Batch mode:</span> All {emails.length} recipients in BCC. Tokens like {`{{first_name}}`} won't personalize in mailto mode.
