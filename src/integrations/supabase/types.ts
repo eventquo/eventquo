@@ -2807,6 +2807,41 @@ export type Database = {
           },
         ]
       }
+      field_mappings: {
+        Row: {
+          created_at: string
+          eventquo_field: string
+          external_label: string
+          id: string
+          org_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          eventquo_field: string
+          external_label: string
+          id?: string
+          org_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          eventquo_field?: string
+          external_label?: string
+          id?: string
+          org_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "field_mappings_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       flow_enrollments: {
         Row: {
           created_at: string | null
@@ -3057,22 +3092,28 @@ export type Database = {
           client_id: string | null
           created_at: string
           data: Json
+          external_source_email: string | null
           form_id: string
           id: string
+          source: string
         }
         Insert: {
           client_id?: string | null
           created_at?: string
           data?: Json
+          external_source_email?: string | null
           form_id: string
           id?: string
+          source?: string
         }
         Update: {
           client_id?: string | null
           created_at?: string
           data?: Json
+          external_source_email?: string | null
           form_id?: string
           id?: string
+          source?: string
         }
         Relationships: [
           {
@@ -4493,6 +4534,7 @@ export type Database = {
           monogram_url: string | null
           mrr_cents: number
           name: string
+          org_inbound_id: string | null
           owner_id: string
           payment_provider: string
           plan: string
@@ -4527,6 +4569,7 @@ export type Database = {
           monogram_url?: string | null
           mrr_cents?: number
           name: string
+          org_inbound_id?: string | null
           owner_id: string
           payment_provider?: string
           plan?: string
@@ -4561,6 +4604,7 @@ export type Database = {
           monogram_url?: string | null
           mrr_cents?: number
           name?: string
+          org_inbound_id?: string | null
           owner_id?: string
           payment_provider?: string
           plan?: string
@@ -8167,6 +8211,7 @@ export type Database = {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
+      generate_inbound_id: { Args: never; Returns: string }
       get_active_beta_count: { Args: never; Returns: number }
       get_all_auth_users: {
         Args: never
@@ -8189,6 +8234,7 @@ export type Database = {
           slug: string
         }[]
       }
+      get_org_by_inbound_id: { Args: { _inbound_id: string }; Returns: string }
       get_public_known_issues: {
         Args: never
         Returns: {
