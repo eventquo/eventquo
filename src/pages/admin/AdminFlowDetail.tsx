@@ -1290,9 +1290,20 @@ const AdminFlowDetail = () => {
             <span className="hidden sm:inline">{expandedFolderId ? "Back to Canvas" : "Flows"}</span>
           </Button>
           <div className="h-5 w-px bg-border" />
-          <h1 className="text-sm font-semibold text-foreground truncate max-w-[200px] sm:max-w-[300px]">
-            {flow.name || "Untitled Flow"}
-          </h1>
+          <button
+            onClick={() => {
+              setEditName(flow.name || "");
+              setEditDescription(flow.description || "");
+              setShowEditMetaDialog(true);
+            }}
+            className="group flex items-center gap-1.5 rounded-md px-1.5 py-0.5 hover:bg-muted transition-colors"
+            title={flow.description || "Edit name & description"}
+          >
+            <h1 className="text-sm font-semibold text-foreground truncate max-w-[180px] sm:max-w-[280px]">
+              {flow.name || "Untitled Flow"}
+            </h1>
+            <Pencil className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+          </button>
           {isLive && (
             <Badge variant="default" className="bg-emerald-500/15 text-emerald-600 border-emerald-300 text-[10px] px-2 py-0.5 h-auto">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block mr-1" />
