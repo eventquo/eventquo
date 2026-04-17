@@ -646,46 +646,32 @@ const AdminClientDetail = () => {
 
   return (
     <>
-      <AdminPageHeader
-        title={`${client.first_name} ${client.last_name || ""}`}
-        backTo="/admin/clients"
-        backLabel="Contacts"
-        tabs={
-          <span
-            className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider border"
-            style={{
-              backgroundColor: `${typeColor}18`,
-              color: typeColor,
-              borderColor: `${typeColor}30`,
-            }}
-          >
-            {typeLabel}
-          </span>
-        }
-      >
-        <CardVisibilityToggle cards={CLIENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
-      </AdminPageHeader>
+      <Tabs defaultValue="details" className="w-full">
+        <AdminPageHeader
+          backTo="/admin/clients"
+          backLabel="Contacts"
+          tabs={
+            <TabsList>
+              <TabsTrigger value="details" className="gap-1.5">
+                <Users className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Details</span>
+              </TabsTrigger>
+              <TabsTrigger value="notes" className="gap-1.5">
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Notes</span>
+              </TabsTrigger>
+              <TabsTrigger value="files" className="gap-1.5">
+                <FolderOpen className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Files</span>
+              </TabsTrigger>
+            </TabsList>
+          }
+        >
+          <CardVisibilityToggle cards={CLIENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
+        </AdminPageHeader>
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* Main Content */}
         <div className="flex-1 min-w-0 w-full space-y-6">
-          {/* Tabs at top of page */}
-          <Tabs defaultValue="details" className="w-full">
-            <div className="flex justify-center mb-4">
-              <TabsList>
-                <TabsTrigger value="details" className="gap-1.5">
-                  <Users className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Details</span>
-                </TabsTrigger>
-                <TabsTrigger value="notes" className="gap-1.5">
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Notes</span>
-                </TabsTrigger>
-                <TabsTrigger value="files" className="gap-1.5">
-                  <FolderOpen className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Files</span>
-                </TabsTrigger>
-              </TabsList>
-            </div>
 
           {/* Email delivery warning banners */}
           {(client as any).email_status === "bounced" && (
@@ -1489,7 +1475,6 @@ const AdminClientDetail = () => {
                 <ContactFilesStorage clientId={clientId!} contactName={`${client.first_name} ${client.last_name || ""}`.trim()} />
               </div>
             </TabsContent>
-          </Tabs>
         </div>
 
         {/* Right Sidebar — Stats (sticky) */}
@@ -1566,6 +1551,7 @@ const AdminClientDetail = () => {
           </div>
         </div>
       </div>
+      </Tabs>
 
       {/* Compose Email/SMS Dialog */}
       {composeMode && (
