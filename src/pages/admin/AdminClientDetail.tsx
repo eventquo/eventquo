@@ -18,6 +18,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { formatPhone } from "@/lib/utils";
 import AddTripDialog from "@/components/admin/AddTripDialog";
+import DeletingContactOverlay from "@/components/admin/DeletingContactOverlay";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import ClientPayments from "@/components/admin/ClientPayments";
 import TagPicker from "@/components/admin/TagPicker";
@@ -126,6 +127,7 @@ const AdminClientDetail = () => {
   const { orgId } = useOrgId();
   const { addons } = useOrgAddons();
   const [client, setClient] = useState<Client | null>(null);
+  const [deleteProgress, setDeleteProgress] = useState<{ current: number; total: number; label: string } | null>(null);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [showAddTrip, setShowAddTrip] = useState(false);
   const [showCompleted, setShowCompleted] = useState(false);
@@ -1930,6 +1932,12 @@ const AdminClientDetail = () => {
           clientName={`${client.first_name} ${client.last_name || ""}`.trim()}
         />
       )}
+      <DeletingContactOverlay
+        open={!!deleteProgress}
+        current={deleteProgress?.current ?? 0}
+        total={deleteProgress?.total ?? 0}
+        label={deleteProgress?.label}
+      />
     </>
   );
 };
