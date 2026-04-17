@@ -29,6 +29,7 @@ import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths }
 import { useCrmViewSettings } from "@/hooks/useCrmViewSettings";
 import { cn } from "@/lib/utils";
 import { useCustomFieldFilters } from "@/hooks/useCustomFieldFilters";
+import DeletingContactOverlay from "@/components/admin/DeletingContactOverlay";
 
 interface Client {
   id: string;
@@ -138,6 +139,7 @@ const AdminClients = () => {
   const [clientTypes, setClientTypes] = useState<{ key: string; label: string; color: string }[]>([]);
   const [pipelineStages, setPipelineStages] = useState<{ id: string; name: string; client_type_key: string }[]>([]);
   const [deleteProgress, setDeleteProgress] = useState<{ current: number; total: number } | null>(null);
+  const [singleDelete, setSingleDelete] = useState<{ current: number; total: number; label: string } | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [showAiSearch, setShowAiSearch] = useState(false);
   const [aiFilterIds, setAiFilterIds] = useState<string[] | null>(null);
