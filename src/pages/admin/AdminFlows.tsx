@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Workflow, Users, Building2, Calendar, UserPlus, ArrowRight, Zap, CheckCircle2, Clock, CircleDot, Trash2, CreditCard, FileText } from "lucide-react";
+import { Plus, Workflow, Users, Building2, Calendar, UserPlus, ArrowRight, Zap, CheckCircle2, Clock, CircleDot, Trash2, CreditCard, FileText, Pencil, Loader2, PenLine } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import FlowsAnalytics from "@/components/admin/analytics/FlowsAnalytics";
 import FlowsActivity from "@/components/admin/activity/FlowsActivity";
@@ -22,6 +22,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -68,6 +78,12 @@ const AdminFlows = () => {
   const [activeFilter, setActiveFilter] = useState<string | null>(null);
 
   const [deleteFlowId, setDeleteFlowId] = useState<string | null>(null);
+
+  // Edit name/description dialog state
+  const [editingFlow, setEditingFlow] = useState<Flow | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const fetchFlows = async () => {
     if (!orgId) { setLoading(false); return; }
@@ -298,6 +314,20 @@ const AdminFlows = () => {
                     <Button
                       variant="ghost"
                       size="sm"
+                      className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingFlow(flow);
+                        setEditName(flow.name || "");
+                        setEditDescription(flow.description || "");
+                      }}
+                      title="Edit name & description"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
                       onClick={(e) => { e.stopPropagation(); setDeleteFlowId(flow.id); }}
                     >
@@ -328,6 +358,68 @@ const AdminFlows = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={!!editingFlow} onOpenChange={(open) => { if (!open && !savingEdit) setEditingFlow(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <div className="flex items-center gap-3 mb-1">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <PenLine className="w-5 h-5 text-primary" />
+              </div>
+              <DialogTitle className="text-lg">Edit Flow Details</DialogTitle>
+            </div>
+            <DialogDescription className="text-sm text-muted-foreground">
+              Update the name and description for this flow.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Name</label>
+              <Input
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                placeholder="e.g. New Trial Onboarding"
+                autoFocus
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-foreground">Description</label>
+              <Textarea
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                placeholder="What does this flow do?"
+                rows={4}
+              />
+            </div>
+          </div>
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={() => setEditingFlow(null)} disabled={savingEdit} className="flex-1">
+              Cancel
+            </Button>
+            <Button
+              onClick={async () => {
+                if (!editingFlow) return;
+                const trimmedName = editName.trim();
+                if (!trimmedName) { toast.error("Name is required"); return; }
+                setSavingEdit(true);
+                const { error } = await (supabase.from("flows") as any)
+                  .update({ name: trimmedName, description: editDescription.trim() || null })
+                  .eq("id", editingFlow.id);
+                setSavingEdit(false);
+                if (error) { toast.error("Failed to save: " + (error.message || error.code)); return; }
+                setFlows(prev => prev.map(f => f.id === editingFlow.id ? { ...f, name: trimmedName, description: editDescription.trim() || null } : f));
+                toast.success("Flow updated");
+                setEditingFlow(null);
+              }}
+              disabled={savingEdit}
+              className="flex-1 gap-1.5"
+            >
+              {savingEdit ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       </>}
     </div>
     </UpgradeGate>
