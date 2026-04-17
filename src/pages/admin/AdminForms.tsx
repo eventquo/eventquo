@@ -5,12 +5,14 @@ import UpgradeGate from "@/components/admin/UpgradeGate";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Plus, FileText, ToggleLeft, ToggleRight, Trash2, Loader2, Globe, FolderOpen, Search } from "lucide-react";
+import { Plus, FileText, ToggleLeft, ToggleRight, Trash2, Loader2, Globe, FolderOpen, Search, Mail } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { getInputFields } from "@/lib/form-types";
 import { parseSchema } from "@/components/FormRenderer";
 import { useOrgId } from "@/hooks/useOrgId";
+import UseYourOwnForm from "@/components/admin/forms/UseYourOwnForm";
 
 interface Form {
   id: string;
