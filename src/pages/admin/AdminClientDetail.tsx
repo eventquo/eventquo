@@ -527,14 +527,28 @@ const AdminClientDetail = () => {
             }];
           }
 
-          const { error } = await supabase.functions.invoke("send-email", {
+          const { data, error } = await supabase.functions.invoke("send-email", {
             body: sendPayload,
           });
-          if (error) throw error;
+          if (error) {
+            // Try to read the underlying response body for a clearer message
+            let detail = error.message || "Unknown error";
+            try {
+              const ctx: any = (error as any).context;
+              if (ctx?.json) {
+                const j = await ctx.json();
+                detail = j?.error || j?.details?.error?.message || detail;
+              } else if (ctx?.text) {
+                detail = (await ctx.text()) || detail;
+              }
+            } catch { /* ignore */ }
+            throw new Error(detail);
+          }
+          if (data?.error) throw new Error(data.error);
           toast.success("Email sent via connected inbox");
-        } catch (err) {
+        } catch (err: any) {
           console.error("Send email error:", err);
-          toast.error("Failed to send email via connected inbox");
+          toast.error(`Failed to send: ${err?.message || "connected inbox error"}`);
           setComposeSending(false);
           return;
         }
