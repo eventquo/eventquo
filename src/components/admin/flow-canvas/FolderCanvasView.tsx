@@ -470,12 +470,18 @@ interface FolderCanvasViewProps {
   actions: FolderAction[];
   onActionsChange: (folderId: string, actions: FolderAction[]) => void;
   onBack: () => void;
+  /** stepCounts keyed by flow_steps.id */
+  stepCounts?: Record<string, { scheduled: number; completed: number; failed: number; skipped: number }>;
+  /** Map: canvas_action_id (folderId::actionId) → flow_steps.id */
+  actionStepIdMap?: Record<string, string>;
+  /** Map: flow_steps.id → most recent error_message */
+  stepLastErrors?: Record<string, string | null>;
 }
 
 const NODE_SPACING = 300;
 const NODE_Y = 200;
 
-export default function FolderCanvasView({ folderId, folderName, actions, onActionsChange, onBack }: FolderCanvasViewProps) {
+export default function FolderCanvasView({ folderId, folderName, actions, onActionsChange, onBack, stepCounts, actionStepIdMap, stepLastErrors }: FolderCanvasViewProps) {
   const { orgId } = useOrgId();
   const [selectedActionId, setSelectedActionId] = useState<string | null>(null);
 
