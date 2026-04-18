@@ -96,10 +96,6 @@ const Navbar = () => {
             >
               Features
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${featuresOpen ? "rotate-180" : ""}`} />
-              {/* NEW indicator pill on trigger */}
-              <span className="absolute -top-2 -right-10 px-1.5 py-0.5 rounded-full text-[9px] font-bold tracking-wider uppercase bg-destructive text-destructive-foreground shadow-md animate-pulse">
-                New AI
-              </span>
             </button>
             {featuresOpen && (
               <div className="absolute top-full left-0 mt-2 w-64 bg-background border border-border rounded-md shadow-lg py-2 z-50">
