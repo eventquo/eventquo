@@ -25,13 +25,15 @@ function renderBlock(block: Block, fontFamily: string): string {
       const align = p.align || 'center';
       const marginMap = { left: '0 auto 0 0', center: '0 auto', right: '0 0 0 auto' };
       const img = `<img src="${esc(p.src)}" alt="${esc(p.alt || '')}" style="display:block;max-width:100%;width:${p.width || 100}%;border-radius:${p.borderRadius || 0}px;margin:${marginMap[align]};" />`;
-      return p.linkUrl ? `<a href="${esc(p.linkUrl)}" target="_blank" style="display:block;">${img}</a>` : img;
+      const tagAttr = p.clickTagId ? ` data-tag-id="${esc(p.clickTagId)}"` : '';
+      return p.linkUrl ? `<a href="${esc(p.linkUrl)}" target="_blank"${tagAttr} style="display:block;">${img}</a>` : img;
     }
 
     case 'button': {
       const btnW = p.fullWidth ? 'width:100%;' : '';
+      const tagAttr = p.clickTagId ? ` data-tag-id="${esc(p.clickTagId)}"` : '';
       return `<div style="text-align:${p.textAlign || 'center'};padding:8px 0;">
-        <a href="${esc(p.url || '#')}" target="_blank" style="display:inline-block;${btnW}background-color:${p.backgroundColor || '#131919'};color:${p.textColor || '#fff'};font-family:${fontFamily};font-size:${p.fontSize || 15}px;font-weight:${p.fontWeight || '600'};text-decoration:none;padding:${p.paddingY || 14}px ${p.paddingX || 32}px;border-radius:${p.btnBorderRadius || 6}px;text-align:center;box-sizing:border-box;">
+        <a href="${esc(p.url || '#')}" target="_blank"${tagAttr} style="display:inline-block;${btnW}background-color:${p.backgroundColor || '#131919'};color:${p.textColor || '#fff'};font-family:${fontFamily};font-size:${p.fontSize || 15}px;font-weight:${p.fontWeight || '600'};text-decoration:none;padding:${p.paddingY || 14}px ${p.paddingX || 32}px;border-radius:${p.btnBorderRadius || 6}px;text-align:center;box-sizing:border-box;">
           ${esc(p.label || 'Button')}
         </a>
       </div>`;

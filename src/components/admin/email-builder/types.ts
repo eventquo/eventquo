@@ -29,6 +29,9 @@ export interface BlockProps {
   paddingY?: number;
   fullWidth?: boolean;
 
+  // Click-to-tag (button + logo blocks)
+  clickTagId?: string | null;
+
   // Spacer
   height?: number;
 
