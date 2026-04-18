@@ -65,6 +65,13 @@ const AdminPayments = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [accountingTab, setAccountingTab] = useState<AccountingSubTab>("invoices");
+
+  // Default to subscribers tab for the SUBSCRIBERS_ORG_ID once orgId loads
+  useEffect(() => {
+    if (orgId === SUBSCRIBERS_ORG_ID) {
+      setAccountingTab("subscribers");
+    }
+  }, [orgId]);
   const addExpenseRef = useRef<(() => void) | null>(null);
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(true);
