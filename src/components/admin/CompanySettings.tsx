@@ -238,7 +238,10 @@ const CompanySettings = () => {
             </div>
             <div className="min-w-0">
               <p className="text-sm font-medium text-foreground mb-1">Company Logo</p>
-              <p className="text-xs text-muted-foreground mb-3">PNG only · Max 2MB · Will be cropped to fit</p>
+              <p className="text-xs text-muted-foreground">PNG only · Max 2MB</p>
+              <p className="text-[11px] text-muted-foreground mb-3">
+                Recommended: <strong className="text-foreground">700×200px</strong> (3.5:1 ratio) · Transparent background
+              </p>
               <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => document.getElementById('logo-upload-input')?.click()}>
                 {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
                 {uploading ? "Uploading…" : logoUrl ? "Replace" : "Upload"}
