@@ -21,6 +21,8 @@ serve(async (req) => {
     const fromNumber = url.searchParams.get("from") || "";
     const toNumber = url.searchParams.get("to") || "";
     const clientId = url.searchParams.get("client_id") || null;
+    const greetingUrl = url.searchParams.get("greeting_url") || "";
+    const greetingTextParam = url.searchParams.get("greeting_text") || "";
 
     if (!orgId) {
       return new Response("Missing org_id", { status: 400 });
@@ -53,22 +55,32 @@ serve(async (req) => {
           .eq("twilio_sid", callSid);
       }
 
-      // Get voicemail greeting
-      const { data: twilioConn } = await supabaseAdmin
-        .from("org_twilio_connections")
-        .select("voicemail_greeting")
-        .eq("org_id", orgId)
-        .single();
-
-      const greeting = twilioConn?.voicemail_greeting || "Please leave a message after the beep.";
+      // Greeting: prefer the audio URL passed in by the voice webhook (resolved from active schedule).
+      // Fall back to the text greeting param, then to the org's default greeting.
+      let greetingTwiml: string;
+      if (greetingUrl) {
+        greetingTwiml = `<Play>${escapeXml(greetingUrl)}</Play>`;
+      } else if (greetingTextParam) {
+        greetingTwiml = `<Say>${escapeXml(greetingTextParam)}</Say>`;
+      } else {
+        const { data: twilioConn } = await supabaseAdmin
+          .from("org_twilio_connections")
+          .select("voicemail_greeting")
+          .eq("org_id", orgId)
+          .single();
+        const greeting = twilioConn?.voicemail_greeting || "Please leave a message after the beep.";
+        greetingTwiml = `<Say>${escapeXml(greeting)}</Say>`;
+      }
 
       const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-      const recordingCallbackUrl = `${supabaseUrl}/functions/v1/twilio-voicemail-callback?org_id=${orgId}&call_sid=${callSid}&from=${encodeURIComponent(fromNumber)}&to=${encodeURIComponent(toNumber)}${clientId ? `&client_id=${clientId}` : ""}`;
+      const params = new URLSearchParams({ org_id: orgId, call_sid: callSid || "", from: fromNumber, to: toNumber });
+      if (clientId) params.set("client_id", clientId);
+      const recordingCallbackUrl = `${supabaseUrl}/functions/v1/twilio-voicemail-callback?${params.toString()}`;
       const escapedRecordingCallbackUrl = escapeXml(recordingCallbackUrl);
 
       const twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-  <Say>${escapeXml(greeting)}</Say>
+  ${greetingTwiml}
   <Record maxLength="120" playBeep="true" action="${escapedRecordingCallbackUrl}" recordingStatusCallback="${escapedRecordingCallbackUrl}" recordingStatusCallbackMethod="POST"/>
   <Say>No message was recorded. Goodbye.</Say>
   <Hangup/>

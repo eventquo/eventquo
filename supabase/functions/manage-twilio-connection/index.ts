@@ -36,7 +36,8 @@ serve(async (req) => {
     if (!roleData?.org_id) throw new Error("No organization found");
     const orgId = roleData.org_id;
 
-    const { action, account_sid, auth_token, phone_number, forward_phone, forward_phones, forward_enabled, voicemail_greeting } = await req.json();
+    const body = await req.json();
+    const { action, account_sid, auth_token, phone_number, forward_phone, forward_phones, forward_enabled, voicemail_greeting } = body;
 
     if (action === "setup_browser_calling") {
       // Auto-create API Key + TwiML App via Twilio API
@@ -98,8 +99,6 @@ serve(async (req) => {
         })
         .eq("org_id", orgId);
       if (updateErr) throw updateErr;
-
-      console.log("Browser calling setup complete. TwiML App:", twimlAppSid, "API Key:", keyData.sid);
 
       return new Response(
         JSON.stringify({ success: true }),
@@ -192,7 +191,6 @@ serve(async (req) => {
       if (forward_enabled !== undefined) updatePayload.forward_enabled = forward_enabled;
       if (forward_phone !== undefined) updatePayload.forward_phone = forward_phone || null;
       if (forward_phones !== undefined) {
-        // Normalize: array of {number, label?}
         const normalized = Array.isArray(forward_phones)
           ? forward_phones
               .map((it: any) => {
@@ -205,20 +203,16 @@ serve(async (req) => {
               .filter(Boolean)
           : [];
         updatePayload.forward_phones = normalized;
-        // Keep legacy single field in sync with the first entry for backwards compat
         updatePayload.forward_phone = (normalized as any[])[0]?.number || null;
       }
       if (voicemail_greeting !== undefined) updatePayload.voicemail_greeting = voicemail_greeting || "Please leave a message after the beep.";
 
-      console.log("Updating voice settings:", updatePayload);
-      const { data: updateData, error } = await supabaseAdmin
+      const { error } = await supabaseAdmin
         .from("org_twilio_connections")
         .update(updatePayload)
-        .eq("org_id", orgId)
-        .select();
+        .eq("org_id", orgId);
 
       if (error) throw error;
-      console.log("Update result:", updateData);
 
       return new Response(
         JSON.stringify({ success: true }),
@@ -227,7 +221,6 @@ serve(async (req) => {
     }
 
     if (action === "configure_webhooks") {
-      // Re-configure webhooks on the Twilio phone number without re-entering credentials
       const { data: conn } = await supabaseAdmin
         .from("org_twilio_connections")
         .select("account_sid, auth_token, phone_number")
@@ -274,7 +267,6 @@ serve(async (req) => {
         throw new Error(`Failed to configure webhooks: ${errText}`);
       }
 
-      console.log("Webhooks configured successfully for", conn.phone_number);
       return new Response(
         JSON.stringify({ success: true }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -285,19 +277,12 @@ serve(async (req) => {
       if (!account_sid || !auth_token) throw new Error("Account SID and Auth Token are required");
 
       const twilioAuth = "Basic " + btoa(`${account_sid}:${auth_token}`);
-
-      // Validate credentials by calling Twilio API
       const twilioRes = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${account_sid}.json`, {
         headers: { Authorization: twilioAuth },
       });
-
-      if (!twilioRes.ok) {
-        throw new Error("Invalid Twilio credentials. Please check your Account SID and Auth Token.");
-      }
-
+      if (!twilioRes.ok) throw new Error("Invalid Twilio credentials. Please check your Account SID and Auth Token.");
       const twilioAccount = await twilioRes.json();
 
-      // Auto-detect phone number if not provided
       let finalPhone = phone_number || null;
       if (!finalPhone) {
         const numRes = await fetch(
@@ -312,13 +297,11 @@ serve(async (req) => {
         }
       }
 
-      // Auto-configure webhooks on the Twilio phone number
       const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
       const voiceWebhookUrl = `${supabaseUrl}/functions/v1/twilio-voice-webhook`;
       const smsWebhookUrl = `${supabaseUrl}/functions/v1/twilio-sms-webhook`;
 
       if (finalPhone) {
-        // Find the phone number SID
         const searchRes = await fetch(
           `https://api.twilio.com/2010-04-01/Accounts/${account_sid}/IncomingPhoneNumbers.json?PhoneNumber=${encodeURIComponent(finalPhone)}`,
           { headers: { Authorization: twilioAuth } }
@@ -327,33 +310,18 @@ serve(async (req) => {
           const searchData = await searchRes.json();
           const phoneSid = searchData.incoming_phone_numbers?.[0]?.sid;
           if (phoneSid) {
-            // Update the phone number with webhook URLs
-            const updateRes = await fetch(
+            await fetch(
               `https://api.twilio.com/2010-04-01/Accounts/${account_sid}/IncomingPhoneNumbers/${phoneSid}.json`,
               {
                 method: "POST",
-                headers: {
-                  Authorization: twilioAuth,
-                  "Content-Type": "application/x-www-form-urlencoded",
-                },
-                body: new URLSearchParams({
-                  VoiceUrl: voiceWebhookUrl,
-                  VoiceMethod: "POST",
-                  SmsUrl: smsWebhookUrl,
-                  SmsMethod: "POST",
-                }),
+                headers: { Authorization: twilioAuth, "Content-Type": "application/x-www-form-urlencoded" },
+                body: new URLSearchParams({ VoiceUrl: voiceWebhookUrl, VoiceMethod: "POST", SmsUrl: smsWebhookUrl, SmsMethod: "POST" }),
               }
             );
-            if (!updateRes.ok) {
-              console.error("Failed to auto-configure webhooks:", await updateRes.text());
-            } else {
-              console.log("Auto-configured voice and SMS webhooks on Twilio number:", finalPhone);
-            }
           }
         }
       }
 
-      // Upsert
       const { error } = await supabaseAdmin
         .from("org_twilio_connections")
         .upsert(
@@ -386,6 +354,122 @@ serve(async (req) => {
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    // ===== Voicemail Schedules =====
+    if (action === "list_schedules") {
+      const { data, error } = await supabaseAdmin
+        .from("voicemail_schedules")
+        .select("*")
+        .eq("org_id", orgId)
+        .order("priority", { ascending: true })
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return new Response(JSON.stringify({ schedules: data || [] }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "save_schedule") {
+      const s = body.schedule || {};
+      const payload: Record<string, any> = {
+        org_id: orgId,
+        name: String(s.name || "Untitled").trim().slice(0, 100),
+        audio_url: s.audio_url || null,
+        audio_path: s.audio_path || null,
+        ring_phones: s.ring_phones !== false,
+        timezone: s.timezone || "America/Los_Angeles",
+        days_of_week: Array.isArray(s.days_of_week) ? s.days_of_week.map((d: any) => Number(d)).filter((d: number) => d >= 0 && d <= 6) : [1, 2, 3, 4, 5],
+        start_time: s.start_time || "09:00",
+        end_time: s.end_time || "17:00",
+        priority: Number.isFinite(Number(s.priority)) ? Number(s.priority) : 100,
+        is_active: s.is_active !== false,
+        is_default: s.is_default === true,
+        updated_at: new Date().toISOString(),
+      };
+
+      // If marking as default, clear other defaults
+      if (payload.is_default) {
+        await supabaseAdmin
+          .from("voicemail_schedules")
+          .update({ is_default: false })
+          .eq("org_id", orgId);
+      }
+
+      let result;
+      if (s.id) {
+        result = await supabaseAdmin
+          .from("voicemail_schedules")
+          .update(payload)
+          .eq("id", s.id)
+          .eq("org_id", orgId)
+          .select()
+          .single();
+      } else {
+        result = await supabaseAdmin
+          .from("voicemail_schedules")
+          .insert(payload)
+          .select()
+          .single();
+      }
+      if (result.error) throw result.error;
+      return new Response(JSON.stringify({ schedule: result.data }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "delete_schedule") {
+      const id = body.id;
+      if (!id) throw new Error("Missing schedule id");
+
+      // Best-effort: remove audio file if present and owned by this org
+      const { data: existing } = await supabaseAdmin
+        .from("voicemail_schedules")
+        .select("audio_path, org_id")
+        .eq("id", id)
+        .eq("org_id", orgId)
+        .single();
+      if (existing?.audio_path) {
+        await supabaseAdmin.storage.from("voicemails").remove([existing.audio_path]);
+      }
+
+      const { error } = await supabaseAdmin
+        .from("voicemail_schedules")
+        .delete()
+        .eq("id", id)
+        .eq("org_id", orgId);
+      if (error) throw error;
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "upload_schedule_audio") {
+      // Body: { filename, content_type, base64 }
+      const { filename, content_type, base64 } = body;
+      if (!filename || !base64) throw new Error("Missing file");
+      const safeName = String(filename).replace(/[^\w.\-]/g, "_");
+      const path = `greetings/${orgId}/${Date.now()}_${safeName}`;
+      const bin = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+
+      const { error: upErr } = await supabaseAdmin.storage
+        .from("voicemails")
+        .upload(path, bin, {
+          contentType: content_type || "audio/mpeg",
+          upsert: false,
+        });
+      if (upErr) throw upErr;
+
+      // Long-lived signed URL (1 year) so Twilio can <Play> it
+      const { data: signed, error: signErr } = await supabaseAdmin.storage
+        .from("voicemails")
+        .createSignedUrl(path, 60 * 60 * 24 * 365);
+      if (signErr) throw signErr;
+
+      return new Response(
+        JSON.stringify({ audio_path: path, audio_url: signed.signedUrl }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     throw new Error("Invalid action");

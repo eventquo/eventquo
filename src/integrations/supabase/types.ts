@@ -8155,6 +8155,68 @@ export type Database = {
           },
         ]
       }
+      voicemail_schedules: {
+        Row: {
+          audio_path: string | null
+          audio_url: string | null
+          created_at: string
+          days_of_week: number[]
+          end_time: string
+          id: string
+          is_active: boolean
+          is_default: boolean
+          name: string
+          org_id: string
+          priority: number
+          ring_phones: boolean
+          start_time: string
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          audio_path?: string | null
+          audio_url?: string | null
+          created_at?: string
+          days_of_week?: number[]
+          end_time?: string
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          name: string
+          org_id: string
+          priority?: number
+          ring_phones?: boolean
+          start_time?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          audio_path?: string | null
+          audio_url?: string | null
+          created_at?: string
+          days_of_week?: number[]
+          end_time?: string
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          name?: string
+          org_id?: string
+          priority?: number
+          ring_phones?: boolean
+          start_time?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voicemail_schedules_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       voicemails: {
         Row: {
           client_id: string | null
