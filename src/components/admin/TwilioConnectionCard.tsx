@@ -345,21 +345,57 @@ const TwilioConnectionCard = () => {
                 <div className="flex-1">
                   <label htmlFor="forward-toggle" className="text-sm font-medium cursor-pointer flex items-center gap-1.5">
                     <PhoneForwarded className="w-3.5 h-3.5 text-accent" />
-                    Forward Calls to Cell Phone
+                    Forward Calls to Cell Phones
                   </label>
                   <p className="text-[11px] text-muted-foreground mt-0.5">
                     {forwardEnabled
-                      ? "Incoming calls will ring your cell phone first. If unanswered, callers go to voicemail."
-                      : "Calls go directly to voicemail. Enable to ring your cell phone first."}
+                      ? "All numbers below ring at the same time as the browser dialer. Whoever picks up first takes the call."
+                      : "Calls go directly to voicemail. Enable to ring your cell phones (and the browser) simultaneously."}
                   </p>
                   {forwardEnabled && (
-                    <Input
-                      id="forward-phone"
-                      placeholder="+1234567890"
-                      value={forwardPhone}
-                      onChange={(e) => setForwardPhone(e.target.value)}
-                      className="font-mono text-sm mt-2"
-                    />
+                    <div className="mt-3 space-y-2">
+                      {forwardPhones.length === 0 && (
+                        <p className="text-[11px] text-muted-foreground italic">No numbers added yet.</p>
+                      )}
+                      {forwardPhones.map((p, idx) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <Input
+                            placeholder="Label (e.g. Owner)"
+                            value={p.label || ""}
+                            onChange={(e) => updatePhone(idx, "label", e.target.value)}
+                            className="text-sm w-32"
+                          />
+                          <Input
+                            placeholder="+1234567890"
+                            value={p.number}
+                            onChange={(e) => updatePhone(idx, "number", e.target.value)}
+                            className="font-mono text-sm flex-1"
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                            onClick={() => removePhone(idx)}
+                            aria-label="Remove number"
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      ))}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={addPhone}
+                        className="mt-1"
+                      >
+                        <Plus className="w-3.5 h-3.5 mr-1.5" /> Add cell number
+                      </Button>
+                      <p className="text-[10px] text-muted-foreground mt-1">
+                        Use E.164 format (e.g. <span className="font-mono">+15551234567</span>). All numbers ring simultaneously alongside the browser dialer.
+                      </p>
+                    </div>
                   )}
                 </div>
               </div>
