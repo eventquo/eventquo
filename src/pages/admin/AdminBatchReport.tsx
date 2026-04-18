@@ -1,0 +1,367 @@
+import { useEffect, useMemo, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { ArrowLeft, Send, Eye, MousePointerClick, AlertTriangle, UserMinus, ExternalLink, Loader2, CheckCircle2, XCircle, Clock } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+
+interface Batch {
+  id: string;
+  subject: string;
+  total_count: number;
+  sent_count: number;
+  status: string;
+  created_at: string;
+  completed_at: string | null;
+}
+
+interface Recipient {
+  id: string;
+  email: string;
+  client_id: string | null;
+  status: string;
+  error: string | null;
+  email_id: string | null;
+  sent_at: string | null;
+}
+
+interface EmailRow {
+  id: string;
+  recipient: string;
+  client_id: string | null;
+  opens_count: number;
+  clicks_count: number;
+  last_opened_at: string | null;
+  last_clicked_at: string | null;
+  bounced_at: string | null;
+  bounce_reason: string | null;
+}
+
+interface TopLink {
+  clicked_url: string;
+  click_count: number;
+  unique_recipients: number;
+}
+
+const fmtDate = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
+
+const AdminBatchReport = () => {
+  const { batchId } = useParams<{ batchId: string }>();
+  const [batch, setBatch] = useState<Batch | null>(null);
+  const [recipients, setRecipients] = useState<Recipient[]>([]);
+  const [emails, setEmails] = useState<EmailRow[]>([]);
+  const [topLinks, setTopLinks] = useState<TopLink[]>([]);
+  const [unsubEmails, setUnsubEmails] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "opened" | "clicked" | "bounced" | "unsubscribed">("all");
+
+  const fetchAll = async () => {
+    if (!batchId) return;
+
+    const [batchRes, recRes, emailRes, linkRes] = await Promise.all([
+      (supabase.from("email_batches" as any).select("*").eq("id", batchId).single() as any),
+      (supabase.from("email_batch_recipients" as any)
+        .select("id, email, client_id, status, error, email_id, sent_at")
+        .eq("batch_id", batchId)
+        .order("sort_order", { ascending: true })
+        .limit(2000) as any),
+      supabase.from("emails")
+        .select("id, recipient, client_id, opens_count, clicks_count, last_opened_at, last_clicked_at, bounced_at, bounce_reason")
+        .eq("batch_id", batchId)
+        .limit(2000),
+      (supabase.rpc("get_batch_top_links" as any, { p_batch_id: batchId }) as any),
+    ]);
+
+    setBatch(batchRes.data as Batch);
+    setRecipients((recRes.data as Recipient[]) || []);
+    setEmails((emailRes.data as EmailRow[]) || []);
+    setTopLinks((linkRes.data as TopLink[]) || []);
+
+    // Pull unsubscribes for these recipients
+    const allEmails = [...((recRes.data as Recipient[]) || []).map((r) => r.email)];
+    if (allEmails.length > 0 && batchRes.data?.org_id) {
+      const { data: unsubs } = await supabase
+        .from("email_unsubscribe_tokens")
+        .select("email, used_at")
+        .eq("org_id", batchRes.data.org_id)
+        .not("used_at", "is", null)
+        .in("email", allEmails);
+      setUnsubEmails(new Set((unsubs || []).map((u: any) => u.email)));
+    }
+
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchAll();
+    if (!batchId) return;
+    const channel = supabase
+      .channel(`batch-report-${batchId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "email_batches", filter: `id=eq.${batchId}` }, () => fetchAll())
+      .on("postgres_changes", { event: "*", schema: "public", table: "email_batch_recipients", filter: `batch_id=eq.${batchId}` }, () => fetchAll())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [batchId]);
+
+  // Stats
+  const stats = useMemo(() => {
+    const sent = recipients.filter((r) => r.status === "sent").length;
+    const failed = recipients.filter((r) => r.status === "failed").length;
+    const skipped = recipients.filter((r) => r.status === "skipped").length;
+    const pending = recipients.filter((r) => r.status === "pending").length;
+    const opened = emails.filter((e) => e.opens_count > 0).length;
+    const clicked = emails.filter((e) => e.clicks_count > 0).length;
+    const bounced = emails.filter((e) => e.bounced_at).length;
+    const unsubscribed = emails.filter((e) => unsubEmails.has(e.recipient)).length;
+    const openRate = sent > 0 ? Math.round((opened / sent) * 100) : 0;
+    const clickRate = sent > 0 ? Math.round((clicked / sent) * 100) : 0;
+    return { sent, failed, skipped, pending, opened, clicked, bounced, unsubscribed, openRate, clickRate };
+  }, [recipients, emails, unsubEmails]);
+
+  // Per-email lookup map
+  const emailByRecipient = useMemo(() => {
+    const m = new Map<string, EmailRow>();
+    for (const e of emails) m.set(e.recipient, e);
+    return m;
+  }, [emails]);
+
+  // Timeline: opens & clicks per hour for first 48h
+  const timelineData = useMemo(() => {
+    if (!batch) return [];
+    const start = new Date(batch.created_at).getTime();
+    const buckets: Record<string, { hour: string; Opens: number; Clicks: number }> = {};
+    for (let h = 0; h < 48; h++) {
+      const key = `+${h}h`;
+      buckets[key] = { hour: key, Opens: 0, Clicks: 0 };
+    }
+    for (const e of emails) {
+      if (e.last_opened_at) {
+        const h = Math.floor((new Date(e.last_opened_at).getTime() - start) / 3600000);
+        if (h >= 0 && h < 48) buckets[`+${h}h`].Opens++;
+      }
+      if (e.last_clicked_at) {
+        const h = Math.floor((new Date(e.last_clicked_at).getTime() - start) / 3600000);
+        if (h >= 0 && h < 48) buckets[`+${h}h`].Clicks++;
+      }
+    }
+    return Object.values(buckets);
+  }, [batch, emails]);
+
+  // Filtered recipient table
+  const filteredRecipients = useMemo(() => {
+    return recipients.filter((r) => {
+      if (search && !r.email.toLowerCase().includes(search.toLowerCase())) return false;
+      const e = emailByRecipient.get(r.email);
+      if (statusFilter === "opened") return e && e.opens_count > 0;
+      if (statusFilter === "clicked") return e && e.clicks_count > 0;
+      if (statusFilter === "bounced") return e && !!e.bounced_at;
+      if (statusFilter === "unsubscribed") return unsubEmails.has(r.email);
+      return true;
+    });
+  }, [recipients, emailByRecipient, unsubEmails, search, statusFilter]);
+
+  if (loading || !batch) {
+    return (
+      <div className="p-8 flex items-center justify-center min-h-[60vh]">
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  const isSending = batch.status === "sending" || batch.status === "queued";
+  const progress = batch.total_count > 0 ? Math.round((batch.sent_count / batch.total_count) * 100) : 0;
+
+  return (
+    <div className="max-w-6xl mx-auto p-6 space-y-6">
+      {/* Header */}
+      <div>
+        <Link to="/admin/settings?tab=batches" className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 mb-3">
+          <ArrowLeft className="w-3.5 h-3.5" /> Batches
+        </Link>
+        <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-serif font-semibold text-foreground">{batch.subject || "(no subject)"}</h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Sent {fmtDate(batch.created_at)}
+              {batch.completed_at && ` · Completed ${fmtDate(batch.completed_at)}`}
+            </p>
+          </div>
+          <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${
+            batch.status === "complete" ? "bg-icon-sage text-icon-mint" :
+            isSending ? "bg-icon-sky text-primary" :
+            batch.status === "failed" ? "bg-icon-rose text-destructive" :
+            "bg-muted text-muted-foreground"
+          }`}>{batch.status}</span>
+        </div>
+
+        {isSending && (
+          <div className="mt-4 rounded-xl border border-border bg-card p-4">
+            <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
+              <span className="flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Sending in background…</span>
+              <span>{batch.sent_count} / {batch.total_count}</span>
+            </div>
+            <Progress value={progress} className="h-2" />
+          </div>
+        )}
+      </div>
+
+      {/* Summary stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+        <StatCard icon={Send} label="Sent" value={stats.sent} bg="bg-icon-sky" color="text-primary" />
+        <StatCard icon={Eye} label="Opened" value={stats.opened} sub={`${stats.openRate}%`} bg="bg-icon-sage" color="text-icon-mint" />
+        <StatCard icon={MousePointerClick} label="Clicked" value={stats.clicked} sub={`${stats.clickRate}%`} bg="bg-icon-lavender" color="text-icon-bpurple" />
+        <StatCard icon={AlertTriangle} label="Bounced" value={stats.bounced} bg="bg-icon-rose" color="text-destructive" />
+        <StatCard icon={UserMinus} label="Unsubscribed" value={stats.unsubscribed} bg="bg-icon-blush" color="text-icon-bpurple" />
+        <StatCard icon={Clock} label="Pending" value={stats.pending} bg="bg-muted" color="text-muted-foreground" />
+      </div>
+
+      {/* Timeline */}
+      <div className="rounded-2xl border border-border/60 bg-card p-5">
+        <h2 className="text-base font-serif font-semibold text-foreground mb-4">Engagement timeline (first 48 hours)</h2>
+        <div className="h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={timelineData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id="opens" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="hsl(var(--icon-mint))" stopOpacity={0.5} />
+                  <stop offset="100%" stopColor="hsl(var(--icon-mint))" stopOpacity={0} />
+                </linearGradient>
+                <linearGradient id="clicks" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="hsl(var(--icon-bpurple))" stopOpacity={0.5} />
+                  <stop offset="100%" stopColor="hsl(var(--icon-bpurple))" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+              <XAxis dataKey="hour" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
+              <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} allowDecimals={false} />
+              <Tooltip
+                contentStyle={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: 8, fontSize: 12 }}
+              />
+              <Area type="monotone" dataKey="Opens" stroke="hsl(var(--icon-mint))" fill="url(#opens)" strokeWidth={2} />
+              <Area type="monotone" dataKey="Clicks" stroke="hsl(var(--icon-bpurple))" fill="url(#clicks)" strokeWidth={2} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Top links */}
+      <div className="rounded-2xl border border-border/60 bg-card p-5">
+        <h2 className="text-base font-serif font-semibold text-foreground mb-4">Top clicked links</h2>
+        {topLinks.length === 0 ? (
+          <p className="text-sm text-muted-foreground py-4 text-center">No links clicked yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {topLinks.map((l) => (
+              <div key={l.clicked_url} className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg hover:bg-muted/50 transition-colors">
+                <a href={l.clicked_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 min-w-0 text-sm text-foreground hover:text-primary truncate">
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+                  <span className="truncate">{l.clicked_url}</span>
+                </a>
+                <div className="flex items-center gap-3 shrink-0 text-xs">
+                  <span className="text-muted-foreground">{l.unique_recipients} {l.unique_recipients === 1 ? "person" : "people"}</span>
+                  <span className="font-semibold text-foreground tabular-nums">{l.click_count} clicks</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Per-recipient table */}
+      <div className="rounded-2xl border border-border/60 bg-card p-5">
+        <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
+          <h2 className="text-base font-serif font-semibold text-foreground">Recipients ({filteredRecipients.length})</h2>
+          <div className="flex items-center gap-2">
+            <Input
+              placeholder="Search email…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-8 text-xs w-44"
+            />
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as any)}
+              className="h-8 text-xs px-2 rounded-md border border-border bg-background text-foreground"
+            >
+              <option value="all">All</option>
+              <option value="opened">Opened</option>
+              <option value="clicked">Clicked</option>
+              <option value="bounced">Bounced</option>
+              <option value="unsubscribed">Unsubscribed</option>
+            </select>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-xs text-muted-foreground border-b border-border">
+                <th className="text-left font-medium py-2 px-2">Email</th>
+                <th className="text-left font-medium py-2 px-2">Status</th>
+                <th className="text-left font-medium py-2 px-2">Opens</th>
+                <th className="text-left font-medium py-2 px-2">Clicks</th>
+                <th className="text-left font-medium py-2 px-2">Last activity</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredRecipients.slice(0, 200).map((r) => {
+                const e = emailByRecipient.get(r.email);
+                const unsubbed = unsubEmails.has(r.email);
+                const lastActivity = e?.last_clicked_at || e?.last_opened_at || r.sent_at;
+                return (
+                  <tr key={r.id} className="border-b border-border/40 hover:bg-muted/30">
+                    <td className="py-2.5 px-2 text-foreground truncate max-w-[260px]">{r.email}</td>
+                    <td className="py-2.5 px-2">
+                      <RecipientStatus recipient={r} email={e} unsubbed={unsubbed} />
+                    </td>
+                    <td className="py-2.5 px-2 text-foreground tabular-nums">{e?.opens_count ?? 0}</td>
+                    <td className="py-2.5 px-2 text-foreground tabular-nums">{e?.clicks_count ?? 0}</td>
+                    <td className="py-2.5 px-2 text-muted-foreground text-xs">{fmtDate(lastActivity ?? null)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {filteredRecipients.length > 200 && (
+            <p className="text-xs text-muted-foreground text-center pt-3">Showing 200 of {filteredRecipients.length}</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const StatCard = ({ icon: Icon, label, value, sub, bg, color }: {
+  icon: React.ElementType; label: string; value: number; sub?: string; bg: string; color: string;
+}) => (
+  <div className="rounded-xl border border-border/60 bg-card p-4">
+    <div className={`w-8 h-8 rounded-lg ${bg} flex items-center justify-center mb-2`}>
+      <Icon className={`w-4 h-4 ${color}`} />
+    </div>
+    <div className="flex items-baseline gap-1.5">
+      <p className="text-2xl font-semibold text-foreground tabular-nums">{value}</p>
+      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+    </div>
+    <p className="text-xs text-muted-foreground mt-0.5">{label}</p>
+  </div>
+);
+
+const RecipientStatus = ({ recipient, email, unsubbed }: { recipient: Recipient; email?: EmailRow; unsubbed: boolean }) => {
+  if (unsubbed) return <Badge color="bg-icon-blush text-icon-bpurple"><UserMinus className="w-3 h-3" /> Unsubscribed</Badge>;
+  if (email?.bounced_at) return <Badge color="bg-icon-rose text-destructive"><AlertTriangle className="w-3 h-3" /> Bounced</Badge>;
+  if (recipient.status === "failed") return <Badge color="bg-icon-rose text-destructive"><XCircle className="w-3 h-3" /> Failed</Badge>;
+  if (recipient.status === "skipped") return <Badge color="bg-muted text-muted-foreground">Skipped</Badge>;
+  if (recipient.status === "pending") return <Badge color="bg-muted text-muted-foreground"><Clock className="w-3 h-3" /> Pending</Badge>;
+  if (email && email.clicks_count > 0) return <Badge color="bg-icon-lavender text-icon-bpurple"><MousePointerClick className="w-3 h-3" /> Clicked</Badge>;
+  if (email && email.opens_count > 0) return <Badge color="bg-icon-sage text-icon-mint"><Eye className="w-3 h-3" /> Opened</Badge>;
+  return <Badge color="bg-icon-sky text-primary"><CheckCircle2 className="w-3 h-3" /> Sent</Badge>;
+};
+
+const Badge = ({ children, color }: { children: React.ReactNode; color: string }) => (
+  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${color}`}>{children}</span>
+);
+
+export default AdminBatchReport;
