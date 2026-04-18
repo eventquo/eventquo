@@ -194,12 +194,15 @@ Deno.serve(async (req) => {
       finalBody = preheader + finalBody;
     }
 
+    // Extract link→tag mappings then strip data-tag-id from outgoing HTML
+    const { mappings: linkTagMappings, cleanedHtml } = extractLinkTags(finalBody);
+    finalBody = cleanedHtml;
+
     // Generate unsubscribe token and append compliance footer
     const toArray = to ? (Array.isArray(to) ? to : [to]) : [];
     const bccArray = bcc ? (Array.isArray(bcc) ? bcc : [bcc]) : [];
     const primaryRecipient = toArray[0] || bccArray[0] || "";
 
-    // Create unsubscribe token for the primary recipient (org-scoped)
     const unsubToken = crypto.randomUUID();
     const orgId = roleData?.org_id || null;
     if (primaryRecipient) {
@@ -211,7 +214,6 @@ Deno.serve(async (req) => {
       }, { onConflict: "email,org_id" });
     }
 
-    // Append compliance footer
     const complianceFooter = buildComplianceFooter(orgData, primaryRecipient, unsubToken);
 
     // Check if body is a full HTML document (from branded builder)
@@ -360,6 +362,17 @@ Deno.serve(async (req) => {
 
     if (insertError) {
       console.error("DB insert error:", insertError);
+    }
+
+    // Persist click→tag mappings for this email (so the webhook can apply tags later)
+    if (emailRecord?.id && linkTagMappings.length > 0) {
+      const rows = linkTagMappings.map(m => ({
+        email_id: emailRecord.id,
+        url: m.url,
+        tag_id: m.tagId,
+      }));
+      const { error: tagErr } = await supabaseAdmin.from("email_link_tags").insert(rows);
+      if (tagErr) console.error("email_link_tags insert error:", tagErr);
     }
 
     return new Response(
