@@ -4,7 +4,7 @@ import Footer from "@/components/Footer";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
-  Zap, Target, SlidersHorizontal, Mail, MessageSquare, Clock,
+  PlayCircle, GitBranch, Octagon, Mail, MessageSquare, Clock,
   RefreshCw, Webhook, BarChart3, Workflow,
 } from "lucide-react";
 import flowsListImg from "@/assets/screenshot-task-flows-list.png";
@@ -19,9 +19,9 @@ const fadeUp = {
 };
 
 const triggerFeatures = [
-  { icon: Zap, title: "Diverse Primary Actions", desc: "Start an automation the moment a new Contact is created, a Payment is received, a Form is submitted, or an Event status changes." },
-  { icon: Target, title: "Goal-Oriented Stop Actions", desc: "Ensure your communications are always relevant by defining \"Stop Actions.\" For example, automatically halt a \"New Lead\" sequence the moment a contact's status moves to \"Booked.\"" },
-  { icon: SlidersHorizontal, title: "Granular Conditions", desc: "Set specific criteria within each step so that only the right contacts receive specific actions, providing a truly tailored experience for every individual." },
+  { icon: PlayCircle, title: "Start Triggers", desc: "Kick off an automation the moment a real-world event occurs — a Contact is Created, a Payment is Received, a Form is Submitted, or an Event status changes to Booked." },
+  { icon: GitBranch, title: "Pull / Jump Triggers", desc: "Instantly teleport existing contacts into a new sequence when their situation changes, aborting their current path so they always receive the most relevant messaging." },
+  { icon: Octagon, title: "Stop Triggers", desc: "Permanently halt a flow the moment a goal is met — for example, end your \"New Lead\" sequence the second a contact moves to \"Booked,\" preventing any further outreach." },
 ];
 
 const engagementFeatures = [
