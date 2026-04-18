@@ -165,13 +165,22 @@ serve(async (req) => {
         }
 
         // Normalize forward_phones — fall back to legacy single field if empty
-        let forwardPhonesOut: Array<{ number: string; label?: string }> = [];
+        let forwardPhonesOut: Array<{ number: string; label?: string; extension?: string; user_id?: string | null; ring_enabled?: boolean }> = [];
         if (Array.isArray(data.forward_phones) && data.forward_phones.length > 0) {
           forwardPhonesOut = data.forward_phones
-            .map((it: any) => (typeof it === "string" ? { number: it } : { number: it?.number, label: it?.label }))
+            .map((it: any) => {
+              if (typeof it === "string") return { number: it, ring_enabled: true };
+              return {
+                number: it?.number,
+                label: it?.label,
+                extension: it?.extension,
+                user_id: it?.user_id ?? null,
+                ring_enabled: it?.ring_enabled !== false,
+              };
+            })
             .filter((it: any) => it.number);
         } else if (data.forward_phone) {
-          forwardPhonesOut = [{ number: data.forward_phone, label: "Primary" }];
+          forwardPhonesOut = [{ number: data.forward_phone, label: "Primary", ring_enabled: true }];
         }
 
         return new Response(
