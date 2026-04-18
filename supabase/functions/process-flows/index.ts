@@ -69,6 +69,12 @@ Deno.serve(async (req) => {
       } catch (e: any) {
         results.errors.push(`Enrollment error flow ${flow.id}: ${e.message}`);
       }
+      // ── Pull + Stop trigger evaluation for already-enrolled contacts ──
+      try {
+        await processPullAndStopTriggers(supabase, flow, results);
+      } catch (e: any) {
+        results.errors.push(`Pull/stop error flow ${flow.id}: ${e.message}`);
+      }
     }
 
     // ── PART 2: FIX IMMEDIATE STEPS (for backfill, reschedule 0-delay steps to now) ──
