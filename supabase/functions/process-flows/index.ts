@@ -2086,7 +2086,7 @@ async function scheduleNextStep(
 ) {
   const { data: allSteps } = await supabase
     .from("flow_steps")
-    .select("id, sort_order, delay_days, delay_time, status, schedule_type, scheduled_date")
+    .select("id, sort_order, delay_days, delay_time, status, schedule_type, scheduled_date, flows!inner(org_id)")
     .eq("flow_id", currentStep.flow_id)
     .eq("status", "live")
     .order("sort_order")
@@ -2102,10 +2102,11 @@ async function scheduleNextStep(
   }
 
   const nextStep = allSteps[0];
+  const orgTimezone = await getOrgTimezone(supabase, nextStep.flows?.org_id);
 
   // Use upsert with ignoreDuplicates — the unique constraint on (enrollment_id, step_id)
   // guarantees no duplicate runs even under race conditions
-  const scheduledAt = computeScheduledAt(nextStep.delay_days, nextStep.delay_time, nextStep.schedule_type, nextStep.scheduled_date);
+  const scheduledAt = computeScheduledAt(nextStep.delay_days, nextStep.delay_time, nextStep.schedule_type, nextStep.scheduled_date, orgTimezone);
 
   await supabase.from("flow_step_runs").upsert({
     enrollment_id: enrollment.id,
