@@ -1941,33 +1941,42 @@ export type Database = {
       }
       email_batches: {
         Row: {
+          body: string | null
           completed_at: string | null
           created_at: string
           created_by: string
           id: string
           org_id: string
+          preview_text: string | null
+          sender_user_id: string | null
           sent_count: number
           status: string
           subject: string
           total_count: number
         }
         Insert: {
+          body?: string | null
           completed_at?: string | null
           created_at?: string
           created_by: string
           id?: string
           org_id: string
+          preview_text?: string | null
+          sender_user_id?: string | null
           sent_count?: number
           status?: string
           subject?: string
           total_count?: number
         }
         Update: {
+          body?: string | null
           completed_at?: string | null
           created_at?: string
           created_by?: string
           id?: string
           org_id?: string
+          preview_text?: string | null
+          sender_user_id?: string | null
           sent_count?: number
           status?: string
           subject?: string
@@ -8327,6 +8336,14 @@ export type Database = {
           email_confirmed_at: string
           id: string
           last_sign_in_at: string
+        }[]
+      }
+      get_batch_top_links: {
+        Args: { p_batch_id: string }
+        Returns: {
+          click_count: number
+          clicked_url: string
+          unique_recipients: number
         }[]
       }
       get_client_id_for_user: { Args: never; Returns: string }
