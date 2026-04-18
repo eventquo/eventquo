@@ -398,6 +398,34 @@ Deno.serve(async (req) => {
                 clicked_url: url,
                 clicked_at: now,
               })));
+
+            // Apply any tags configured for these clicked URLs to the contact
+            try {
+              const { data: emailRow } = await supabaseAdmin
+                .from("emails")
+                .select("client_id")
+                .eq("id", emails[0].id)
+                .maybeSingle();
+              if (emailRow?.client_id) {
+                const { data: tagRows } = await supabaseAdmin
+                  .from("email_link_tags")
+                  .select("tag_id, url")
+                  .eq("email_id", emails[0].id)
+                  .in("url", clickedUrls);
+                const tagIds = [...new Set((tagRows || []).map((r: any) => r.tag_id))];
+                if (tagIds.length > 0) {
+                  await supabaseAdmin
+                    .from("contact_tags")
+                    .upsert(
+                      tagIds.map(tid => ({ client_id: emailRow.client_id, tag_id: tid })),
+                      { onConflict: "client_id,tag_id", ignoreDuplicates: true }
+                    );
+                  console.log(`Applied ${tagIds.length} tag(s) to client ${emailRow.client_id}`);
+                }
+              }
+            } catch (tagErr) {
+              console.error("Failed to apply click tags:", tagErr);
+            }
           }
         }
         break;

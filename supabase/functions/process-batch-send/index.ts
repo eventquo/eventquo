@@ -26,6 +26,18 @@ function replaceTokens(text: string, client: Record<string, unknown> | null): st
     .replace(/\{\{today_date\}\}/gi, new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }));
 }
 
+function extractLinkTags(html: string): { mappings: Array<{ url: string; tagId: string }>; cleanedHtml: string } {
+  const mappings: Array<{ url: string; tagId: string }> = [];
+  if (!html) return { mappings, cleanedHtml: html };
+  const cleaned = html.replace(/<a\b[^>]*>/gi, (match) => {
+    const hrefM = match.match(/\bhref=["']([^"']+)["']/i);
+    const tagM = match.match(/\bdata-tag-id=["']([^"']+)["']/i);
+    if (hrefM && tagM) mappings.push({ url: hrefM[1], tagId: tagM[1] });
+    return match.replace(/\s*data-tag-id=["'][^"']*["']/i, "");
+  });
+  return { mappings, cleanedHtml: cleaned };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -166,6 +178,10 @@ Deno.serve(async (req) => {
             finalBody = preheader + finalBody;
           }
 
+          // Extract link→tag mappings + strip data-tag-id from outgoing HTML
+          const { mappings: linkTagMappings, cleanedHtml } = extractLinkTags(finalBody);
+          finalBody = cleanedHtml;
+
           // Unsubscribe token (org-scoped)
           const unsubToken = crypto.randomUUID();
           await supabase.from("email_unsubscribe_tokens").upsert({
@@ -265,6 +281,17 @@ Deno.serve(async (req) => {
             sent_at: new Date().toISOString(),
             email_id: emailRow?.id || null,
           }).eq("id", r.id);
+
+          // Persist link→tag mappings
+          if (emailRow?.id && linkTagMappings.length > 0) {
+            await supabase.from("email_link_tags").insert(
+              linkTagMappings.map(m => ({
+                email_id: emailRow.id,
+                url: m.url,
+                tag_id: m.tagId,
+              }))
+            );
+          }
 
           totalSent++;
           if (SEND_DELAY_MS > 0) await new Promise((res) => setTimeout(res, SEND_DELAY_MS));

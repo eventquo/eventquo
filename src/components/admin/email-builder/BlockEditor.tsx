@@ -9,6 +9,7 @@ import { Trash2, Upload, Plus } from 'lucide-react';
 import { Block, BlockProps, EMAIL_SAFE_FONTS, SocialLink } from './types';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import ClickTagPicker from './ClickTagPicker';
 
 interface BlockEditorProps {
   block: Block;
@@ -152,10 +153,18 @@ const BlockEditor = ({ block, onUpdate, onDelete }: BlockEditorProps) => {
               <Slider min={0} max={50} step={1} value={[p.borderRadius || 0]} onValueChange={([v]) => onUpdate({ borderRadius: v })} />
             </div>
             {block.type === 'logo' && (
-              <div>
-                <Label className="text-xs">Link URL</Label>
-                <Input value={p.linkUrl || ''} onChange={(e) => onUpdate({ linkUrl: e.target.value })} placeholder="https://…" />
-              </div>
+              <>
+                <div>
+                  <Label className="text-xs">Link URL</Label>
+                  <Input value={p.linkUrl || ''} onChange={(e) => onUpdate({ linkUrl: e.target.value })} placeholder="https://…" />
+                </div>
+                {p.linkUrl && (
+                  <ClickTagPicker
+                    value={p.clickTagId}
+                    onChange={(tagId) => onUpdate({ clickTagId: tagId })}
+                  />
+                )}
+              </>
             )}
             <div>
               <Label className="text-xs">Alt Text</Label>
@@ -176,6 +185,10 @@ const BlockEditor = ({ block, onUpdate, onDelete }: BlockEditorProps) => {
               <Label className="text-xs">URL</Label>
               <Input value={p.url || ''} onChange={(e) => onUpdate({ url: e.target.value })} placeholder="https://…" />
             </div>
+            <ClickTagPicker
+              value={p.clickTagId}
+              onChange={(tagId) => onUpdate({ clickTagId: tagId })}
+            />
             <SectionLabel>Style</SectionLabel>
             <div className="grid grid-cols-2 gap-2">
               <div>

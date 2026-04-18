@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
+import HtmlTagHelper from './HtmlTagHelper';
 
 const BLOCK_ITEMS: { type: BlockType; label: string; icon: React.ReactNode }[] = [
   { type: 'heading', label: 'Heading', icon: <Heading1 className="w-4 h-4" /> },
@@ -154,8 +155,9 @@ const BlockPalette = ({ onAddRow, onImportHtml }: BlockPaletteProps) => {
                 value={pastedHtml}
                 onChange={(e) => setPastedHtml(e.target.value)}
                 placeholder="Paste your HTML code here...&#10;&#10;In Canva: Share → More → Get embed code → Copy the HTML"
-                className="min-h-[300px] font-mono text-xs"
+                className="min-h-[260px] font-mono text-xs"
               />
+              <HtmlTagHelper />
             </TabsContent>
             <TabsContent value="upload" className="mt-3">
               <div className="border-2 border-dashed border-border rounded-lg p-8 text-center">

@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useEffect, useCallback } from "react";
 import { toast } from "sonner";
+import LinkTagDialog from "@/components/admin/email-builder/LinkTagDialog";
 
 interface TokenOption {
   token: string;
@@ -83,6 +84,20 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
       Link.configure({
         openOnClick: false,
         HTMLAttributes: { class: "text-primary underline cursor-pointer" },
+      }).extend({
+        addAttributes() {
+          return {
+            ...this.parent?.(),
+            "data-tag-id": {
+              default: null,
+              parseHTML: (el: HTMLElement) => el.getAttribute("data-tag-id"),
+              renderHTML: (attrs: Record<string, any>) => {
+                if (!attrs["data-tag-id"]) return {};
+                return { "data-tag-id": attrs["data-tag-id"] };
+              },
+            },
+          };
+        },
       }),
       Image.configure({
         inline: false,
@@ -103,16 +118,28 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
     },
   });
 
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [linkInitialUrl, setLinkInitialUrl] = useState("");
+  const [linkInitialTagId, setLinkInitialTagId] = useState<string | null>(null);
+
   const toggleLink = useCallback(() => {
     if (!editor) return;
     if (editor.isActive("link")) {
       editor.chain().focus().unsetLink().run();
       return;
     }
-    const url = window.prompt("Enter URL:");
-    if (url) {
-      editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
-    }
+    const attrs = editor.getAttributes("link");
+    setLinkInitialUrl(attrs.href || "");
+    setLinkInitialTagId(attrs["data-tag-id"] || null);
+    setLinkDialogOpen(true);
+  }, [editor]);
+
+  const handleLinkSubmit = useCallback((url: string, tagId: string | null) => {
+    if (!editor || !url) return;
+    editor.chain().focus().extendMarkRange("link").setLink({
+      href: url,
+      ...(tagId ? { "data-tag-id": tagId } : {}),
+    } as any).run();
   }, [editor]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -598,6 +625,13 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
              Instead we rely on the rendered HTML preview styling below. */
         }
       `}</style>
+      <LinkTagDialog
+        open={linkDialogOpen}
+        onOpenChange={setLinkDialogOpen}
+        initialUrl={linkInitialUrl}
+        initialTagId={linkInitialTagId}
+        onSubmit={handleLinkSubmit}
+      />
     </div>
   );
 };
