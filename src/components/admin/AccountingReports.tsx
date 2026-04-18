@@ -383,7 +383,7 @@ const AccountingReports = () => {
       {/* Revenue by Client */}
       {view === "revenue_client" && (
         <div className="space-y-4">
-          <div className="rounded-xl border bg-card overflow-hidden">
+          <div className="rounded-2xl border border-border/60 bg-card overflow-hidden shadow-sm">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted">
@@ -428,7 +428,7 @@ const AccountingReports = () => {
         <div className="space-y-4">
           {/* Visual breakdown */}
           {expenseByCategory.length > 0 && (
-            <div className="rounded-xl border bg-card p-5">
+            <div className="rounded-2xl border border-border/60 bg-card p-6 shadow-sm">
               <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4">Expense Distribution</h3>
               <div className="flex rounded-lg overflow-hidden h-8 mb-4">
                 {expenseByCategory.map(cat => (
@@ -453,7 +453,7 @@ const AccountingReports = () => {
           )}
 
           {/* Table */}
-          <div className="rounded-xl border bg-card overflow-hidden">
+          <div className="rounded-2xl border border-border/60 bg-card overflow-hidden shadow-sm">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted">
