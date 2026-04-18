@@ -939,18 +939,18 @@ const AdminClientDetail = () => {
             </div>
 
             {/* Action Buttons Row */}
-            <div className="flex items-center gap-2 pt-3 border-t border-border">
+            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-border">
               {client.email && (client as any).email_status !== "unsubscribed" && (
-                <Button variant="outline" size="sm" onClick={() => openCompose("email")} className="gap-1.5">
-                  <Mail className="w-3.5 h-3.5" /> Email
+                <Button variant="outline" size="sm" onClick={() => openCompose("email")} className="gap-1.5 flex-1 sm:flex-none min-w-0">
+                  <Mail className="w-3.5 h-3.5 shrink-0" /> Email
                 </Button>
               )}
               {client.email && (client as any).email_status === "unsubscribed" && (
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button variant="outline" size="sm" disabled className="gap-1.5 opacity-50">
-                        <XCircle className="w-3.5 h-3.5" /> Email
+                      <Button variant="outline" size="sm" disabled className="gap-1.5 opacity-50 flex-1 sm:flex-none min-w-0">
+                        <XCircle className="w-3.5 h-3.5 shrink-0" /> Email
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent><p>This contact has unsubscribed from emails</p></TooltipContent>
@@ -959,8 +959,8 @@ const AdminClientDetail = () => {
               )}
               {client.phone && (
                 <>
-                  <Button variant="outline" size="sm" onClick={() => openCompose("sms")} className="gap-1.5">
-                    <MessageSquare className="w-3.5 h-3.5" /> Text
+                  <Button variant="outline" size="sm" onClick={() => openCompose("sms")} className="gap-1.5 flex-1 sm:flex-none min-w-0">
+                    <MessageSquare className="w-3.5 h-3.5 shrink-0" /> Text
                   </Button>
                   <Button
                     variant="outline"
@@ -978,25 +978,25 @@ const AdminClientDetail = () => {
                         } as any).then(() => fetchData());
                       }
                     }}
-                    className="gap-1.5"
+                    className="gap-1.5 flex-1 sm:flex-none min-w-0"
                   >
-                    <Phone className="w-3.5 h-3.5" /> Call
+                    <Phone className="w-3.5 h-3.5 shrink-0" /> Call
                   </Button>
                 </>
               )}
               <button
                 onClick={() => setShowAiSalesCoach(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:from-purple-700 hover:to-blue-700 transition-colors shadow-sm"
+                className="inline-flex items-center justify-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:from-purple-700 hover:to-blue-700 transition-colors shadow-sm whitespace-nowrap basis-full sm:basis-auto"
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
                 AI Sales Coach
                 <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white/20 text-[10px] font-bold">
                   <Zap className="w-2.5 h-2.5" />1
                 </span>
               </button>
-              <div className="flex-1" />
-              <Button variant="ghost" size="sm" onClick={openEdit} className="gap-1.5">
-                <Pencil className="w-3.5 h-3.5" /> Edit
+              <div className="hidden sm:block flex-1" />
+              <Button variant="ghost" size="sm" onClick={openEdit} className="gap-1.5 flex-1 sm:flex-none">
+                <Pencil className="w-3.5 h-3.5 shrink-0" /> Edit
               </Button>
               <Button
                 variant="ghost"
