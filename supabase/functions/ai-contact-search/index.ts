@@ -118,6 +118,19 @@ serve(async (req) => {
       if (c.notes) parts.push(`notes:${c.notes.substring(0, 80)}`);
       if (clientTagNames[c.id]?.length) parts.push(`tags:${clientTagNames[c.id].join(",")}`);
       if (c.has_portal_access) parts.push("portal:yes");
+      // Pipeline stage (current + history with dates)
+      if (c.pipeline_stage_id) {
+        const currentStage = stageNameMap.get(c.pipeline_stage_id);
+        if (currentStage) parts.push(`stage:${currentStage}`);
+      }
+      if (c.pipeline_stage_dates && typeof c.pipeline_stage_dates === "object") {
+        const stageHistory: string[] = [];
+        for (const [stageId, dateVal] of Object.entries(c.pipeline_stage_dates)) {
+          const stageName = stageNameMap.get(stageId);
+          if (stageName && dateVal) stageHistory.push(`${stageName}@${dateVal}`);
+        }
+        if (stageHistory.length) parts.push(`stage_history:${stageHistory.join(";")}`);
+      }
       // Email engagement
       const es = clientEmailStats[c.id];
       if (es) {
