@@ -291,14 +291,21 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
   // Find eligible entities based on trigger
   let eligibleEntities: { id: string; created_at: string }[] = [];
 
-  if (flow.trigger_event === "date_reached") {
+  // Use the connected Start trigger events from the canvas (not the stale
+  // flow.trigger_event column). For non-canvas (legacy) flows this falls back
+  // to flow.trigger_event.
+  const startEvents = getConnectedStartTriggerEvents(flow);
+  const hasEvent = (e: string) => startEvents.includes(e);
+  console.log("[process-flows] Connected start trigger events:", startEvents);
+
+  if (hasEvent("date_reached")) {
     eligibleEntities = await getEligibleByDateReached(supabase, flow);
-  } else if (flow.trigger_event === "call_missed") {
+  } else if (hasEvent("call_missed")) {
     eligibleEntities = await getEligibleCallMissedContacts(supabase, flow, isBackfill);
   } else if (flow.trigger_entity === "contact") {
-    eligibleEntities = await getEligibleContacts(supabase, flow, isBackfill);
+    eligibleEntities = await getEligibleContacts(supabase, flow, isBackfill, startEvents);
   } else if (flow.trigger_entity === "payment") {
-    eligibleEntities = await getEligiblePaymentContacts(supabase, flow, isBackfill);
+    eligibleEntities = await getEligiblePaymentContacts(supabase, flow, isBackfill, startEvents);
   } else if (flow.trigger_entity === "form_submission") {
     eligibleEntities = await getEligibleFormContacts(supabase, flow, isBackfill);
   }
