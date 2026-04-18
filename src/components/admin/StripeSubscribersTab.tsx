@@ -357,6 +357,23 @@ const StripeSubscribersTab = () => {
                               <XCircle className="w-4 h-4" />
                             </button>
                           )}
+                        {showHidden ? (
+                          <button
+                            onClick={() => handleUnhide(inv.id)}
+                            className="text-muted-foreground hover:text-primary transition-colors"
+                            title="Restore (unhide) invoice"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => setHideTarget(inv)}
+                            className="text-muted-foreground hover:text-destructive transition-colors"
+                            title="Hide this invoice from view & reports"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
