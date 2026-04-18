@@ -220,23 +220,25 @@ async function backfillEnrollments(supabase: any, enrollments: any[], newStep: a
     }
   }
 
+  // Look up the org timezone for this flow (used to interpret delay_time correctly)
+  const { data: flowMeta } = await supabase
+    .from("flows")
+    .select("org_id")
+    .eq("id", flowId)
+    .single();
+  const orgTimezone = await getOrgTimezone(supabase, flowMeta?.org_id);
+
   const toInsert = enrollmentsToSchedule.map((e: any) => {
     const prevCompleted = prevStepCompletionMap.get(e.id);
-    let scheduledAt: string;
-
-    if (prevCompleted && newStep.delay_days > 0) {
-      // Schedule relative to when the previous step completed
-      const base = new Date(prevCompleted);
-      const target = new Date(base.getTime() + newStep.delay_days * 24 * 60 * 60 * 1000);
-      if (newStep.delay_time) {
-        const [hours, minutes] = newStep.delay_time.split(":").map(Number);
-        target.setUTCHours(hours, minutes, 0, 0);
-      }
-      scheduledAt = target.toISOString();
-    } else {
-      // No previous step or instant → use standard computation from now
-      scheduledAt = computeScheduledAt(newStep.delay_days, newStep.delay_time, newStep.schedule_type, newStep.scheduled_date);
-    }
+    const baseTime = prevCompleted && newStep.delay_days > 0 ? new Date(prevCompleted) : undefined;
+    const scheduledAt = computeScheduledAt(
+      newStep.delay_days,
+      newStep.delay_time,
+      newStep.schedule_type,
+      newStep.scheduled_date,
+      orgTimezone,
+      baseTime
+    );
 
     return {
       enrollment_id: e.id,
@@ -416,7 +418,8 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
     // Bulk insert first step runs for all new enrollments
     // Use upsert with ignoreDuplicates on (enrollment_id, step_id) to prevent duplicate runs
     if (inserted && inserted.length > 0) {
-      const scheduledAt = computeScheduledAt(firstStep.delay_days, firstStep.delay_time, firstStep.schedule_type, firstStep.scheduled_date);
+      const orgTimezone = await getOrgTimezone(supabase, flow.org_id);
+      const scheduledAt = computeScheduledAt(firstStep.delay_days, firstStep.delay_time, firstStep.schedule_type, firstStep.scheduled_date, orgTimezone);
       const stepRunRows = inserted.map((e: any) => ({
         enrollment_id: e.id,
         step_id: firstStep.id,
