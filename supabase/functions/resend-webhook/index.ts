@@ -86,6 +86,51 @@ Deno.serve(async (req) => {
                 clicked_url: clickedUrl,
                 clicked_at: new Date().toISOString(),
               });
+
+            // Apply per-link tag rules (data-tag-id mapping)
+            try {
+              const { data: linkTagRows } = await supabase
+                .from("email_link_tags")
+                .select("tag_id, url")
+                .eq("email_id", emailRow.id);
+
+              if (linkTagRows && linkTagRows.length > 0) {
+                // Match exact URL first; fall back to startsWith match
+                const matched = linkTagRows.find((r: any) => r.url === clickedUrl)
+                  || linkTagRows.find((r: any) => clickedUrl.startsWith(r.url));
+
+                if (matched) {
+                  const { data: emailFull } = await supabase
+                    .from("emails")
+                    .select("client_id, recipient")
+                    .eq("id", emailRow.id)
+                    .maybeSingle();
+
+                  let clientId: string | null = emailFull?.client_id || null;
+                  if (!clientId && emailFull?.recipient) {
+                    const { data: c } = await supabase
+                      .from("clients")
+                      .select("id")
+                      .eq("email", emailFull.recipient)
+                      .limit(1)
+                      .maybeSingle();
+                    clientId = c?.id || null;
+                  }
+
+                  if (clientId) {
+                    await supabase
+                      .from("contact_tags")
+                      .upsert(
+                        { client_id: clientId, tag_id: matched.tag_id },
+                        { onConflict: "client_id,tag_id", ignoreDuplicates: true },
+                      );
+                    console.log(`Applied tag ${matched.tag_id} to client ${clientId} via link click`);
+                  }
+                }
+              }
+            } catch (tagErr) {
+              console.error("Link-tag application failed:", tagErr);
+            }
           }
 
           console.log(`Tracked click for email ${emailRow.id}, url: ${clickedUrl}`);
