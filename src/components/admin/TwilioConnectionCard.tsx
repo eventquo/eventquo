@@ -150,7 +150,13 @@ const TwilioConnectionCard = () => {
     setSavingVoice(true);
     try {
       const cleaned = forwardPhones
-        .map((p) => ({ number: p.number.trim(), label: (p.label || "").trim() || undefined }))
+        .map((p) => ({
+          number: p.number.trim(),
+          label: (p.label || "").trim() || undefined,
+          extension: (p.extension || "").trim() || undefined,
+          user_id: p.user_id || undefined,
+          ring_enabled: p.ring_enabled !== false,
+        }))
         .filter((p) => p.number);
       const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
         body: {
