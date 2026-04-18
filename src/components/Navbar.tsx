@@ -7,6 +7,7 @@ import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoColor from "@/assets/logo-dark-long.png";
 
 const featureLinks = [
+  { to: ROUTES.featureAi, label: "AI Tools", isNew: true },
   { to: ROUTES.featureContacts, label: "Contact & Lead Management" },
   { to: ROUTES.featureVendors, label: "Vendor Management" },
   { to: ROUTES.featureEvents, label: "Event Budget Management" },
