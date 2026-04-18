@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Loader2, Save, Pencil, Camera, User, Phone, MapPin, Globe, MessageSquareQuote } from "lucide-react";
+import { Loader2, Save, Pencil, Camera, User, Phone, MapPin, Globe, MessageSquareQuote, Mail, Smartphone, Hash, Briefcase } from "lucide-react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -15,9 +15,13 @@ const AdminProfile = () => {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
+  const [mobilePhone, setMobilePhone] = useState("");
+  const [phoneExtension, setPhoneExtension] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
   const [address, setAddress] = useState("");
   const [website, setWebsite] = useState("");
   const [companySlogan, setCompanySlogan] = useState("");
+  const [companyName, setCompanyName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [profileExists, setProfileExists] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -37,7 +41,7 @@ const AdminProfile = () => {
     (async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("full_name, email, phone, first_name, last_name, address, website, company_slogan, avatar_url")
+        .select("full_name, email, phone, first_name, last_name, address, website, company_slogan, company_name, job_title, mobile_phone, phone_extension, avatar_url")
         .eq("id", user.id)
         .maybeSingle();
 
@@ -50,9 +54,13 @@ const AdminProfile = () => {
         setFirstName((data as any).first_name || "");
         setLastName((data as any).last_name || "");
         setPhone(data.phone || "");
+        setMobilePhone((data as any).mobile_phone || "");
+        setPhoneExtension((data as any).phone_extension || "");
+        setJobTitle((data as any).job_title || "");
         setAddress((data as any).address || "");
         setWebsite((data as any).website || "");
         setCompanySlogan((data as any).company_slogan || "");
+        setCompanyName((data as any).company_name || "");
         setAvatarUrl((data as any).avatar_url || null);
       } else {
         setProfileExists(false);
@@ -78,9 +86,13 @@ const AdminProfile = () => {
       first_name: firstName.trim() || null,
       last_name: lastName.trim() || null,
       phone: phone.trim() || null,
+      mobile_phone: mobilePhone.trim() || null,
+      phone_extension: phoneExtension.trim() || null,
+      job_title: jobTitle.trim() || null,
       address: address.trim() || null,
       website: website.trim() || null,
       company_slogan: companySlogan.trim() || null,
+      company_name: companyName.trim() || null,
       ...overrides,
     };
   };
