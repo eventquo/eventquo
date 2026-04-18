@@ -1457,8 +1457,29 @@ async function executeAutoEmail(
   if (!client?.email) throw new Error("Contact has no email address");
   if (client.is_unsubscribed) throw new Error("Contact has unsubscribed — skipping auto email");
 
-  const subject = replaceTokens(step.subject || step.name || "Email", client);
-  const body = replaceTokens(step.body || "", client);
+  // Fallback: if step body/subject are missing but a template_id was stored
+  // on the step (or its config), resolve the template on-the-fly so that
+  // pre-existing flow_steps (saved before materialize fetched template bodies)
+  // still send the correct content instead of an empty email.
+  let stepSubject = step.subject;
+  let stepBody = step.body;
+  if (!stepBody) {
+    const tmplId = step?.conditions?.template_id || step?.conditions?.templateId;
+    if (tmplId) {
+      const { data: tmpl } = await supabase
+        .from("message_templates")
+        .select("subject, body")
+        .eq("id", tmplId)
+        .maybeSingle();
+      if (tmpl) {
+        stepSubject = stepSubject || tmpl.subject || null;
+        stepBody = stepBody || tmpl.body || null;
+      }
+    }
+  }
+
+  const subject = replaceTokens(stepSubject || step.name || "Email", client);
+  const body = replaceTokens(stepBody || "", client);
 
   const { data: orgData } = await supabase
     .from("organizations")
