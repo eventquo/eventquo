@@ -60,6 +60,7 @@ const AccountingReports = () => {
   const [salesTaxLabel, setSalesTaxLabel] = useState<string>("Sales Tax");
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<ReportView>("pnl");
+  const [aiOpen, setAiOpen] = useState(false);
   const [dateFrom, setDateFrom] = useState(() => {
     const d = new Date();
     d.setMonth(0, 1);
