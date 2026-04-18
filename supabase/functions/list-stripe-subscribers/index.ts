@@ -37,7 +37,6 @@ serve(async (req) => {
     const user = userData.user;
     if (!user) throw new Error("Not authenticated");
 
-    // Verify user belongs to the allowed org as admin
     const { data: roles } = await supabase
       .from("user_roles")
       .select("org_id, role")
@@ -69,30 +68,55 @@ serve(async (req) => {
       expand: ["data.customer", "data.subscription"],
     });
 
-    const rows = invoices.data.map((inv: any) => ({
-      id: inv.id,
-      number: inv.number,
-      status: inv.status,
-      amount_due: inv.amount_due,
-      amount_paid: inv.amount_paid,
-      amount_remaining: inv.amount_remaining,
-      total: inv.total,
-      currency: inv.currency,
-      created: inv.created,
-      due_date: inv.due_date,
-      period_start: inv.period_start,
-      period_end: inv.period_end,
-      hosted_invoice_url: inv.hosted_invoice_url,
-      invoice_pdf: inv.invoice_pdf,
-      customer_id: typeof inv.customer === "string" ? inv.customer : inv.customer?.id,
-      customer_email:
-        typeof inv.customer === "object" && inv.customer ? inv.customer.email : inv.customer_email,
-      customer_name:
-        typeof inv.customer === "object" && inv.customer ? inv.customer.name : null,
-      subscription_id:
-        typeof inv.subscription === "string" ? inv.subscription : inv.subscription?.id ?? null,
-      description: inv.description,
-    }));
+    // Build subscription status map for invoices that reference a subscription
+    const subIds = Array.from(
+      new Set(
+        invoices.data
+          .map((i: any) => (typeof i.subscription === "string" ? i.subscription : i.subscription?.id))
+          .filter(Boolean) as string[]
+      )
+    );
+    const subStatusMap: Record<string, { status: string; cancel_at_period_end: boolean }> = {};
+    await Promise.all(
+      subIds.map(async (id) => {
+        try {
+          const s = await stripe.subscriptions.retrieve(id);
+          subStatusMap[id] = { status: s.status, cancel_at_period_end: s.cancel_at_period_end };
+        } catch {
+          // ignore
+        }
+      })
+    );
+
+    const rows = invoices.data.map((inv: any) => {
+      const subId =
+        typeof inv.subscription === "string" ? inv.subscription : inv.subscription?.id ?? null;
+      return {
+        id: inv.id,
+        number: inv.number,
+        status: inv.status,
+        amount_due: inv.amount_due,
+        amount_paid: inv.amount_paid,
+        amount_remaining: inv.amount_remaining,
+        total: inv.total,
+        currency: inv.currency,
+        created: inv.created,
+        due_date: inv.due_date,
+        period_start: inv.period_start,
+        period_end: inv.period_end,
+        hosted_invoice_url: inv.hosted_invoice_url,
+        invoice_pdf: inv.invoice_pdf,
+        customer_id: typeof inv.customer === "string" ? inv.customer : inv.customer?.id,
+        customer_email:
+          typeof inv.customer === "object" && inv.customer ? inv.customer.email : inv.customer_email,
+        customer_name:
+          typeof inv.customer === "object" && inv.customer ? inv.customer.name : null,
+        subscription_id: subId,
+        subscription_status: subId ? subStatusMap[subId]?.status ?? null : null,
+        cancel_at_period_end: subId ? subStatusMap[subId]?.cancel_at_period_end ?? false : false,
+        description: inv.description,
+      };
+    });
 
     return new Response(
       JSON.stringify({

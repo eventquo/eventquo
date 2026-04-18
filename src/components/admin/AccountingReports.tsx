@@ -28,6 +28,9 @@ interface Expense {
 
 type ReportView = "pnl" | "tax" | "revenue_client" | "expense_breakdown";
 
+// Org that should see Stripe platform invoices counted as income (EventQuo CRM / swequity10)
+const STRIPE_INCOME_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
+
 const AccountingReports = () => {
   const { orgId } = useOrgId();
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -44,6 +47,8 @@ const AccountingReports = () => {
   useEffect(() => {
     if (!orgId) return;
     setLoading(true);
+    const includeStripe = orgId === STRIPE_INCOME_ORG_ID;
+
     Promise.all([
       supabase
         .from("payments")
@@ -56,8 +61,30 @@ const AccountingReports = () => {
         .select("id, amount, tax_amount, is_tax_deductible, expense_date, category_id, expense_categories(name, color)")
         .eq("org_id", orgId)
         .order("expense_date", { ascending: false }),
-    ]).then(([{ data: pData }, { data: eData }]) => {
-      setPayments((pData as any[]) || []);
+      includeStripe
+        ? supabase.functions.invoke("list-stripe-subscribers", { body: { limit: 100 } })
+        : Promise.resolve({ data: null, error: null } as any),
+    ]).then(([{ data: pData }, { data: eData }, stripeRes]: any[]) => {
+      const dbPayments = (pData as any[]) || [];
+      let stripePayments: Payment[] = [];
+      if (includeStripe && stripeRes?.data?.invoices) {
+        stripePayments = (stripeRes.data.invoices as any[])
+          .filter((i) => i.status === "paid" && (i.amount_paid || 0) > 0)
+          .map((i) => ({
+            id: `stripe_${i.id}`,
+            amount: (i.amount_paid || 0) / 100,
+            status: "paid",
+            created_at: new Date((i.created || 0) * 1000).toISOString(),
+            client_id: `stripe_${i.customer_id || "unknown"}`,
+            trip_id: null,
+            clients: {
+              first_name: i.customer_name || i.customer_email || "Stripe Customer",
+              last_name: "",
+            },
+            trips: null,
+          }));
+      }
+      setPayments([...dbPayments, ...stripePayments]);
       setExpenses((eData as any[]) || []);
       setLoading(false);
     });

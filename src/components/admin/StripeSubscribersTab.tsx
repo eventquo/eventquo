@@ -3,7 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, RefreshCw, ExternalLink, FileText, Search, DollarSign, AlertCircle, CheckCircle2 } from "lucide-react";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Loader2, RefreshCw, ExternalLink, FileText, Search, DollarSign, AlertCircle, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
 interface StripeInvoice {
@@ -25,6 +29,8 @@ interface StripeInvoice {
   customer_email: string | null;
   customer_name: string | null;
   subscription_id: string | null;
+  subscription_status: string | null;
+  cancel_at_period_end: boolean;
   description: string | null;
 }
 
@@ -58,6 +64,9 @@ const StripeSubscribersTab = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [error, setError] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<StripeInvoice | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelMode, setCancelMode] = useState<"period_end" | "immediate">("period_end");
 
   const load = async () => {
     setLoading(true);
@@ -75,6 +84,31 @@ const StripeSubscribersTab = () => {
       toast.error("Failed to load Stripe invoices");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!cancelTarget) return;
+    setCancelling(true);
+    try {
+      const body: any = { immediate: cancelMode === "immediate" };
+      if (cancelTarget.subscription_id) body.subscription_id = cancelTarget.subscription_id;
+      else body.customer_id = cancelTarget.customer_id;
+      const { data, error } = await supabase.functions.invoke("cancel-stripe-subscription", { body });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(
+        cancelMode === "immediate"
+          ? "Subscription cancelled immediately"
+          : "Subscription will end at period end"
+      );
+      setCancelTarget(null);
+      await load();
+    } catch (e: any) {
+      console.error(e);
+      toast.error(e.message || "Failed to cancel subscription");
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -207,9 +241,17 @@ const StripeSubscribersTab = () => {
                       <div className="text-xs text-muted-foreground">{inv.customer_email || inv.customer_id || "—"}</div>
                     </td>
                     <td className="px-4 py-3">
-                      <Badge variant="outline" className={`capitalize ${statusStyle(inv.status)}`}>
-                        {inv.status}
-                      </Badge>
+                      <div className="flex flex-col gap-1">
+                        <Badge variant="outline" className={`capitalize w-fit ${statusStyle(inv.status)}`}>
+                          {inv.status}
+                        </Badge>
+                        {inv.subscription_status && (
+                          <span className="text-[10px] text-muted-foreground">
+                            sub: <span className="font-medium text-foreground capitalize">{inv.subscription_status}</span>
+                            {inv.cancel_at_period_end && <span className="text-amber-600 dark:text-amber-400"> · ending</span>}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-right font-medium tabular-nums text-foreground">
                       {fmtMoney(inv.total, inv.currency)}
@@ -245,6 +287,19 @@ const StripeSubscribersTab = () => {
                             <FileText className="w-4 h-4" />
                           </a>
                         )}
+                        {(inv.subscription_id || inv.customer_id) &&
+                          (inv.subscription_status === "active" ||
+                            inv.subscription_status === "trialing" ||
+                            inv.subscription_status === "past_due") &&
+                          !inv.cancel_at_period_end && (
+                            <button
+                              onClick={() => { setCancelMode("period_end"); setCancelTarget(inv); }}
+                              className="text-muted-foreground hover:text-destructive transition-colors"
+                              title="Cancel subscription"
+                            >
+                              <XCircle className="w-4 h-4" />
+                            </button>
+                          )}
                       </div>
                     </td>
                   </tr>
@@ -258,6 +313,66 @@ const StripeSubscribersTab = () => {
       <p className="text-xs text-muted-foreground text-center">
         Read-only feed from Stripe. Showing the most recent 100 invoices. No emails are sent to customers from this view.
       </p>
+
+      <AlertDialog open={!!cancelTarget} onOpenChange={(o) => !o && setCancelTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel subscription</AlertDialogTitle>
+            <AlertDialogDescription>
+              Cancel the subscription for{" "}
+              <span className="font-medium text-foreground">
+                {cancelTarget?.customer_name || cancelTarget?.customer_email || "this customer"}
+              </span>
+              ? Choose how this should take effect.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          <div className="space-y-2 py-2">
+            <label className="flex items-start gap-3 rounded-lg border border-border p-3 cursor-pointer hover:bg-muted/40">
+              <input
+                type="radio"
+                name="cancelMode"
+                checked={cancelMode === "period_end"}
+                onChange={() => setCancelMode("period_end")}
+                className="mt-1"
+              />
+              <div>
+                <div className="text-sm font-medium text-foreground">Cancel at period end</div>
+                <div className="text-xs text-muted-foreground">
+                  Customer keeps access until the end of the current billing period. No refund.
+                </div>
+              </div>
+            </label>
+            <label className="flex items-start gap-3 rounded-lg border border-border p-3 cursor-pointer hover:bg-muted/40">
+              <input
+                type="radio"
+                name="cancelMode"
+                checked={cancelMode === "immediate"}
+                onChange={() => setCancelMode("immediate")}
+                className="mt-1"
+              />
+              <div>
+                <div className="text-sm font-medium text-foreground">Cancel immediately</div>
+                <div className="text-xs text-muted-foreground">
+                  Subscription ends now. Access is revoked at next sync. No automatic refund.
+                </div>
+              </div>
+            </label>
+          </div>
+
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={cancelling}>Keep subscription</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); handleCancel(); }}
+              disabled={cancelling}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {cancelling ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              Cancel subscription
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
