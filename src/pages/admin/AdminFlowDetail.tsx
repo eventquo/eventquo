@@ -1553,6 +1553,13 @@ const AdminFlowDetail = () => {
             actions={folderActions[expandedFolderId] || []}
             onActionsChange={handleFolderActionsChange}
             onBack={() => setExpandedFolderId(null)}
+            stepCounts={stepCounts}
+            stepLastErrors={stepLastErrors}
+            actionStepIdMap={(steps as any[]).reduce((acc: Record<string, string>, s: any) => {
+              const cid = s?.conditions?.canvas_action_id;
+              if (cid) acc[cid] = s.id;
+              return acc;
+            }, {})}
           />
         </div>
       )}
