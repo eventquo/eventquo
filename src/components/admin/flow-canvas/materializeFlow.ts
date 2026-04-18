@@ -215,6 +215,27 @@ export async function materializeFlowToSteps(
     if (canvasId) existingByCanvasId.set(canvasId, row.id);
   }
 
+  // Pre-pass: collect any template IDs referenced by email/sms actions so we can
+  // resolve their body/subject from message_templates. Without this, the engine
+  // sends an empty email body (only the compliance footer is appended).
+  const templateIds = new Set<string>();
+  for (const folderId of folderOrder) {
+    const actions = folderActions[folderId] || [];
+    for (const action of actions) {
+      const tid = action?.config?.templateId;
+      if (tid && typeof tid === "string") templateIds.add(tid);
+    }
+  }
+  const templatesById = new Map<string, { subject: string | null; body: string | null }>();
+  if (templateIds.size > 0) {
+    const { data: tmpls } = await (supabase.from("message_templates") as any)
+      .select("id, subject, body")
+      .in("id", [...templateIds]);
+    for (const t of (tmpls as any[]) || []) {
+      templatesById.set(t.id, { subject: t.subject ?? null, body: t.body ?? null });
+    }
+  }
+
   const folderStepIds: Record<string, string[]> = {};
   const rowsToUpsert: any[] = [];
   const keepStepIds = new Set<string>();
@@ -231,6 +252,10 @@ export async function materializeFlowToSteps(
       const stepId = existingId; // undefined → DB will gen_random_uuid()
 
       const cfg = action.config || {};
+      const tmpl = cfg.templateId ? templatesById.get(cfg.templateId) : null;
+      const resolvedSubject = cfg.subject ?? tmpl?.subject ?? null;
+      const resolvedBody = cfg.body ?? cfg.message ?? tmpl?.body ?? null;
+
       const row: any = {
         flow_id: flowId,
         sort_order: sortOrder++,
@@ -241,13 +266,14 @@ export async function materializeFlowToSteps(
         schedule_type: cfg.schedule_type || "delay",
         scheduled_date: cfg.scheduled_date || null,
         status: "live",
-        subject: cfg.subject ?? null,
-        body: cfg.body ?? null,
+        subject: resolvedSubject,
+        body: resolvedBody,
         is_batch: cfg.is_batch ?? true,
         conditions: {
           ...(cfg.conditions || {}),
           canvas_action_id: canvasId,
           canvas_folder_id: folderId,
+          template_id: cfg.templateId ?? null,
         },
       };
       if (stepId) row.id = stepId;
