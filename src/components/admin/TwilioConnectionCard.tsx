@@ -19,6 +19,15 @@ import VoicemailSchedulesManager from "./VoicemailSchedulesManager";
 interface ForwardPhone {
   number: string;
   label?: string;
+  extension?: string;
+  user_id?: string | null;
+  ring_enabled?: boolean;
+}
+
+interface OrgMember {
+  id: string;
+  name: string;
+  email?: string;
 }
 
 interface TwilioStatus {
