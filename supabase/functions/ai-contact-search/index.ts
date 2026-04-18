@@ -41,22 +41,28 @@ serve(async (req) => {
     const orgId = roleData?.org_id;
     if (!orgId) throw new Error("No organization found");
 
-    // Deduct 2 Quos
-    const { data: deductData, error: deductErr } = await supabase.functions.invoke("deduct-quos", {
-      body: { action: "ai_contact_search", cost: 2 },
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    // Skip Quo deduction for unlimited orgs (Swequity10 internal)
+    const UNLIMITED_ORG_IDS = ["59a972be-c98e-43c2-bcb7-9f18d10e6bcc"];
+    const isUnlimited = UNLIMITED_ORG_IDS.includes(orgId);
 
-    if (deductErr || !deductData?.success) {
-      const isInsufficient = deductData?.error === "insufficient_quos";
-      return new Response(JSON.stringify({
-        error: isInsufficient ? "insufficient_quos" : "Failed to deduct Quos",
-        monthly_quos: deductData?.monthly_quos,
-        top_up_quos: deductData?.top_up_quos,
-        required: 2,
-      }), {
-        status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    if (!isUnlimited) {
+      // Deduct 2 Quos
+      const { data: deductData, error: deductErr } = await supabase.functions.invoke("deduct-quos", {
+        body: { action: "ai_contact_search", cost: 2 },
+        headers: { Authorization: `Bearer ${token}` },
       });
+
+      if (deductErr || !deductData?.success) {
+        const isInsufficient = deductData?.error === "insufficient_quos";
+        return new Response(JSON.stringify({
+          error: isInsufficient ? "insufficient_quos" : "Failed to deduct Quos",
+          monthly_quos: deductData?.monthly_quos,
+          top_up_quos: deductData?.top_up_quos,
+          required: 2,
+        }), {
+          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
     }
 
     // Fetch all contacts for this org (with tags + email engagement + pipeline stages)
