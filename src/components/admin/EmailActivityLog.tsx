@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import {
   Mail, Send, Eye, MousePointerClick, Loader2, Search,
   ArrowUpRight, Clock, Filter, ExternalLink, User,
@@ -61,6 +62,7 @@ const PAGE_SIZE = 2000;
 
 const EmailActivityLog = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [emails, setEmails] = useState<EmailRow[]>([]);
   const [clients, setClients] = useState<Map<string, Client>>(new Map());
   const [latestClicks, setLatestClicks] = useState<Map<string, { url: string; at: string }>>(new Map());
