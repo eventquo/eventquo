@@ -63,12 +63,18 @@ StartNode.displayName = "StartNode";
 
 // ── Folder action node ──
 const FolderActionNode = memo(({ data, selected }: NodeProps) => {
-  const { action, cumulativeDay } = data as { action: FolderAction; cumulativeDay: number };
+  const { action, cumulativeDay, stats, lastError } = data as {
+    action: FolderAction;
+    cumulativeDay: number;
+    stats?: { scheduled: number; completed: number; failed: number; skipped: number };
+    lastError?: string | null;
+  };
   const opt = ACTION_OPTIONS.find(a => a.value === action.actionType);
   const Icon = opt?.icon || CheckSquare;
+  const hasStats = stats && (stats.scheduled > 0 || stats.completed > 0 || stats.failed > 0);
 
   return (
-    <div className={`relative rounded-xl border-2 bg-card shadow-md min-w-[200px] max-w-[240px] cursor-pointer transition-all duration-200 ${selected ? `${opt?.border || "border-border"} ring-2 ring-primary/20` : `${opt?.border || "border-border"} hover:shadow-lg`}`}>
+    <div className={`relative rounded-xl border-2 bg-card shadow-md min-w-[220px] max-w-[260px] cursor-pointer transition-all duration-200 ${selected ? `${opt?.border || "border-border"} ring-2 ring-primary/20` : `${opt?.border || "border-border"} hover:shadow-lg`}`}>
       <Handle type="target" position={Position.Left} id="left" className="!w-3 !h-3 !bg-muted-foreground !border-2 !border-background" />
       <Handle type="source" position={Position.Right} id="right" className="!w-3 !h-3 !bg-muted-foreground !border-2 !border-background" />
 
@@ -92,6 +98,37 @@ const FolderActionNode = memo(({ data, selected }: NodeProps) => {
           </p>
         )}
       </div>
+
+      {/* Stats: Sent / Queued / Failed */}
+      {hasStats && (
+        <div className="px-3 pb-2.5 pt-0 flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-400/30">
+            <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+            <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400">{stats!.scheduled}</span>
+            <span className="text-[9px] text-amber-600/70 dark:text-amber-400/70 uppercase tracking-wide">Que</span>
+          </div>
+          <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-400/30">
+            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">{stats!.completed}</span>
+            <span className="text-[9px] text-emerald-600/70 dark:text-emerald-400/70 uppercase tracking-wide">Sent</span>
+          </div>
+          {stats!.failed > 0 && (
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-500/10 border border-red-400/30" title={lastError || "Action failed"}>
+              <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+              <span className="text-[10px] font-semibold text-red-700 dark:text-red-400">{stats!.failed}</span>
+              <span className="text-[9px] text-red-600/70 dark:text-red-400/70 uppercase tracking-wide">Failed</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Last error preview */}
+      {stats && stats.failed > 0 && lastError && (
+        <div className="mx-3 mb-2.5 px-2 py-1.5 rounded-md bg-red-500/5 border border-red-400/20">
+          <p className="text-[10px] font-semibold text-red-700 dark:text-red-400 mb-0.5">Last error</p>
+          <p className="text-[10px] text-red-600/80 dark:text-red-400/80 leading-tight line-clamp-2">{lastError}</p>
+        </div>
+      )}
     </div>
   );
 });
