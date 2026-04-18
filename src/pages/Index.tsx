@@ -7,7 +7,7 @@ import HeroSection from "@/components/HeroSection";
 import Footer from "@/components/Footer";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { CalendarCheck, Users, CreditCard, BarChart3, Shield, Zap, CheckCircle2 } from "lucide-react";
+import { CalendarCheck, Users, CreditCard, BarChart3, Shield, Zap, CheckCircle2, Sparkles, Search, Target, Workflow, FileSpreadsheet, ArrowRight } from "lucide-react";
 import { PLAN_TIERS } from "@/hooks/useAuth";
 import { ROUTES } from "@/lib/routes";
 
@@ -59,6 +59,80 @@ const Index = () => {
       <Navbar />
       <main>
         <HeroSection />
+
+        {/* AI Spotlight — prominent showcase of the 6 AI tools */}
+        <section className="relative py-24 md:py-28 overflow-hidden bg-primary">
+          <div className="absolute inset-0 pointer-events-none">
+            <div className="absolute top-0 left-1/4 w-[36rem] h-[36rem] rounded-full bg-accent/15 blur-[120px]" />
+            <div className="absolute bottom-0 right-1/4 w-[32rem] h-[32rem] rounded-full bg-accent/10 blur-[120px]" />
+          </div>
+
+          <div className="relative z-10 container mx-auto px-6">
+            <motion.div
+              className="text-center mb-14 max-w-4xl mx-auto"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+            >
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent/15 border border-accent/30 backdrop-blur-md mb-6">
+                <Sparkles className="w-3.5 h-3.5 text-accent" />
+                <span className="text-accent font-sans text-[11px] tracking-[0.25em] uppercase font-semibold">
+                  AI Inside EventQuo
+                </span>
+              </div>
+              <h2 className="text-3xl md:text-5xl font-serif font-light text-primary-foreground leading-tight tracking-wide">
+                Your New Top-Performing Sales Team is{" "}
+                <span className="italic text-accent">Built Right In.</span>
+              </h2>
+              <p className="mt-5 text-primary-foreground/75 font-sans text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
+                Six AI tools that automate lead generation, analyze prospects, and coach you to close more bookings — without leaving your CRM.
+              </p>
+            </motion.div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 max-w-6xl mx-auto">
+              {[
+                { icon: Sparkles, title: "AI Executive Assistant", desc: "Daily pipeline brief — exactly who needs follow-up today." },
+                { icon: Search, title: "AI Contact Search", desc: "Describe your ideal client and pull verified contacts in seconds." },
+                { icon: Users, title: "Find Socials", desc: "One-click social profile lookup for hyper-personalized outreach." },
+                { icon: Target, title: "AI Sales Coach", desc: "Real-time advice on exactly what to say to close the deal." },
+                { icon: Workflow, title: "AI Flow Builder", desc: "Describe an automation in plain English — AI builds it for you." },
+                { icon: FileSpreadsheet, title: "AI Accounting Reports", desc: "Ask the AI for any custom financial report. Get PDF or CSV instantly." },
+              ].map((t, i) => (
+                <motion.div
+                  key={t.title}
+                  className="group relative bg-primary-foreground/5 border border-primary-foreground/10 rounded-md p-6 backdrop-blur-md hover:border-accent/40 hover:bg-primary-foreground/[0.07] transition-all"
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.06 }}
+                >
+                  <div className="w-10 h-10 rounded-md bg-gradient-to-br from-accent/30 to-accent/5 border border-accent/30 flex items-center justify-center mb-4">
+                    <t.icon className="w-4 h-4 text-accent" />
+                  </div>
+                  <h3 className="text-base font-serif font-medium text-primary-foreground mb-1.5">{t.title}</h3>
+                  <p className="text-primary-foreground/65 font-sans text-sm leading-relaxed">{t.desc}</p>
+                </motion.div>
+              ))}
+            </div>
+
+            <motion.div
+              className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4"
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true }}
+            >
+              <Link
+                to={ROUTES.featureAi}
+                className="inline-flex items-center gap-2 px-8 py-3.5 bg-accent text-accent-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+              >
+                Explore All AI Tools <ArrowRight className="w-4 h-4" />
+              </Link>
+              <span className="inline-flex items-center gap-1.5 text-primary-foreground/60 text-xs font-sans tracking-wider uppercase">
+                <Zap className="w-3.5 h-3.5 text-accent" /> 50 free Quos every month
+              </span>
+            </motion.div>
+          </div>
+        </section>
 
         {/* Features */}
         <section className="py-24 bg-background">
