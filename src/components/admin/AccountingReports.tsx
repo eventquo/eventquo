@@ -32,10 +32,30 @@ type ReportView = "pnl" | "tax" | "revenue_client" | "expense_breakdown";
 // Org that should see Stripe platform invoices counted as income (EventQuo CRM / swequity10)
 const STRIPE_INCOME_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
 
+interface WriteoffSettings {
+  home_enabled: boolean;
+  home_office_sqft: number | null;
+  home_total_sqft: number | null;
+  home_monthly_rent_or_mortgage: number | null;
+  home_monthly_utilities: number | null;
+  home_monthly_insurance: number | null;
+  vehicle_enabled: boolean;
+  vehicle_business_miles: number | null;
+  vehicle_total_miles: number | null;
+  vehicle_monthly_payment: number | null;
+  vehicle_monthly_gas: number | null;
+  vehicle_monthly_insurance: number | null;
+  vehicle_monthly_maintenance: number | null;
+  other_items: { name: string; monthly_cost: number; business_pct: number }[];
+}
+
 const AccountingReports = () => {
   const { orgId } = useOrgId();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [writeoffs, setWriteoffs] = useState<WriteoffSettings | null>(null);
+  const [salesTaxRate, setSalesTaxRate] = useState<number>(0);
+  const [salesTaxLabel, setSalesTaxLabel] = useState<string>("Sales Tax");
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<ReportView>("pnl");
   const [dateFrom, setDateFrom] = useState(() => {
@@ -68,7 +88,9 @@ const AccountingReports = () => {
       includeStripe
         ? (supabase.from("hidden_stripe_invoices" as any) as any).select("stripe_invoice_id").eq("org_id", orgId)
         : Promise.resolve({ data: [] } as any),
-    ]).then(([{ data: pData }, { data: eData }, stripeRes, hiddenRes]: any[]) => {
+      (supabase.from("writeoff_settings" as any) as any).select("*").eq("org_id", orgId).maybeSingle(),
+      supabase.from("org_fees").select("tax_rate, tax_label").eq("org_id", orgId).maybeSingle(),
+    ]).then(([{ data: pData }, { data: eData }, stripeRes, hiddenRes, woRes, feeRes]: any[]) => {
       const dbPayments = (pData as any[]) || [];
       const hiddenIds = new Set<string>(((hiddenRes?.data as any[]) || []).map((r: any) => r.stripe_invoice_id));
       let stripePayments: Payment[] = [];
@@ -93,6 +115,11 @@ const AccountingReports = () => {
       }
       setPayments([...dbPayments, ...stripePayments]);
       setExpenses((eData as any[]) || []);
+      setWriteoffs(woRes?.data ? { ...woRes.data, other_items: woRes.data.other_items || [] } : null);
+      if (feeRes?.data) {
+        setSalesTaxRate(Number(feeRes.data.tax_rate) || 0);
+        setSalesTaxLabel(feeRes.data.tax_label || "Sales Tax");
+      }
       setLoading(false);
     });
   }, [orgId]);
