@@ -64,6 +64,9 @@ const StripeSubscribersTab = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [error, setError] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<StripeInvoice | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelMode, setCancelMode] = useState<"period_end" | "immediate">("period_end");
 
   const load = async () => {
     setLoading(true);
@@ -81,6 +84,31 @@ const StripeSubscribersTab = () => {
       toast.error("Failed to load Stripe invoices");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!cancelTarget) return;
+    setCancelling(true);
+    try {
+      const body: any = { immediate: cancelMode === "immediate" };
+      if (cancelTarget.subscription_id) body.subscription_id = cancelTarget.subscription_id;
+      else body.customer_id = cancelTarget.customer_id;
+      const { data, error } = await supabase.functions.invoke("cancel-stripe-subscription", { body });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(
+        cancelMode === "immediate"
+          ? "Subscription cancelled immediately"
+          : "Subscription will end at period end"
+      );
+      setCancelTarget(null);
+      await load();
+    } catch (e: any) {
+      console.error(e);
+      toast.error(e.message || "Failed to cancel subscription");
+    } finally {
+      setCancelling(false);
     }
   };
 
