@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -7,7 +8,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Loader2, RefreshCw, ExternalLink, FileText, Search, DollarSign, AlertCircle, CheckCircle2, XCircle } from "lucide-react";
+import { Loader2, RefreshCw, ExternalLink, FileText, Search, DollarSign, AlertCircle, CheckCircle2, XCircle, Trash2, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 
 interface StripeInvoice {
