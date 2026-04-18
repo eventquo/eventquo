@@ -214,48 +214,85 @@ const AdminProfile = () => {
     <div className="max-w-2xl">
       <h2 className="text-xl font-semibold text-foreground mb-6">My Profile</h2>
 
-      {/* Avatar Section */}
-      <div className="flex items-center gap-6 mb-8 p-6 bg-background border border-border rounded-xl">
-        <div className="relative group">
-          <Avatar className="h-24 w-24 border-2 border-border">
-            <AvatarImage src={avatarUrl || undefined} alt="Profile" />
-            <AvatarFallback className="bg-accent/10 text-accent text-2xl font-semibold">
-              {initials}
-            </AvatarFallback>
-          </Avatar>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploadingAvatar}
-            className="absolute inset-0 flex items-center justify-center bg-foreground/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-          >
-            {uploadingAvatar ? (
-              <Loader2 className="w-5 h-5 text-background animate-spin" />
-            ) : (
-              <Camera className="w-5 h-5 text-background" />
+      {/* Signature-style Profile Card */}
+      <div className="mb-8 p-6 bg-background border border-border rounded-xl">
+        <div className="flex items-start gap-5">
+          <div className="relative group shrink-0">
+            <Avatar className="h-20 w-20 border-2 border-border">
+              <AvatarImage src={avatarUrl || undefined} alt="Profile" />
+              <AvatarFallback className="bg-accent/10 text-accent text-xl font-semibold">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingAvatar}
+              className="absolute inset-0 flex items-center justify-center bg-foreground/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+            >
+              {uploadingAvatar ? (
+                <Loader2 className="w-5 h-5 text-background animate-spin" />
+              ) : (
+                <Camera className="w-5 h-5 text-background" />
+              )}
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarUpload}
+              className="hidden"
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl font-serif font-medium text-foreground leading-tight">
+              {firstName || lastName ? `${firstName} ${lastName}`.trim() : "Your Name"}
+            </h2>
+            {jobTitle && (
+              <p className="text-sm text-muted-foreground mt-0.5">{jobTitle}</p>
             )}
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleAvatarUpload}
-            className="hidden"
-          />
+            {companyName && (
+              <p className="text-[11px] font-sans font-semibold tracking-widest uppercase text-foreground mt-1.5">
+                {companyName}
+              </p>
+            )}
+            <div className="w-7 h-0.5 bg-accent/40 my-2.5" />
+            <div className="space-y-1 text-xs text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <Mail className="w-3 h-3 shrink-0" />
+                <span className="truncate">{authEmail}</span>
+              </div>
+              {phone && (
+                <div className="flex items-center gap-2">
+                  <Phone className="w-3 h-3 shrink-0" />
+                  <span>{phone}{phoneExtension ? ` ext. ${phoneExtension}` : ""}</span>
+                </div>
+              )}
+              {mobilePhone && (
+                <div className="flex items-center gap-2">
+                  <Smartphone className="w-3 h-3 shrink-0" />
+                  <span>{mobilePhone} <span className="text-[10px]">(mobile)</span></span>
+                </div>
+              )}
+              {website && (
+                <div className="flex items-center gap-2">
+                  <Globe className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{website}</span>
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="text-xs text-accent hover:text-accent/80 font-medium mt-3 transition-colors"
+            >
+              {avatarUrl ? "Change photo" : "Upload photo"}
+            </button>
+          </div>
         </div>
-        <div className="min-w-0">
-          <h2 className="text-xl font-serif font-medium text-foreground">
-            {firstName || lastName ? `${firstName} ${lastName}`.trim() : "Your Name"}
-          </h2>
-          <p className="text-sm text-muted-foreground">{authEmail}</p>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="text-xs text-accent hover:text-accent/80 font-medium mt-2 transition-colors"
-          >
-            {avatarUrl ? "Change photo" : "Upload photo"}
-          </button>
-        </div>
+        <p className="text-[11px] text-muted-foreground mt-4 pt-4 border-t border-border">
+          This is how you'll appear in email signatures. Use the "Use my profile" button in the email builder to apply it.
+        </p>
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
