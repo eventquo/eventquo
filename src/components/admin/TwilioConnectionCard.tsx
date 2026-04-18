@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Phone, CheckCircle2, Loader2, Eye, EyeOff, Trash2, Info, ExternalLink, PhoneForwarded, Voicemail, Copy, Check, MonitorSmartphone } from "lucide-react";
+import { Phone, CheckCircle2, Loader2, Eye, EyeOff, Trash2, Info, ExternalLink, PhoneForwarded, Voicemail, Copy, Check, MonitorSmartphone, Plus, X } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,11 +9,17 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { motion, AnimatePresence } from "framer-motion";
 
+interface ForwardPhone {
+  number: string;
+  label?: string;
+}
+
 interface TwilioStatus {
   connected: boolean;
   account_name?: string;
   phone_number?: string;
   forward_phone?: string;
+  forward_phones?: ForwardPhone[];
   voicemail_greeting?: string;
   webhook_url?: string;
   sms_webhook_url?: string;
@@ -33,7 +39,7 @@ const TwilioConnectionCard = () => {
 
   // Voice settings
   const [forwardEnabled, setForwardEnabled] = useState(false);
-  const [forwardPhone, setForwardPhone] = useState("");
+  const [forwardPhones, setForwardPhones] = useState<ForwardPhone[]>([]);
   const [voicemailGreeting, setVoicemailGreeting] = useState("");
   const [savingVoice, setSavingVoice] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -49,7 +55,12 @@ const TwilioConnectionCard = () => {
       setStatus(data);
       if (data?.connected) {
         setForwardEnabled(data.forward_enabled ?? false);
-        setForwardPhone(data.forward_phone || "");
+        const list: ForwardPhone[] = Array.isArray(data.forward_phones) && data.forward_phones.length > 0
+          ? data.forward_phones
+          : data.forward_phone
+            ? [{ number: data.forward_phone, label: "Primary" }]
+            : [];
+        setForwardPhones(list);
         setVoicemailGreeting(data.voicemail_greeting || "Please leave a message after the beep.");
       }
     } catch (e) {
@@ -137,11 +148,16 @@ const TwilioConnectionCard = () => {
   const handleSaveVoiceSettings = async () => {
     setSavingVoice(true);
     try {
+      // Strip empty entries before save
+      const cleaned = forwardPhones
+        .map((p) => ({ number: p.number.trim(), label: (p.label || "").trim() || undefined }))
+        .filter((p) => p.number);
+
       const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
         body: {
           action: "update_voice_settings",
           forward_enabled: forwardEnabled,
-          forward_phone: forwardPhone.trim() || null,
+          forward_phones: cleaned,
           voicemail_greeting: voicemailGreeting.trim() || "Please leave a message after the beep.",
         },
       });
@@ -156,6 +172,12 @@ const TwilioConnectionCard = () => {
       setSavingVoice(false);
     }
   };
+
+  const updatePhone = (idx: number, field: "number" | "label", value: string) => {
+    setForwardPhones((prev) => prev.map((p, i) => (i === idx ? { ...p, [field]: value } : p)));
+  };
+  const addPhone = () => setForwardPhones((prev) => [...prev, { number: "", label: "" }]);
+  const removePhone = (idx: number) => setForwardPhones((prev) => prev.filter((_, i) => i !== idx));
 
   const copyWebhookUrl = () => {
     if (status?.webhook_url) {
