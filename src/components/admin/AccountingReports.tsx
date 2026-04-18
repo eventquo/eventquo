@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Input } from "@/components/ui/input";
-import { BarChart3, Receipt, DollarSign, PieChart, Users, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { BarChart3, Receipt, DollarSign, PieChart, Users, ArrowUpRight, ArrowDownRight, Home, Calculator } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from "recharts";
 
@@ -32,10 +32,30 @@ type ReportView = "pnl" | "tax" | "revenue_client" | "expense_breakdown";
 // Org that should see Stripe platform invoices counted as income (EventQuo CRM / swequity10)
 const STRIPE_INCOME_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
 
+interface WriteoffSettings {
+  home_enabled: boolean;
+  home_office_sqft: number | null;
+  home_total_sqft: number | null;
+  home_monthly_rent_or_mortgage: number | null;
+  home_monthly_utilities: number | null;
+  home_monthly_insurance: number | null;
+  vehicle_enabled: boolean;
+  vehicle_business_miles: number | null;
+  vehicle_total_miles: number | null;
+  vehicle_monthly_payment: number | null;
+  vehicle_monthly_gas: number | null;
+  vehicle_monthly_insurance: number | null;
+  vehicle_monthly_maintenance: number | null;
+  other_items: { name: string; monthly_cost: number; business_pct: number }[];
+}
+
 const AccountingReports = () => {
   const { orgId } = useOrgId();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [writeoffs, setWriteoffs] = useState<WriteoffSettings | null>(null);
+  const [salesTaxRate, setSalesTaxRate] = useState<number>(0);
+  const [salesTaxLabel, setSalesTaxLabel] = useState<string>("Sales Tax");
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<ReportView>("pnl");
   const [dateFrom, setDateFrom] = useState(() => {
@@ -68,7 +88,9 @@ const AccountingReports = () => {
       includeStripe
         ? (supabase.from("hidden_stripe_invoices" as any) as any).select("stripe_invoice_id").eq("org_id", orgId)
         : Promise.resolve({ data: [] } as any),
-    ]).then(([{ data: pData }, { data: eData }, stripeRes, hiddenRes]: any[]) => {
+      (supabase.from("writeoff_settings" as any) as any).select("*").eq("org_id", orgId).maybeSingle(),
+      supabase.from("org_fees").select("tax_rate, tax_label").eq("org_id", orgId).maybeSingle(),
+    ]).then(([{ data: pData }, { data: eData }, stripeRes, hiddenRes, woRes, feeRes]: any[]) => {
       const dbPayments = (pData as any[]) || [];
       const hiddenIds = new Set<string>(((hiddenRes?.data as any[]) || []).map((r: any) => r.stripe_invoice_id));
       let stripePayments: Payment[] = [];
@@ -93,6 +115,11 @@ const AccountingReports = () => {
       }
       setPayments([...dbPayments, ...stripePayments]);
       setExpenses((eData as any[]) || []);
+      setWriteoffs(woRes?.data ? { ...woRes.data, other_items: woRes.data.other_items || [] } : null);
+      if (feeRes?.data) {
+        setSalesTaxRate(Number(feeRes.data.tax_rate) || 0);
+        setSalesTaxLabel(feeRes.data.tax_label || "Sales Tax");
+      }
       setLoading(false);
     });
   }, [orgId]);
@@ -110,9 +137,72 @@ const AccountingReports = () => {
 
   const totalRevenue = filteredPayments.reduce((s, p) => s + Number(p.amount), 0);
   const totalExpenses = filteredExpenses.reduce((s, e) => s + Number(e.amount), 0);
-  const netProfit = totalRevenue - totalExpenses;
   const totalTaxPaid = filteredExpenses.reduce((s, e) => s + Number(e.tax_amount || 0), 0);
   const totalDeductible = filteredExpenses.filter(e => e.is_tax_deductible).reduce((s, e) => s + Number(e.amount), 0);
+
+  // ─── Write-Offs (prorated for the date range) ───────────────────
+  const writeoffMonthly = useMemo(() => {
+    if (!writeoffs) return { home: 0, vehicle: 0, other: 0, total: 0 };
+    const num = (v: any) => (v == null || isNaN(parseFloat(v)) ? 0 : parseFloat(v));
+    const homePct =
+      writeoffs.home_enabled && num(writeoffs.home_total_sqft) > 0
+        ? num(writeoffs.home_office_sqft) / num(writeoffs.home_total_sqft)
+        : 0;
+    const homeMonthly =
+      (num(writeoffs.home_monthly_rent_or_mortgage) +
+        num(writeoffs.home_monthly_utilities) +
+        num(writeoffs.home_monthly_insurance)) *
+      homePct;
+    const vehiclePct =
+      writeoffs.vehicle_enabled && num(writeoffs.vehicle_total_miles) > 0
+        ? num(writeoffs.vehicle_business_miles) / num(writeoffs.vehicle_total_miles)
+        : 0;
+    const vehicleMonthly =
+      (num(writeoffs.vehicle_monthly_payment) +
+        num(writeoffs.vehicle_monthly_gas) +
+        num(writeoffs.vehicle_monthly_insurance) +
+        num(writeoffs.vehicle_monthly_maintenance)) *
+      vehiclePct;
+    const otherMonthly = (writeoffs.other_items || []).reduce(
+      (acc, it) => acc + (Number(it.monthly_cost) || 0) * (Number(it.business_pct) || 0) / 100,
+      0
+    );
+    return {
+      home: homeMonthly,
+      vehicle: vehicleMonthly,
+      other: otherMonthly,
+      total: homeMonthly + vehicleMonthly + otherMonthly,
+    };
+  }, [writeoffs]);
+
+  // Months covered by current date range (min 1)
+  const monthsInRange = useMemo(() => {
+    const from = new Date(dateFrom);
+    const to = new Date(dateTo);
+    const days = Math.max(1, (to.getTime() - from.getTime()) / 86_400_000 + 1);
+    return Math.max(1, days / 30.4375);
+  }, [dateFrom, dateTo]);
+
+  const writeoffForRange = {
+    home: writeoffMonthly.home * monthsInRange,
+    vehicle: writeoffMonthly.vehicle * monthsInRange,
+    other: writeoffMonthly.other * monthsInRange,
+    total: writeoffMonthly.total * monthsInRange,
+  };
+
+  const netProfit = totalRevenue - totalExpenses - writeoffForRange.total;
+
+  // ─── Sales Tax Liability ────────────────────────────────────────
+  // Assume payment amounts are tax-inclusive (totals shown to client).
+  const salesTaxCollected = useMemo(() => {
+    if (!salesTaxRate) return 0;
+    const rate = salesTaxRate / 100;
+    return filteredPayments.reduce(
+      (s, p) => s + (Number(p.amount) * rate) / (1 + rate),
+      0
+    );
+  }, [filteredPayments, salesTaxRate]);
+  const netSalesTaxOwed = salesTaxCollected - totalTaxPaid;
 
   // Revenue by client
   const revenueByClient = useMemo(() => {
@@ -316,14 +406,55 @@ const AccountingReports = () => {
                   <span className="text-sm text-muted-foreground tabular-nums">({fmtCurrency(cat.total)})</span>
                 </div>
               ))}
-              <div className="flex justify-between items-center py-3 border-t border-b border-border/40">
+              <div className="flex justify-between items-center py-3 border-t border-border/40">
                 <span className="text-sm font-medium text-foreground">Total Expenses</span>
                 <span className="text-sm font-semibold text-foreground tabular-nums">({fmtCurrency(totalExpenses)})</span>
               </div>
+
+              {writeoffForRange.total > 0 && (
+                <>
+                  <div className="pt-3 pb-1">
+                    <p className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground mb-1 flex items-center gap-1.5">
+                      <Calculator className="w-3 h-3" /> Estimated Write-Offs
+                      <span className="text-[9px] text-muted-foreground/70 normal-case tracking-normal ml-1">(non-cash, tax-deductible)</span>
+                    </p>
+                  </div>
+                  {writeoffForRange.home > 0 && (
+                    <div className="flex justify-between items-center py-2 pl-4">
+                      <span className="text-sm text-muted-foreground flex items-center gap-2">
+                        <Home className="w-3 h-3" /> Home Office
+                      </span>
+                      <span className="text-sm text-muted-foreground tabular-nums">({fmtCurrency(writeoffForRange.home)})</span>
+                    </div>
+                  )}
+                  {writeoffForRange.vehicle > 0 && (
+                    <div className="flex justify-between items-center py-2 pl-4">
+                      <span className="text-sm text-muted-foreground">Vehicle</span>
+                      <span className="text-sm text-muted-foreground tabular-nums">({fmtCurrency(writeoffForRange.vehicle)})</span>
+                    </div>
+                  )}
+                  {writeoffForRange.other > 0 && (
+                    <div className="flex justify-between items-center py-2 pl-4">
+                      <span className="text-sm text-muted-foreground">Other (Internet, Phone, etc.)</span>
+                      <span className="text-sm text-muted-foreground tabular-nums">({fmtCurrency(writeoffForRange.other)})</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between items-center py-3 border-t border-b border-border/40">
+                    <span className="text-sm font-medium text-foreground">Total Write-Offs</span>
+                    <span className="text-sm font-semibold text-foreground tabular-nums">({fmtCurrency(writeoffForRange.total)})</span>
+                  </div>
+                </>
+              )}
+
               <div className="flex justify-between items-center py-4 mt-2 px-4 -mx-2 rounded-xl bg-secondary/40">
                 <span className="text-sm font-serif font-medium text-foreground">Net Income</span>
                 <span className={`text-lg font-serif font-medium tabular-nums ${netProfit >= 0 ? "text-foreground" : "text-destructive"}`}>{fmtCurrency(netProfit)}</span>
               </div>
+              {writeoffForRange.total > 0 && (
+                <p className="text-[10px] text-muted-foreground italic mt-2 text-right">
+                  Net Income includes ${writeoffForRange.total.toFixed(2)} in estimated write-offs prorated for this period.
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -336,24 +467,65 @@ const AccountingReports = () => {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="rounded-2xl border border-border/60 bg-gradient-to-br from-card to-secondary/30 p-6 shadow-sm">
               <p className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground font-medium mb-3">Taxable Income</p>
-              <p className="text-3xl font-serif font-light text-foreground tracking-tight">{fmtCurrency(totalRevenue)}</p>
+              <p className="text-3xl font-serif font-light text-foreground tracking-tight">{fmtCurrency(totalRevenue - salesTaxCollected)}</p>
+              {salesTaxCollected > 0 && (
+                <p className="text-[10px] text-muted-foreground mt-1">Net of {salesTaxLabel} collected</p>
+              )}
             </div>
             <div className="rounded-2xl border border-border/60 bg-gradient-to-br from-card to-secondary/30 p-6 shadow-sm">
-              <p className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground font-medium mb-3">Deductible Expenses</p>
-              <p className="text-3xl font-serif font-light text-foreground tracking-tight">{fmtCurrency(totalDeductible)}</p>
+              <p className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground font-medium mb-3">Total Deductible</p>
+              <p className="text-3xl font-serif font-light text-foreground tracking-tight">{fmtCurrency(totalDeductible + writeoffForRange.total)}</p>
+              {writeoffForRange.total > 0 && (
+                <p className="text-[10px] text-muted-foreground mt-1">Includes {fmtCurrency(writeoffForRange.total)} in write-offs</p>
+              )}
             </div>
             <div className="rounded-2xl border border-border/60 bg-gradient-to-br from-card to-accent/20 p-6 shadow-sm">
               <p className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground font-medium mb-3">Net Taxable</p>
-              <p className="text-3xl font-serif font-light text-foreground tracking-tight">{fmtCurrency(totalRevenue - totalDeductible)}</p>
+              <p className="text-3xl font-serif font-light text-foreground tracking-tight">{fmtCurrency(totalRevenue - salesTaxCollected - totalDeductible - writeoffForRange.total)}</p>
             </div>
           </div>
+
+          {/* Sales Tax Liability — owed to gov, not deductible */}
+          {(salesTaxCollected > 0 || totalTaxPaid > 0) && (
+            <div className="rounded-2xl border border-icon-rose/40 bg-gradient-to-br from-card to-icon-rose/10 p-6 shadow-sm">
+              <div className="flex items-center justify-between mb-5">
+                <div>
+                  <h3 className="text-sm font-serif font-medium text-foreground">{salesTaxLabel} Liability</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">Money held in trust for the government — not income, not deductible</p>
+                </div>
+                <span className="text-[10px] tracking-[0.18em] uppercase text-destructive font-medium px-2 py-1 rounded-md bg-destructive/10">Non-Deductible</span>
+              </div>
+              <div className="space-y-1">
+                <div className="flex justify-between items-center py-2.5 border-b border-border/40">
+                  <span className="text-sm text-foreground">{salesTaxLabel} Collected from Clients{salesTaxRate > 0 ? ` (${salesTaxRate}%)` : ""}</span>
+                  <span className="text-sm font-medium tabular-nums">{fmtCurrency(salesTaxCollected)}</span>
+                </div>
+                <div className="flex justify-between items-center py-2.5 border-b border-border/40">
+                  <span className="text-sm text-foreground">{salesTaxLabel} Paid on Expenses <span className="text-[10px] text-muted-foreground ml-1">(input tax credit)</span></span>
+                  <span className="text-sm font-medium tabular-nums">({fmtCurrency(totalTaxPaid)})</span>
+                </div>
+                <div className="flex justify-between items-center py-4 mt-2 px-4 -mx-2 rounded-xl bg-secondary/40">
+                  <span className="text-sm font-serif font-medium text-foreground">Net {salesTaxLabel} Owed to Government</span>
+                  <span className={`text-lg font-serif font-medium tabular-nums ${netSalesTaxOwed >= 0 ? "text-destructive" : "text-foreground"}`}>{fmtCurrency(netSalesTaxOwed)}</span>
+                </div>
+              </div>
+              <p className="text-[10px] text-muted-foreground mt-4 italic">* This is a liability you owe — not an expense you can write off.</p>
+            </div>
+          )}
+
           <div className="rounded-2xl border border-border/60 bg-card p-6 shadow-sm">
-            <h3 className="text-sm font-serif font-medium text-foreground mb-5">Tax Details</h3>
+            <h3 className="text-sm font-serif font-medium text-foreground mb-5">Income Tax Details</h3>
             <div className="space-y-1">
               <div className="flex justify-between items-center py-2.5 border-b border-border/40">
                 <span className="text-sm text-foreground">Gross Revenue</span>
                 <span className="text-sm font-medium tabular-nums">{fmtCurrency(totalRevenue)}</span>
               </div>
+              {salesTaxCollected > 0 && (
+                <div className="flex justify-between items-center py-2 pl-4">
+                  <span className="text-sm text-muted-foreground">— Less: {salesTaxLabel} Collected (liability)</span>
+                  <span className="text-sm text-muted-foreground tabular-nums">({fmtCurrency(salesTaxCollected)})</span>
+                </div>
+              )}
               <div className="flex justify-between items-center py-2.5 border-b border-border/40">
                 <span className="text-sm text-foreground">Total Expenses</span>
                 <span className="text-sm font-medium tabular-nums">({fmtCurrency(totalExpenses)})</span>
@@ -366,13 +538,39 @@ const AccountingReports = () => {
                 <span className="text-sm text-muted-foreground">— Non-Deductible</span>
                 <span className="text-sm text-muted-foreground tabular-nums">{fmtCurrency(totalExpenses - totalDeductible)}</span>
               </div>
-              <div className="flex justify-between items-center py-2.5 border-t border-border/40">
-                <span className="text-sm text-foreground">HST/GST Paid <span className="text-[10px] text-muted-foreground ml-1">(input tax credit)</span></span>
-                <span className="text-sm font-medium tabular-nums">{fmtCurrency(totalTaxPaid)}</span>
-              </div>
+
+              {writeoffForRange.total > 0 && (
+                <>
+                  <div className="flex justify-between items-center py-2.5 border-t border-border/40">
+                    <span className="text-sm text-foreground flex items-center gap-1.5">
+                      <Calculator className="w-3 h-3" /> Estimated Write-Offs
+                    </span>
+                    <span className="text-sm font-medium tabular-nums">({fmtCurrency(writeoffForRange.total)})</span>
+                  </div>
+                  {writeoffForRange.home > 0 && (
+                    <div className="flex justify-between items-center py-2 pl-4">
+                      <span className="text-sm text-muted-foreground">— Home Office</span>
+                      <span className="text-sm text-muted-foreground tabular-nums">{fmtCurrency(writeoffForRange.home)}</span>
+                    </div>
+                  )}
+                  {writeoffForRange.vehicle > 0 && (
+                    <div className="flex justify-between items-center py-2 pl-4">
+                      <span className="text-sm text-muted-foreground">— Vehicle</span>
+                      <span className="text-sm text-muted-foreground tabular-nums">{fmtCurrency(writeoffForRange.vehicle)}</span>
+                    </div>
+                  )}
+                  {writeoffForRange.other > 0 && (
+                    <div className="flex justify-between items-center py-2 pl-4">
+                      <span className="text-sm text-muted-foreground">— Other (Internet, Phone)</span>
+                      <span className="text-sm text-muted-foreground tabular-nums">{fmtCurrency(writeoffForRange.other)}</span>
+                    </div>
+                  )}
+                </>
+              )}
+
               <div className="flex justify-between items-center py-4 mt-2 px-4 -mx-2 rounded-xl bg-secondary/40">
                 <span className="text-sm font-serif font-medium text-foreground">Estimated Taxable Income</span>
-                <span className="text-lg font-serif font-medium text-foreground tabular-nums">{fmtCurrency(totalRevenue - totalDeductible)}</span>
+                <span className="text-lg font-serif font-medium text-foreground tabular-nums">{fmtCurrency(totalRevenue - salesTaxCollected - totalDeductible - writeoffForRange.total)}</span>
               </div>
             </div>
             <p className="text-[10px] text-muted-foreground mt-4 italic">* Estimate only. Consult a tax professional for accurate filing.</p>
