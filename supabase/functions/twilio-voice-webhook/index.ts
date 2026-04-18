@@ -144,7 +144,7 @@ serve(async (req) => {
       const twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   ${greetingTwiml}
-  <Record maxLength="120" playBeep="true" action="${recordCb}" recordingStatusCallback="${recordCb}" recordingStatusCallbackMethod="POST"/>
+  <Record maxLength="120" playBeep="true" action="${recordCb}"/>
   <Say>No message was recorded. Goodbye.</Say>
   <Hangup/>
 </Response>`;

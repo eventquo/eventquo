@@ -81,7 +81,7 @@ serve(async (req) => {
       const twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   ${greetingTwiml}
-  <Record maxLength="120" playBeep="true" action="${escapedRecordingCallbackUrl}" recordingStatusCallback="${escapedRecordingCallbackUrl}" recordingStatusCallbackMethod="POST"/>
+  <Record maxLength="120" playBeep="true" action="${escapedRecordingCallbackUrl}"/>
   <Say>No message was recorded. Goodbye.</Say>
   <Hangup/>
 </Response>`;
@@ -91,24 +91,44 @@ serve(async (req) => {
       });
     }
 
-    // If we have a recording, save it
+    // If we have a recording, save it (idempotent — Twilio may fire both action + status callbacks)
     if (recordingUrl && recordingSid) {
-      await supabaseAdmin.from("voicemails").insert({
-        org_id: orgId,
-        from_number: fromNumber,
-        to_number: toNumber,
-        recording_url: recordingUrl + ".mp3",
-        recording_duration: recordingDuration,
-        twilio_call_sid: callSid,
-        twilio_recording_sid: recordingSid,
-        client_id: clientId,
-      });
-
-      // Get the voicemail ID for linking
-      const { data: vmData } = await supabaseAdmin.from("voicemails")
+      // Check if this recording was already saved
+      const { data: existing } = await supabaseAdmin
+        .from("voicemails")
         .select("id")
         .eq("twilio_recording_sid", recordingSid)
+        .maybeSingle();
+
+      if (existing) {
+        console.log(`Voicemail recording ${recordingSid} already saved, skipping`);
+        const twiml = `<?xml version="1.0" encoding="UTF-8"?>\n<Response><Hangup/></Response>`;
+        return new Response(twiml, { headers: { "Content-Type": "text/xml" } });
+      }
+
+      const { data: inserted, error: insertErr } = await supabaseAdmin
+        .from("voicemails")
+        .insert({
+          org_id: orgId,
+          from_number: fromNumber,
+          to_number: toNumber,
+          recording_url: recordingUrl + ".mp3",
+          recording_duration: recordingDuration,
+          twilio_call_sid: callSid,
+          twilio_recording_sid: recordingSid,
+          client_id: clientId,
+        })
+        .select("id")
         .single();
+
+      if (insertErr) {
+        // Race condition — another callback inserted first; treat as success
+        console.log(`Voicemail insert race for ${recordingSid}:`, insertErr.message);
+        const twiml = `<?xml version="1.0" encoding="UTF-8"?>\n<Response><Hangup/></Response>`;
+        return new Response(twiml, { headers: { "Content-Type": "text/xml" } });
+      }
+
+      const vmData = inserted;
 
       // Log voicemail to contact notes if we have a client_id
       if (clientId && vmData?.id) {
