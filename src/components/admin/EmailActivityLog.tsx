@@ -168,6 +168,35 @@ const EmailActivityLog = () => {
   }, [fetchData]);
 
 
+  // Navigate to the contact's card. If we don't already have client_id,
+  // look up the contact by recipient email.
+  const goToContact = useCallback(async (activity: ActivityEvent) => {
+    const directId = activity.email.client_id;
+    if (directId) {
+      navigate(`/admin/clients/${directId}`);
+      return;
+    }
+    // Pick the appropriate email address based on direction
+    const lookupEmail = activity.type === "received"
+      ? activity.email.sender
+      : activity.email.recipient;
+    if (!lookupEmail) {
+      toast.error("No contact info available");
+      return;
+    }
+    const { data, error } = await supabase
+      .from("clients")
+      .select("id")
+      .eq("email", lookupEmail.toLowerCase())
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) {
+      toast.error(`No contact found for ${lookupEmail}`);
+      return;
+    }
+    navigate(`/admin/clients/${data.id}`);
+  }, [navigate]);
+
 
   // Build activity events from emails
   const activities = useMemo(() => {
