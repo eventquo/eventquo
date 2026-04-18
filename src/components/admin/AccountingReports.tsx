@@ -64,14 +64,18 @@ const AccountingReports = () => {
       includeStripe
         ? supabase.functions.invoke("list-stripe-subscribers", { body: { limit: 100 } })
         : Promise.resolve({ data: null, error: null } as any),
-    ]).then(([{ data: pData }, { data: eData }, stripeRes]: any[]) => {
+      includeStripe
+        ? (supabase.from("hidden_stripe_invoices" as any) as any).select("stripe_invoice_id").eq("org_id", orgId)
+        : Promise.resolve({ data: [] } as any),
+    ]).then(([{ data: pData }, { data: eData }, stripeRes, hiddenRes]: any[]) => {
       const dbPayments = (pData as any[]) || [];
+      const hiddenIds = new Set<string>(((hiddenRes?.data as any[]) || []).map((r: any) => r.stripe_invoice_id));
       let stripePayments: Payment[] = [];
       if (includeStripe && stripeRes?.data?.invoices) {
         // Only count invoices from 2025 onward — exclude legacy 2024 and earlier
         const CUTOFF_TS = Math.floor(new Date("2025-01-01T00:00:00Z").getTime() / 1000);
         stripePayments = (stripeRes.data.invoices as any[])
-          .filter((i) => i.status === "paid" && (i.amount_paid || 0) > 0 && (i.created || 0) >= CUTOFF_TS)
+          .filter((i) => i.status === "paid" && (i.amount_paid || 0) > 0 && (i.created || 0) >= CUTOFF_TS && !hiddenIds.has(i.id))
           .map((i) => ({
             id: `stripe_${i.id}`,
             amount: (i.amount_paid || 0) / 100,

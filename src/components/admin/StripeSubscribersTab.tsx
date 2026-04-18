@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -7,7 +8,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Loader2, RefreshCw, ExternalLink, FileText, Search, DollarSign, AlertCircle, CheckCircle2, XCircle } from "lucide-react";
+import { Loader2, RefreshCw, ExternalLink, FileText, Search, DollarSign, AlertCircle, CheckCircle2, XCircle, Trash2, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 
 interface StripeInvoice {
@@ -59,22 +60,36 @@ const statusStyle = (status: string) => {
 };
 
 const StripeSubscribersTab = () => {
+  const { orgId } = useOrgId();
   const [loading, setLoading] = useState(false);
   const [invoices, setInvoices] = useState<StripeInvoice[]>([]);
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
+  const [showHidden, setShowHidden] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [error, setError] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<StripeInvoice | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [cancelMode, setCancelMode] = useState<"period_end" | "immediate">("period_end");
+  const [hideTarget, setHideTarget] = useState<StripeInvoice | null>(null);
+
+  const loadHidden = async () => {
+    if (!orgId) return;
+    const { data } = await (supabase.from("hidden_stripe_invoices" as any) as any)
+      .select("stripe_invoice_id")
+      .eq("org_id", orgId);
+    setHiddenIds(new Set(((data as any[]) || []).map((r: any) => r.stripe_invoice_id)));
+  };
 
   const load = async () => {
     setLoading(true);
     setError(null);
     try {
-      const { data, error } = await supabase.functions.invoke("list-stripe-subscribers", {
-        body: { limit: 100 },
-      });
+      const [invRes] = await Promise.all([
+        supabase.functions.invoke("list-stripe-subscribers", { body: { limit: 100 } }),
+        loadHidden(),
+      ]);
+      const { data, error } = invRes;
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setInvoices(data?.invoices ?? []);
@@ -85,6 +100,34 @@ const StripeSubscribersTab = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleHide = async () => {
+    if (!hideTarget || !orgId) return;
+    const { data: userRes } = await supabase.auth.getUser();
+    const userId = userRes?.user?.id;
+    if (!userId) { toast.error("Not authenticated"); return; }
+    const { error } = await (supabase.from("hidden_stripe_invoices" as any) as any).insert({
+      org_id: orgId,
+      stripe_invoice_id: hideTarget.id,
+      stripe_customer_id: hideTarget.customer_id,
+      hidden_by: userId,
+    });
+    if (error) { toast.error("Failed to hide invoice"); return; }
+    toast.success("Invoice hidden from view");
+    setHideTarget(null);
+    await loadHidden();
+  };
+
+  const handleUnhide = async (invoiceId: string) => {
+    if (!orgId) return;
+    const { error } = await (supabase.from("hidden_stripe_invoices" as any) as any)
+      .delete()
+      .eq("org_id", orgId)
+      .eq("stripe_invoice_id", invoiceId);
+    if (error) { toast.error("Failed to restore invoice"); return; }
+    toast.success("Invoice restored");
+    await loadHidden();
   };
 
   const handleCancel = async () => {
@@ -112,11 +155,15 @@ const StripeSubscribersTab = () => {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { if (orgId) load(); }, [orgId]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return invoices.filter(inv => {
+      const isHidden = hiddenIds.has(inv.id);
+      // showHidden OFF: exclude hidden. ON: only show hidden.
+      if (!showHidden && isHidden) return false;
+      if (showHidden && !isHidden) return false;
       if (statusFilter !== "all" && inv.status !== statusFilter) return false;
       if (!q) return true;
       return (
@@ -126,7 +173,7 @@ const StripeSubscribersTab = () => {
         (inv.description || "").toLowerCase().includes(q)
       );
     });
-  }, [invoices, search, statusFilter]);
+  }, [invoices, search, statusFilter, hiddenIds, showHidden]);
 
   const totals = useMemo(() => {
     const paid = filtered.filter(i => i.status === "paid").reduce((a, i) => a + (i.amount_paid || 0), 0);
@@ -187,6 +234,16 @@ const StripeSubscribersTab = () => {
             </button>
           ))}
         </div>
+        <Button
+          variant={showHidden ? "default" : "outline"}
+          size="sm"
+          onClick={() => setShowHidden(!showHidden)}
+          className="gap-1.5"
+          title={showHidden ? "Showing hidden invoices" : "Show hidden invoices"}
+        >
+          {showHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+          {showHidden ? `Hidden (${hiddenIds.size})` : "Hidden"}
+        </Button>
         <Button variant="outline" size="sm" onClick={load} disabled={loading} className="gap-1.5">
           {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
           Refresh
@@ -300,6 +357,23 @@ const StripeSubscribersTab = () => {
                               <XCircle className="w-4 h-4" />
                             </button>
                           )}
+                        {showHidden ? (
+                          <button
+                            onClick={() => handleUnhide(inv.id)}
+                            className="text-muted-foreground hover:text-primary transition-colors"
+                            title="Restore (unhide) invoice"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => setHideTarget(inv)}
+                            className="text-muted-foreground hover:text-destructive transition-colors"
+                            title="Hide this invoice from view & reports"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -369,6 +443,35 @@ const StripeSubscribersTab = () => {
             >
               {cancelling ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
               Cancel subscription
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!hideTarget} onOpenChange={(o) => !o && setHideTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hide this Stripe invoice?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Hide invoice{" "}
+              <span className="font-medium text-foreground">
+                {hideTarget?.number || hideTarget?.id.slice(0, 14)}
+              </span>{" "}
+              for{" "}
+              <span className="font-medium text-foreground">
+                {hideTarget?.customer_name || hideTarget?.customer_email || "this customer"}
+              </span>
+              ? It will be removed from the Subscribers list and excluded from accounting reports.
+              Stripe records are not modified — you can restore the invoice later via "Hidden".
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); handleHide(); }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Hide invoice
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
