@@ -25,19 +25,32 @@ serve(async (req) => {
     const token = authHeader.replace("Bearer ", "");
     const { data: userData, error: userError } = await supabaseAdmin.auth.getUser(token);
     if (userError || !userData.user) throw new Error("Unauthorized");
-
-    // Get org_id
-    const { data: roleData } = await supabaseAdmin
-      .from("user_roles")
-      .select("org_id")
-      .eq("user_id", userData.user.id)
-      .eq("role", "admin")
-      .single();
-    if (!roleData?.org_id) throw new Error("No organization found");
-    const orgId = roleData.org_id;
+    const userId = userData.user.id;
 
     const body = await req.json();
     const { action, account_sid, auth_token, phone_number, forward_phone, forward_phones, forward_enabled, voicemail_greeting } = body;
+
+    // Get org_id — allow admin or staff (staff can toggle their own DND / view org members)
+    const { data: roleRow } = await supabaseAdmin
+      .from("user_roles")
+      .select("org_id, role")
+      .eq("user_id", userId)
+      .in("role", ["admin", "staff"])
+      .limit(1)
+      .maybeSingle();
+    if (!roleRow?.org_id) throw new Error("No organization found");
+    const orgId = roleRow.org_id;
+    const isAdmin = roleRow.role === "admin";
+
+    // Restrict mutating actions to admins only
+    const adminOnlyActions = new Set([
+      "save", "remove", "setup_browser_calling", "disable_browser_calling",
+      "configure_webhooks", "update_voice_settings",
+      "save_schedule", "delete_schedule", "upload_schedule_audio",
+    ]);
+    if (adminOnlyActions.has(action) && !isAdmin) {
+      throw new Error("Admin role required");
+    }
 
     if (action === "setup_browser_calling") {
       // Auto-create API Key + TwiML App via Twilio API
