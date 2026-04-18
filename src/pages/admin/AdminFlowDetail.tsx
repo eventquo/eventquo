@@ -469,8 +469,14 @@ const AdminFlowDetail = () => {
     const enrolledIds = new Set((existingEnrollments || []).map((e: any) => e.entity_id));
 
     let count = 0;
+    // Use the actually connected Start trigger events on the canvas — not the
+    // (potentially stale) flow.trigger_event column. Backfill must mirror what
+    // the live engine will enroll on.
+    const connectedEvents = getConnectedStartTriggerEvents(currentFlow);
+    const hasEvent = (e: string) => connectedEvents.includes(e);
+
     if (currentFlow.trigger_entity === "contact") {
-      if (currentFlow.trigger_event === "created" || currentFlow.trigger_event === "type_changed") {
+      if (hasEvent("created") || hasEvent("type_changed")) {
         const clients = await fetchAllRows<any>((from, to) =>
           (supabase.from("clients") as any)
             .select("id")
@@ -478,7 +484,7 @@ const AdminFlowDetail = () => {
             .range(from, to)
         );
         count = (clients || []).filter((c: any) => !enrolledIds.has(c.id)).length;
-      } else if (currentFlow.trigger_event === "tag_added") {
+      } else if (hasEvent("tag_added")) {
         const { tagIds, tagGroupId } = getConnectedStartTriggerConfig(currentFlow.conditions || {});
         if (tagIds.length > 0 || tagGroupId) {
           let tagIdsToMatch: string[] = [];
@@ -513,7 +519,7 @@ const AdminFlowDetail = () => {
           .select("client_id, clients!inner(org_id)")
           .eq("clients.org_id", currentFlow.org_id)
           .range(from, to);
-        if (currentFlow.trigger_event === "payment_paid") {
+        if (hasEvent("payment_paid")) {
           query = query.eq("status", "paid");
         }
         return query;
