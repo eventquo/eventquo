@@ -8,6 +8,7 @@ import {
   TrendingUp, Briefcase, HandCoins,
 } from "lucide-react";
 import { format, addDays, startOfYear, isAfter, isBefore, parseISO } from "date-fns";
+import DndToggleCard from "@/components/DndToggleCard";
 
 interface AssignedBlock {
   blockId: string;
@@ -170,6 +171,11 @@ const StaffDashboard = () => {
       <div className="mb-6">
         <h1 className="text-2xl font-serif font-medium text-foreground">Dashboard</h1>
         <p className="text-sm text-muted-foreground mt-1">Welcome back — here's your overview.</p>
+      </div>
+
+      {/* DND toggle (only renders if user has an assigned forward phone) */}
+      <div className="mb-4">
+        <DndToggleCard />
       </div>
 
       {/* Stat Cards */}

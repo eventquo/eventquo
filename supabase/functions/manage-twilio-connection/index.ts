@@ -529,6 +529,23 @@ serve(async (req) => {
       });
     }
 
+    // ===== Get the current user's assigned phone + DND status =====
+    if (action === "get_my_phone") {
+      const { data: conn } = await supabaseAdmin
+        .from("org_twilio_connections")
+        .select("forward_phones, forward_enabled")
+        .eq("org_id", orgId)
+        .eq("is_active", true)
+        .maybeSingle();
+      const arr = Array.isArray(conn?.forward_phones) ? conn!.forward_phones as any[] : [];
+      const mine = arr.find((it: any) => typeof it === "object" && it?.user_id === userId) || null;
+      return new Response(JSON.stringify({
+        has_phone: !!mine,
+        phone: mine,
+        forward_enabled: conn?.forward_enabled ?? false,
+      }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     // ===== A user toggles their own DND (ring on/off) for their assigned phone =====
     if (action === "toggle_my_ring") {
       const ring = body.ring_enabled !== false;
