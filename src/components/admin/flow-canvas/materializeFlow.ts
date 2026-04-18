@@ -99,7 +99,16 @@ function orderFoldersByEdges(input: MaterializeInput): string[] {
   const visited = new Set<string>();
   const ordered: string[] = [];
 
-  // BFS from each start trigger
+  // Identify pull/stop trigger node IDs — these are NEVER walked through during
+  // forward traversal. Pulls only redirect when their event fires; stops only
+  // remove contacts. They must not block or consume flow progression.
+  const skipNodeIds = new Set<string>();
+  for (const [id, t] of Object.entries(canvasTriggers)) {
+    const beh = t?.behavior || "start";
+    if (beh === "pull" || beh === "stop") skipNodeIds.add(id);
+  }
+
+  // BFS from each start trigger, skipping over pull/stop trigger nodes entirely
   const startTriggerIds = Object.entries(canvasTriggers)
     .filter(([, t]) => (t?.behavior || "start") === "start")
     .map(([id]) => id);
@@ -109,6 +118,7 @@ function orderFoldersByEdges(input: MaterializeInput): string[] {
     const node = queue.shift()!;
     const targets = adj[node] || [];
     for (const t of targets) {
+      if (skipNodeIds.has(t)) continue; // pull/stop nodes are invisible to forward flow
       if (folderIds.has(t) && !visited.has(t)) {
         visited.add(t);
         ordered.push(t);
@@ -120,6 +130,17 @@ function orderFoldersByEdges(input: MaterializeInput): string[] {
       }
     }
   }
+
+  // Append any folders that had no path from a start trigger (orphans) so they
+  // still get persisted but at the end. They won't run unless connected.
+  for (const id of folderIds) {
+    if (!visited.has(id)) {
+      ordered.push(id);
+    }
+  }
+
+  return ordered;
+}
 
   // Append any folders that had no path from a start trigger (orphans) so they
   // still get persisted but at the end. They won't run unless connected.
