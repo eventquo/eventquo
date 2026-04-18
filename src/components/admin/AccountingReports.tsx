@@ -256,6 +256,19 @@ const AccountingReports = () => {
 
   return (
     <div>
+      {/* Ask Quo AI */}
+      <div className="flex justify-center mb-4">
+        <Button
+          onClick={() => setAiOpen(true)}
+          className="bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:from-purple-700 hover:to-blue-700 shadow-md"
+          size="sm"
+        >
+          <Sparkles className="w-4 h-4 mr-2" />
+          Ask Quo AI for a Report
+          <span className="ml-2 text-[10px] opacity-90 bg-white/20 px-1.5 py-0.5 rounded-full">5 Quos</span>
+        </Button>
+      </div>
+
       {/* Report Selector + Date Range */}
       <div className="flex flex-col items-center gap-4 mb-8">
         <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
@@ -286,6 +299,8 @@ const AccountingReports = () => {
           <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="text-xs h-8 w-36 border-0 bg-transparent focus-visible:ring-0 shadow-none" />
         </div>
       </div>
+
+      <AiAccountingReportDialog open={aiOpen} onOpenChange={setAiOpen} />
 
       {/* P&L Report */}
       {view === "pnl" && (
