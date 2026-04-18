@@ -826,6 +826,9 @@ const AdminFlowDetail = () => {
       updatedConditions.materialization = {
         folderOrder: materialization.folderOrder,
         folderStepIds: materialization.folderStepIds,
+        folderFirstStepId: materialization.folderFirstStepId,
+        pullRoutes: materialization.pullRoutes,
+        stopRoutes: materialization.stopRoutes,
         totalSteps: materialization.totalSteps,
         materializedAt: new Date().toISOString(),
       };
