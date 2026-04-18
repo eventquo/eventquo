@@ -537,7 +537,7 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColo
       return;
     }
     if (audioRef.current) audioRef.current.pause();
-    const audio = new Audio(vm.recording_url);
+    const audio = new Audio(proxyTwilioMedia(vm.recording_url));
     audio.play();
     audio.onended = () => setPlayingId(null);
     audioRef.current = audio;
