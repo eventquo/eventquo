@@ -282,6 +282,17 @@ Deno.serve(async (req) => {
             email_id: emailRow?.id || null,
           }).eq("id", r.id);
 
+          // Persist link→tag mappings
+          if (emailRow?.id && linkTagMappings.length > 0) {
+            await supabase.from("email_link_tags").insert(
+              linkTagMappings.map(m => ({
+                email_id: emailRow.id,
+                url: m.url,
+                tag_id: m.tagId,
+              }))
+            );
+          }
+
           totalSent++;
           if (SEND_DELAY_MS > 0) await new Promise((res) => setTimeout(res, SEND_DELAY_MS));
         } catch (err) {
