@@ -16,6 +16,7 @@ export const ROUTES = {
   featureEmailMarketing: "/features/email-marketing-template-builder-for-events",
   featureAccounting: "/features/accounting-and-reports-for-event-planners",
   featureMobileApp: "/features/mobile-app-pwa-for-event-planners",
+  featureAi: "/features/ai-tools-for-event-planners",
   contact: "/contact-eventquo",
   demo: "/book-demo-event-planner-crm",
   beta: "/beta-signup-event-planning-crm",
