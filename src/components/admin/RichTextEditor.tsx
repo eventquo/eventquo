@@ -118,16 +118,28 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
     },
   });
 
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [linkInitialUrl, setLinkInitialUrl] = useState("");
+  const [linkInitialTagId, setLinkInitialTagId] = useState<string | null>(null);
+
   const toggleLink = useCallback(() => {
     if (!editor) return;
     if (editor.isActive("link")) {
       editor.chain().focus().unsetLink().run();
       return;
     }
-    const url = window.prompt("Enter URL:");
-    if (url) {
-      editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
-    }
+    const attrs = editor.getAttributes("link");
+    setLinkInitialUrl(attrs.href || "");
+    setLinkInitialTagId(attrs["data-tag-id"] || null);
+    setLinkDialogOpen(true);
+  }, [editor]);
+
+  const handleLinkSubmit = useCallback((url: string, tagId: string | null) => {
+    if (!editor || !url) return;
+    editor.chain().focus().extendMarkRange("link").setLink({
+      href: url,
+      ...(tagId ? { "data-tag-id": tagId } : {}),
+    } as any).run();
   }, [editor]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
