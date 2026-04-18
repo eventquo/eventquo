@@ -42,7 +42,7 @@ serve(async (req) => {
     // Find the org by their Twilio phone number
     const { data: twilioConn, error: connError } = await supabaseAdmin
       .from("org_twilio_connections")
-      .select("org_id, phone_number, forward_phone, forward_enabled, voicemail_greeting")
+      .select("org_id, phone_number, forward_phone, forward_phones, forward_enabled, voicemail_greeting")
       .eq("phone_number", calledNumber)
       .eq("is_active", true)
       .single();
@@ -140,21 +140,25 @@ serve(async (req) => {
     const escapedVoicemailCallbackUrl = escapeXml(voicemailCallbackUrl);
 
     const browserClientId = `admin-${twilioConn.org_id}`;
-    let twiml: string;
 
-    console.log("forward_enabled:", twilioConn.forward_enabled, "forward_phone:", twilioConn.forward_phone);
+    // Collect all forwarding numbers (new array + legacy single field for backwards compat)
+    const forwardNumbers = collectForwardNumbers(twilioConn);
+    console.log("forward_enabled:", twilioConn.forward_enabled, "forward numbers:", forwardNumbers);
 
-    // Primary: ring the in-app browser dialer via WebRTC Client
-    // Fallback: if no answer after 25s, go to voicemail
-    twiml = `<?xml version="1.0" encoding="UTF-8"?>
+    // Build the Dial element: ring browser + all cell phones simultaneously.
+    // First to answer wins; the others stop ringing automatically.
+    const numberDials = (twilioConn.forward_enabled ? forwardNumbers : [])
+      .map((n) => `    <Number>${escapeXml(n)}</Number>`)
+      .join("\n");
+
+    const twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-  <Dial timeout="25" action="${escapedVoicemailCallbackUrl}">
-    <Client>${escapeXml(browserClientId)}</Client>${twilioConn.forward_enabled && twilioConn.forward_phone ? `
-    <Number>${escapeXml(twilioConn.forward_phone)}</Number>` : ""}
+  <Dial timeout="25" action="${escapedVoicemailCallbackUrl}" answerOnBridge="true">
+    <Client>${escapeXml(browserClientId)}</Client>${numberDials ? "\n" + numberDials : ""}
   </Dial>
 </Response>`;
 
-    console.log("Returning TwiML:", twiml.substring(0, 200));
+    console.log("Returning TwiML:", twiml.substring(0, 400));
 
     return new Response(twiml, {
       headers: { "Content-Type": "text/xml" },
@@ -171,6 +175,21 @@ serve(async (req) => {
     });
   }
 });
+
+function collectForwardNumbers(conn: any): string[] {
+  const out: string[] = [];
+  const arr = Array.isArray(conn.forward_phones) ? conn.forward_phones : [];
+  for (const item of arr) {
+    const num = typeof item === "string" ? item : item?.number;
+    if (num && typeof num === "string" && num.trim()) out.push(num.trim());
+  }
+  // Legacy fallback: include single forward_phone if list is empty
+  if (out.length === 0 && conn.forward_phone && typeof conn.forward_phone === "string") {
+    out.push(conn.forward_phone.trim());
+  }
+  // Dedupe
+  return Array.from(new Set(out));
+}
 
 function escapeXml(str: string): string {
   return str

@@ -1,7 +1,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 
-// Simple TwiML endpoint that bridges an answered call to a destination number.
-// Called by Twilio when the admin picks up their phone during a click-to-call.
+// TwiML endpoint that bridges an answered leg to a destination number.
+// Called by Twilio when one of the admin's phones (or browser) picks up
+// during a click-to-call. The first leg to answer wins; the others stop ringing.
 
 serve(async (req) => {
   if (req.method === "GET" || req.method === "POST") {
@@ -16,11 +17,11 @@ serve(async (req) => {
       );
     }
 
-    // When the admin answers, connect them to the destination number
+    // When a leg answers, connect them to the destination number
     const twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Say>Connecting your call now.</Say>
-  <Dial callerId="${escapeXml(callerId)}">
+  <Dial callerId="${escapeXml(callerId)}" answerOnBridge="true">
     <Number>${escapeXml(dialTo)}</Number>
   </Dial>
 </Response>`;
