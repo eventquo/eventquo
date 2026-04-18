@@ -369,7 +369,33 @@ const AdminPayments = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Accounting">
     <div>
-      <AdminPageHeader title="Accounting">
+      <AdminPageHeader
+        title="Accounting"
+        tabs={
+          <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
+            {([
+              { key: "subscribers" as const, label: "Subscribers", icon: Users, show: orgId === SUBSCRIBERS_ORG_ID },
+              { key: "invoices" as const, label: "Invoices", icon: CreditCard, show: true },
+              { key: "expenses" as const, label: "Expenses", icon: Receipt, show: true },
+              { key: "reports" as const, label: "Reports", icon: BarChart3, show: true },
+            ]).filter(t => t.show).map(tab => (
+              <button
+                key={tab.key}
+                onClick={() => setAccountingTab(tab.key)}
+                className={cn(
+                  "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
+                  accountingTab === tab.key
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <tab.icon className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{tab.label}</span>
+              </button>
+            ))}
+          </div>
+        }
+      >
         <div className="flex items-center gap-2">
           {accountingTab === "invoices" && (
             <Button size="sm" onClick={() => { resetInvoiceForm(); setEditingPaymentId(null); setShowInvoiceDialog(true); }} className="gap-2">
@@ -384,32 +410,6 @@ const AdminPayments = () => {
         </div>
       </AdminPageHeader>
       <>
-
-      {/* Accounting Sub-tabs */}
-      <div className="flex justify-center mb-6">
-        <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
-          {([
-            { key: "subscribers" as const, label: "Subscribers", icon: Users, show: orgId === SUBSCRIBERS_ORG_ID },
-            { key: "invoices" as const, label: "Invoices", icon: CreditCard, show: true },
-            { key: "expenses" as const, label: "Expenses", icon: Receipt, show: true },
-            { key: "reports" as const, label: "Reports", icon: BarChart3, show: true },
-          ]).filter(t => t.show).map(tab => (
-            <button
-              key={tab.key}
-              onClick={() => setAccountingTab(tab.key)}
-              className={cn(
-                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all",
-                accountingTab === tab.key
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <tab.icon className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{tab.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
 
       {/* Expenses Tab */}
       {accountingTab === "expenses" && <ExpensesTab onAddRef={addExpenseRef} />}
