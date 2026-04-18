@@ -217,10 +217,18 @@ serve(async (req) => {
           ? forward_phones
               .map((it: any) => {
                 const number = typeof it === "string" ? it : it?.number;
+                if (!number || typeof number !== "string" || !number.trim()) return null;
                 const label = typeof it === "object" ? it?.label : undefined;
-                return number && typeof number === "string" && number.trim()
-                  ? { number: number.trim(), ...(label ? { label: String(label).trim() } : {}) }
-                  : null;
+                const extension = typeof it === "object" ? it?.extension : undefined;
+                const userId = typeof it === "object" ? it?.user_id : undefined;
+                const ringEnabled = typeof it === "object" ? it?.ring_enabled : true;
+                return {
+                  number: number.trim(),
+                  ...(label ? { label: String(label).trim() } : {}),
+                  ...(extension ? { extension: String(extension).trim() } : {}),
+                  ...(userId ? { user_id: String(userId) } : {}),
+                  ring_enabled: ringEnabled !== false,
+                };
               })
               .filter(Boolean)
           : [];
