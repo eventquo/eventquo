@@ -406,14 +406,55 @@ const AccountingReports = () => {
                   <span className="text-sm text-muted-foreground tabular-nums">({fmtCurrency(cat.total)})</span>
                 </div>
               ))}
-              <div className="flex justify-between items-center py-3 border-t border-b border-border/40">
+              <div className="flex justify-between items-center py-3 border-t border-border/40">
                 <span className="text-sm font-medium text-foreground">Total Expenses</span>
                 <span className="text-sm font-semibold text-foreground tabular-nums">({fmtCurrency(totalExpenses)})</span>
               </div>
+
+              {writeoffForRange.total > 0 && (
+                <>
+                  <div className="pt-3 pb-1">
+                    <p className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground mb-1 flex items-center gap-1.5">
+                      <Calculator className="w-3 h-3" /> Estimated Write-Offs
+                      <span className="text-[9px] text-muted-foreground/70 normal-case tracking-normal ml-1">(non-cash, tax-deductible)</span>
+                    </p>
+                  </div>
+                  {writeoffForRange.home > 0 && (
+                    <div className="flex justify-between items-center py-2 pl-4">
+                      <span className="text-sm text-muted-foreground flex items-center gap-2">
+                        <Home className="w-3 h-3" /> Home Office
+                      </span>
+                      <span className="text-sm text-muted-foreground tabular-nums">({fmtCurrency(writeoffForRange.home)})</span>
+                    </div>
+                  )}
+                  {writeoffForRange.vehicle > 0 && (
+                    <div className="flex justify-between items-center py-2 pl-4">
+                      <span className="text-sm text-muted-foreground">Vehicle</span>
+                      <span className="text-sm text-muted-foreground tabular-nums">({fmtCurrency(writeoffForRange.vehicle)})</span>
+                    </div>
+                  )}
+                  {writeoffForRange.other > 0 && (
+                    <div className="flex justify-between items-center py-2 pl-4">
+                      <span className="text-sm text-muted-foreground">Other (Internet, Phone, etc.)</span>
+                      <span className="text-sm text-muted-foreground tabular-nums">({fmtCurrency(writeoffForRange.other)})</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between items-center py-3 border-t border-b border-border/40">
+                    <span className="text-sm font-medium text-foreground">Total Write-Offs</span>
+                    <span className="text-sm font-semibold text-foreground tabular-nums">({fmtCurrency(writeoffForRange.total)})</span>
+                  </div>
+                </>
+              )}
+
               <div className="flex justify-between items-center py-4 mt-2 px-4 -mx-2 rounded-xl bg-secondary/40">
                 <span className="text-sm font-serif font-medium text-foreground">Net Income</span>
                 <span className={`text-lg font-serif font-medium tabular-nums ${netProfit >= 0 ? "text-foreground" : "text-destructive"}`}>{fmtCurrency(netProfit)}</span>
               </div>
+              {writeoffForRange.total > 0 && (
+                <p className="text-[10px] text-muted-foreground italic mt-2 text-right">
+                  Net Income includes ${writeoffForRange.total.toFixed(2)} in estimated write-offs prorated for this period.
+                </p>
+              )}
             </div>
           </div>
         </div>
