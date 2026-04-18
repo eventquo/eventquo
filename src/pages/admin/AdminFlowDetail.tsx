@@ -151,6 +151,34 @@ function getConnectedStartTriggerConfig(conditions: any): { tagIds: string[]; ta
   return { tagIds: legacyTagIds.filter(Boolean), tagGroupId: null };
 }
 
+/**
+ * Returns the set of distinct trigger events declared by CONNECTED Start
+ * triggers on the canvas. Falls back to the flow row's trigger_event when no
+ * canvas triggers are present (legacy flows).
+ *
+ * Backfill must enroll only contacts matching what the Start trigger actually
+ * listens for — not whatever stale value sits on the flows row.
+ */
+function getConnectedStartTriggerEvents(flow: { trigger_event?: string; conditions?: any }): string[] {
+  const conditions = flow?.conditions || {};
+  const canvasTriggers = conditions.canvas_triggers || {};
+  const customEdges = Array.isArray(conditions.custom_edges) ? conditions.custom_edges : [];
+  const entries = Object.entries(canvasTriggers) as [string, { triggerValue?: string; behavior?: string }][];
+
+  if (entries.length === 0) {
+    return flow?.trigger_event ? [flow.trigger_event] : [];
+  }
+
+  const connectedSourceIds = new Set(customEdges.map((e: any) => e?.source).filter(Boolean));
+  const events = new Set<string>();
+  for (const [nodeId, t] of entries) {
+    if ((t?.behavior || "start") !== "start") continue;
+    if (!connectedSourceIds.has(nodeId)) continue;
+    if (t?.triggerValue) events.add(t.triggerValue);
+  }
+  return [...events];
+}
+
 async function fetchAllRows<T>(fetchPage: (from: number, to: number) => Promise<{ data: T[] | null; error?: { message?: string } | null }>, pageSize = 1000): Promise<T[]> {
   const rows: T[] = [];
 
