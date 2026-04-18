@@ -4621,6 +4621,7 @@ export type Database = {
           created_at: string | null
           forward_enabled: boolean
           forward_phone: string | null
+          forward_phones: Json
           id: string
           is_active: boolean | null
           org_id: string
@@ -4638,6 +4639,7 @@ export type Database = {
           created_at?: string | null
           forward_enabled?: boolean
           forward_phone?: string | null
+          forward_phones?: Json
           id?: string
           is_active?: boolean | null
           org_id: string
@@ -4655,6 +4657,7 @@ export type Database = {
           created_at?: string | null
           forward_enabled?: boolean
           forward_phone?: string | null
+          forward_phones?: Json
           id?: string
           is_active?: boolean | null
           org_id?: string
