@@ -803,7 +803,7 @@ const AdminFlowDetail = () => {
     // ── Materialize folder actions into flow_steps so the engine can run them.
     // Only runs when the flow uses the V2 canvas (has triggers or folders).
     // Legacy step-based flows are untouched.
-    let materialization: { folderOrder: string[]; folderStepIds: Record<string, string[]>; totalSteps: number } | null = null;
+    let materialization: Awaited<ReturnType<typeof materializeFlowToSteps>> | null = null;
     const usesV2Canvas =
       Object.keys(nextCanvasTriggers).length > 0 ||
       Object.keys(nextCanvasFolders).length > 0;
@@ -826,6 +826,9 @@ const AdminFlowDetail = () => {
       updatedConditions.materialization = {
         folderOrder: materialization.folderOrder,
         folderStepIds: materialization.folderStepIds,
+        folderFirstStepId: materialization.folderFirstStepId,
+        pullRoutes: materialization.pullRoutes,
+        stopRoutes: materialization.stopRoutes,
         totalSteps: materialization.totalSteps,
         materializedAt: new Date().toISOString(),
       };

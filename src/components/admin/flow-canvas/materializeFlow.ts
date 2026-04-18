@@ -46,11 +46,37 @@ export interface MaterializeInput {
   edges: CanvasEdge[];
 }
 
+export interface PullTriggerRoute {
+  /** canvas trigger node id (the pull trigger) */
+  triggerNodeId: string;
+  /** trigger event metadata for matching at runtime */
+  triggerValue: string;
+  subOption?: string;
+  tagIds?: string[];
+  /** stepId of the first action in the folder this pull jumps to (null if pull isn't connected) */
+  targetStepId: string | null;
+  /** folderId of the jump target (for stat aggregation / debugging) */
+  targetFolderId: string | null;
+}
+
+export interface StopTriggerRoute {
+  triggerNodeId: string;
+  triggerValue: string;
+  subOption?: string;
+  tagIds?: string[];
+}
+
 export interface MaterializeResult {
   /** Sequence of folder IDs in execution order (by edge traversal). */
   folderOrder: string[];
   /** folderId → stepIds (in order) generated for that folder. */
   folderStepIds: Record<string, string[]>;
+  /** folderId → first stepId (entry point for pull jumps). */
+  folderFirstStepId: Record<string, string>;
+  /** Pull trigger routes — used by the engine to redirect enrolled contacts. */
+  pullRoutes: PullTriggerRoute[];
+  /** Stop trigger configurations — used to evict contacts mid-flow. */
+  stopRoutes: StopTriggerRoute[];
   /** total flow_steps rows after materialization. */
   totalSteps: number;
 }
@@ -73,7 +99,16 @@ function orderFoldersByEdges(input: MaterializeInput): string[] {
   const visited = new Set<string>();
   const ordered: string[] = [];
 
-  // BFS from each start trigger
+  // Identify pull/stop trigger node IDs — these are NEVER walked through during
+  // forward traversal. Pulls only redirect when their event fires; stops only
+  // remove contacts. They must not block or consume flow progression.
+  const skipNodeIds = new Set<string>();
+  for (const [id, t] of Object.entries(canvasTriggers)) {
+    const beh = t?.behavior || "start";
+    if (beh === "pull" || beh === "stop") skipNodeIds.add(id);
+  }
+
+  // BFS from each start trigger, skipping over pull/stop trigger nodes entirely
   const startTriggerIds = Object.entries(canvasTriggers)
     .filter(([, t]) => (t?.behavior || "start") === "start")
     .map(([id]) => id);
@@ -83,6 +118,7 @@ function orderFoldersByEdges(input: MaterializeInput): string[] {
     const node = queue.shift()!;
     const targets = adj[node] || [];
     for (const t of targets) {
+      if (skipNodeIds.has(t)) continue; // pull/stop nodes are invisible to forward flow
       if (folderIds.has(t) && !visited.has(t)) {
         visited.add(t);
         ordered.push(t);
@@ -104,6 +140,52 @@ function orderFoldersByEdges(input: MaterializeInput): string[] {
   }
 
   return ordered;
+}
+
+/**
+ * Build pull trigger routes: each pull trigger node connected by an edge to a
+ * folder stores (trigger event metadata) → (target folder's first stepId).
+ * Pull triggers without an outgoing folder edge are ignored.
+ */
+function buildPullRoutes(
+  input: MaterializeInput,
+  folderFirstStepId: Record<string, string>,
+): PullTriggerRoute[] {
+  const { canvasTriggers, canvasFolders, edges } = input;
+  const folderIds = new Set(Object.keys(canvasFolders));
+  const routes: PullTriggerRoute[] = [];
+
+  for (const [nodeId, t] of Object.entries(canvasTriggers)) {
+    if ((t?.behavior || "start") !== "pull") continue;
+    // Find first edge from this pull trigger to a folder
+    const edge = edges.find((e) => e.source === nodeId && folderIds.has(e.target));
+    const targetFolderId = edge?.target || null;
+    const targetStepId = targetFolderId ? folderFirstStepId[targetFolderId] || null : null;
+    routes.push({
+      triggerNodeId: nodeId,
+      triggerValue: t?.triggerValue || "",
+      subOption: t?.subOption,
+      tagIds: t?.tagIds?.length ? t.tagIds : (t?.tagId ? [t.tagId] : []),
+      targetStepId,
+      targetFolderId,
+    });
+  }
+  return routes;
+}
+
+function buildStopRoutes(input: MaterializeInput): StopTriggerRoute[] {
+  const { canvasTriggers } = input;
+  const routes: StopTriggerRoute[] = [];
+  for (const [nodeId, t] of Object.entries(canvasTriggers)) {
+    if ((t?.behavior || "start") !== "stop") continue;
+    routes.push({
+      triggerNodeId: nodeId,
+      triggerValue: t?.triggerValue || "",
+      subOption: t?.subOption,
+      tagIds: t?.tagIds?.length ? t.tagIds : (t?.tagId ? [t.tagId] : []),
+    });
+  }
+  return routes;
 }
 
 /** Map a FolderAction.actionType to a flow_steps.action_type enum value. */
@@ -207,9 +289,22 @@ export async function materializeFlowToSteps(
     }
   }
 
+  // Compute first-step IDs per folder for pull jump targets
+  const folderFirstStepId: Record<string, string> = {};
+  for (const folderId of folderOrder) {
+    const ids = folderStepIds[folderId] || [];
+    if (ids.length > 0) folderFirstStepId[folderId] = ids[0];
+  }
+
+  const pullRoutes = buildPullRoutes(input, folderFirstStepId);
+  const stopRoutes = buildStopRoutes(input);
+
   return {
     folderOrder,
     folderStepIds,
+    folderFirstStepId,
+    pullRoutes,
+    stopRoutes,
     totalSteps: rowsToUpsert.length,
   };
 }
