@@ -36,7 +36,7 @@ serve(async (req) => {
     if (!roleData?.org_id) throw new Error("No organization found");
     const orgId = roleData.org_id;
 
-    const { action, account_sid, auth_token, phone_number, forward_phone, forward_enabled, voicemail_greeting } = await req.json();
+    const { action, account_sid, auth_token, phone_number, forward_phone, forward_phones, forward_enabled, voicemail_greeting } = await req.json();
 
     if (action === "setup_browser_calling") {
       // Auto-create API Key + TwiML App via Twilio API
@@ -128,7 +128,7 @@ serve(async (req) => {
     if (action === "check") {
       const { data } = await supabaseAdmin
         .from("org_twilio_connections")
-        .select("account_sid, auth_token, account_name, phone_number, is_active, forward_phone, forward_enabled, voicemail_greeting, api_key_sid, twiml_app_sid")
+        .select("account_sid, auth_token, account_name, phone_number, is_active, forward_phone, forward_phones, forward_enabled, voicemail_greeting, api_key_sid, twiml_app_sid")
         .eq("org_id", orgId)
         .eq("is_active", true)
         .single();
@@ -152,6 +152,16 @@ serve(async (req) => {
           console.error("Failed to fetch Twilio balance:", e);
         }
 
+        // Normalize forward_phones — fall back to legacy single field if empty
+        let forwardPhonesOut: Array<{ number: string; label?: string }> = [];
+        if (Array.isArray(data.forward_phones) && data.forward_phones.length > 0) {
+          forwardPhonesOut = data.forward_phones
+            .map((it: any) => (typeof it === "string" ? { number: it } : { number: it?.number, label: it?.label }))
+            .filter((it: any) => it.number);
+        } else if (data.forward_phone) {
+          forwardPhonesOut = [{ number: data.forward_phone, label: "Primary" }];
+        }
+
         return new Response(
           JSON.stringify({
             connected: true,
@@ -159,6 +169,7 @@ serve(async (req) => {
             phone_number: data.phone_number,
             forward_enabled: data.forward_enabled ?? false,
             forward_phone: data.forward_phone || "",
+            forward_phones: forwardPhonesOut,
             voicemail_greeting: data.voicemail_greeting || "Please leave a message after the beep.",
             webhook_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/twilio-voice-webhook`,
             sms_webhook_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/twilio-sms-webhook`,
@@ -180,6 +191,23 @@ serve(async (req) => {
       };
       if (forward_enabled !== undefined) updatePayload.forward_enabled = forward_enabled;
       if (forward_phone !== undefined) updatePayload.forward_phone = forward_phone || null;
+      if (forward_phones !== undefined) {
+        // Normalize: array of {number, label?}
+        const normalized = Array.isArray(forward_phones)
+          ? forward_phones
+              .map((it: any) => {
+                const number = typeof it === "string" ? it : it?.number;
+                const label = typeof it === "object" ? it?.label : undefined;
+                return number && typeof number === "string" && number.trim()
+                  ? { number: number.trim(), ...(label ? { label: String(label).trim() } : {}) }
+                  : null;
+              })
+              .filter(Boolean)
+          : [];
+        updatePayload.forward_phones = normalized;
+        // Keep legacy single field in sync with the first entry for backwards compat
+        updatePayload.forward_phone = (normalized as any[])[0]?.number || null;
+      }
       if (voicemail_greeting !== undefined) updatePayload.voicemail_greeting = voicemail_greeting || "Please leave a message after the beep.";
 
       console.log("Updating voice settings:", updatePayload);

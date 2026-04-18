@@ -46,10 +46,10 @@ serve(async (req) => {
       throw new Error("Communication Hub add-on is not active.");
     }
 
-    // Get Twilio credentials + forward phone
+    // Get Twilio credentials + forward phones
     const { data: twilio } = await supabaseAdmin
       .from("org_twilio_connections")
-      .select("account_sid, auth_token, phone_number, forward_phone, forward_enabled")
+      .select("account_sid, auth_token, phone_number, forward_phone, forward_phones, forward_enabled")
       .eq("org_id", orgId)
       .eq("is_active", true)
       .single();
@@ -94,51 +94,81 @@ serve(async (req) => {
     const twilioNumber = twilio.phone_number;
     if (!twilioNumber) throw new Error("No Twilio phone number configured.");
 
-    // The admin's cell phone — we call THIS number first
-    const adminPhone = twilio.forward_phone;
-    if (!adminPhone) {
-      throw new Error("No forwarding phone number set. Go to Settings → Connections & APIs → Twilio → enable call forwarding and enter your cell phone number.");
+    // Collect all admin cell phones (new array + legacy single field for backwards compat)
+    const adminPhones: string[] = [];
+    const arr = Array.isArray(twilio.forward_phones) ? twilio.forward_phones : [];
+    for (const item of arr) {
+      const num = typeof item === "string" ? item : item?.number;
+      if (num && typeof num === "string" && num.trim()) adminPhones.push(num.trim());
+    }
+    if (adminPhones.length === 0 && twilio.forward_phone) {
+      adminPhones.push(twilio.forward_phone);
     }
 
-    // Build the TwiML bridge URL — when admin answers, Twilio dials the destination
+    if (adminPhones.length === 0) {
+      throw new Error("No forwarding phone numbers set. Go to Settings → Connections & APIs → Twilio → enable call forwarding and add at least one cell phone number.");
+    }
+
+    // Build the TwiML bridge URL — when ANY phone answers, Twilio dials the destination
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const bridgeUrl = `${supabaseUrl}/functions/v1/twilio-dial-bridge?dial_to=${encodeURIComponent(to)}&caller_id=${encodeURIComponent(twilioNumber)}`;
 
-    // Step 1: Call the ADMIN's phone
-    // Step 2: When admin picks up, TwiML bridge connects them to the destination
-    const twilioRes = await fetch(
-      `https://api.twilio.com/2010-04-01/Accounts/${twilio.account_sid}/Calls.json`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: "Basic " + btoa(`${twilio.account_sid}:${twilio.auth_token}`),
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: new URLSearchParams({
-          To: adminPhone,       // Call the admin first
-          From: twilioNumber,   // Show Twilio number as caller ID
-          Url: bridgeUrl,       // When answered, bridge to destination
-        }),
-      }
+    // Fork-dial: place a call to each admin phone in parallel.
+    // The first one to answer gets bridged to the destination via the TwiML.
+    // The remaining outbound legs are cancelled when one answers (Twilio will
+    // attempt to deliver to all but only one will pick up the bridge).
+    const twilioAuth = "Basic " + btoa(`${twilio.account_sid}:${twilio.auth_token}`);
+    const callResults = await Promise.all(
+      adminPhones.map(async (phone) => {
+        try {
+          const res = await fetch(
+            `https://api.twilio.com/2010-04-01/Accounts/${twilio.account_sid}/Calls.json`,
+            {
+              method: "POST",
+              headers: {
+                Authorization: twilioAuth,
+                "Content-Type": "application/x-www-form-urlencoded",
+              },
+              body: new URLSearchParams({
+                To: phone,
+                From: twilioNumber,
+                Url: bridgeUrl,
+                Timeout: "25",
+              }),
+            }
+          );
+          const data = await res.json();
+          return { phone, ok: res.ok, data };
+        } catch (e: any) {
+          return { phone, ok: false, data: { message: e?.message || "request failed" } };
+        }
+      })
     );
 
-    const twilioData = await twilioRes.json();
-    if (!twilioRes.ok) {
-      throw new Error(`Twilio error: ${twilioData.message || JSON.stringify(twilioData)}`);
+    const successful = callResults.filter((r) => r.ok);
+    if (successful.length === 0) {
+      const firstError = callResults[0]?.data?.message || "unknown error";
+      throw new Error(`Twilio error: ${firstError}`);
     }
 
-    // Log the call
-    await supabaseAdmin.from("call_log").insert({
-      org_id: orgId,
-      to_number: to,
-      from_number: twilioNumber,
-      status: twilioData.status || "initiated",
-      twilio_sid: twilioData.sid,
-      client_id: client_id || null,
-    });
+    // Log every call leg attempted
+    await supabaseAdmin.from("call_log").insert(
+      successful.map((r) => ({
+        org_id: orgId,
+        to_number: to,
+        from_number: twilioNumber,
+        status: r.data.status || "initiated",
+        twilio_sid: r.data.sid,
+        client_id: client_id || null,
+      }))
+    );
 
     return new Response(
-      JSON.stringify({ success: true, sid: twilioData.sid, status: twilioData.status }),
+      JSON.stringify({
+        success: true,
+        legs: successful.length,
+        sids: successful.map((r) => r.data.sid),
+      }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error: any) {
