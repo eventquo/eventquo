@@ -68,8 +68,10 @@ const AccountingReports = () => {
       const dbPayments = (pData as any[]) || [];
       let stripePayments: Payment[] = [];
       if (includeStripe && stripeRes?.data?.invoices) {
+        // Only count invoices from 2025 onward — exclude legacy 2024 and earlier
+        const CUTOFF_TS = Math.floor(new Date("2025-01-01T00:00:00Z").getTime() / 1000);
         stripePayments = (stripeRes.data.invoices as any[])
-          .filter((i) => i.status === "paid" && (i.amount_paid || 0) > 0)
+          .filter((i) => i.status === "paid" && (i.amount_paid || 0) > 0 && (i.created || 0) >= CUTOFF_TS)
           .map((i) => ({
             id: `stripe_${i.id}`,
             amount: (i.amount_paid || 0) / 100,
