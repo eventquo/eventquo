@@ -59,14 +59,18 @@ serve(async (req) => {
       });
     }
 
-    // Fetch all contacts for this org (with tags + email engagement)
-    const [{ data: clients }, { data: contactTags }, { data: tags }, { data: clientTypes }, { data: emails }] = await Promise.all([
-      supabase.from("clients").select("id, first_name, last_name, email, phone, client_type, company_name, location, source, notes, created_at, has_portal_access, pipeline_stage_id").eq("org_id", orgId),
+    // Fetch all contacts for this org (with tags + email engagement + pipeline stages)
+    const [{ data: clients }, { data: contactTags }, { data: tags }, { data: clientTypes }, { data: emails }, { data: pipelineStages }] = await Promise.all([
+      supabase.from("clients").select("id, first_name, last_name, email, phone, client_type, company_name, location, source, notes, created_at, has_portal_access, pipeline_stage_id, pipeline_stage_dates").eq("org_id", orgId),
       supabase.from("contact_tags").select("client_id, tag_id"),
       supabase.from("tags").select("id, name").eq("org_id", orgId),
       supabase.from("client_types").select("key, label").eq("org_id", orgId),
       supabase.from("emails").select("client_id, opens_count, clicks_count, last_opened_at, last_clicked_at, sent_at, direction, send_status, subject").eq("direction", "outbound").not("client_id", "is", null),
+      supabase.from("pipeline_stages").select("id, name").eq("org_id", orgId),
     ]);
+
+    // Pipeline stage lookup
+    const stageNameMap = new Map((pipelineStages || []).map((s: any) => [s.id, s.name]));
 
     if (!clients || clients.length === 0) {
       return new Response(JSON.stringify({ results: [], message: "No contacts found in your organization." }), {
@@ -114,6 +118,19 @@ serve(async (req) => {
       if (c.notes) parts.push(`notes:${c.notes.substring(0, 80)}`);
       if (clientTagNames[c.id]?.length) parts.push(`tags:${clientTagNames[c.id].join(",")}`);
       if (c.has_portal_access) parts.push("portal:yes");
+      // Pipeline stage (current + history with dates)
+      if (c.pipeline_stage_id) {
+        const currentStage = stageNameMap.get(c.pipeline_stage_id);
+        if (currentStage) parts.push(`stage:${currentStage}`);
+      }
+      if (c.pipeline_stage_dates && typeof c.pipeline_stage_dates === "object") {
+        const stageHistory: string[] = [];
+        for (const [stageId, dateVal] of Object.entries(c.pipeline_stage_dates)) {
+          const stageName = stageNameMap.get(stageId);
+          if (stageName && dateVal) stageHistory.push(`${stageName}@${dateVal}`);
+        }
+        if (stageHistory.length) parts.push(`stage_history:${stageHistory.join(";")}`);
+      }
       // Email engagement
       const es = clientEmailStats[c.id];
       if (es) {
@@ -128,11 +145,16 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const systemPrompt = `You are a contact search assistant for an event planning CRM. The user will describe what kind of contacts they're looking for in plain English. You have a list of contacts with their details including email engagement data (opens_count, clicks_count, last_opened, last_clicked timestamps).
+    const systemPrompt = `You are a contact search assistant for an event planning CRM. The user will describe what kind of contacts they're looking for in plain English. You have a list of contacts with their details including:
+- Pipeline stage (current stage name) and stage_history (each stage name with the date the contact entered that stage, format: StageName@ISO_TIMESTAMP;...)
+- Email engagement (opens_count, clicks_count, last_opened, last_clicked)
+- Tags, type, company, location, source, notes, created date
 
 Current time: ${now}
 
-Return ONLY the indices (the #N numbers) of matching contacts as a JSON array of numbers. If no contacts match, return an empty array. Be generous in matching - if the description loosely fits, include them. Consider name, type, company, location, source, notes, tags, email engagement data, timestamps, and any other details.
+When users mention a pipeline stage by name (e.g. "Website Submission", "Inquiry", "Proposal Sent") with a timeframe (e.g. "last 7 days", "this month", "since June"), match contacts whose stage_history contains that stage name with a date inside that range. Be flexible with stage name matching (case-insensitive, partial matches OK). For "currently at <stage>", use the current stage field.
+
+Return ONLY the indices (the #N numbers) of matching contacts as a JSON array of numbers. If no contacts match, return an empty array. Be generous in matching - if the description loosely fits, include them.
 
 IMPORTANT: Return ONLY a JSON array of numbers like [0, 3, 7]. No other text.`;
 
