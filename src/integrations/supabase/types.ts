@@ -8314,6 +8314,80 @@ export type Database = {
           },
         ]
       }
+      writeoff_settings: {
+        Row: {
+          created_at: string
+          home_enabled: boolean
+          home_insurance_monthly: number | null
+          home_office_sqft: number | null
+          home_other_monthly: number | null
+          home_rent_monthly: number | null
+          home_total_sqft: number | null
+          home_utilities_monthly: number | null
+          id: string
+          org_id: string
+          other_items: Json
+          updated_at: string
+          vehicle_business_miles: number | null
+          vehicle_enabled: boolean
+          vehicle_gas_monthly: number | null
+          vehicle_insurance_monthly: number | null
+          vehicle_maintenance_monthly: number | null
+          vehicle_payment_monthly: number | null
+          vehicle_total_miles: number | null
+        }
+        Insert: {
+          created_at?: string
+          home_enabled?: boolean
+          home_insurance_monthly?: number | null
+          home_office_sqft?: number | null
+          home_other_monthly?: number | null
+          home_rent_monthly?: number | null
+          home_total_sqft?: number | null
+          home_utilities_monthly?: number | null
+          id?: string
+          org_id: string
+          other_items?: Json
+          updated_at?: string
+          vehicle_business_miles?: number | null
+          vehicle_enabled?: boolean
+          vehicle_gas_monthly?: number | null
+          vehicle_insurance_monthly?: number | null
+          vehicle_maintenance_monthly?: number | null
+          vehicle_payment_monthly?: number | null
+          vehicle_total_miles?: number | null
+        }
+        Update: {
+          created_at?: string
+          home_enabled?: boolean
+          home_insurance_monthly?: number | null
+          home_office_sqft?: number | null
+          home_other_monthly?: number | null
+          home_rent_monthly?: number | null
+          home_total_sqft?: number | null
+          home_utilities_monthly?: number | null
+          id?: string
+          org_id?: string
+          other_items?: Json
+          updated_at?: string
+          vehicle_business_miles?: number | null
+          vehicle_enabled?: boolean
+          vehicle_gas_monthly?: number | null
+          vehicle_insurance_monthly?: number | null
+          vehicle_maintenance_monthly?: number | null
+          vehicle_payment_monthly?: number | null
+          vehicle_total_miles?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "writeoff_settings_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
