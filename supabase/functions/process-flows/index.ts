@@ -650,16 +650,24 @@ async function getEligibleContacts(
 // ───────────────────────────────────────────
 // PAYMENT TRIGGERS: enroll contacts linked to payments
 // ───────────────────────────────────────────
-async function getEligiblePaymentContacts(supabase: any, flow: any, isBackfill: boolean = false): Promise<{ id: string; created_at: string }[]> {
+async function getEligiblePaymentContacts(
+  supabase: any,
+  flow: any,
+  isBackfill: boolean = false,
+  startEvents?: string[],
+): Promise<{ id: string; created_at: string }[]> {
   const orgId = flow.org_id;
   const flowCreatedAt = flow.created_at;
+  const events = startEvents && startEvents.length > 0
+    ? startEvents
+    : (flow.trigger_event ? [flow.trigger_event] : []);
 
   // Get payments via trips that belong to this org
   let statusFilter: string | null = null;
-  if (flow.trigger_event === "payment_created") {
-    statusFilter = null; // all payments
-  } else if (flow.trigger_event === "payment_paid") {
+  if (events.includes("payment_paid")) {
     statusFilter = "paid";
+  } else if (events.includes("payment_created")) {
+    statusFilter = null; // all payments
   }
 
   let query = supabase
