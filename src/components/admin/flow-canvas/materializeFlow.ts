@@ -277,6 +277,7 @@ export async function materializeFlowToSteps(
       const resolvedBody = cfg.body ?? cfg.message ?? tmpl?.body ?? null;
 
       const row: any = {
+        id: stepId,
         flow_id: flowId,
         sort_order: sortOrder++,
         name: action.name || folderName,
@@ -296,10 +297,9 @@ export async function materializeFlowToSteps(
           template_id: cfg.templateId ?? null,
         },
       };
-      if (stepId) row.id = stepId;
 
       rowsToUpsert.push(row);
-      if (stepId) keepStepIds.add(stepId);
+      keepStepIds.add(stepId);
     }
   }
 
