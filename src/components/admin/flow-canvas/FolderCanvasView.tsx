@@ -502,11 +502,15 @@ export default function FolderCanvasView({ folderId, folderName, actions, onActi
     acts.forEach((action, index) => {
       cumulativeDay += action.delayDays;
       const nodeId = `action-${action.id}`;
+      const canvasActionId = `${folderId}::${action.id}`;
+      const stepId = actionStepIdMap?.[canvasActionId];
+      const stats = stepId ? stepCounts?.[stepId] : undefined;
+      const lastError = stepId ? stepLastErrors?.[stepId] : undefined;
       nodes.push({
         id: nodeId,
         type: "folderActionNode",
         position: { x: 50 + (index + 1) * NODE_SPACING, y: NODE_Y },
-        data: { action, cumulativeDay },
+        data: { action, cumulativeDay, stats, lastError },
         draggable: true,
       });
 
@@ -523,13 +527,13 @@ export default function FolderCanvasView({ folderId, folderName, actions, onActi
     });
 
     return { nodes, edges };
-  }, []);
+  }, [folderId, stepCounts, actionStepIdMap, stepLastErrors]);
 
   const { nodes: initNodes, edges: initEdges } = useMemo(() => buildNodesEdges(actions), []);
   const [nodes, setNodes, onNodesChange] = useNodesState(initNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initEdges);
 
-  // Rebuild nodes/edges when actions change
+  // Rebuild nodes/edges when actions or stats change
   useEffect(() => {
     const { nodes: newNodes, edges: newEdges } = buildNodesEdges(actions);
     // Preserve dragged positions
@@ -539,7 +543,7 @@ export default function FolderCanvasView({ folderId, folderName, actions, onActi
       position: posMap.get(n.id) || n.position,
     })));
     setEdges(newEdges);
-  }, [actions]);
+  }, [actions, stepCounts, actionStepIdMap, stepLastErrors]);
 
   const nodeTypes = useMemo(() => ({
     startNode: StartNode,
