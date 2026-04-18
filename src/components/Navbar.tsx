@@ -114,11 +114,16 @@ const Navbar = () => {
                     key={fl.to}
                     to={fl.to}
                     onClick={() => setFeaturesOpen(false)}
-                    className={`block px-4 py-2.5 text-sm font-sans font-medium hover:bg-muted transition-colors ${
+                    className={`flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-sans font-medium hover:bg-muted transition-colors ${
                       location.pathname === fl.to ? "text-accent" : "text-foreground"
                     }`}
                   >
-                    {fl.label}
+                    <span>{fl.label}</span>
+                    {fl.isNew && (
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider uppercase bg-accent/15 text-accent border border-accent/30">
+                        New
+                      </span>
+                    )}
                   </Link>
                 ))}
               </div>
