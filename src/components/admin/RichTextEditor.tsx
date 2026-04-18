@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useEffect, useCallback } from "react";
 import { toast } from "sonner";
+import LinkTagDialog from "@/components/admin/email-builder/LinkTagDialog";
 
 interface TokenOption {
   token: string;
@@ -83,6 +84,20 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
       Link.configure({
         openOnClick: false,
         HTMLAttributes: { class: "text-primary underline cursor-pointer" },
+      }).extend({
+        addAttributes() {
+          return {
+            ...this.parent?.(),
+            "data-tag-id": {
+              default: null,
+              parseHTML: (el: HTMLElement) => el.getAttribute("data-tag-id"),
+              renderHTML: (attrs: Record<string, any>) => {
+                if (!attrs["data-tag-id"]) return {};
+                return { "data-tag-id": attrs["data-tag-id"] };
+              },
+            },
+          };
+        },
       }),
       Image.configure({
         inline: false,
