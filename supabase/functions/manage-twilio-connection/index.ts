@@ -502,6 +502,60 @@ serve(async (req) => {
       );
     }
 
+    // ===== List org members for "Assign user" dropdown =====
+    if (action === "list_org_members") {
+      const { data: roles } = await supabaseAdmin
+        .from("user_roles")
+        .select("user_id, role")
+        .eq("org_id", orgId)
+        .in("role", ["admin", "staff"]);
+      const userIds = (roles || []).map((r: any) => r.user_id);
+      if (userIds.length === 0) {
+        return new Response(JSON.stringify({ members: [] }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { data: profiles } = await supabaseAdmin
+        .from("profiles")
+        .select("id, full_name, first_name, last_name, email")
+        .in("id", userIds);
+      const members = (profiles || []).map((p: any) => ({
+        id: p.id,
+        name: p.full_name || `${p.first_name || ""} ${p.last_name || ""}`.trim() || p.email || "Unnamed",
+        email: p.email,
+      }));
+      return new Response(JSON.stringify({ members }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ===== A user toggles their own DND (ring on/off) for their assigned phone =====
+    if (action === "toggle_my_ring") {
+      const ring = body.ring_enabled !== false;
+      const { data: conn } = await supabaseAdmin
+        .from("org_twilio_connections")
+        .select("forward_phones")
+        .eq("org_id", orgId)
+        .eq("is_active", true)
+        .single();
+      if (!conn) throw new Error("No Twilio connection");
+      const arr = Array.isArray(conn.forward_phones) ? conn.forward_phones : [];
+      const updated = arr.map((it: any) => {
+        if (typeof it === "object" && it && it.user_id === userId) {
+          return { ...it, ring_enabled: ring };
+        }
+        return it;
+      });
+      const { error } = await supabaseAdmin
+        .from("org_twilio_connections")
+        .update({ forward_phones: updated, updated_at: new Date().toISOString() })
+        .eq("org_id", orgId);
+      if (error) throw error;
+      return new Response(JSON.stringify({ success: true, ring_enabled: ring }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     throw new Error("Invalid action");
   } catch (error: any) {
     return new Response(
