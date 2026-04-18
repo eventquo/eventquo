@@ -289,9 +289,22 @@ export async function materializeFlowToSteps(
     }
   }
 
+  // Compute first-step IDs per folder for pull jump targets
+  const folderFirstStepId: Record<string, string> = {};
+  for (const folderId of folderOrder) {
+    const ids = folderStepIds[folderId] || [];
+    if (ids.length > 0) folderFirstStepId[folderId] = ids[0];
+  }
+
+  const pullRoutes = buildPullRoutes(input, folderFirstStepId);
+  const stopRoutes = buildStopRoutes(input);
+
   return {
     folderOrder,
     folderStepIds,
+    folderFirstStepId,
+    pullRoutes,
+    stopRoutes,
     totalSteps: rowsToUpsert.length,
   };
 }
