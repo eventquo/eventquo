@@ -2975,6 +2975,7 @@ export type Database = {
           created_at: string | null
           created_todo_id: string | null
           enrollment_id: string
+          error_message: string | null
           id: string
           scheduled_at: string
           status: Database["public"]["Enums"]["flow_step_run_status"]
@@ -2985,6 +2986,7 @@ export type Database = {
           created_at?: string | null
           created_todo_id?: string | null
           enrollment_id: string
+          error_message?: string | null
           id?: string
           scheduled_at: string
           status?: Database["public"]["Enums"]["flow_step_run_status"]
@@ -2995,6 +2997,7 @@ export type Database = {
           created_at?: string | null
           created_todo_id?: string | null
           enrollment_id?: string
+          error_message?: string | null
           id?: string
           scheduled_at?: string
           status?: Database["public"]["Enums"]["flow_step_run_status"]

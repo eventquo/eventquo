@@ -1167,10 +1167,11 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
       // Schedule next step
       await scheduleNextStep(supabase, step, enrollment);
     } catch (e: any) {
-      results.errors.push(`Step run error ${run.id}: ${e.message}`);
+      const errMsg = String(e?.message || e || "Unknown error").slice(0, 500);
+      results.errors.push(`Step run error ${run.id}: ${errMsg}`);
       await supabase
         .from("flow_step_runs")
-        .update({ status: "failed", completed_at: now })
+        .update({ status: "failed", completed_at: now, error_message: errMsg })
         .eq("id", run.id);
     }
   }
