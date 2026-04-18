@@ -60,14 +60,18 @@ const statusStyle = (status: string) => {
 };
 
 const StripeSubscribersTab = () => {
+  const { orgId } = useOrgId();
   const [loading, setLoading] = useState(false);
   const [invoices, setInvoices] = useState<StripeInvoice[]>([]);
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
+  const [showHidden, setShowHidden] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [error, setError] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<StripeInvoice | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [cancelMode, setCancelMode] = useState<"period_end" | "immediate">("period_end");
+  const [hideTarget, setHideTarget] = useState<StripeInvoice | null>(null);
 
   const load = async () => {
     setLoading(true);
