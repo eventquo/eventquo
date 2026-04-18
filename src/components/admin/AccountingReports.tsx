@@ -157,7 +157,7 @@ const AccountingReports = () => {
   }, [filteredPayments, filteredExpenses]);
 
   const fmtCurrency = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const maxBar = useMemo(() => Math.max(...monthlyData.map(([, d]) => Math.max(d.revenue, d.expenses)), 1), [monthlyData]);
+  
 
   if (loading) return <p className="text-muted-foreground text-sm py-8 text-center">Loading reports…</p>;
 
