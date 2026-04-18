@@ -59,14 +59,18 @@ serve(async (req) => {
       });
     }
 
-    // Fetch all contacts for this org (with tags + email engagement)
-    const [{ data: clients }, { data: contactTags }, { data: tags }, { data: clientTypes }, { data: emails }] = await Promise.all([
-      supabase.from("clients").select("id, first_name, last_name, email, phone, client_type, company_name, location, source, notes, created_at, has_portal_access, pipeline_stage_id").eq("org_id", orgId),
+    // Fetch all contacts for this org (with tags + email engagement + pipeline stages)
+    const [{ data: clients }, { data: contactTags }, { data: tags }, { data: clientTypes }, { data: emails }, { data: pipelineStages }] = await Promise.all([
+      supabase.from("clients").select("id, first_name, last_name, email, phone, client_type, company_name, location, source, notes, created_at, has_portal_access, pipeline_stage_id, pipeline_stage_dates").eq("org_id", orgId),
       supabase.from("contact_tags").select("client_id, tag_id"),
       supabase.from("tags").select("id, name").eq("org_id", orgId),
       supabase.from("client_types").select("key, label").eq("org_id", orgId),
       supabase.from("emails").select("client_id, opens_count, clicks_count, last_opened_at, last_clicked_at, sent_at, direction, send_status, subject").eq("direction", "outbound").not("client_id", "is", null),
+      supabase.from("pipeline_stages").select("id, name").eq("org_id", orgId),
     ]);
+
+    // Pipeline stage lookup
+    const stageNameMap = new Map((pipelineStages || []).map((s: any) => [s.id, s.name]));
 
     if (!clients || clients.length === 0) {
       return new Response(JSON.stringify({ results: [], message: "No contacts found in your organization." }), {
