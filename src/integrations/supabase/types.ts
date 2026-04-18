@@ -3456,6 +3456,41 @@ export type Database = {
         }
         Relationships: []
       }
+      hidden_stripe_invoices: {
+        Row: {
+          hidden_at: string
+          hidden_by: string
+          id: string
+          org_id: string
+          stripe_customer_id: string | null
+          stripe_invoice_id: string
+        }
+        Insert: {
+          hidden_at?: string
+          hidden_by: string
+          id?: string
+          org_id: string
+          stripe_customer_id?: string | null
+          stripe_invoice_id: string
+        }
+        Update: {
+          hidden_at?: string
+          hidden_by?: string
+          id?: string
+          org_id?: string
+          stripe_customer_id?: string | null
+          stripe_invoice_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hidden_stripe_invoices_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoice_line_items: {
         Row: {
           created_at: string
