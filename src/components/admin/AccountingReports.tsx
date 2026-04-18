@@ -2,8 +2,9 @@ import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Input } from "@/components/ui/input";
-import { BarChart3, TrendingUp, TrendingDown, Receipt, DollarSign, PieChart, Users } from "lucide-react";
+import { BarChart3, TrendingUp, TrendingDown, Receipt, DollarSign, PieChart, Users, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from "recharts";
 
 interface Payment {
   id: string;
