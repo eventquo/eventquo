@@ -26,6 +26,18 @@ function replaceTokens(text: string, client: Record<string, unknown> | null): st
     .replace(/\{\{today_date\}\}/gi, new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }));
 }
 
+function extractLinkTags(html: string): { mappings: Array<{ url: string; tagId: string }>; cleanedHtml: string } {
+  const mappings: Array<{ url: string; tagId: string }> = [];
+  if (!html) return { mappings, cleanedHtml: html };
+  const cleaned = html.replace(/<a\b[^>]*>/gi, (match) => {
+    const hrefM = match.match(/\bhref=["']([^"']+)["']/i);
+    const tagM = match.match(/\bdata-tag-id=["']([^"']+)["']/i);
+    if (hrefM && tagM) mappings.push({ url: hrefM[1], tagId: tagM[1] });
+    return match.replace(/\s*data-tag-id=["'][^"']*["']/i, "");
+  });
+  return { mappings, cleanedHtml: cleaned };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -165,6 +177,10 @@ Deno.serve(async (req) => {
             const preheader = `<div style="display:none;font-size:1px;color:#ffffff;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">${resolvedPreview}</div>`;
             finalBody = preheader + finalBody;
           }
+
+          // Extract link→tag mappings + strip data-tag-id from outgoing HTML
+          const { mappings: linkTagMappings, cleanedHtml } = extractLinkTags(finalBody);
+          finalBody = cleanedHtml;
 
           // Unsubscribe token (org-scoped)
           const unsubToken = crypto.randomUUID();
