@@ -18,6 +18,25 @@ function replaceTokens(text: string, client: Record<string, unknown> | null): st
     .replace(/\{\{today_date\}\}/gi, new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }));
 }
 
+/**
+ * Extract { url, tagId } pairs from <a href="..." data-tag-id="..."> tags in HTML body.
+ * Strips the data-tag-id attribute from the returned cleaned HTML so it doesn't ship in the email.
+ */
+function extractLinkTags(html: string): { mappings: Array<{ url: string; tagId: string }>; cleanedHtml: string } {
+  const mappings: Array<{ url: string; tagId: string }> = [];
+  if (!html) return { mappings, cleanedHtml: html };
+  const anchorRe = /<a\b[^>]*>/gi;
+  const cleaned = html.replace(anchorRe, (match) => {
+    const hrefM = match.match(/\bhref=["']([^"']+)["']/i);
+    const tagM = match.match(/\bdata-tag-id=["']([^"']+)["']/i);
+    if (hrefM && tagM) {
+      mappings.push({ url: hrefM[1], tagId: tagM[1] });
+    }
+    return match.replace(/\s*data-tag-id=["'][^"']*["']/i, "");
+  });
+  return { mappings, cleanedHtml: cleaned };
+}
+
 function buildComplianceFooter(org: Record<string, unknown> | null, recipientEmail: string, unsubToken: string): string {
   if (!org) return "";
 
