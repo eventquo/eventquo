@@ -753,7 +753,7 @@ const AdminPayments = () => {
           }}
         />
       )}
-      </>
+      </>}
       </>
     </div>
     </UpgradeGate>
