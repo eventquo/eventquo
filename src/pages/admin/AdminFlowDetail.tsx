@@ -151,6 +151,34 @@ function getConnectedStartTriggerConfig(conditions: any): { tagIds: string[]; ta
   return { tagIds: legacyTagIds.filter(Boolean), tagGroupId: null };
 }
 
+/**
+ * Returns the set of distinct trigger events declared by CONNECTED Start
+ * triggers on the canvas. Falls back to the flow row's trigger_event when no
+ * canvas triggers are present (legacy flows).
+ *
+ * Backfill must enroll only contacts matching what the Start trigger actually
+ * listens for — not whatever stale value sits on the flows row.
+ */
+function getConnectedStartTriggerEvents(flow: { trigger_event?: string; conditions?: any }): string[] {
+  const conditions = flow?.conditions || {};
+  const canvasTriggers = conditions.canvas_triggers || {};
+  const customEdges = Array.isArray(conditions.custom_edges) ? conditions.custom_edges : [];
+  const entries = Object.entries(canvasTriggers) as [string, { triggerValue?: string; behavior?: string }][];
+
+  if (entries.length === 0) {
+    return flow?.trigger_event ? [flow.trigger_event] : [];
+  }
+
+  const connectedSourceIds = new Set(customEdges.map((e: any) => e?.source).filter(Boolean));
+  const events = new Set<string>();
+  for (const [nodeId, t] of entries) {
+    if ((t?.behavior || "start") !== "start") continue;
+    if (!connectedSourceIds.has(nodeId)) continue;
+    if (t?.triggerValue) events.add(t.triggerValue);
+  }
+  return [...events];
+}
+
 async function fetchAllRows<T>(fetchPage: (from: number, to: number) => Promise<{ data: T[] | null; error?: { message?: string } | null }>, pageSize = 1000): Promise<T[]> {
   const rows: T[] = [];
 
@@ -441,8 +469,14 @@ const AdminFlowDetail = () => {
     const enrolledIds = new Set((existingEnrollments || []).map((e: any) => e.entity_id));
 
     let count = 0;
+    // Use the actually connected Start trigger events on the canvas — not the
+    // (potentially stale) flow.trigger_event column. Backfill must mirror what
+    // the live engine will enroll on.
+    const connectedEvents = getConnectedStartTriggerEvents(currentFlow);
+    const hasEvent = (e: string) => connectedEvents.includes(e);
+
     if (currentFlow.trigger_entity === "contact") {
-      if (currentFlow.trigger_event === "created" || currentFlow.trigger_event === "type_changed") {
+      if (hasEvent("created") || hasEvent("type_changed")) {
         const clients = await fetchAllRows<any>((from, to) =>
           (supabase.from("clients") as any)
             .select("id")
@@ -450,7 +484,7 @@ const AdminFlowDetail = () => {
             .range(from, to)
         );
         count = (clients || []).filter((c: any) => !enrolledIds.has(c.id)).length;
-      } else if (currentFlow.trigger_event === "tag_added") {
+      } else if (hasEvent("tag_added")) {
         const { tagIds, tagGroupId } = getConnectedStartTriggerConfig(currentFlow.conditions || {});
         if (tagIds.length > 0 || tagGroupId) {
           let tagIdsToMatch: string[] = [];
@@ -485,7 +519,7 @@ const AdminFlowDetail = () => {
           .select("client_id, clients!inner(org_id)")
           .eq("clients.org_id", currentFlow.org_id)
           .range(from, to);
-        if (currentFlow.trigger_event === "payment_paid") {
+        if (hasEvent("payment_paid")) {
           query = query.eq("status", "paid");
         }
         return query;
