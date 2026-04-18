@@ -148,7 +148,8 @@ const CanvasBlock = ({ block, isSelected, onSelect, onDelete, onUpdate }: Canvas
               {p.sigCompany && <div style={{ fontSize: 12, fontWeight: 500, color: clr, marginTop: 4, letterSpacing: 0.3, textTransform: 'uppercase' as const }}>{p.sigCompany}</div>}
               <div style={{ width: 28, height: 2, backgroundColor: '#e2dad4', margin: '8px 0' }} />
               <div style={{ fontSize: 12, color: '#6b7280', lineHeight: 1.8 }}>
-                {p.sigPhone && <div>{p.sigPhone}</div>}
+                {p.sigPhone && <div>{p.sigPhone}{p.sigExtension ? ` ext. ${p.sigExtension}` : ''}</div>}
+                {p.sigMobile && <div>{p.sigMobile} <span style={{ fontSize: 11 }}>(mobile)</span></div>}
                 {p.sigEmail && <div style={{ color: '#2563eb' }}>{p.sigEmail}</div>}
                 {p.sigWebsite && <div style={{ color: '#2563eb' }}>{p.sigWebsite}</div>}
               </div>

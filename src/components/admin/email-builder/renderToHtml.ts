@@ -69,7 +69,11 @@ function renderBlock(block: Block, fontFamily: string): string {
       if (p.sigCompany) info += `<div style="font-size:12px;font-weight:500;color:${clr};margin-top:4px;letter-spacing:0.3px;text-transform:uppercase;">${esc(p.sigCompany)}</div>`;
       info += `<div style="width:28px;height:2px;background-color:#e2dad4;margin:8px 0;"></div>`;
       const contactLines: string[] = [];
-      if (p.sigPhone) contactLines.push(`<div>${esc(p.sigPhone)}</div>`);
+      if (p.sigPhone) {
+        const ext = p.sigExtension ? ` ext. ${esc(p.sigExtension)}` : '';
+        contactLines.push(`<div>${esc(p.sigPhone)}${ext}</div>`);
+      }
+      if (p.sigMobile) contactLines.push(`<div>${esc(p.sigMobile)} <span style="color:${muted};font-size:11px;">(mobile)</span></div>`);
       if (p.sigEmail) contactLines.push(`<div><a href="mailto:${esc(p.sigEmail)}" style="color:#2563eb;text-decoration:none;">${esc(p.sigEmail)}</a></div>`);
       if (p.sigWebsite) contactLines.push(`<div><a href="https://${esc(p.sigWebsite)}" target="_blank" style="color:#2563eb;text-decoration:none;">${esc(p.sigWebsite)}</a></div>`);
       if (contactLines.length) info += `<div style="font-size:12px;color:${muted};line-height:1.8;">${contactLines.join('')}</div>`;
