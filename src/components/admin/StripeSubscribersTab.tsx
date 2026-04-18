@@ -3,7 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, RefreshCw, ExternalLink, FileText, Search, DollarSign, AlertCircle, CheckCircle2 } from "lucide-react";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Loader2, RefreshCw, ExternalLink, FileText, Search, DollarSign, AlertCircle, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
 interface StripeInvoice {
@@ -25,6 +29,8 @@ interface StripeInvoice {
   customer_email: string | null;
   customer_name: string | null;
   subscription_id: string | null;
+  subscription_status: string | null;
+  cancel_at_period_end: boolean;
   description: string | null;
 }
 
