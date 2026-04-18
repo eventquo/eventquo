@@ -138,61 +138,62 @@ const BulkEmailDialog = ({
 
     if (hasConnectedInbox) {
       try {
-        // Create a batch record to track this mass send
-        let batchId: string | null = null;
-        if (orgId) {
-          const { data: { user } } = await supabase.auth.getUser();
-          const { data: batchRow } = await (supabase.from("email_batches" as any).insert({
-            org_id: orgId,
-            subject: subject.trim() || "(no subject)",
-            total_count: hasTokens ? selectedIds.length : emails.length,
-            sent_count: 0,
-            status: "sending",
-            created_by: user?.id,
-          } as any).select("id").single() as any);
-          batchId = batchRow?.id ?? null;
+        // Server-side queue: create batch row, insert recipients, kick off background sender.
+        // Sending continues even if the user closes the tab.
+        if (!orgId) throw new Error("No org");
+        const { data: { user } } = await supabase.auth.getUser();
+
+        // Build the recipient list (skip empty/duplicate emails)
+        const seen = new Set<string>();
+        const recipientPayload: { client_id: string; email: string; sort_order: number }[] = [];
+        for (let i = 0; i < selectedIds.length; i++) {
+          const email = selectedEmails[i];
+          const clientId = selectedIds[i];
+          if (!email) continue;
+          const key = email.trim().toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          recipientPayload.push({ client_id: clientId, email: email.trim(), sort_order: i });
         }
 
-        // Always send one-at-a-time when an inbox is connected so each
-        // recipient gets an individual, personalized email (and so the
-        // progress bar reflects real progress).
-        let successCount = 0;
-        let failCount = 0;
-        setSendProgress(0);
-        setSendTotal(selectedIds.length);
-        for (let i = 0; i < selectedIds.length; i++) {
-          const clientId = selectedIds[i];
-          const email = selectedEmails[i];
-          if (!email) {
-            setSendProgress(i + 1);
-            continue;
-          }
-          try {
-            const { error } = await supabase.functions.invoke("send-email", {
-              body: {
-                to: [email],
-                subject,
-                body,
-                preview_text: previewText || undefined,
-                client_id: clientId,
-                batch_id: batchId,
-              },
-            });
-            if (error) throw error;
-            successCount++;
-          } catch {
-            failCount++;
-          }
-          setSendProgress(i + 1);
-          // Update batch progress so the Batches page reflects live status
-          if (batchId) {
-            await (supabase.from("email_batches" as any).update({ sent_count: i + 1 } as any).eq("id", batchId) as any);
-          }
+        if (recipientPayload.length === 0) {
+          toast.error("No valid recipients");
+          setSending(false);
+          sendingRef.current = false;
+          return;
         }
-        // Mark batch complete
-        if (batchId) {
-          await (supabase.from("email_batches" as any).update({ status: "complete", sent_count: successCount, completed_at: new Date().toISOString() } as any).eq("id", batchId) as any);
+
+        const { data: batchRow, error: batchErr } = await (supabase.from("email_batches" as any).insert({
+          org_id: orgId,
+          subject: subject.trim() || "(no subject)",
+          body: body,
+          preview_text: previewText || null,
+          sender_user_id: user?.id,
+          total_count: recipientPayload.length,
+          sent_count: 0,
+          status: "queued",
+          created_by: user?.id,
+        } as any).select("id").single() as any);
+        if (batchErr || !batchRow) throw batchErr || new Error("Failed to create batch");
+        const batchId = batchRow.id as string;
+
+        // Insert recipients in chunks of 500 to stay under request size limits
+        const CHUNK = 500;
+        for (let i = 0; i < recipientPayload.length; i += CHUNK) {
+          const chunk = recipientPayload.slice(i, i + CHUNK).map(r => ({
+            batch_id: batchId,
+            org_id: orgId,
+            client_id: r.client_id,
+            email: r.email,
+            sort_order: r.sort_order,
+            status: "pending",
+          }));
+          const { error: insErr } = await (supabase.from("email_batch_recipients" as any).insert(chunk as any) as any);
+          if (insErr) throw insErr;
         }
+
+        // Kick off the background sender (fire-and-forget, will keep going via cron)
+        supabase.functions.invoke("process-batch-send", { body: { batch_id: batchId } }).catch(() => {});
 
         if (applyTagId && selectedIds.length > 0) {
           await applyTagToContacts(applyTagId, selectedIds);
@@ -201,15 +202,11 @@ const BulkEmailDialog = ({
         setSending(false);
         sendingRef.current = false;
         onOpenChange(false);
-        if (failCount > 0) {
-          toast.warning(`Sent ${successCount} emails, ${failCount} failed${applyTagId ? " + tag applied" : ""}`);
-        } else {
-          toast.success(`Sent ${successCount} personalized emails${applyTagId ? " + tag applied" : ""}`);
-        }
+        toast.success(`Queued ${recipientPayload.length} emails — sending in the background${applyTagId ? " + tag applied" : ""}`);
         onComplete?.();
       } catch (err) {
         console.error("Bulk send error:", err);
-        toast.error("Failed to send email via connected inbox");
+        toast.error("Failed to queue mass email");
         setSending(false);
         sendingRef.current = false;
       }
