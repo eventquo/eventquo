@@ -49,6 +49,8 @@ export interface BlockProps {
   sigTitle?: string;
   sigCompany?: string;
   sigPhone?: string;
+  sigMobile?: string;
+  sigExtension?: string;
   sigEmail?: string;
   sigWebsite?: string;
   sigPhoto?: string;
