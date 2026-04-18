@@ -1114,6 +1114,7 @@ async function processPullAndStopTriggers(supabase: any, flow: any, results: any
 }
 
 
+async function runScheduledSteps(supabase: any, results: any, flowIdFilter: string | null = null) {
   const now = new Date().toISOString();
 
   let query = supabase
