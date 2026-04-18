@@ -2024,6 +2024,45 @@ export type Database = {
           },
         ]
       }
+      email_link_tags: {
+        Row: {
+          created_at: string
+          email_id: string
+          id: string
+          tag_id: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          email_id: string
+          id?: string
+          tag_id: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          email_id?: string
+          id?: string
+          tag_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_link_tags_email_id_fkey"
+            columns: ["email_id"]
+            isOneToOne: false
+            referencedRelation: "emails"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_link_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_send_log: {
         Row: {
           created_at: string
