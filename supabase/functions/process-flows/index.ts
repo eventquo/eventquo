@@ -1299,6 +1299,32 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
         continue;
       }
 
+      // ── Quiet Hours Guard (TCPA/CASL) ──
+      // Re-check quiet hours just before sending. If the run somehow lands
+      // outside 8 AM – 9 PM in the org's local timezone, push it forward.
+      // This catches edge cases: cron drift, server outages backing up the
+      // queue, manual reschedules, or older rows scheduled before this fix.
+      const isAutomatedSend =
+        step.action_type === "auto_email" ||
+        step.action_type === "email" ||
+        step.action_type === "sms" ||
+        step.action_type === "auto_sms" ||
+        step.action_type === "mms";
+      if (isAutomatedSend) {
+        const orgTimezone = await getOrgTimezone(supabase, flow.org_id);
+        const nowDate = new Date();
+        const localHour = getLocalHour(nowDate, orgTimezone);
+        if (localHour < QUIET_HOURS_START || localHour >= QUIET_HOURS_END) {
+          const nextAllowed = enforceQuietHours(nowDate, orgTimezone);
+          console.log(`[process-flows] Quiet hours block (tz=${orgTimezone}, localHour=${localHour}). Rescheduling run ${run.id} to ${nextAllowed.toISOString()}`);
+          await supabase
+            .from("flow_step_runs")
+            .update({ scheduled_at: nextAllowed.toISOString(), status: "scheduled" })
+            .eq("id", run.id);
+          continue;
+        }
+      }
+
       // ── 24h Email Throttle ──
       const isEmailAction = step.action_type === "auto_email" || step.action_type === "email";
       const throttleEnabled = flow.conditions?.email_throttle_24h === true;
