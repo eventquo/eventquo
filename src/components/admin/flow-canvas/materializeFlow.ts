@@ -194,6 +194,24 @@ function normalizeActionType(actionType: string): string {
   return actionType;
 }
 
+/** Robust UUID v4 generator with fallback for environments where crypto.randomUUID is missing. */
+function generateUuid(): string {
+  if (typeof globalThis !== "undefined" && globalThis.crypto?.randomUUID) {
+    return globalThis.crypto.randomUUID();
+  }
+  // RFC4122 v4 fallback
+  const bytes = new Uint8Array(16);
+  if (typeof globalThis !== "undefined" && globalThis.crypto?.getRandomValues) {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 /**
  * Replace flow_steps for `flowId` with rows derived from canvas folders.
  * Preserves `flow_step_runs` history for actions whose canvas_action_id is unchanged.
@@ -251,7 +269,7 @@ export async function materializeFlowToSteps(
       const existingId = existingByCanvasId.get(canvasId);
       // Generate UUID client-side for new rows since upsert with onConflict
       // can send explicit null id and bypass the column default.
-      const stepId = existingId || (globalThis.crypto?.randomUUID?.() ?? undefined);
+      const stepId = existingId || generateUuid();
 
       const cfg = action.config || {};
       const tmpl = cfg.templateId ? templatesById.get(cfg.templateId) : null;
@@ -259,6 +277,7 @@ export async function materializeFlowToSteps(
       const resolvedBody = cfg.body ?? cfg.message ?? tmpl?.body ?? null;
 
       const row: any = {
+        id: stepId,
         flow_id: flowId,
         sort_order: sortOrder++,
         name: action.name || folderName,
@@ -278,10 +297,9 @@ export async function materializeFlowToSteps(
           template_id: cfg.templateId ?? null,
         },
       };
-      if (stepId) row.id = stepId;
 
       rowsToUpsert.push(row);
-      if (stepId) keepStepIds.add(stepId);
+      keepStepIds.add(stepId);
     }
   }
 
