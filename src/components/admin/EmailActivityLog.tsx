@@ -473,6 +473,7 @@ const EmailActivityLog = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         title={activity.latestClick.url}
+                        onClick={(e) => e.stopPropagation()}
                         className="mt-1 inline-flex items-center gap-1 text-[11px] text-primary hover:underline max-w-full"
                       >
                         <ExternalLink className="w-2.5 h-2.5 shrink-0" />
