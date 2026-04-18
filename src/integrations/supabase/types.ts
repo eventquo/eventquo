@@ -1868,6 +1868,77 @@ export type Database = {
           },
         ]
       }
+      email_batch_recipients: {
+        Row: {
+          batch_id: string
+          client_id: string | null
+          created_at: string
+          email: string
+          email_id: string | null
+          error: string | null
+          id: string
+          org_id: string
+          sent_at: string | null
+          sort_order: number
+          status: string
+        }
+        Insert: {
+          batch_id: string
+          client_id?: string | null
+          created_at?: string
+          email: string
+          email_id?: string | null
+          error?: string | null
+          id?: string
+          org_id: string
+          sent_at?: string | null
+          sort_order?: number
+          status?: string
+        }
+        Update: {
+          batch_id?: string
+          client_id?: string | null
+          created_at?: string
+          email?: string
+          email_id?: string | null
+          error?: string | null
+          id?: string
+          org_id?: string
+          sent_at?: string | null
+          sort_order?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_batch_recipients_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "email_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_batch_recipients_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_batch_recipients_email_id_fkey"
+            columns: ["email_id"]
+            isOneToOne: false
+            referencedRelation: "emails"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_batch_recipients_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_batches: {
         Row: {
           completed_at: string | null
