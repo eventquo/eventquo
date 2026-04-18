@@ -137,9 +137,72 @@ const AccountingReports = () => {
 
   const totalRevenue = filteredPayments.reduce((s, p) => s + Number(p.amount), 0);
   const totalExpenses = filteredExpenses.reduce((s, e) => s + Number(e.amount), 0);
-  const netProfit = totalRevenue - totalExpenses;
   const totalTaxPaid = filteredExpenses.reduce((s, e) => s + Number(e.tax_amount || 0), 0);
   const totalDeductible = filteredExpenses.filter(e => e.is_tax_deductible).reduce((s, e) => s + Number(e.amount), 0);
+
+  // ─── Write-Offs (prorated for the date range) ───────────────────
+  const writeoffMonthly = useMemo(() => {
+    if (!writeoffs) return { home: 0, vehicle: 0, other: 0, total: 0 };
+    const num = (v: any) => (v == null || isNaN(parseFloat(v)) ? 0 : parseFloat(v));
+    const homePct =
+      writeoffs.home_enabled && num(writeoffs.home_total_sqft) > 0
+        ? num(writeoffs.home_office_sqft) / num(writeoffs.home_total_sqft)
+        : 0;
+    const homeMonthly =
+      (num(writeoffs.home_monthly_rent_or_mortgage) +
+        num(writeoffs.home_monthly_utilities) +
+        num(writeoffs.home_monthly_insurance)) *
+      homePct;
+    const vehiclePct =
+      writeoffs.vehicle_enabled && num(writeoffs.vehicle_total_miles) > 0
+        ? num(writeoffs.vehicle_business_miles) / num(writeoffs.vehicle_total_miles)
+        : 0;
+    const vehicleMonthly =
+      (num(writeoffs.vehicle_monthly_payment) +
+        num(writeoffs.vehicle_monthly_gas) +
+        num(writeoffs.vehicle_monthly_insurance) +
+        num(writeoffs.vehicle_monthly_maintenance)) *
+      vehiclePct;
+    const otherMonthly = (writeoffs.other_items || []).reduce(
+      (acc, it) => acc + (Number(it.monthly_cost) || 0) * (Number(it.business_pct) || 0) / 100,
+      0
+    );
+    return {
+      home: homeMonthly,
+      vehicle: vehicleMonthly,
+      other: otherMonthly,
+      total: homeMonthly + vehicleMonthly + otherMonthly,
+    };
+  }, [writeoffs]);
+
+  // Months covered by current date range (min 1)
+  const monthsInRange = useMemo(() => {
+    const from = new Date(dateFrom);
+    const to = new Date(dateTo);
+    const days = Math.max(1, (to.getTime() - from.getTime()) / 86_400_000 + 1);
+    return Math.max(1, days / 30.4375);
+  }, [dateFrom, dateTo]);
+
+  const writeoffForRange = {
+    home: writeoffMonthly.home * monthsInRange,
+    vehicle: writeoffMonthly.vehicle * monthsInRange,
+    other: writeoffMonthly.other * monthsInRange,
+    total: writeoffMonthly.total * monthsInRange,
+  };
+
+  const netProfit = totalRevenue - totalExpenses - writeoffForRange.total;
+
+  // ─── Sales Tax Liability ────────────────────────────────────────
+  // Assume payment amounts are tax-inclusive (totals shown to client).
+  const salesTaxCollected = useMemo(() => {
+    if (!salesTaxRate) return 0;
+    const rate = salesTaxRate / 100;
+    return filteredPayments.reduce(
+      (s, p) => s + (Number(p.amount) * rate) / (1 + rate),
+      0
+    );
+  }, [filteredPayments, salesTaxRate]);
+  const netSalesTaxOwed = salesTaxCollected - totalTaxPaid;
 
   // Revenue by client
   const revenueByClient = useMemo(() => {
