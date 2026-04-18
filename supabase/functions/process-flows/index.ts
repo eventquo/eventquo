@@ -976,7 +976,144 @@ async function checkStepConditions(
   return { pass, on_fail: conditions.on_fail || "skip" };
 }
 
-async function runScheduledSteps(supabase: any, results: any, flowIdFilter: string | null = null) {
+// ───────────────────────────────────────────────
+// PULL + STOP TRIGGERS
+// Evaluate canvas pull/stop triggers against currently-enrolled contacts.
+// - Stop: cancel all pending step runs + mark enrollment exited.
+// - Pull: cancel pending step runs + schedule the pull's target folder's first step.
+// Both are no-ops when the contact does not currently match the trigger condition.
+// ───────────────────────────────────────────────
+async function processPullAndStopTriggers(supabase: any, flow: any, results: any) {
+  const mat = flow?.conditions?.materialization || {};
+  const pullRoutes: any[] = Array.isArray(mat.pullRoutes) ? mat.pullRoutes : [];
+  const stopRoutes: any[] = Array.isArray(mat.stopRoutes) ? mat.stopRoutes : [];
+  if (pullRoutes.length === 0 && stopRoutes.length === 0) return;
+
+  // Get all active enrollments for this flow
+  const { data: activeEnrollments } = await supabase
+    .from("flow_enrollments")
+    .select("id, entity_id, entity_type")
+    .eq("flow_id", flow.id)
+    .eq("status", "active");
+
+  if (!activeEnrollments || activeEnrollments.length === 0) return;
+
+  const contactIds = activeEnrollments
+    .filter((e: any) => e.entity_type === "contact")
+    .map((e: any) => e.entity_id);
+  if (contactIds.length === 0) return;
+
+  // Fetch current tag set for all enrolled contacts (only tag_added pulls/stops supported now)
+  const tagsByContact = new Map<string, Set<string>>();
+  for (let i = 0; i < contactIds.length; i += 1000) {
+    const chunk = contactIds.slice(i, i + 1000);
+    const { data: tagRows } = await supabase
+      .from("contact_tags")
+      .select("client_id, tag_id")
+      .in("client_id", chunk);
+    for (const r of tagRows || []) {
+      if (!tagsByContact.has(r.client_id)) tagsByContact.set(r.client_id, new Set());
+      tagsByContact.get(r.client_id)!.add(r.tag_id);
+    }
+  }
+
+  const enrollmentByEntity = new Map<string, { id: string }>();
+  for (const e of activeEnrollments) enrollmentByEntity.set(e.entity_id, { id: e.id });
+
+  // ── STOP: any active enrollment whose contact has a stop-trigger tag → exit ──
+  const enrollmentsToExit: string[] = [];
+  for (const stop of stopRoutes) {
+    const stopTagIds: string[] = stop.tagIds || [];
+    if (stopTagIds.length === 0) continue;
+    for (const [contactId, tagSet] of tagsByContact.entries()) {
+      const hit = stopTagIds.some((t) => tagSet.has(t));
+      if (hit) {
+        const enr = enrollmentByEntity.get(contactId);
+        if (enr) enrollmentsToExit.push(enr.id);
+      }
+    }
+  }
+
+  if (enrollmentsToExit.length > 0) {
+    const uniqueExits = Array.from(new Set(enrollmentsToExit));
+    const nowIso = new Date().toISOString();
+    // Cancel all scheduled runs
+    for (let i = 0; i < uniqueExits.length; i += 200) {
+      const chunk = uniqueExits.slice(i, i + 200);
+      await supabase
+        .from("flow_step_runs")
+        .update({ status: "skipped", completed_at: nowIso })
+        .in("enrollment_id", chunk)
+        .eq("status", "scheduled");
+      await supabase
+        .from("flow_enrollments")
+        .update({ status: "exited", exit_reason: "stop_trigger" })
+        .in("id", chunk);
+    }
+    console.log(`[process-flows] Stop trigger evicted ${uniqueExits.length} enrollments from flow ${flow.id}`);
+  }
+
+  // Refresh active set after stop evictions
+  const exitedSet = new Set(enrollmentsToExit);
+
+  // ── PULL: any active enrollment whose contact has a pull-trigger tag → jump ──
+  // Pull is one-shot per (enrollment, pullRoute) — only fire if the enrollment
+  // hasn't already been pulled to this target step (avoid loops).
+  for (const pull of pullRoutes) {
+    if (!pull.targetStepId) continue;
+    const pullTagIds: string[] = pull.tagIds || [];
+    if (pullTagIds.length === 0) continue;
+
+    const matchedEnrollmentIds: string[] = [];
+    for (const [contactId, tagSet] of tagsByContact.entries()) {
+      const hit = pullTagIds.some((t) => tagSet.has(t));
+      if (!hit) continue;
+      const enr = enrollmentByEntity.get(contactId);
+      if (!enr || exitedSet.has(enr.id)) continue;
+      matchedEnrollmentIds.push(enr.id);
+    }
+    if (matchedEnrollmentIds.length === 0) continue;
+
+    // Filter out enrollments that already have a run for this target step (already pulled here)
+    const alreadyPulled = new Set<string>();
+    for (let i = 0; i < matchedEnrollmentIds.length; i += 200) {
+      const chunk = matchedEnrollmentIds.slice(i, i + 200);
+      const { data: existing } = await supabase
+        .from("flow_step_runs")
+        .select("enrollment_id")
+        .in("enrollment_id", chunk)
+        .eq("step_id", pull.targetStepId);
+      for (const r of existing || []) alreadyPulled.add(r.enrollment_id);
+    }
+    const toPull = matchedEnrollmentIds.filter((id) => !alreadyPulled.has(id));
+    if (toPull.length === 0) continue;
+
+    const nowIso = new Date().toISOString();
+    // Cancel any pending scheduled runs for these enrollments, then queue jump target
+    for (let i = 0; i < toPull.length; i += 200) {
+      const chunk = toPull.slice(i, i + 200);
+      await supabase
+        .from("flow_step_runs")
+        .update({ status: "skipped", completed_at: nowIso })
+        .in("enrollment_id", chunk)
+        .eq("status", "scheduled");
+
+      const newRuns = chunk.map((enrollmentId) => ({
+        enrollment_id: enrollmentId,
+        step_id: pull.targetStepId,
+        scheduled_at: nowIso,
+        status: "scheduled",
+      }));
+      const { error: insErr } = await supabase
+        .from("flow_step_runs")
+        .upsert(newRuns, { onConflict: "enrollment_id,step_id", ignoreDuplicates: true });
+      if (insErr) results.errors.push(`Pull insert error: ${insErr.message}`);
+    }
+    console.log(`[process-flows] Pull trigger jumped ${toPull.length} enrollments to step ${pull.targetStepId}`);
+  }
+}
+
+
   const now = new Date().toISOString();
 
   let query = supabase
