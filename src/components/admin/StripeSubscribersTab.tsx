@@ -73,13 +73,23 @@ const StripeSubscribersTab = () => {
   const [cancelMode, setCancelMode] = useState<"period_end" | "immediate">("period_end");
   const [hideTarget, setHideTarget] = useState<StripeInvoice | null>(null);
 
+  const loadHidden = async () => {
+    if (!orgId) return;
+    const { data } = await (supabase.from("hidden_stripe_invoices" as any) as any)
+      .select("stripe_invoice_id")
+      .eq("org_id", orgId);
+    setHiddenIds(new Set(((data as any[]) || []).map((r: any) => r.stripe_invoice_id)));
+  };
+
   const load = async () => {
     setLoading(true);
     setError(null);
     try {
-      const { data, error } = await supabase.functions.invoke("list-stripe-subscribers", {
-        body: { limit: 100 },
-      });
+      const [invRes] = await Promise.all([
+        supabase.functions.invoke("list-stripe-subscribers", { body: { limit: 100 } }),
+        loadHidden(),
+      ]);
+      const { data, error } = invRes;
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setInvoices(data?.invoices ?? []);
@@ -90,6 +100,34 @@ const StripeSubscribersTab = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleHide = async () => {
+    if (!hideTarget || !orgId) return;
+    const { data: userRes } = await supabase.auth.getUser();
+    const userId = userRes?.user?.id;
+    if (!userId) { toast.error("Not authenticated"); return; }
+    const { error } = await (supabase.from("hidden_stripe_invoices" as any) as any).insert({
+      org_id: orgId,
+      stripe_invoice_id: hideTarget.id,
+      stripe_customer_id: hideTarget.customer_id,
+      hidden_by: userId,
+    });
+    if (error) { toast.error("Failed to hide invoice"); return; }
+    toast.success("Invoice hidden from view");
+    setHideTarget(null);
+    await loadHidden();
+  };
+
+  const handleUnhide = async (invoiceId: string) => {
+    if (!orgId) return;
+    const { error } = await (supabase.from("hidden_stripe_invoices" as any) as any)
+      .delete()
+      .eq("org_id", orgId)
+      .eq("stripe_invoice_id", invoiceId);
+    if (error) { toast.error("Failed to restore invoice"); return; }
+    toast.success("Invoice restored");
+    await loadHidden();
   };
 
   const handleCancel = async () => {
