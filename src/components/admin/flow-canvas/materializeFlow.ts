@@ -249,7 +249,9 @@ export async function materializeFlowToSteps(
     for (const action of actions) {
       const canvasId = `${folderId}::${action.id}`;
       const existingId = existingByCanvasId.get(canvasId);
-      const stepId = existingId; // undefined → DB will gen_random_uuid()
+      // Generate UUID client-side for new rows since upsert with onConflict
+      // can send explicit null id and bypass the column default.
+      const stepId = existingId || (globalThis.crypto?.randomUUID?.() ?? undefined);
 
       const cfg = action.config || {};
       const tmpl = cfg.templateId ? templatesById.get(cfg.templateId) : null;
