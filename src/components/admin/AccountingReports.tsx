@@ -334,49 +334,48 @@ const AccountingReports = () => {
       {view === "tax" && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-xl border bg-card p-5">
-              <p className="text-xs tracking-widest uppercase text-muted-foreground mb-1">Total Revenue (Taxable Income)</p>
-              <p className="text-2xl font-semibold text-foreground">{fmtCurrency(totalRevenue)}</p>
+            <div className="rounded-2xl border border-border/60 bg-gradient-to-br from-card to-secondary/30 p-6 shadow-sm">
+              <p className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground font-medium mb-3">Taxable Income</p>
+              <p className="text-3xl font-serif font-light text-foreground tracking-tight">{fmtCurrency(totalRevenue)}</p>
             </div>
-            <div className="rounded-xl border bg-card p-5">
-              <p className="text-xs tracking-widest uppercase text-muted-foreground mb-1">Tax-Deductible Expenses</p>
-              <p className="text-2xl font-semibold text-foreground">{fmtCurrency(totalDeductible)}</p>
+            <div className="rounded-2xl border border-border/60 bg-gradient-to-br from-card to-secondary/30 p-6 shadow-sm">
+              <p className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground font-medium mb-3">Deductible Expenses</p>
+              <p className="text-3xl font-serif font-light text-foreground tracking-tight">{fmtCurrency(totalDeductible)}</p>
             </div>
-            <div className="rounded-xl border bg-card p-5">
-              <p className="text-xs tracking-widest uppercase text-muted-foreground mb-1">Taxable Net Income</p>
-              <p className="text-2xl font-semibold text-foreground">{fmtCurrency(totalRevenue - totalDeductible)}</p>
+            <div className="rounded-2xl border border-border/60 bg-gradient-to-br from-card to-accent/20 p-6 shadow-sm">
+              <p className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground font-medium mb-3">Net Taxable</p>
+              <p className="text-3xl font-serif font-light text-foreground tracking-tight">{fmtCurrency(totalRevenue - totalDeductible)}</p>
             </div>
           </div>
-          <div className="rounded-xl border bg-card p-5">
-            <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4">Tax Details</h3>
-            <div className="divide-y divide-border">
-              <div className="flex justify-between py-2">
+          <div className="rounded-2xl border border-border/60 bg-card p-6 shadow-sm">
+            <h3 className="text-sm font-serif font-medium text-foreground mb-5">Tax Details</h3>
+            <div className="space-y-1">
+              <div className="flex justify-between items-center py-2.5 border-b border-border/40">
                 <span className="text-sm text-foreground">Gross Revenue</span>
-                <span className="text-sm font-medium">{fmtCurrency(totalRevenue)}</span>
+                <span className="text-sm font-medium tabular-nums">{fmtCurrency(totalRevenue)}</span>
               </div>
-              <div className="flex justify-between py-2">
+              <div className="flex justify-between items-center py-2.5 border-b border-border/40">
                 <span className="text-sm text-foreground">Total Expenses</span>
-                <span className="text-sm font-medium">({fmtCurrency(totalExpenses)})</span>
+                <span className="text-sm font-medium tabular-nums">({fmtCurrency(totalExpenses)})</span>
               </div>
-              <div className="flex justify-between py-2 pl-4">
+              <div className="flex justify-between items-center py-2 pl-4">
                 <span className="text-sm text-muted-foreground">— Tax Deductible</span>
-                <span className="text-sm text-muted-foreground">{fmtCurrency(totalDeductible)}</span>
+                <span className="text-sm text-muted-foreground tabular-nums">{fmtCurrency(totalDeductible)}</span>
               </div>
-              <div className="flex justify-between py-2 pl-4">
+              <div className="flex justify-between items-center py-2 pl-4">
                 <span className="text-sm text-muted-foreground">— Non-Deductible</span>
-                <span className="text-sm text-muted-foreground">{fmtCurrency(totalExpenses - totalDeductible)}</span>
+                <span className="text-sm text-muted-foreground tabular-nums">{fmtCurrency(totalExpenses - totalDeductible)}</span>
               </div>
-              <div className="flex justify-between py-2">
-                <span className="text-sm text-foreground">HST/GST Paid on Expenses</span>
-                <span className="text-sm font-medium">{fmtCurrency(totalTaxPaid)}</span>
-                <span className="text-[10px] text-muted-foreground">(input tax credit)</span>
+              <div className="flex justify-between items-center py-2.5 border-t border-border/40">
+                <span className="text-sm text-foreground">HST/GST Paid <span className="text-[10px] text-muted-foreground ml-1">(input tax credit)</span></span>
+                <span className="text-sm font-medium tabular-nums">{fmtCurrency(totalTaxPaid)}</span>
               </div>
-              <div className="flex justify-between py-3 bg-muted/30 -mx-5 px-5 rounded-b-lg">
-                <span className="text-sm font-bold text-foreground">Estimated Taxable Income</span>
-                <span className="text-sm font-bold text-foreground">{fmtCurrency(totalRevenue - totalDeductible)}</span>
+              <div className="flex justify-between items-center py-4 mt-2 px-4 -mx-2 rounded-xl bg-secondary/40">
+                <span className="text-sm font-serif font-medium text-foreground">Estimated Taxable Income</span>
+                <span className="text-lg font-serif font-medium text-foreground tabular-nums">{fmtCurrency(totalRevenue - totalDeductible)}</span>
               </div>
             </div>
-            <p className="text-[10px] text-muted-foreground mt-3">* This is an estimate. Consult a tax professional for accurate filing.</p>
+            <p className="text-[10px] text-muted-foreground mt-4 italic">* Estimate only. Consult a tax professional for accurate filing.</p>
           </div>
         </div>
       )}
