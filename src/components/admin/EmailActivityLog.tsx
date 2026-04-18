@@ -399,7 +399,16 @@ const EmailActivityLog = () => {
               return (
                 <div
                   key={activity.id}
-                  className="flex items-start gap-3 px-4 py-3 hover:bg-muted/50 transition-colors"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => goToContact(activity)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      goToContact(activity);
+                    }
+                  }}
+                  className="flex items-start gap-3 px-4 py-3 hover:bg-muted/50 transition-colors cursor-pointer"
                 >
                   {/* Icon */}
                   <div className={`mt-0.5 flex items-center justify-center w-7 h-7 rounded-full shrink-0 ${cfg.bg} ${cfg.color}`}>
@@ -424,21 +433,22 @@ const EmailActivityLog = () => {
                         ? `To: ${activity.email.recipient}`
                         : `From: ${activity.email.sender}`}
                     </p>
-                    {activity.client && (
-                      <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    <div className="flex items-center gap-2 mt-1 flex-wrap">
+                      {activity.client && (
                         <span className="text-[11px] text-muted-foreground inline-flex items-center gap-0.5">
                           <User className="w-2.5 h-2.5" />
                           {activity.client.first_name} {activity.client.last_name}
                         </span>
-                        <Link
-                          to={`/admin/clients/${activity.email.client_id}`}
-                          className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted px-1.5 py-0.5 rounded border border-border/60 transition-colors"
-                        >
-                          Go to contact
-                          <ArrowUpRight className="w-2.5 h-2.5" />
-                        </Link>
-                      </div>
-                    )}
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); goToContact(activity); }}
+                        className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted px-1.5 py-0.5 rounded border border-border/60 transition-colors"
+                      >
+                        Go to contact
+                        <ArrowUpRight className="w-2.5 h-2.5" />
+                      </button>
+                    </div>
 
                     {/* Extra engagement info for opened/clicked */}
                     {(activity.type === "opened" || activity.type === "clicked") && (
