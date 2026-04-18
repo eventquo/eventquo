@@ -9,10 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2, Pencil, Clock, ArrowDownRight, Receipt, BarChart3, Users } from "lucide-react";
-import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
-import PaymentsAnalytics from "@/components/admin/analytics/PaymentsAnalytics";
-import PaymentsActivity from "@/components/admin/activity/PaymentsActivity";
-import SectionSettingsPlaceholder from "@/components/admin/SectionSettingsPlaceholder";
 import ExpensesTab from "@/components/admin/ExpensesTab";
 import AccountingReports from "@/components/admin/AccountingReports";
 import StripeSubscribersTab from "@/components/admin/StripeSubscribersTab";
@@ -63,7 +59,7 @@ const SUBSCRIBERS_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
 
 const AdminPayments = () => {
   const { orgId, loading: orgLoading } = useOrgId();
-  const [sectionTab, setSectionTab] = useState<SectionTab>("main");
+  // Section tab state removed — only sub-tabs remain
   const [accountingTab, setAccountingTab] = useState<AccountingSubTab>("invoices");
 
   // Default to subscribers tab for the SUBSCRIBERS_ORG_ID once orgId loads
@@ -373,29 +369,21 @@ const AdminPayments = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Accounting">
     <div>
-      <AdminPageHeader
-        title="Accounting"
-        tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Accounting" mainIcon={CreditCard} />}
-      >
-        {sectionTab === "main" && (
-          <div className="flex items-center gap-2">
-            {accountingTab === "invoices" && (
-              <Button size="sm" onClick={() => { resetInvoiceForm(); setEditingPaymentId(null); setShowInvoiceDialog(true); }} className="gap-2">
-                <Plus className="w-4 h-4" /> Create Invoice
-              </Button>
-            )}
-            {accountingTab === "expenses" && (
-              <Button size="sm" onClick={() => addExpenseRef.current?.()} className="gap-2">
-                <Plus className="w-4 h-4" /> Add Expense
-              </Button>
-            )}
-          </div>
-        )}
+      <AdminPageHeader title="Accounting">
+        <div className="flex items-center gap-2">
+          {accountingTab === "invoices" && (
+            <Button size="sm" onClick={() => { resetInvoiceForm(); setEditingPaymentId(null); setShowInvoiceDialog(true); }} className="gap-2">
+              <Plus className="w-4 h-4" /> Create Invoice
+            </Button>
+          )}
+          {accountingTab === "expenses" && (
+            <Button size="sm" onClick={() => addExpenseRef.current?.()} className="gap-2">
+              <Plus className="w-4 h-4" /> Add Expense
+            </Button>
+          )}
+        </div>
       </AdminPageHeader>
-      {sectionTab === "analytics" && <PaymentsAnalytics />}
-      {sectionTab === "activity" && <PaymentsActivity />}
-      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Accounting" />}
-      {sectionTab === "main" && <>
+      <>
 
       {/* Accounting Sub-tabs */}
       <div className="flex justify-center mb-6">
@@ -762,7 +750,7 @@ const AdminPayments = () => {
         />
       )}
       </>}
-      </>}
+      </>
     </div>
     </UpgradeGate>
   );
