@@ -59,7 +59,7 @@ const SUBSCRIBERS_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
 
 const AdminPayments = () => {
   const { orgId, loading: orgLoading } = useOrgId();
-  const [sectionTab, setSectionTab] = useState<SectionTab>("main");
+  // Section tab state removed — only sub-tabs remain
   const [accountingTab, setAccountingTab] = useState<AccountingSubTab>("invoices");
 
   // Default to subscribers tab for the SUBSCRIBERS_ORG_ID once orgId loads
