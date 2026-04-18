@@ -373,29 +373,21 @@ const AdminPayments = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Accounting">
     <div>
-      <AdminPageHeader
-        title="Accounting"
-        tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Accounting" mainIcon={CreditCard} />}
-      >
-        {sectionTab === "main" && (
-          <div className="flex items-center gap-2">
-            {accountingTab === "invoices" && (
-              <Button size="sm" onClick={() => { resetInvoiceForm(); setEditingPaymentId(null); setShowInvoiceDialog(true); }} className="gap-2">
-                <Plus className="w-4 h-4" /> Create Invoice
-              </Button>
-            )}
-            {accountingTab === "expenses" && (
-              <Button size="sm" onClick={() => addExpenseRef.current?.()} className="gap-2">
-                <Plus className="w-4 h-4" /> Add Expense
-              </Button>
-            )}
-          </div>
-        )}
+      <AdminPageHeader title="Accounting">
+        <div className="flex items-center gap-2">
+          {accountingTab === "invoices" && (
+            <Button size="sm" onClick={() => { resetInvoiceForm(); setEditingPaymentId(null); setShowInvoiceDialog(true); }} className="gap-2">
+              <Plus className="w-4 h-4" /> Create Invoice
+            </Button>
+          )}
+          {accountingTab === "expenses" && (
+            <Button size="sm" onClick={() => addExpenseRef.current?.()} className="gap-2">
+              <Plus className="w-4 h-4" /> Add Expense
+            </Button>
+          )}
+        </div>
       </AdminPageHeader>
-      {sectionTab === "analytics" && <PaymentsAnalytics />}
-      {sectionTab === "activity" && <PaymentsActivity />}
-      {sectionTab === "settings" && <SectionSettingsPlaceholder section="Accounting" />}
-      {sectionTab === "main" && <>
+      <>
 
       {/* Accounting Sub-tabs */}
       <div className="flex justify-center mb-6">
