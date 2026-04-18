@@ -64,15 +64,31 @@ const FolderConfigPanel = ({ nodeId, folderName, actionCount, onNameChange, onDe
         </Button>
 
         <div className="pt-3 border-t border-border">
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={() => onDelete(nodeId)}
-            className="w-full gap-1.5"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            Delete Folder
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" size="sm" className="w-full gap-1.5">
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete Folder
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete this Module Folder?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Are you sure you want to delete "{folderName}"? This will permanently remove the folder and all {actionCount} action{actionCount !== 1 ? "s" : ""} inside it. This cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => onDelete(nodeId)}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  Delete Folder
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </div>
     </div>
