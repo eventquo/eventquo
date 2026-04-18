@@ -394,14 +394,19 @@ const EmailActivityLog = () => {
                         : `From: ${activity.email.sender}`}
                     </p>
                     {activity.client && (
-                      <Link
-                        to={`/admin/clients/${activity.email.client_id}`}
-                        className="text-[11px] text-primary hover:underline inline-flex items-center gap-0.5 mt-0.5 font-medium"
-                      >
-                        <User className="w-2.5 h-2.5" />
-                        {activity.client.first_name} {activity.client.last_name}
-                        <ArrowUpRight className="w-2.5 h-2.5" />
-                      </Link>
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
+                        <span className="text-[11px] text-muted-foreground inline-flex items-center gap-0.5">
+                          <User className="w-2.5 h-2.5" />
+                          {activity.client.first_name} {activity.client.last_name}
+                        </span>
+                        <Link
+                          to={`/admin/clients/${activity.email.client_id}`}
+                          className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted px-1.5 py-0.5 rounded border border-border/60 transition-colors"
+                        >
+                          Go to contact
+                          <ArrowUpRight className="w-2.5 h-2.5" />
+                        </Link>
+                      </div>
                     )}
 
                     {/* Extra engagement info for opened/clicked */}
