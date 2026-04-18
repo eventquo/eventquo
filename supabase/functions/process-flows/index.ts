@@ -1344,9 +1344,13 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
           .limit(1);
 
         if (recentRuns && recentRuns.length > 0) {
-          // Reschedule this run back to "scheduled" with a future time
+          // Reschedule this run back to "scheduled" with a future time, respecting quiet hours
           const lastSent = new Date(recentRuns[0].completed_at);
-          const nextAllowed = new Date(lastSent.getTime() + 24 * 60 * 60 * 1000);
+          const orgTimezone = await getOrgTimezone(supabase, flow.org_id);
+          const nextAllowed = enforceQuietHours(
+            new Date(lastSent.getTime() + 24 * 60 * 60 * 1000),
+            orgTimezone
+          );
           console.log(`[process-flows] Throttle: contact ${enrollment.entity_id} received email at ${lastSent.toISOString()}, rescheduling to ${nextAllowed.toISOString()}`);
 
           await supabase
