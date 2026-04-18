@@ -142,15 +142,50 @@ function orderFoldersByEdges(input: MaterializeInput): string[] {
   return ordered;
 }
 
-  // Append any folders that had no path from a start trigger (orphans) so they
-  // still get persisted but at the end. They won't run unless connected.
-  for (const id of folderIds) {
-    if (!visited.has(id)) {
-      ordered.push(id);
-    }
-  }
+/**
+ * Build pull trigger routes: each pull trigger node connected by an edge to a
+ * folder stores (trigger event metadata) → (target folder's first stepId).
+ * Pull triggers without an outgoing folder edge are ignored.
+ */
+function buildPullRoutes(
+  input: MaterializeInput,
+  folderFirstStepId: Record<string, string>,
+): PullTriggerRoute[] {
+  const { canvasTriggers, canvasFolders, edges } = input;
+  const folderIds = new Set(Object.keys(canvasFolders));
+  const routes: PullTriggerRoute[] = [];
 
-  return ordered;
+  for (const [nodeId, t] of Object.entries(canvasTriggers)) {
+    if ((t?.behavior || "start") !== "pull") continue;
+    // Find first edge from this pull trigger to a folder
+    const edge = edges.find((e) => e.source === nodeId && folderIds.has(e.target));
+    const targetFolderId = edge?.target || null;
+    const targetStepId = targetFolderId ? folderFirstStepId[targetFolderId] || null : null;
+    routes.push({
+      triggerNodeId: nodeId,
+      triggerValue: t?.triggerValue || "",
+      subOption: t?.subOption,
+      tagIds: t?.tagIds?.length ? t.tagIds : (t?.tagId ? [t.tagId] : []),
+      targetStepId,
+      targetFolderId,
+    });
+  }
+  return routes;
+}
+
+function buildStopRoutes(input: MaterializeInput): StopTriggerRoute[] {
+  const { canvasTriggers } = input;
+  const routes: StopTriggerRoute[] = [];
+  for (const [nodeId, t] of Object.entries(canvasTriggers)) {
+    if ((t?.behavior || "start") !== "stop") continue;
+    routes.push({
+      triggerNodeId: nodeId,
+      triggerValue: t?.triggerValue || "",
+      subOption: t?.subOption,
+      tagIds: t?.tagIds?.length ? t.tagIds : (t?.tagId ? [t.tagId] : []),
+    });
+  }
+  return routes;
 }
 
 /** Map a FolderAction.actionType to a flow_steps.action_type enum value. */
