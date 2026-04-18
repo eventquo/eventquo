@@ -164,7 +164,7 @@ const AccountingReports = () => {
   return (
     <div>
       {/* Report Selector + Date Range */}
-      <div className="flex flex-col items-center gap-4 mb-6">
+      <div className="flex flex-col items-center gap-4 mb-8">
         <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
           {([
             { key: "pnl", label: "P&L", icon: BarChart3 },
@@ -187,10 +187,10 @@ const AccountingReports = () => {
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2">
-          <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="text-xs h-8 w-36" />
+        <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-2 py-1 shadow-sm">
+          <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="text-xs h-8 w-36 border-0 bg-transparent focus-visible:ring-0 shadow-none" />
           <span className="text-muted-foreground text-xs">to</span>
-          <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="text-xs h-8 w-36" />
+          <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="text-xs h-8 w-36 border-0 bg-transparent focus-visible:ring-0 shadow-none" />
         </div>
       </div>
 
