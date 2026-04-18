@@ -94,19 +94,26 @@ serve(async (req) => {
     const twilioNumber = twilio.phone_number;
     if (!twilioNumber) throw new Error("No Twilio phone number configured.");
 
-    // Collect all admin cell phones (new array + legacy single field for backwards compat)
+    // Collect ring-enabled admin cell phones (new array + legacy single field for backwards compat)
     const adminPhones: string[] = [];
     const arr = Array.isArray(twilio.forward_phones) ? twilio.forward_phones : [];
     for (const item of arr) {
-      const num = typeof item === "string" ? item : item?.number;
-      if (num && typeof num === "string" && num.trim()) adminPhones.push(num.trim());
+      if (typeof item === "string") {
+        if (item.trim()) adminPhones.push(item.trim());
+      } else if (item && typeof item === "object") {
+        const num = item.number;
+        const ringOn = item.ring_enabled !== false;
+        if (num && typeof num === "string" && num.trim() && ringOn) {
+          adminPhones.push(num.trim());
+        }
+      }
     }
     if (adminPhones.length === 0 && twilio.forward_phone) {
       adminPhones.push(twilio.forward_phone);
     }
 
     if (adminPhones.length === 0) {
-      throw new Error("No forwarding phone numbers set. Go to Settings → Connections & APIs → Twilio → enable call forwarding and add at least one cell phone number.");
+      throw new Error("No forwarding phone numbers set (or all are on Do Not Disturb). Go to Settings → Connections & APIs → Twilio.");
     }
 
     // Build the TwiML bridge URL — when ANY phone answers, Twilio dials the destination

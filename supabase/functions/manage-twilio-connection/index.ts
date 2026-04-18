@@ -25,19 +25,32 @@ serve(async (req) => {
     const token = authHeader.replace("Bearer ", "");
     const { data: userData, error: userError } = await supabaseAdmin.auth.getUser(token);
     if (userError || !userData.user) throw new Error("Unauthorized");
-
-    // Get org_id
-    const { data: roleData } = await supabaseAdmin
-      .from("user_roles")
-      .select("org_id")
-      .eq("user_id", userData.user.id)
-      .eq("role", "admin")
-      .single();
-    if (!roleData?.org_id) throw new Error("No organization found");
-    const orgId = roleData.org_id;
+    const userId = userData.user.id;
 
     const body = await req.json();
     const { action, account_sid, auth_token, phone_number, forward_phone, forward_phones, forward_enabled, voicemail_greeting } = body;
+
+    // Get org_id — allow admin or staff (staff can toggle their own DND / view org members)
+    const { data: roleRow } = await supabaseAdmin
+      .from("user_roles")
+      .select("org_id, role")
+      .eq("user_id", userId)
+      .in("role", ["admin", "staff"])
+      .limit(1)
+      .maybeSingle();
+    if (!roleRow?.org_id) throw new Error("No organization found");
+    const orgId = roleRow.org_id;
+    const isAdmin = roleRow.role === "admin";
+
+    // Restrict mutating actions to admins only
+    const adminOnlyActions = new Set([
+      "save", "remove", "setup_browser_calling", "disable_browser_calling",
+      "configure_webhooks", "update_voice_settings",
+      "save_schedule", "delete_schedule", "upload_schedule_audio",
+    ]);
+    if (adminOnlyActions.has(action) && !isAdmin) {
+      throw new Error("Admin role required");
+    }
 
     if (action === "setup_browser_calling") {
       // Auto-create API Key + TwiML App via Twilio API
@@ -152,13 +165,22 @@ serve(async (req) => {
         }
 
         // Normalize forward_phones — fall back to legacy single field if empty
-        let forwardPhonesOut: Array<{ number: string; label?: string }> = [];
+        let forwardPhonesOut: Array<{ number: string; label?: string; extension?: string; user_id?: string | null; ring_enabled?: boolean }> = [];
         if (Array.isArray(data.forward_phones) && data.forward_phones.length > 0) {
           forwardPhonesOut = data.forward_phones
-            .map((it: any) => (typeof it === "string" ? { number: it } : { number: it?.number, label: it?.label }))
+            .map((it: any) => {
+              if (typeof it === "string") return { number: it, ring_enabled: true };
+              return {
+                number: it?.number,
+                label: it?.label,
+                extension: it?.extension,
+                user_id: it?.user_id ?? null,
+                ring_enabled: it?.ring_enabled !== false,
+              };
+            })
             .filter((it: any) => it.number);
         } else if (data.forward_phone) {
-          forwardPhonesOut = [{ number: data.forward_phone, label: "Primary" }];
+          forwardPhonesOut = [{ number: data.forward_phone, label: "Primary", ring_enabled: true }];
         }
 
         return new Response(
@@ -195,10 +217,18 @@ serve(async (req) => {
           ? forward_phones
               .map((it: any) => {
                 const number = typeof it === "string" ? it : it?.number;
+                if (!number || typeof number !== "string" || !number.trim()) return null;
                 const label = typeof it === "object" ? it?.label : undefined;
-                return number && typeof number === "string" && number.trim()
-                  ? { number: number.trim(), ...(label ? { label: String(label).trim() } : {}) }
-                  : null;
+                const extension = typeof it === "object" ? it?.extension : undefined;
+                const userId = typeof it === "object" ? it?.user_id : undefined;
+                const ringEnabled = typeof it === "object" ? it?.ring_enabled : true;
+                return {
+                  number: number.trim(),
+                  ...(label ? { label: String(label).trim() } : {}),
+                  ...(extension ? { extension: String(extension).trim() } : {}),
+                  ...(userId ? { user_id: String(userId) } : {}),
+                  ring_enabled: ringEnabled !== false,
+                };
               })
               .filter(Boolean)
           : [];
@@ -470,6 +500,60 @@ serve(async (req) => {
         JSON.stringify({ audio_path: path, audio_url: signed.signedUrl }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
+    }
+
+    // ===== List org members for "Assign user" dropdown =====
+    if (action === "list_org_members") {
+      const { data: roles } = await supabaseAdmin
+        .from("user_roles")
+        .select("user_id, role")
+        .eq("org_id", orgId)
+        .in("role", ["admin", "staff"]);
+      const userIds = (roles || []).map((r: any) => r.user_id);
+      if (userIds.length === 0) {
+        return new Response(JSON.stringify({ members: [] }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { data: profiles } = await supabaseAdmin
+        .from("profiles")
+        .select("id, full_name, first_name, last_name, email")
+        .in("id", userIds);
+      const members = (profiles || []).map((p: any) => ({
+        id: p.id,
+        name: p.full_name || `${p.first_name || ""} ${p.last_name || ""}`.trim() || p.email || "Unnamed",
+        email: p.email,
+      }));
+      return new Response(JSON.stringify({ members }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ===== A user toggles their own DND (ring on/off) for their assigned phone =====
+    if (action === "toggle_my_ring") {
+      const ring = body.ring_enabled !== false;
+      const { data: conn } = await supabaseAdmin
+        .from("org_twilio_connections")
+        .select("forward_phones")
+        .eq("org_id", orgId)
+        .eq("is_active", true)
+        .single();
+      if (!conn) throw new Error("No Twilio connection");
+      const arr = Array.isArray(conn.forward_phones) ? conn.forward_phones : [];
+      const updated = arr.map((it: any) => {
+        if (typeof it === "object" && it && it.user_id === userId) {
+          return { ...it, ring_enabled: ring };
+        }
+        return it;
+      });
+      const { error } = await supabaseAdmin
+        .from("org_twilio_connections")
+        .update({ forward_phones: updated, updated_at: new Date().toISOString() })
+        .eq("org_id", orgId);
+      if (error) throw error;
+      return new Response(JSON.stringify({ success: true, ring_enabled: ring }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     throw new Error("Invalid action");

@@ -19,6 +19,15 @@ import VoicemailSchedulesManager from "./VoicemailSchedulesManager";
 interface ForwardPhone {
   number: string;
   label?: string;
+  extension?: string;
+  user_id?: string | null;
+  ring_enabled?: boolean;
+}
+
+interface OrgMember {
+  id: string;
+  name: string;
+  email?: string;
 }
 
 interface TwilioStatus {
@@ -52,6 +61,13 @@ const TwilioConnectionCard = () => {
   const [copied, setCopied] = useState<string | null>(null);
   const [configuringWebhooks, setConfiguringWebhooks] = useState(false);
   const [enablingBrowserCalling, setEnablingBrowserCalling] = useState(false);
+  const [orgMembers, setOrgMembers] = useState<OrgMember[]>([]);
+
+  useEffect(() => {
+    supabase.functions.invoke("manage-twilio-connection", { body: { action: "list_org_members" } })
+      .then(({ data }) => { if (data?.members) setOrgMembers(data.members); })
+      .catch(() => {});
+  }, []);
 
   const checkConnection = async () => {
     setChecking(true);
@@ -134,7 +150,13 @@ const TwilioConnectionCard = () => {
     setSavingVoice(true);
     try {
       const cleaned = forwardPhones
-        .map((p) => ({ number: p.number.trim(), label: (p.label || "").trim() || undefined }))
+        .map((p) => ({
+          number: p.number.trim(),
+          label: (p.label || "").trim() || undefined,
+          extension: (p.extension || "").trim() || undefined,
+          user_id: p.user_id || undefined,
+          ring_enabled: p.ring_enabled !== false,
+        }))
         .filter((p) => p.number);
       const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
         body: {
@@ -152,9 +174,9 @@ const TwilioConnectionCard = () => {
     finally { setSavingVoice(false); }
   };
 
-  const updatePhone = (idx: number, field: "number" | "label", value: string) =>
+  const updatePhone = (idx: number, field: keyof ForwardPhone, value: any) =>
     setForwardPhones((prev) => prev.map((p, i) => (i === idx ? { ...p, [field]: value } : p)));
-  const addPhone = () => setForwardPhones((prev) => [...prev, { number: "", label: "" }]);
+  const addPhone = () => setForwardPhones((prev) => [...prev, { number: "", label: "", extension: "", user_id: null, ring_enabled: true }]);
   const removePhone = (idx: number) => setForwardPhones((prev) => prev.filter((_, i) => i !== idx));
 
   const copyUrl = (url: string, key: string) => {
@@ -367,24 +389,52 @@ const TwilioConnectionCard = () => {
                 </label>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
                   {forwardEnabled
-                    ? "All numbers below ring at the same time as the browser. First to answer wins."
+                    ? "Phones with Ring ON are dialed alongside the browser. Mid-call transfers: press *EXT for blind, ##EXT for warm."
                     : "Cell phones won't ring. Calls go to the browser dialer or straight to voicemail."}
                 </p>
               </div>
             </div>
 
             {forwardEnabled && (
-              <div className="mt-3 space-y-2 pl-9">
+              <div className="mt-3 space-y-3 pl-9">
                 {forwardPhones.length === 0 && (
                   <p className="text-[11px] text-muted-foreground italic">No cell numbers added yet.</p>
                 )}
                 {forwardPhones.map((p, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <Input placeholder="Label" value={p.label || ""} onChange={(e) => updatePhone(idx, "label", e.target.value)} className="text-sm w-28" />
-                    <Input placeholder="+15551234567" value={p.number} onChange={(e) => updatePhone(idx, "number", e.target.value)} className="font-mono text-sm flex-1" />
-                    <Button type="button" variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:text-destructive" onClick={() => removePhone(idx)}>
-                      <X className="w-4 h-4" />
-                    </Button>
+                  <div key={idx} className="p-2.5 rounded-md border border-border bg-background space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Input placeholder="Name (e.g. Sarah)" value={p.label || ""} onChange={(e) => updatePhone(idx, "label", e.target.value)} className="text-sm flex-1" />
+                      <Input placeholder="+15551234567" value={p.number} onChange={(e) => updatePhone(idx, "number", e.target.value)} className="font-mono text-sm flex-1" />
+                      <Button type="button" variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:text-destructive" onClick={() => removePhone(idx)}>
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Input
+                        placeholder="Ext"
+                        value={p.extension || ""}
+                        onChange={(e) => updatePhone(idx, "extension", e.target.value.replace(/\D/g, ""))}
+                        className="font-mono text-sm w-20"
+                        maxLength={4}
+                      />
+                      <select
+                        value={p.user_id || ""}
+                        onChange={(e) => updatePhone(idx, "user_id", e.target.value || null)}
+                        className="text-xs h-9 rounded-md border border-input bg-background px-2 flex-1 min-w-[140px]"
+                      >
+                        <option value="">— Assign user —</option>
+                        {orgMembers.map((m) => (
+                          <option key={m.id} value={m.id}>{m.name}</option>
+                        ))}
+                      </select>
+                      <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Switch
+                          checked={p.ring_enabled !== false}
+                          onCheckedChange={(checked) => updatePhone(idx, "ring_enabled", checked)}
+                        />
+                        Ring
+                      </label>
+                    </div>
                   </div>
                 ))}
                 <div className="flex items-center justify-between pt-1">
@@ -395,7 +445,9 @@ const TwilioConnectionCard = () => {
                     {savingVoice ? <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> Saving…</> : "Save"}
                   </Button>
                 </div>
-                <p className="text-[10px] text-muted-foreground">Use E.164 format (e.g. <span className="font-mono">+15551234567</span>).</p>
+                <p className="text-[10px] text-muted-foreground">
+                  Use E.164 format (e.g. <span className="font-mono">+15551234567</span>). Assigned users can toggle their own Ring on/off (Do Not Disturb).
+                </p>
               </div>
             )}
           </div>

@@ -152,33 +152,53 @@ serve(async (req) => {
       return new Response(twiml, { headers: { "Content-Type": "text/xml" } });
     }
 
-    const browserClientId = `admin-${twilioConn.org_id}`;
-    const forwardNumbers = collectForwardNumbers(twilioConn);
+    // === Conference-based routing ===
+    // Putting the caller in a conference room lets us:
+    //  - Ring multiple phones in parallel (only ones with ring_enabled = true)
+    //  - Listen for DTMF transfers (*ext = blind, ##ext = warm) from any participant
+    //  - Add/remove participants mid-call (transfers)
+    const conferenceName = `inbound-${callSid}`;
 
-    // Build whisper URL — announces the real caller to the cell phone before bridging.
-    const whisperParams = new URLSearchParams({
+    // Build the participant-creation URL — Twilio hits this when caller joins, and we add the dial targets
+    const dialOutParams = new URLSearchParams({
+      org_id: twilioConn.org_id,
+      conference: conferenceName,
       caller_number: callerNumber,
+      caller_name: clientName || "",
     });
-    if (clientName) whisperParams.set("caller_name", clientName);
-    const whisperUrl = `${supabaseUrl}/functions/v1/twilio-whisper?${whisperParams.toString()}`;
-    const escapedWhisperUrl = escapeXml(whisperUrl);
+    const dialOutUrl = `${supabaseUrl}/functions/v1/twilio-conference-events?event=add_targets&${dialOutParams.toString()}`;
 
-    const numberDials = (twilioConn.forward_enabled ? forwardNumbers : [])
-      .map((n) => `    <Number url="${escapedWhisperUrl}">${escapeXml(n)}</Number>`)
-      .join("\n");
+    // Conference status callback — fires on participant events; voicemail fallback if nobody answers
+    const statusCbParams = new URLSearchParams({
+      org_id: twilioConn.org_id,
+      conference: conferenceName,
+      voicemail_callback: voicemailCallbackUrl,
+    });
+    const statusCbUrl = `${supabaseUrl}/functions/v1/twilio-conference-events?event=status&${statusCbParams.toString()}`;
 
-    // Show the BUSINESS Twilio number on the cell phone's lock screen
-    // so it's instantly recognizable as a work call.
-    const businessCallerId = escapeXml(twilioConn.phone_number);
+    // Wait URL — silence while caller waits for someone to join
+    const waitUrl = `${supabaseUrl}/functions/v1/twilio-conference-events?event=wait`;
 
-    const twiml = `<?xml version="1.0" encoding="UTF-8"?>
+    // After the caller's conference ends, fall back to voicemail if no one answered
+    const conferenceTwiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-  <Dial timeout="25" action="${escapedVoicemailCallbackUrl}" answerOnBridge="true" callerId="${businessCallerId}">
-    <Client>${escapeXml(browserClientId)}</Client>${numberDials ? "\n" + numberDials : ""}
+  <Dial action="${escapedVoicemailCallbackUrl}" timeout="30">
+    <Conference
+      startConferenceOnEnter="false"
+      endConferenceOnExit="true"
+      waitUrl="${escapeXml(waitUrl)}"
+      statusCallback="${escapeXml(statusCbUrl)}"
+      statusCallbackEvent="start end join leave"
+      statusCallbackMethod="POST">
+      ${escapeXml(conferenceName)}
+    </Conference>
   </Dial>
 </Response>`;
 
-    return new Response(twiml, { headers: { "Content-Type": "text/xml" } });
+    // Fire the dial-out (asynchronously) — this places parallel calls to each ring-enabled phone
+    fetch(dialOutUrl, { method: "POST" }).catch((e) => console.error("Dial-out trigger failed:", e));
+
+    return new Response(conferenceTwiml, { headers: { "Content-Type": "text/xml" } });
   } catch (error: any) {
     console.error("Voice webhook error:", error.message, error.stack);
     const twiml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -190,19 +210,6 @@ serve(async (req) => {
   }
 });
 
-function collectForwardNumbers(conn: any): string[] {
-  const out: string[] = [];
-  const arr = Array.isArray(conn.forward_phones) ? conn.forward_phones : [];
-  for (const item of arr) {
-    const num = typeof item === "string" ? item : item?.number;
-    if (num && typeof num === "string" && num.trim()) out.push(num.trim());
-  }
-  if (out.length === 0 && conn.forward_phone && typeof conn.forward_phone === "string") {
-    out.push(conn.forward_phone.trim());
-  }
-  return Array.from(new Set(out));
-}
-
 function escapeXml(str: string): string {
   return str
     .replace(/&/g, "&amp;")
@@ -212,9 +219,6 @@ function escapeXml(str: string): string {
     .replace(/'/g, "&apos;");
 }
 
-// Determine which schedule is currently active.
-// Strategy: among schedules whose day-of-week + time window contains "now in their TZ",
-// return the one with the lowest priority number. If none match, return the default schedule.
 function pickActiveSchedule(schedules: any[]): any | null {
   if (!schedules || schedules.length === 0) return null;
   const now = new Date();
@@ -247,7 +251,6 @@ function pickActiveSchedule(schedules: any[]): any | null {
       if (startMins <= endMins) {
         inWindow = minsNow >= startMins && minsNow < endMins;
       } else {
-        // Overnight window (e.g. 22:00 → 06:00)
         inWindow = minsNow >= startMins || minsNow < endMins;
       }
       if (inWindow) matched.push(s);
@@ -259,6 +262,5 @@ function pickActiveSchedule(schedules: any[]): any | null {
     matched.sort((a, b) => (a.priority ?? 100) - (b.priority ?? 100));
     return matched[0];
   }
-  // Fallback: default schedule
   return schedules.find((s) => s.is_default) || null;
 }
