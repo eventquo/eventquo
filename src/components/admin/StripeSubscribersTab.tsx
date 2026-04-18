@@ -447,6 +447,35 @@ const StripeSubscribersTab = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <AlertDialog open={!!hideTarget} onOpenChange={(o) => !o && setHideTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hide this Stripe invoice?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Hide invoice{" "}
+              <span className="font-medium text-foreground">
+                {hideTarget?.number || hideTarget?.id.slice(0, 14)}
+              </span>{" "}
+              for{" "}
+              <span className="font-medium text-foreground">
+                {hideTarget?.customer_name || hideTarget?.customer_email || "this customer"}
+              </span>
+              ? It will be removed from the Subscribers list and excluded from accounting reports.
+              Stripe records are not modified — you can restore the invoice later via "Hidden".
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); handleHide(); }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Hide invoice
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
