@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
+import HtmlTagHelper from './HtmlTagHelper';
 
 const BLOCK_ITEMS: { type: BlockType; label: string; icon: React.ReactNode }[] = [
   { type: 'heading', label: 'Heading', icon: <Heading1 className="w-4 h-4" /> },
