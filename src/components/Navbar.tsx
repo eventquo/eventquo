@@ -90,12 +90,16 @@ const Navbar = () => {
           <div ref={featuresRef} className="relative">
             <button
               onClick={() => { setFeaturesOpen(!featuresOpen); setModesOpen(false); }}
-              className={`flex items-center gap-1 text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
+              className={`relative flex items-center gap-1 text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
                 location.pathname.startsWith("/features") || location.pathname === ROUTES.features ? "text-accent" : "text-foreground"
               }`}
             >
               Features
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${featuresOpen ? "rotate-180" : ""}`} />
+              {/* NEW indicator pill on trigger */}
+              <span className="absolute -top-2 -right-10 px-1.5 py-0.5 rounded-full text-[9px] font-bold tracking-wider uppercase bg-destructive text-destructive-foreground shadow-md animate-pulse">
+                New AI
+              </span>
             </button>
             {featuresOpen && (
               <div className="absolute top-full left-0 mt-2 w-64 bg-background border border-border rounded-md shadow-lg py-2 z-50">
@@ -120,7 +124,7 @@ const Navbar = () => {
                   >
                     <span>{fl.label}</span>
                     {fl.isNew && (
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider uppercase bg-accent/15 text-accent border border-accent/30">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-destructive text-destructive-foreground shadow-sm">
                         New
                       </span>
                     )}
