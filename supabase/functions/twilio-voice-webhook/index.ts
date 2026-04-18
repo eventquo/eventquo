@@ -154,13 +154,26 @@ serve(async (req) => {
 
     const browserClientId = `admin-${twilioConn.org_id}`;
     const forwardNumbers = collectForwardNumbers(twilioConn);
+
+    // Build whisper URL — announces the real caller to the cell phone before bridging.
+    const whisperParams = new URLSearchParams({
+      caller_number: callerNumber,
+    });
+    if (clientName) whisperParams.set("caller_name", clientName);
+    const whisperUrl = `${supabaseUrl}/functions/v1/twilio-whisper?${whisperParams.toString()}`;
+    const escapedWhisperUrl = escapeXml(whisperUrl);
+
     const numberDials = (twilioConn.forward_enabled ? forwardNumbers : [])
-      .map((n) => `    <Number>${escapeXml(n)}</Number>`)
+      .map((n) => `    <Number url="${escapedWhisperUrl}">${escapeXml(n)}</Number>`)
       .join("\n");
+
+    // Show the BUSINESS Twilio number on the cell phone's lock screen
+    // so it's instantly recognizable as a work call.
+    const businessCallerId = escapeXml(twilioConn.phone_number);
 
     const twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-  <Dial timeout="25" action="${escapedVoicemailCallbackUrl}" answerOnBridge="true">
+  <Dial timeout="25" action="${escapedVoicemailCallbackUrl}" answerOnBridge="true" callerId="${businessCallerId}">
     <Client>${escapeXml(browserClientId)}</Client>${numberDials ? "\n" + numberDials : ""}
   </Dial>
 </Response>`;
