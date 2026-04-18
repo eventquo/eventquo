@@ -78,6 +78,7 @@ const AdminRentals = lazy(() => import("./pages/admin/AdminRentals"));
 const AdminRentalOrderDetail = lazy(() => import("./pages/admin/AdminRentalOrderDetail"));
 const AdminAppointments = lazy(() => import("./pages/admin/AdminAppointments"));
 const AdminLearn = lazy(() => import("./pages/admin/AdminLearn"));
+const AdminBatchReport = lazy(() => import("./pages/admin/AdminBatchReport"));
 const SuperAdminLayout = lazy(() => import("./components/super-admin/SuperAdminLayout"));
 const SuperAdminOverview = lazy(() => import("./pages/super-admin/SuperAdminOverview"));
 const SuperAdminPlannerDetail = lazy(() => import("./pages/super-admin/SuperAdminPlannerDetail"));
@@ -260,6 +261,7 @@ const App = () => (
                 <Route path="/portal/events/:tripId/floor-plan/:planId" element={<ClientFloorPlan />} />
                 <Route path="/admin/staff/preview" element={<AdminStaffPreview />} />
                 <Route path="/admin/flows/:flowId" element={<AdminFlowDetail />} />
+                <Route path="/admin/batches/:batchId" element={<AdminBatchReport />} />
 
                 {/* Admin CRM */}
                 <Route path="/admin" element={<AdminLayout />}>
