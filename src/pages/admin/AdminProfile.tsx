@@ -369,13 +369,64 @@ const AdminProfile = () => {
 
           <div>
             <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-              <Phone className="w-3.5 h-3.5 text-muted-foreground" /> Phone
+              <Briefcase className="w-3.5 h-3.5 text-muted-foreground" /> Job Title / Role
+            </Label>
+            <Input
+              value={jobTitle}
+              onChange={(e) => setJobTitle(e.target.value)}
+              placeholder="e.g. Lead Coordinator"
+              className="mt-1.5"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="sm:col-span-2">
+              <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-muted-foreground" /> Phone
+              </Label>
+              <Input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="Optional"
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                <Hash className="w-3.5 h-3.5 text-muted-foreground" /> Extension
+              </Label>
+              <Input
+                value={phoneExtension}
+                onChange={(e) => setPhoneExtension(e.target.value)}
+                placeholder="101"
+                className="mt-1.5"
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+              <Smartphone className="w-3.5 h-3.5 text-muted-foreground" /> Mobile / Cell
             </Label>
             <Input
               type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              value={mobilePhone}
+              onChange={(e) => setMobilePhone(e.target.value)}
               placeholder="Optional"
+              className="mt-1.5"
+            />
+          </div>
+
+          <div>
+            <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+              <Globe className="w-3.5 h-3.5 text-muted-foreground" /> Website
+            </Label>
+            <Input
+              type="url"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              placeholder="www.yourcompany.com"
               className="mt-1.5"
             />
           </div>
