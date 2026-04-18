@@ -32,21 +32,32 @@ const AiContactSearchDialog = ({ open, onOpenChange, onResults }: AiContactSearc
         body: { query: query.trim() },
       });
 
-      if (error) throw error;
+      // When the function returns a non-2xx status, supabase-js sets `error` and may not parse the body.
+      // Extract the JSON payload from the FunctionsHttpError response so we can detect "insufficient_quos".
+      let payload: any = data;
+      if (error && (error as any).context && typeof (error as any).context.json === "function") {
+        try { payload = await (error as any).context.json(); } catch { /* ignore */ }
+      }
 
-      if (data?.error === "insufficient_quos") {
+      if (payload?.error === "insufficient_quos") {
         setShowTopUp(true);
         return;
       }
 
-      if (data?.error) {
-        toast.error(data.error);
+      if (error) {
+        console.error("AI search error:", error, payload);
+        toast.error(payload?.error || "AI search failed. Please try again.");
+        return;
+      }
+
+      if (payload?.error) {
+        toast.error(payload.error);
         return;
       }
 
       refreshBalance();
-      const ids = data?.results || [];
-      const summary = data?.summary || "";
+      const ids = payload?.results || [];
+      const summary = payload?.summary || "";
 
       if (ids.length === 0) {
         toast.info("No contacts matched your description.");
