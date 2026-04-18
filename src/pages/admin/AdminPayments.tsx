@@ -394,10 +394,10 @@ const AdminPayments = () => {
       <div className="flex justify-center mb-6">
         <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
           {([
+            { key: "subscribers" as const, label: "Subscribers", icon: Users, show: orgId === SUBSCRIBERS_ORG_ID },
             { key: "invoices" as const, label: "Invoices", icon: CreditCard, show: true },
             { key: "expenses" as const, label: "Expenses", icon: Receipt, show: true },
             { key: "reports" as const, label: "Reports", icon: BarChart3, show: true },
-            { key: "subscribers" as const, label: "Subscribers", icon: Users, show: orgId === SUBSCRIBERS_ORG_ID },
           ]).filter(t => t.show).map(tab => (
             <button
               key={tab.key}
