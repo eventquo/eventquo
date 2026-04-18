@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   Mail, Send, Eye, MousePointerClick, Loader2, Search,
-  ArrowUpRight, Clock, Filter, ExternalLink,
+  ArrowUpRight, Clock, Filter, ExternalLink, User,
 } from "lucide-react";
 
 type ActivityType = "all" | "sent" | "received" | "opened" | "clicked";
@@ -40,7 +40,7 @@ interface ActivityEvent {
   email: EmailRow;
   timestamp: string;
   client?: Client;
-  clickedUrls?: string[];
+  latestClick?: { url: string; at: string };
 }
 
 interface ClickEvent {
@@ -63,7 +63,7 @@ const EmailActivityLog = () => {
   const { user } = useAuth();
   const [emails, setEmails] = useState<EmailRow[]>([]);
   const [clients, setClients] = useState<Map<string, Client>>(new Map());
-  const [clickEvents, setClickEvents] = useState<Map<string, string[]>>(new Map());
+  const [latestClicks, setLatestClicks] = useState<Map<string, { url: string; at: string }>>(new Map());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ActivityType>("all");
@@ -115,7 +115,7 @@ const EmailActivityLog = () => {
         });
       }
     }
-    // Fetch click events for emails with clicks
+    // Fetch click events for emails with clicks — only keep the LATEST per email
     const clickedEmailIds = rows.filter(e => e.clicks_count > 0).map(e => e.id);
     if (clickedEmailIds.length > 0) {
       const { data: clicks } = await (supabase.from("email_click_events") as any)
@@ -123,12 +123,12 @@ const EmailActivityLog = () => {
         .in("email_id", clickedEmailIds)
         .order("clicked_at", { ascending: false });
       if (clicks) {
-        setClickEvents(prev => {
+        setLatestClicks(prev => {
           const next = new Map(prev);
           for (const c of clicks as ClickEvent[]) {
-            const existing = next.get(c.email_id) || [];
-            if (!existing.includes(c.clicked_url)) {
-              next.set(c.email_id, [...existing, c.clicked_url]);
+            // ordered desc — first occurrence per email_id is the latest
+            if (!next.has(c.email_id)) {
+              next.set(c.email_id, { url: c.clicked_url, at: c.clicked_at });
             }
           }
           return next;
@@ -209,14 +209,14 @@ const EmailActivityLog = () => {
           email,
           timestamp: email.last_clicked_at,
           client,
-          clickedUrls: clickEvents.get(email.id) || [],
+          latestClick: latestClicks.get(email.id),
         });
       }
     }
 
     events.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
     return events;
-  }, [emails, clients, clickEvents]);
+  }, [emails, clients, latestClicks]);
 
   const q = search.toLowerCase().trim();
 
@@ -396,8 +396,9 @@ const EmailActivityLog = () => {
                     {activity.client && (
                       <Link
                         to={`/admin/clients/${activity.email.client_id}`}
-                        className="text-[11px] text-primary hover:underline inline-flex items-center gap-0.5 mt-0.5"
+                        className="text-[11px] text-primary hover:underline inline-flex items-center gap-0.5 mt-0.5 font-medium"
                       >
+                        <User className="w-2.5 h-2.5" />
                         {activity.client.first_name} {activity.client.last_name}
                         <ArrowUpRight className="w-2.5 h-2.5" />
                       </Link>
@@ -407,34 +408,30 @@ const EmailActivityLog = () => {
                     {(activity.type === "opened" || activity.type === "clicked") && (
                       <div className="flex items-center gap-2 mt-1">
                         {activity.email.opens_count > 0 && (
-                          <span className="text-[10px] text-emerald-600 flex items-center gap-0.5">
-                            <Eye className="w-2.5 h-2.5" /> {activity.email.opens_count} open{activity.email.opens_count !== 1 ? "s" : ""}
+                          <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                            <Eye className="w-2.5 h-2.5" /> {activity.email.opens_count}
                           </span>
                         )}
                         {activity.email.clicks_count > 0 && (
-                          <span className="text-[10px] text-amber-600 flex items-center gap-0.5">
-                            <MousePointerClick className="w-2.5 h-2.5" /> {activity.email.clicks_count} click{activity.email.clicks_count !== 1 ? "s" : ""}
+                          <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                            <MousePointerClick className="w-2.5 h-2.5" /> {activity.email.clicks_count}
                           </span>
                         )}
                       </div>
                     )}
 
-                    {/* Clicked URLs */}
-                    {activity.type === "clicked" && activity.clickedUrls && activity.clickedUrls.length > 0 && (
-                      <div className="mt-1.5 space-y-0.5">
-                        {activity.clickedUrls.map((url, i) => (
-                          <a
-                            key={i}
-                            href={url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1 text-[11px] text-primary hover:underline truncate max-w-md"
-                          >
-                            <ExternalLink className="w-2.5 h-2.5 shrink-0" />
-                            <span className="truncate">{url}</span>
-                          </a>
-                        ))}
-                      </div>
+                    {/* Latest clicked URL — compact single-line */}
+                    {activity.type === "clicked" && activity.latestClick && (
+                      <a
+                        href={activity.latestClick.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={activity.latestClick.url}
+                        className="mt-1 inline-flex items-center gap-1 text-[11px] text-primary hover:underline max-w-full"
+                      >
+                        <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                        <span className="truncate">{activity.latestClick.url.replace(/^https?:\/\//, "")}</span>
+                      </a>
                     )}
                   </div>
 
