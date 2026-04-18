@@ -2,8 +2,9 @@ import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Input } from "@/components/ui/input";
-import { BarChart3, TrendingUp, TrendingDown, Receipt, DollarSign, PieChart, Users } from "lucide-react";
+import { BarChart3, Receipt, DollarSign, PieChart, Users, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Legend } from "recharts";
 
 interface Payment {
   id: string;
@@ -156,14 +157,14 @@ const AccountingReports = () => {
   }, [filteredPayments, filteredExpenses]);
 
   const fmtCurrency = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const maxBar = useMemo(() => Math.max(...monthlyData.map(([, d]) => Math.max(d.revenue, d.expenses)), 1), [monthlyData]);
+  
 
   if (loading) return <p className="text-muted-foreground text-sm py-8 text-center">Loading reports…</p>;
 
   return (
     <div>
       {/* Report Selector + Date Range */}
-      <div className="flex flex-col items-center gap-4 mb-6">
+      <div className="flex flex-col items-center gap-4 mb-8">
         <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
           {([
             { key: "pnl", label: "P&L", icon: BarChart3 },
@@ -186,155 +187,195 @@ const AccountingReports = () => {
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-2">
-          <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="text-xs h-8 w-36" />
+        <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card px-2 py-1 shadow-sm">
+          <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="text-xs h-8 w-36 border-0 bg-transparent focus-visible:ring-0 shadow-none" />
           <span className="text-muted-foreground text-xs">to</span>
-          <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="text-xs h-8 w-36" />
+          <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="text-xs h-8 w-36 border-0 bg-transparent focus-visible:ring-0 shadow-none" />
         </div>
       </div>
 
       {/* P&L Report */}
       {view === "pnl" && (
         <div className="space-y-6">
-          {/* Summary cards */}
+          {/* Summary cards — refined, brand-aligned */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-xl border bg-card p-5">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-8 h-8 rounded-lg bg-green-100 dark:bg-green-950/30 flex items-center justify-center"><TrendingUp className="w-4 h-4 text-green-600 dark:text-green-400" /></div>
-                <span className="text-xs tracking-widest uppercase text-muted-foreground">Revenue</span>
-              </div>
-              <p className="text-2xl font-semibold text-foreground">{fmtCurrency(totalRevenue)}</p>
-            </div>
-            <div className="rounded-xl border bg-card p-5">
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-8 h-8 rounded-lg bg-red-100 dark:bg-red-950/30 flex items-center justify-center"><TrendingDown className="w-4 h-4 text-red-600 dark:text-red-400" /></div>
-                <span className="text-xs tracking-widest uppercase text-muted-foreground">Expenses</span>
-              </div>
-              <p className="text-2xl font-semibold text-foreground">{fmtCurrency(totalExpenses)}</p>
-            </div>
-            <div className="rounded-xl border bg-card p-5">
-              <div className="flex items-center gap-2 mb-2">
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${netProfit >= 0 ? "bg-green-100 dark:bg-green-950/30" : "bg-red-100 dark:bg-red-950/30"}`}>
-                  <DollarSign className={`w-4 h-4 ${netProfit >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`} />
+            <div className="rounded-2xl border border-border/60 bg-gradient-to-br from-card to-secondary/30 p-6 shadow-sm hover:shadow-md transition-shadow">
+              <div className="flex items-start justify-between mb-4">
+                <div className="w-10 h-10 rounded-xl bg-icon-sage flex items-center justify-center">
+                  <ArrowUpRight className="w-5 h-5 text-icon-mint" />
                 </div>
-                <span className="text-xs tracking-widest uppercase text-muted-foreground">Net Profit</span>
+                <span className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground font-medium">Revenue</span>
               </div>
-              <p className={`text-2xl font-semibold ${netProfit >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>{fmtCurrency(netProfit)}</p>
+              <p className="text-3xl font-serif font-light text-foreground tracking-tight">{fmtCurrency(totalRevenue)}</p>
+              <p className="text-xs text-muted-foreground mt-1">{filteredPayments.length} paid invoice{filteredPayments.length === 1 ? "" : "s"}</p>
+            </div>
+            <div className="rounded-2xl border border-border/60 bg-gradient-to-br from-card to-secondary/30 p-6 shadow-sm hover:shadow-md transition-shadow">
+              <div className="flex items-start justify-between mb-4">
+                <div className="w-10 h-10 rounded-xl bg-icon-rose flex items-center justify-center">
+                  <ArrowDownRight className="w-5 h-5 text-destructive" />
+                </div>
+                <span className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground font-medium">Expenses</span>
+              </div>
+              <p className="text-3xl font-serif font-light text-foreground tracking-tight">{fmtCurrency(totalExpenses)}</p>
+              <p className="text-xs text-muted-foreground mt-1">{filteredExpenses.length} record{filteredExpenses.length === 1 ? "" : "s"}</p>
+            </div>
+            <div className="rounded-2xl border border-border/60 bg-gradient-to-br from-card to-accent/20 p-6 shadow-sm hover:shadow-md transition-shadow">
+              <div className="flex items-start justify-between mb-4">
+                <div className="w-10 h-10 rounded-xl bg-icon-champagne flex items-center justify-center">
+                  <DollarSign className="w-5 h-5 text-icon-taupe" />
+                </div>
+                <span className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground font-medium">Net Profit</span>
+              </div>
+              <p className={`text-3xl font-serif font-light tracking-tight ${netProfit >= 0 ? "text-foreground" : "text-destructive"}`}>{fmtCurrency(netProfit)}</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {totalRevenue > 0 ? `${((netProfit / totalRevenue) * 100).toFixed(1)}% margin` : "—"}
+              </p>
             </div>
           </div>
 
-          {/* Monthly bar chart */}
+          {/* Monthly bar chart — recharts */}
           {monthlyData.length > 0 && (
-            <div className="rounded-xl border bg-card p-5">
-              <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4">Monthly Breakdown</h3>
-              <div className="space-y-3">
-                {monthlyData.map(([month, data]) => {
-                  const label = new Date(month + "-01").toLocaleDateString("en-US", { month: "short", year: "numeric" });
-                  return (
-                    <div key={month} className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-foreground">{label}</span>
-                        <span className={`text-xs font-semibold ${data.revenue - data.expenses >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
-                          Net: {fmtCurrency(data.revenue - data.expenses)}
-                        </span>
-                      </div>
-                      <div className="flex gap-1 h-5">
-                        <div className="bg-green-500/20 rounded-sm relative overflow-hidden" style={{ width: `${(data.revenue / maxBar) * 100}%`, minWidth: data.revenue > 0 ? 4 : 0 }}>
-                          <div className="absolute inset-0 bg-green-500/60 rounded-sm" />
-                        </div>
-                        <div className="bg-red-500/20 rounded-sm relative overflow-hidden" style={{ width: `${(data.expenses / maxBar) * 100}%`, minWidth: data.expenses > 0 ? 4 : 0 }}>
-                          <div className="absolute inset-0 bg-red-500/60 rounded-sm" />
-                        </div>
-                      </div>
-                      <div className="flex justify-between text-[10px] text-muted-foreground">
-                        <span>Revenue: {fmtCurrency(data.revenue)}</span>
-                        <span>Expenses: {fmtCurrency(data.expenses)}</span>
-                      </div>
-                    </div>
-                  );
-                })}
+            <div className="rounded-2xl border border-border/60 bg-card p-6 shadow-sm">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h3 className="text-sm font-serif font-medium text-foreground">Monthly Performance</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">Revenue vs. expenses over time</p>
+                </div>
+                <div className="hidden sm:flex items-center gap-4 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-icon-mint" /> Revenue</span>
+                  <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-icon-taupe" /> Expenses</span>
+                </div>
               </div>
-              <div className="flex gap-4 mt-4 text-[10px] text-muted-foreground">
-                <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-green-500/60" /> Revenue</span>
-                <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-red-500/60" /> Expenses</span>
+              <div className="h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={monthlyData.map(([month, d]) => ({
+                      month: new Date(month + "-01").toLocaleDateString("en-US", { month: "short", year: "2-digit" }),
+                      Revenue: d.revenue,
+                      Expenses: d.expenses,
+                    }))}
+                    margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                    barGap={4}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                    <XAxis
+                      dataKey="month"
+                      tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                      tickLine={false}
+                      axisLine={{ stroke: "hsl(var(--border))" }}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                      tickLine={false}
+                      axisLine={false}
+                      tickFormatter={(v) => v >= 1000 ? `$${(v / 1000).toFixed(0)}k` : `$${v}`}
+                    />
+                    <Tooltip
+                      cursor={{ fill: "hsl(var(--muted))", opacity: 0.4 }}
+                      contentStyle={{
+                        backgroundColor: "hsl(var(--card))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: "0.75rem",
+                        fontSize: "12px",
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                      }}
+                      formatter={(value: number) => fmtCurrency(value)}
+                    />
+                    <Bar dataKey="Revenue" fill="hsl(var(--icon-mint))" radius={[6, 6, 0, 0]} maxBarSize={40} />
+                    <Bar dataKey="Expenses" fill="hsl(var(--icon-taupe))" radius={[6, 6, 0, 0]} maxBarSize={40} />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
             </div>
           )}
 
-          {/* P&L Statement */}
-          <div className="rounded-xl border bg-card p-5">
-            <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4">Profit & Loss Statement</h3>
-            <div className="divide-y divide-border">
-              <div className="flex justify-between py-2">
-                <span className="text-sm font-semibold text-foreground">Total Revenue</span>
-                <span className="text-sm font-semibold text-green-600 dark:text-green-400">{fmtCurrency(totalRevenue)}</span>
+          {/* P&L Statement — refined */}
+          <div className="rounded-2xl border border-border/60 bg-card p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h3 className="text-sm font-serif font-medium text-foreground">Profit &amp; Loss Statement</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">{new Date(dateFrom).toLocaleDateString()} — {new Date(dateTo).toLocaleDateString()}</p>
               </div>
+            </div>
+            <div className="space-y-1">
+              <div className="flex justify-between items-center py-3 border-b border-border/40">
+                <span className="text-sm font-medium text-foreground">Total Revenue</span>
+                <span className="text-sm font-semibold text-foreground tabular-nums">{fmtCurrency(totalRevenue)}</span>
+              </div>
+              {expenseByCategory.length > 0 && (
+                <div className="pt-3 pb-1">
+                  <p className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground mb-1">Operating Expenses</p>
+                </div>
+              )}
               {expenseByCategory.map(cat => (
-                <div key={cat.name} className="flex justify-between py-2 pl-4">
-                  <span className="text-sm text-muted-foreground">{cat.name}</span>
-                  <span className="text-sm text-foreground">({fmtCurrency(cat.total)})</span>
+                <div key={cat.name} className="flex justify-between items-center py-2 pl-4 group">
+                  <span className="text-sm text-muted-foreground flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: cat.color }} />
+                    {cat.name}
+                  </span>
+                  <span className="text-sm text-muted-foreground tabular-nums">({fmtCurrency(cat.total)})</span>
                 </div>
               ))}
-              <div className="flex justify-between py-2">
-                <span className="text-sm font-semibold text-foreground">Total Expenses</span>
-                <span className="text-sm font-semibold text-red-600 dark:text-red-400">({fmtCurrency(totalExpenses)})</span>
+              <div className="flex justify-between items-center py-3 border-t border-b border-border/40">
+                <span className="text-sm font-medium text-foreground">Total Expenses</span>
+                <span className="text-sm font-semibold text-foreground tabular-nums">({fmtCurrency(totalExpenses)})</span>
               </div>
-              <div className="flex justify-between py-3">
-                <span className="text-sm font-bold text-foreground">Net Income</span>
-                <span className={`text-sm font-bold ${netProfit >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>{fmtCurrency(netProfit)}</span>
+              <div className="flex justify-between items-center py-4 mt-2 px-4 -mx-2 rounded-xl bg-secondary/40">
+                <span className="text-sm font-serif font-medium text-foreground">Net Income</span>
+                <span className={`text-lg font-serif font-medium tabular-nums ${netProfit >= 0 ? "text-foreground" : "text-destructive"}`}>{fmtCurrency(netProfit)}</span>
               </div>
             </div>
           </div>
         </div>
       )}
 
+
       {/* Tax Summary */}
       {view === "tax" && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-xl border bg-card p-5">
-              <p className="text-xs tracking-widest uppercase text-muted-foreground mb-1">Total Revenue (Taxable Income)</p>
-              <p className="text-2xl font-semibold text-foreground">{fmtCurrency(totalRevenue)}</p>
+            <div className="rounded-2xl border border-border/60 bg-gradient-to-br from-card to-secondary/30 p-6 shadow-sm">
+              <p className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground font-medium mb-3">Taxable Income</p>
+              <p className="text-3xl font-serif font-light text-foreground tracking-tight">{fmtCurrency(totalRevenue)}</p>
             </div>
-            <div className="rounded-xl border bg-card p-5">
-              <p className="text-xs tracking-widest uppercase text-muted-foreground mb-1">Tax-Deductible Expenses</p>
-              <p className="text-2xl font-semibold text-foreground">{fmtCurrency(totalDeductible)}</p>
+            <div className="rounded-2xl border border-border/60 bg-gradient-to-br from-card to-secondary/30 p-6 shadow-sm">
+              <p className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground font-medium mb-3">Deductible Expenses</p>
+              <p className="text-3xl font-serif font-light text-foreground tracking-tight">{fmtCurrency(totalDeductible)}</p>
             </div>
-            <div className="rounded-xl border bg-card p-5">
-              <p className="text-xs tracking-widest uppercase text-muted-foreground mb-1">Taxable Net Income</p>
-              <p className="text-2xl font-semibold text-foreground">{fmtCurrency(totalRevenue - totalDeductible)}</p>
+            <div className="rounded-2xl border border-border/60 bg-gradient-to-br from-card to-accent/20 p-6 shadow-sm">
+              <p className="text-[10px] tracking-[0.18em] uppercase text-muted-foreground font-medium mb-3">Net Taxable</p>
+              <p className="text-3xl font-serif font-light text-foreground tracking-tight">{fmtCurrency(totalRevenue - totalDeductible)}</p>
             </div>
           </div>
-          <div className="rounded-xl border bg-card p-5">
-            <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4">Tax Details</h3>
-            <div className="divide-y divide-border">
-              <div className="flex justify-between py-2">
+          <div className="rounded-2xl border border-border/60 bg-card p-6 shadow-sm">
+            <h3 className="text-sm font-serif font-medium text-foreground mb-5">Tax Details</h3>
+            <div className="space-y-1">
+              <div className="flex justify-between items-center py-2.5 border-b border-border/40">
                 <span className="text-sm text-foreground">Gross Revenue</span>
-                <span className="text-sm font-medium">{fmtCurrency(totalRevenue)}</span>
+                <span className="text-sm font-medium tabular-nums">{fmtCurrency(totalRevenue)}</span>
               </div>
-              <div className="flex justify-between py-2">
+              <div className="flex justify-between items-center py-2.5 border-b border-border/40">
                 <span className="text-sm text-foreground">Total Expenses</span>
-                <span className="text-sm font-medium">({fmtCurrency(totalExpenses)})</span>
+                <span className="text-sm font-medium tabular-nums">({fmtCurrency(totalExpenses)})</span>
               </div>
-              <div className="flex justify-between py-2 pl-4">
+              <div className="flex justify-between items-center py-2 pl-4">
                 <span className="text-sm text-muted-foreground">— Tax Deductible</span>
-                <span className="text-sm text-muted-foreground">{fmtCurrency(totalDeductible)}</span>
+                <span className="text-sm text-muted-foreground tabular-nums">{fmtCurrency(totalDeductible)}</span>
               </div>
-              <div className="flex justify-between py-2 pl-4">
+              <div className="flex justify-between items-center py-2 pl-4">
                 <span className="text-sm text-muted-foreground">— Non-Deductible</span>
-                <span className="text-sm text-muted-foreground">{fmtCurrency(totalExpenses - totalDeductible)}</span>
+                <span className="text-sm text-muted-foreground tabular-nums">{fmtCurrency(totalExpenses - totalDeductible)}</span>
               </div>
-              <div className="flex justify-between py-2">
-                <span className="text-sm text-foreground">HST/GST Paid on Expenses</span>
-                <span className="text-sm font-medium">{fmtCurrency(totalTaxPaid)}</span>
-                <span className="text-[10px] text-muted-foreground">(input tax credit)</span>
+              <div className="flex justify-between items-center py-2.5 border-t border-border/40">
+                <span className="text-sm text-foreground">HST/GST Paid <span className="text-[10px] text-muted-foreground ml-1">(input tax credit)</span></span>
+                <span className="text-sm font-medium tabular-nums">{fmtCurrency(totalTaxPaid)}</span>
               </div>
-              <div className="flex justify-between py-3 bg-muted/30 -mx-5 px-5 rounded-b-lg">
-                <span className="text-sm font-bold text-foreground">Estimated Taxable Income</span>
-                <span className="text-sm font-bold text-foreground">{fmtCurrency(totalRevenue - totalDeductible)}</span>
+              <div className="flex justify-between items-center py-4 mt-2 px-4 -mx-2 rounded-xl bg-secondary/40">
+                <span className="text-sm font-serif font-medium text-foreground">Estimated Taxable Income</span>
+                <span className="text-lg font-serif font-medium text-foreground tabular-nums">{fmtCurrency(totalRevenue - totalDeductible)}</span>
               </div>
             </div>
-            <p className="text-[10px] text-muted-foreground mt-3">* This is an estimate. Consult a tax professional for accurate filing.</p>
+            <p className="text-[10px] text-muted-foreground mt-4 italic">* Estimate only. Consult a tax professional for accurate filing.</p>
           </div>
         </div>
       )}
@@ -342,7 +383,7 @@ const AccountingReports = () => {
       {/* Revenue by Client */}
       {view === "revenue_client" && (
         <div className="space-y-4">
-          <div className="rounded-xl border bg-card overflow-hidden">
+          <div className="rounded-2xl border border-border/60 bg-card overflow-hidden shadow-sm">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted">
@@ -387,7 +428,7 @@ const AccountingReports = () => {
         <div className="space-y-4">
           {/* Visual breakdown */}
           {expenseByCategory.length > 0 && (
-            <div className="rounded-xl border bg-card p-5">
+            <div className="rounded-2xl border border-border/60 bg-card p-6 shadow-sm">
               <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4">Expense Distribution</h3>
               <div className="flex rounded-lg overflow-hidden h-8 mb-4">
                 {expenseByCategory.map(cat => (
@@ -412,7 +453,7 @@ const AccountingReports = () => {
           )}
 
           {/* Table */}
-          <div className="rounded-xl border bg-card overflow-hidden">
+          <div className="rounded-2xl border border-border/60 bg-card overflow-hidden shadow-sm">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-muted">
