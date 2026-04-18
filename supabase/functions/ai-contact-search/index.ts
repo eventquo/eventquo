@@ -145,11 +145,16 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const systemPrompt = `You are a contact search assistant for an event planning CRM. The user will describe what kind of contacts they're looking for in plain English. You have a list of contacts with their details including email engagement data (opens_count, clicks_count, last_opened, last_clicked timestamps).
+    const systemPrompt = `You are a contact search assistant for an event planning CRM. The user will describe what kind of contacts they're looking for in plain English. You have a list of contacts with their details including:
+- Pipeline stage (current stage name) and stage_history (each stage name with the date the contact entered that stage, format: StageName@ISO_TIMESTAMP;...)
+- Email engagement (opens_count, clicks_count, last_opened, last_clicked)
+- Tags, type, company, location, source, notes, created date
 
 Current time: ${now}
 
-Return ONLY the indices (the #N numbers) of matching contacts as a JSON array of numbers. If no contacts match, return an empty array. Be generous in matching - if the description loosely fits, include them. Consider name, type, company, location, source, notes, tags, email engagement data, timestamps, and any other details.
+When users mention a pipeline stage by name (e.g. "Website Submission", "Inquiry", "Proposal Sent") with a timeframe (e.g. "last 7 days", "this month", "since June"), match contacts whose stage_history contains that stage name with a date inside that range. Be flexible with stage name matching (case-insensitive, partial matches OK). For "currently at <stage>", use the current stage field.
+
+Return ONLY the indices (the #N numbers) of matching contacts as a JSON array of numbers. If no contacts match, return an empty array. Be generous in matching - if the description loosely fits, include them.
 
 IMPORTANT: Return ONLY a JSON array of numbers like [0, 3, 7]. No other text.`;
 
