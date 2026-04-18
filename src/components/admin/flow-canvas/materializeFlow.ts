@@ -46,11 +46,37 @@ export interface MaterializeInput {
   edges: CanvasEdge[];
 }
 
+export interface PullTriggerRoute {
+  /** canvas trigger node id (the pull trigger) */
+  triggerNodeId: string;
+  /** trigger event metadata for matching at runtime */
+  triggerValue: string;
+  subOption?: string;
+  tagIds?: string[];
+  /** stepId of the first action in the folder this pull jumps to (null if pull isn't connected) */
+  targetStepId: string | null;
+  /** folderId of the jump target (for stat aggregation / debugging) */
+  targetFolderId: string | null;
+}
+
+export interface StopTriggerRoute {
+  triggerNodeId: string;
+  triggerValue: string;
+  subOption?: string;
+  tagIds?: string[];
+}
+
 export interface MaterializeResult {
   /** Sequence of folder IDs in execution order (by edge traversal). */
   folderOrder: string[];
   /** folderId → stepIds (in order) generated for that folder. */
   folderStepIds: Record<string, string[]>;
+  /** folderId → first stepId (entry point for pull jumps). */
+  folderFirstStepId: Record<string, string>;
+  /** Pull trigger routes — used by the engine to redirect enrolled contacts. */
+  pullRoutes: PullTriggerRoute[];
+  /** Stop trigger configurations — used to evict contacts mid-flow. */
+  stopRoutes: StopTriggerRoute[];
   /** total flow_steps rows after materialization. */
   totalSteps: number;
 }
