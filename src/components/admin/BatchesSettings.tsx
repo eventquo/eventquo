@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
-import { Send, Eye, MousePointerClick, AlertTriangle, Mail } from "lucide-react";
+import { Send, Eye, MousePointerClick, AlertTriangle, Mail, ChevronRight } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 
 
@@ -102,8 +103,13 @@ const BatchesSettings = () => {
             const time = new Date(b.created_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
             return (
-              <div key={b.id} className="rounded-xl border border-border bg-card p-4">
+              <Link
+                key={b.id}
+                to={`/admin/batches/${b.id}`}
+                className="block rounded-xl border border-border bg-card p-4 hover:border-primary/40 hover:shadow-sm transition-all group"
+              >
                 <div className="flex items-start justify-between gap-4">
+                  <ChevronRight className="hidden" />
                   {/* Left: subject + date */}
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-foreground truncate">
@@ -131,7 +137,7 @@ const BatchesSettings = () => {
                     <Progress value={progress} className="h-2" />
                   </div>
                 )}
-              </div>
+              </Link>
             );
           })}
         </div>
