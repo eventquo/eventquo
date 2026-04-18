@@ -155,11 +155,15 @@ const StripeSubscribersTab = () => {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { if (orgId) load(); }, [orgId]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return invoices.filter(inv => {
+      const isHidden = hiddenIds.has(inv.id);
+      // showHidden OFF: exclude hidden. ON: only show hidden.
+      if (!showHidden && isHidden) return false;
+      if (showHidden && !isHidden) return false;
       if (statusFilter !== "all" && inv.status !== statusFilter) return false;
       if (!q) return true;
       return (
@@ -169,7 +173,7 @@ const StripeSubscribersTab = () => {
         (inv.description || "").toLowerCase().includes(q)
       );
     });
-  }, [invoices, search, statusFilter]);
+  }, [invoices, search, statusFilter, hiddenIds, showHidden]);
 
   const totals = useMemo(() => {
     const paid = filtered.filter(i => i.status === "paid").reduce((a, i) => a + (i.amount_paid || 0), 0);
