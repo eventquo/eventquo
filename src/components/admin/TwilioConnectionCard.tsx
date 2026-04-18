@@ -168,9 +168,9 @@ const TwilioConnectionCard = () => {
     finally { setSavingVoice(false); }
   };
 
-  const updatePhone = (idx: number, field: "number" | "label", value: string) =>
+  const updatePhone = (idx: number, field: keyof ForwardPhone, value: any) =>
     setForwardPhones((prev) => prev.map((p, i) => (i === idx ? { ...p, [field]: value } : p)));
-  const addPhone = () => setForwardPhones((prev) => [...prev, { number: "", label: "" }]);
+  const addPhone = () => setForwardPhones((prev) => [...prev, { number: "", label: "", extension: "", user_id: null, ring_enabled: true }]);
   const removePhone = (idx: number) => setForwardPhones((prev) => prev.filter((_, i) => i !== idx));
 
   const copyUrl = (url: string, key: string) => {
