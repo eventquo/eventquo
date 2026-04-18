@@ -234,6 +234,16 @@ const StripeSubscribersTab = () => {
             </button>
           ))}
         </div>
+        <Button
+          variant={showHidden ? "default" : "outline"}
+          size="sm"
+          onClick={() => setShowHidden(!showHidden)}
+          className="gap-1.5"
+          title={showHidden ? "Showing hidden invoices" : "Show hidden invoices"}
+        >
+          {showHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+          {showHidden ? `Hidden (${hiddenIds.size})` : "Hidden"}
+        </Button>
         <Button variant="outline" size="sm" onClick={load} disabled={loading} className="gap-1.5">
           {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
           Refresh
