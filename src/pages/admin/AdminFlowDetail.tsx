@@ -364,6 +364,7 @@ const AdminFlowDetail = () => {
     }
     // Build step counts using per-step count queries to avoid 1000-row limit
     const counts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }> = {};
+    const lastErrors: Record<string, string | null> = {};
     if (stepsData && stepsData.length > 0) {
       const statuses = ["completed", "scheduled", "failed", "skipped"] as const;
       await Promise.all((stepsData as any[]).map(async (step: any) => {
@@ -379,9 +380,21 @@ const AdminFlowDetail = () => {
           failed: countResults[2].count || 0,
           skipped: countResults[3].count || 0,
         };
+        // Fetch last error message for this step (if any failures)
+        if ((countResults[2].count || 0) > 0) {
+          const { data: errRow } = await (supabase.from("flow_step_runs") as any)
+            .select("error_message")
+            .eq("step_id", step.id)
+            .eq("status", "failed")
+            .order("completed_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          lastErrors[step.id] = errRow?.error_message || null;
+        }
       }));
     }
     setStepCounts(counts);
+    setStepLastErrors(lastErrors);
 
 
     setLoading(false);
