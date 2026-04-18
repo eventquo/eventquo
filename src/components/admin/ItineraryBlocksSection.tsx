@@ -16,6 +16,18 @@ import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSe
 import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
+// Format a "HH:MM" or "HH:MM:SS" 24h time string as 12-hour AM/PM (e.g. "9:30 AM")
+const fmt12 = (t?: string | null): string => {
+  if (!t) return "";
+  const [hStr, mStr] = t.slice(0, 5).split(":");
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (Number.isNaN(h) || Number.isNaN(m)) return t;
+  const period = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${m.toString().padStart(2, "0")} ${period}`;
+};
+
 interface Vendor {
   id: string;
   name: string;
@@ -1530,7 +1542,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                         <div className="shrink-0 w-[80px]">
                           {ev.start_time ? (
                             <span className="text-[11px] font-mono text-foreground leading-tight">
-                              {ev.start_time.slice(0, 5)}{ev.end_time ? <span className="text-muted-foreground">–<br/>{ev.end_time.slice(0, 5)}</span> : ""}
+                              {fmt12(ev.start_time)}{ev.end_time ? <span className="text-muted-foreground">–<br/>{fmt12(ev.end_time)}</span> : ""}
                             </span>
                           ) : (
                             <span className="text-[10px] text-muted-foreground/40">No time</span>
@@ -1631,8 +1643,8 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                         </h3>
                         {block.start_time && (
                           <span className="text-[11px] font-mono font-medium text-accent bg-accent/10 px-2 py-0.5 rounded-full">
-                            {block.start_time.slice(0, 5)}
-                            {block.end_time ? ` – ${block.end_time.slice(0, 5)}` : ""}
+                            {fmt12(block.start_time)}
+                            {block.end_time ? ` – ${fmt12(block.end_time)}` : ""}
                           </span>
                         )}
                         <Badge variant="secondary" className="text-[10px]">
@@ -1734,8 +1746,8 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                       <div className="shrink-0 w-[70px] pt-0.5">
                                         {ev.start_time ? (
                                           <span className="text-[11px] font-mono text-muted-foreground">
-                                            {ev.start_time.slice(0, 5)}
-                                            {ev.end_time ? <span className="text-muted-foreground/60">–{ev.end_time.slice(0, 5)}</span> : ""}
+                                            {fmt12(ev.start_time)}
+                                            {ev.end_time ? <span className="text-muted-foreground/60">–{fmt12(ev.end_time)}</span> : ""}
                                           </span>
                                         ) : (
                                           <span className="text-[11px] text-muted-foreground/40">—</span>
@@ -2216,13 +2228,13 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                     <label className="flex items-center gap-2 p-2 rounded-lg hover:bg-muted/30 cursor-pointer">
                       <Checkbox checked={selectedBlocks.has(block.id)} onCheckedChange={() => toggleBlockSelection(block.id)} />
                       <span className="text-sm font-medium">{block.title === "__default__" ? `${tripName || "Event"} Timeline` : block.title}</span>
-                      {block.start_time && <span className="text-[10px] text-muted-foreground">{block.start_time.slice(0, 5)}</span>}
+                      {block.start_time && <span className="text-[10px] text-muted-foreground">{fmt12(block.start_time)}</span>}
                     </label>
                     {blockEvts.map(ev => (
                       <label key={ev.id} className="flex items-center gap-2 pl-8 py-1 rounded hover:bg-muted/20 cursor-pointer">
                         <Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} />
                         <span className="text-xs">{ev.title}</span>
-                        {ev.start_time && <span className="text-[10px] text-muted-foreground">{ev.start_time.slice(0, 5)}</span>}
+                        {ev.start_time && <span className="text-[10px] text-muted-foreground">{fmt12(ev.start_time)}</span>}
                       </label>
                     ))}
                   </div>
