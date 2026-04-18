@@ -625,6 +625,13 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
              Instead we rely on the rendered HTML preview styling below. */
         }
       `}</style>
+      <LinkTagDialog
+        open={linkDialogOpen}
+        onOpenChange={setLinkDialogOpen}
+        initialUrl={linkInitialUrl}
+        initialTagId={linkInitialTagId}
+        onSubmit={handleLinkSubmit}
+      />
     </div>
   );
 };
