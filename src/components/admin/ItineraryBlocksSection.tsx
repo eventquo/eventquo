@@ -16,6 +16,18 @@ import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSe
 import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
+// Format a "HH:MM" or "HH:MM:SS" 24h time string as 12-hour AM/PM (e.g. "9:30 AM")
+const fmt12 = (t?: string | null): string => {
+  if (!t) return "";
+  const [hStr, mStr] = t.slice(0, 5).split(":");
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (Number.isNaN(h) || Number.isNaN(m)) return t;
+  const period = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${m.toString().padStart(2, "0")} ${period}`;
+};
+
 interface Vendor {
   id: string;
   name: string;
