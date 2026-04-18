@@ -40,7 +40,7 @@ interface ActivityEvent {
   email: EmailRow;
   timestamp: string;
   client?: Client;
-  clickedUrls?: string[];
+  latestClick?: { url: string; at: string };
 }
 
 interface ClickEvent {
