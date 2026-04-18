@@ -154,8 +154,9 @@ const BlockPalette = ({ onAddRow, onImportHtml }: BlockPaletteProps) => {
                 value={pastedHtml}
                 onChange={(e) => setPastedHtml(e.target.value)}
                 placeholder="Paste your HTML code here...&#10;&#10;In Canva: Share → More → Get embed code → Copy the HTML"
-                className="min-h-[300px] font-mono text-xs"
+                className="min-h-[260px] font-mono text-xs"
               />
+              <HtmlTagHelper />
             </TabsContent>
             <TabsContent value="upload" className="mt-3">
               <div className="border-2 border-dashed border-border rounded-lg p-8 text-center">
