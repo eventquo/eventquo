@@ -1522,10 +1522,10 @@ async function executeAutoEmail(
         body: finalBody,
         to: [{ email: client.email.trim() }],
         tracking_options: { opens: true, links: true, thread_replies: true },
-        headers: {
-          "List-Unsubscribe": `<${unsubUrl}>`,
-          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-        },
+        custom_headers: [
+          { name: "List-Unsubscribe", value: `<${unsubUrl}>` },
+          { name: "List-Unsubscribe-Post", value: "List-Unsubscribe=One-Click" },
+        ],
       }),
     });
 
