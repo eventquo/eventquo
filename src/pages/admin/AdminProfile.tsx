@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Loader2, Save, Pencil, Camera, User, Phone, MapPin, Globe, MessageSquareQuote } from "lucide-react";
+import { Loader2, Save, Pencil, Camera, User, Phone, MapPin, Globe, MessageSquareQuote, Mail, Smartphone, Hash, Briefcase } from "lucide-react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -15,9 +15,13 @@ const AdminProfile = () => {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
+  const [mobilePhone, setMobilePhone] = useState("");
+  const [phoneExtension, setPhoneExtension] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
   const [address, setAddress] = useState("");
   const [website, setWebsite] = useState("");
   const [companySlogan, setCompanySlogan] = useState("");
+  const [companyName, setCompanyName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [profileExists, setProfileExists] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -37,7 +41,7 @@ const AdminProfile = () => {
     (async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("full_name, email, phone, first_name, last_name, address, website, company_slogan, avatar_url")
+        .select("full_name, email, phone, first_name, last_name, address, website, company_slogan, company_name, job_title, mobile_phone, phone_extension, avatar_url")
         .eq("id", user.id)
         .maybeSingle();
 
@@ -50,9 +54,13 @@ const AdminProfile = () => {
         setFirstName((data as any).first_name || "");
         setLastName((data as any).last_name || "");
         setPhone(data.phone || "");
+        setMobilePhone((data as any).mobile_phone || "");
+        setPhoneExtension((data as any).phone_extension || "");
+        setJobTitle((data as any).job_title || "");
         setAddress((data as any).address || "");
         setWebsite((data as any).website || "");
         setCompanySlogan((data as any).company_slogan || "");
+        setCompanyName((data as any).company_name || "");
         setAvatarUrl((data as any).avatar_url || null);
       } else {
         setProfileExists(false);
@@ -78,9 +86,13 @@ const AdminProfile = () => {
       first_name: firstName.trim() || null,
       last_name: lastName.trim() || null,
       phone: phone.trim() || null,
+      mobile_phone: mobilePhone.trim() || null,
+      phone_extension: phoneExtension.trim() || null,
+      job_title: jobTitle.trim() || null,
       address: address.trim() || null,
       website: website.trim() || null,
       company_slogan: companySlogan.trim() || null,
+      company_name: companyName.trim() || null,
       ...overrides,
     };
   };
@@ -202,48 +214,85 @@ const AdminProfile = () => {
     <div className="max-w-2xl">
       <h2 className="text-xl font-semibold text-foreground mb-6">My Profile</h2>
 
-      {/* Avatar Section */}
-      <div className="flex items-center gap-6 mb-8 p-6 bg-background border border-border rounded-xl">
-        <div className="relative group">
-          <Avatar className="h-24 w-24 border-2 border-border">
-            <AvatarImage src={avatarUrl || undefined} alt="Profile" />
-            <AvatarFallback className="bg-accent/10 text-accent text-2xl font-semibold">
-              {initials}
-            </AvatarFallback>
-          </Avatar>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploadingAvatar}
-            className="absolute inset-0 flex items-center justify-center bg-foreground/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-          >
-            {uploadingAvatar ? (
-              <Loader2 className="w-5 h-5 text-background animate-spin" />
-            ) : (
-              <Camera className="w-5 h-5 text-background" />
+      {/* Signature-style Profile Card */}
+      <div className="mb-8 p-6 bg-background border border-border rounded-xl">
+        <div className="flex items-start gap-5">
+          <div className="relative group shrink-0">
+            <Avatar className="h-20 w-20 border-2 border-border">
+              <AvatarImage src={avatarUrl || undefined} alt="Profile" />
+              <AvatarFallback className="bg-accent/10 text-accent text-xl font-semibold">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingAvatar}
+              className="absolute inset-0 flex items-center justify-center bg-foreground/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+            >
+              {uploadingAvatar ? (
+                <Loader2 className="w-5 h-5 text-background animate-spin" />
+              ) : (
+                <Camera className="w-5 h-5 text-background" />
+              )}
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarUpload}
+              className="hidden"
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl font-serif font-medium text-foreground leading-tight">
+              {firstName || lastName ? `${firstName} ${lastName}`.trim() : "Your Name"}
+            </h2>
+            {jobTitle && (
+              <p className="text-sm text-muted-foreground mt-0.5">{jobTitle}</p>
             )}
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleAvatarUpload}
-            className="hidden"
-          />
+            {companyName && (
+              <p className="text-[11px] font-sans font-semibold tracking-widest uppercase text-foreground mt-1.5">
+                {companyName}
+              </p>
+            )}
+            <div className="w-7 h-0.5 bg-accent/40 my-2.5" />
+            <div className="space-y-1 text-xs text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <Mail className="w-3 h-3 shrink-0" />
+                <span className="truncate">{authEmail}</span>
+              </div>
+              {phone && (
+                <div className="flex items-center gap-2">
+                  <Phone className="w-3 h-3 shrink-0" />
+                  <span>{phone}{phoneExtension ? ` ext. ${phoneExtension}` : ""}</span>
+                </div>
+              )}
+              {mobilePhone && (
+                <div className="flex items-center gap-2">
+                  <Smartphone className="w-3 h-3 shrink-0" />
+                  <span>{mobilePhone} <span className="text-[10px]">(mobile)</span></span>
+                </div>
+              )}
+              {website && (
+                <div className="flex items-center gap-2">
+                  <Globe className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{website}</span>
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="text-xs text-accent hover:text-accent/80 font-medium mt-3 transition-colors"
+            >
+              {avatarUrl ? "Change photo" : "Upload photo"}
+            </button>
+          </div>
         </div>
-        <div className="min-w-0">
-          <h2 className="text-xl font-serif font-medium text-foreground">
-            {firstName || lastName ? `${firstName} ${lastName}`.trim() : "Your Name"}
-          </h2>
-          <p className="text-sm text-muted-foreground">{authEmail}</p>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="text-xs text-accent hover:text-accent/80 font-medium mt-2 transition-colors"
-          >
-            {avatarUrl ? "Change photo" : "Upload photo"}
-          </button>
-        </div>
+        <p className="text-[11px] text-muted-foreground mt-4 pt-4 border-t border-border">
+          This is how you'll appear in email signatures. Use the "Use my profile" button in the email builder to apply it.
+        </p>
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
@@ -320,13 +369,64 @@ const AdminProfile = () => {
 
           <div>
             <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-              <Phone className="w-3.5 h-3.5 text-muted-foreground" /> Phone
+              <Briefcase className="w-3.5 h-3.5 text-muted-foreground" /> Job Title / Role
+            </Label>
+            <Input
+              value={jobTitle}
+              onChange={(e) => setJobTitle(e.target.value)}
+              placeholder="e.g. Lead Coordinator"
+              className="mt-1.5"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="sm:col-span-2">
+              <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-muted-foreground" /> Phone
+              </Label>
+              <Input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="Optional"
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                <Hash className="w-3.5 h-3.5 text-muted-foreground" /> Extension
+              </Label>
+              <Input
+                value={phoneExtension}
+                onChange={(e) => setPhoneExtension(e.target.value)}
+                placeholder="101"
+                className="mt-1.5"
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+              <Smartphone className="w-3.5 h-3.5 text-muted-foreground" /> Mobile / Cell
             </Label>
             <Input
               type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              value={mobilePhone}
+              onChange={(e) => setMobilePhone(e.target.value)}
               placeholder="Optional"
+              className="mt-1.5"
+            />
+          </div>
+
+          <div>
+            <Label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+              <Globe className="w-3.5 h-3.5 text-muted-foreground" /> Website
+            </Label>
+            <Input
+              type="url"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              placeholder="www.yourcompany.com"
               className="mt-1.5"
             />
           </div>

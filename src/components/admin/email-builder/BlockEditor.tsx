@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { Trash2, Upload, Plus } from 'lucide-react';
+import { Trash2, Upload, Plus, UserCheck } from 'lucide-react';
 import { Block, BlockProps, EMAIL_SAFE_FONTS, SocialLink } from './types';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -354,6 +354,37 @@ const BlockEditor = ({ block, onUpdate, onDelete }: BlockEditorProps) => {
               </Button>
             )}
             <SectionLabel>Signature Details</SectionLabel>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full gap-2"
+              onClick={async () => {
+                const { data: { user } } = await supabase.auth.getUser();
+                if (!user) { toast.error('Not signed in'); return; }
+                const { data: profile } = await supabase
+                  .from('profiles')
+                  .select('first_name, last_name, full_name, email, phone, website, avatar_url, company_name, company_slogan, job_title, mobile_phone, phone_extension')
+                  .eq('id', user.id)
+                  .maybeSingle();
+                if (!profile) { toast.error('No profile found'); return; }
+                const fullName = (profile as any).full_name || `${(profile as any).first_name || ''} ${(profile as any).last_name || ''}`.trim();
+                onUpdate({
+                  sigName: fullName || (p.sigName || ''),
+                  sigTitle: (profile as any).job_title || p.sigTitle || '',
+                  sigCompany: (profile as any).company_name || p.sigCompany || '',
+                  sigPhone: (profile as any).phone || p.sigPhone || '',
+                  sigMobile: (profile as any).mobile_phone || p.sigMobile || '',
+                  sigExtension: (profile as any).phone_extension || p.sigExtension || '',
+                  sigEmail: (profile as any).email || user.email || p.sigEmail || '',
+                  sigWebsite: (profile as any).website || p.sigWebsite || '',
+                  sigPhoto: (profile as any).avatar_url || p.sigPhoto || '',
+                });
+                toast.success('Filled from your profile');
+              }}
+            >
+              <UserCheck className="w-3.5 h-3.5" /> Use my profile
+            </Button>
             <div>
               <Label className="text-xs">Name</Label>
               <Input value={p.sigName || ''} onChange={(e) => onUpdate({ sigName: e.target.value })} placeholder="Your Name" />
@@ -366,9 +397,19 @@ const BlockEditor = ({ block, onUpdate, onDelete }: BlockEditorProps) => {
               <Label className="text-xs">Company</Label>
               <Input value={p.sigCompany || ''} onChange={(e) => onUpdate({ sigCompany: e.target.value })} placeholder="Company Name" />
             </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <Label className="text-xs">Phone</Label>
+                <Input value={p.sigPhone || ''} onChange={(e) => onUpdate({ sigPhone: e.target.value })} placeholder="(555) 123-4567" />
+              </div>
+              <div>
+                <Label className="text-xs">Extension</Label>
+                <Input value={p.sigExtension || ''} onChange={(e) => onUpdate({ sigExtension: e.target.value })} placeholder="101" />
+              </div>
+            </div>
             <div>
-              <Label className="text-xs">Phone</Label>
-              <Input value={p.sigPhone || ''} onChange={(e) => onUpdate({ sigPhone: e.target.value })} placeholder="(555) 123-4567" />
+              <Label className="text-xs">Mobile / Cell</Label>
+              <Input value={p.sigMobile || ''} onChange={(e) => onUpdate({ sigMobile: e.target.value })} placeholder="(555) 987-6543" />
             </div>
             <div>
               <Label className="text-xs">Email</Label>
