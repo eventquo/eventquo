@@ -1,0 +1,312 @@
+// Background mass-email sender. Runs on cron + can be invoked on demand.
+// Picks up batches with status 'queued' or 'sending', sends up to BATCH_LIMIT
+// pending recipients per invocation, then either re-queues itself or marks
+// the batch complete.
+
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+const BATCH_LIMIT = 50; // emails sent per invocation
+const SEND_DELAY_MS = 200; // small delay between sends to avoid Nylas rate limits
+
+function replaceTokens(text: string, client: Record<string, unknown> | null): string {
+  if (!client || !text) return text;
+  return text
+    .replace(/\{\{first_name\}\}/gi, (client.first_name as string) || "")
+    .replace(/\{\{last_name\}\}/gi, (client.last_name as string) || "")
+    .replace(/\{\{email\}\}/gi, (client.email as string) || "")
+    .replace(/\{\{phone\}\}/gi, (client.phone as string) || "")
+    .replace(/\{\{company_name\}\}/gi, (client.company_name as string) || "")
+    .replace(/\{\{notes\}\}/gi, (client.notes as string) || "")
+    .replace(/\{\{today_date\}\}/gi, new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }));
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
+    // Optional: caller may target a specific batch
+    let targetBatchId: string | null = null;
+    try {
+      const body = await req.json();
+      targetBatchId = body?.batch_id ?? null;
+    } catch {
+      // no body — process whatever's queued
+    }
+
+    // Find batches to process
+    const batchQuery = supabase
+      .from("email_batches")
+      .select("id, subject, body, preview_text, sender_user_id, org_id, total_count, sent_count, status")
+      .in("status", ["queued", "sending"])
+      .order("created_at", { ascending: true })
+      .limit(5);
+
+    if (targetBatchId) batchQuery.eq("id", targetBatchId);
+
+    const { data: batches, error: batchErr } = await batchQuery;
+    if (batchErr) {
+      console.error("[process-batch-send] batch query failed:", batchErr.message);
+      return new Response(JSON.stringify({ ok: false }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (!batches || batches.length === 0) {
+      return new Response(JSON.stringify({ ok: true, processed: 0 }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const APP_URL = Deno.env.get("APP_URL") || "https://eventquo.com";
+    const NYLAS_API_KEY = Deno.env.get("NYLAS_API_KEY");
+    if (!NYLAS_API_KEY) {
+      console.error("[process-batch-send] NYLAS_API_KEY missing");
+      return new Response(JSON.stringify({ ok: false }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    let totalSent = 0;
+
+    for (const batch of batches as any[]) {
+      // Mark as sending
+      if (batch.status !== "sending") {
+        await supabase.from("email_batches").update({ status: "sending" }).eq("id", batch.id);
+      }
+
+      // Get sender's connected Nylas account
+      const { data: accountRows } = await supabase
+        .from("connected_email_accounts")
+        .select("id, refresh_token, account_id, email_address")
+        .eq("user_id", batch.sender_user_id)
+        .eq("is_active", true)
+        .limit(1);
+      const account = accountRows?.[0];
+      if (!account) {
+        console.warn(`[process-batch-send] no active inbox for batch ${batch.id}, skipping`);
+        await supabase.from("email_batches").update({ status: "failed" }).eq("id", batch.id);
+        continue;
+      }
+      const grantId = account.refresh_token || account.account_id;
+
+      // Get org info for compliance footer
+      const { data: org } = await supabase
+        .from("organizations")
+        .select("name, contact_email, mailing_address")
+        .eq("id", batch.org_id)
+        .maybeSingle();
+
+      // Pull next chunk of pending recipients
+      const { data: recipients } = await supabase
+        .from("email_batch_recipients")
+        .select("id, client_id, email, sort_order")
+        .eq("batch_id", batch.id)
+        .eq("status", "pending")
+        .order("sort_order", { ascending: true })
+        .limit(BATCH_LIMIT);
+
+      if (!recipients || recipients.length === 0) {
+        // Nothing left → mark complete
+        const { count: sentCount } = await supabase
+          .from("email_batch_recipients")
+          .select("id", { count: "exact", head: true })
+          .eq("batch_id", batch.id)
+          .eq("status", "sent");
+        await supabase.from("email_batches").update({
+          status: "complete",
+          sent_count: sentCount || 0,
+          completed_at: new Date().toISOString(),
+        }).eq("id", batch.id);
+        continue;
+      }
+
+      // Send each one
+      for (const r of recipients as any[]) {
+        try {
+          // Lookup client for token replacement + unsub check
+          let clientData: Record<string, unknown> | null = null;
+          if (r.client_id) {
+            const { data: cd } = await supabase
+              .from("clients")
+              .select("first_name, last_name, email, phone, company_name, notes, email_status, is_unsubscribed")
+              .eq("id", r.client_id)
+              .maybeSingle();
+            clientData = cd;
+            if (cd?.email_status === "unsubscribed" || cd?.is_unsubscribed === true) {
+              await supabase.from("email_batch_recipients").update({
+                status: "skipped",
+                error: "unsubscribed",
+              }).eq("id", r.id);
+              continue;
+            }
+          }
+
+          const resolvedSubject = replaceTokens(batch.subject || "", clientData);
+          const resolvedBody = replaceTokens(batch.body || "", clientData);
+          const resolvedPreview = replaceTokens(batch.preview_text || "", clientData);
+
+          let finalBody = resolvedBody;
+          if (resolvedPreview) {
+            const preheader = `<div style="display:none;font-size:1px;color:#ffffff;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">${resolvedPreview}</div>`;
+            finalBody = preheader + finalBody;
+          }
+
+          // Unsubscribe token (org-scoped)
+          const unsubToken = crypto.randomUUID();
+          await supabase.from("email_unsubscribe_tokens").upsert({
+            email: r.email.trim(),
+            token: unsubToken,
+            used_at: null,
+            org_id: batch.org_id,
+          }, { onConflict: "email,org_id" });
+
+          const unsubUrl = `${APP_URL}/unsubscribe?token=${unsubToken}`;
+          const companyName = (org?.name as string) || "";
+          const mailingAddress = (org?.mailing_address as string) || "";
+          const contactEmail = (org?.contact_email as string) || "";
+          const infoLine = [companyName, mailingAddress, contactEmail].filter(Boolean).join(" · ");
+          const complianceFooter = `
+<div style="margin-top:32px;padding-top:16px;border-top:1px solid #e5e5e5;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr><td style="text-align:center;padding:16px 24px;">
+      <p style="font-family:'Raleway',Arial,sans-serif;font-size:11px;color:#999999;margin:0 0 6px 0;line-height:1.5;">${infoLine}</p>
+      <p style="font-family:'Raleway',Arial,sans-serif;font-size:11px;color:#999999;margin:0;line-height:1.5;">
+        You received this email because you are a contact of ${companyName || "this organization"}.
+        <a href="${unsubUrl}" style="color:#999999;text-decoration:underline;" target="_blank">Unsubscribe</a>
+      </p>
+    </td></tr>
+  </table>
+</div>`;
+
+          // Inject footer (same logic as send-email)
+          if (finalBody.includes("</body>")) {
+            const bodyCloseIdx = finalBody.lastIndexOf("</body>");
+            const beforeBody = finalBody.substring(0, bodyCloseIdx);
+            const lastTableClose = beforeBody.lastIndexOf("</table>");
+            if (lastTableClose > 0) {
+              const secondLastTableClose = beforeBody.lastIndexOf("</table>", lastTableClose - 1);
+              if (secondLastTableClose > 0) {
+                const insertAt = secondLastTableClose + "</table>".length;
+                finalBody = finalBody.substring(0, insertAt) + complianceFooter + finalBody.substring(insertAt);
+              } else {
+                finalBody = finalBody.replace("</body>", complianceFooter + "</body>");
+              }
+            } else {
+              finalBody = finalBody.replace("</body>", complianceFooter + "</body>");
+            }
+          } else {
+            finalBody = finalBody + complianceFooter;
+          }
+
+          const messagePayload: Record<string, unknown> = {
+            subject: resolvedSubject,
+            body: finalBody,
+            to: [{ email: r.email.trim() }],
+            tracking_options: { opens: true, links: true, thread_replies: true },
+            custom_headers: [
+              { name: "List-Unsubscribe", value: `<${unsubUrl}>` },
+              { name: "List-Unsubscribe-Post", value: "List-Unsubscribe=One-Click" },
+            ],
+          };
+
+          const sendRes = await fetch(`https://api.us.nylas.com/v3/grants/${grantId}/messages/send`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${NYLAS_API_KEY}`,
+              Accept: "application/json",
+            },
+            body: JSON.stringify(messagePayload),
+          });
+          const sendData = await sendRes.json();
+
+          if (!sendRes.ok) {
+            console.error(`[process-batch-send] Nylas send failed for ${r.email}:`, sendData);
+            await supabase.from("email_batch_recipients").update({
+              status: "failed",
+              error: typeof sendData === "object" ? JSON.stringify(sendData).slice(0, 500) : String(sendData),
+            }).eq("id", r.id);
+            continue;
+          }
+
+          // Log to emails table
+          const { data: emailRow } = await supabase.from("emails").insert({
+            user_id: batch.sender_user_id,
+            account_id: account.id,
+            external_message_id: sendData.data?.id || sendData.id || null,
+            thread_id: sendData.data?.thread_id || null,
+            subject: resolvedSubject,
+            body: resolvedBody,
+            sender: account.email_address || "",
+            recipient: r.email,
+            direction: "outbound",
+            client_id: r.client_id || null,
+            batch_id: batch.id,
+            sent_at: new Date().toISOString(),
+          }).select("id").single();
+
+          await supabase.from("email_batch_recipients").update({
+            status: "sent",
+            sent_at: new Date().toISOString(),
+            email_id: emailRow?.id || null,
+          }).eq("id", r.id);
+
+          totalSent++;
+          if (SEND_DELAY_MS > 0) await new Promise((res) => setTimeout(res, SEND_DELAY_MS));
+        } catch (err) {
+          console.error(`[process-batch-send] error sending to ${r.email}:`, err);
+          await supabase.from("email_batch_recipients").update({
+            status: "failed",
+            error: String(err).slice(0, 500),
+          }).eq("id", r.id);
+        }
+      }
+
+      // Update sent_count for live progress
+      const { count: sentSoFar } = await supabase
+        .from("email_batch_recipients")
+        .select("id", { count: "exact", head: true })
+        .eq("batch_id", batch.id)
+        .eq("status", "sent");
+      await supabase.from("email_batches").update({ sent_count: sentSoFar || 0 }).eq("id", batch.id);
+
+      // Check if anything pending remains
+      const { count: pendingLeft } = await supabase
+        .from("email_batch_recipients")
+        .select("id", { count: "exact", head: true })
+        .eq("batch_id", batch.id)
+        .eq("status", "pending");
+      if (!pendingLeft) {
+        await supabase.from("email_batches").update({
+          status: "complete",
+          completed_at: new Date().toISOString(),
+        }).eq("id", batch.id);
+      }
+    }
+
+    return new Response(JSON.stringify({ ok: true, sent: totalSent }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (err) {
+    console.error("[process-batch-send] fatal:", err);
+    return new Response(JSON.stringify({ ok: false }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});

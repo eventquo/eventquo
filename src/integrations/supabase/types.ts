@@ -1868,35 +1868,115 @@ export type Database = {
           },
         ]
       }
+      email_batch_recipients: {
+        Row: {
+          batch_id: string
+          client_id: string | null
+          created_at: string
+          email: string
+          email_id: string | null
+          error: string | null
+          id: string
+          org_id: string
+          sent_at: string | null
+          sort_order: number
+          status: string
+        }
+        Insert: {
+          batch_id: string
+          client_id?: string | null
+          created_at?: string
+          email: string
+          email_id?: string | null
+          error?: string | null
+          id?: string
+          org_id: string
+          sent_at?: string | null
+          sort_order?: number
+          status?: string
+        }
+        Update: {
+          batch_id?: string
+          client_id?: string | null
+          created_at?: string
+          email?: string
+          email_id?: string | null
+          error?: string | null
+          id?: string
+          org_id?: string
+          sent_at?: string | null
+          sort_order?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_batch_recipients_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "email_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_batch_recipients_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_batch_recipients_email_id_fkey"
+            columns: ["email_id"]
+            isOneToOne: false
+            referencedRelation: "emails"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_batch_recipients_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_batches: {
         Row: {
+          body: string | null
           completed_at: string | null
           created_at: string
           created_by: string
           id: string
           org_id: string
+          preview_text: string | null
+          sender_user_id: string | null
           sent_count: number
           status: string
           subject: string
           total_count: number
         }
         Insert: {
+          body?: string | null
           completed_at?: string | null
           created_at?: string
           created_by: string
           id?: string
           org_id: string
+          preview_text?: string | null
+          sender_user_id?: string | null
           sent_count?: number
           status?: string
           subject?: string
           total_count?: number
         }
         Update: {
+          body?: string | null
           completed_at?: string | null
           created_at?: string
           created_by?: string
           id?: string
           org_id?: string
+          preview_text?: string | null
+          sender_user_id?: string | null
           sent_count?: number
           status?: string
           subject?: string
@@ -8256,6 +8336,14 @@ export type Database = {
           email_confirmed_at: string
           id: string
           last_sign_in_at: string
+        }[]
+      }
+      get_batch_top_links: {
+        Args: { p_batch_id: string }
+        Returns: {
+          click_count: number
+          clicked_url: string
+          unique_recipients: number
         }[]
       }
       get_client_id_for_user: { Args: never; Returns: string }
