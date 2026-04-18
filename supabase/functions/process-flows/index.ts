@@ -2207,32 +2207,146 @@ async function executeOrAppendBatchTodo(
 // ───────────────────────────────────────────
 // HELPERS
 // ───────────────────────────────────────────
-function computeScheduledAt(delayDays: number, delayTime: string | null, scheduleType?: string, scheduledDate?: string | null): string {
+// ───────────────────────────────────────────
+// TIMEZONE & QUIET HOURS (TCPA/CASL compliance)
+// ───────────────────────────────────────────
+// Quiet-hours window in the org's local timezone. Outside of this window,
+// automated SMS and emails are pushed forward to the next allowed slot.
+// 8 AM – 9 PM matches U.S. TCPA and Canadian CASL guidance.
+const QUIET_HOURS_START = 8;  // 8 AM (inclusive)
+const QUIET_HOURS_END = 21;   // 9 PM (exclusive)
+const DEFAULT_TIMEZONE = "America/Los_Angeles";
+
+// In-memory cache for org timezone lookups (one cron tick = one fresh fetch chain)
+const orgTimezoneCache = new Map<string, string>();
+
+async function getOrgTimezone(supabase: any, orgId: string | null | undefined): Promise<string> {
+  if (!orgId) return DEFAULT_TIMEZONE;
+  if (orgTimezoneCache.has(orgId)) return orgTimezoneCache.get(orgId)!;
+  try {
+    const { data } = await supabase
+      .from("organizations")
+      .select("timezone")
+      .eq("id", orgId)
+      .single();
+    const tz = data?.timezone || DEFAULT_TIMEZONE;
+    orgTimezoneCache.set(orgId, tz);
+    return tz;
+  } catch {
+    return DEFAULT_TIMEZONE;
+  }
+}
+
+// Get the local hour (0-23) of a UTC date in a given timezone.
+function getLocalHour(utcDate: Date, timezone: string): number {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      hour: "numeric",
+      hour12: false,
+    }).formatToParts(utcDate);
+    const hourPart = parts.find((p) => p.type === "hour");
+    const h = hourPart ? parseInt(hourPart.value, 10) : 12;
+    // "24" can appear for midnight in some locales — normalize to 0
+    return h === 24 ? 0 : h;
+  } catch {
+    return utcDate.getUTCHours();
+  }
+}
+
+// Build a UTC Date that represents a specific local wall-clock time
+// (yyyy-mm-dd hh:mm) in the given IANA timezone. Handles DST correctly.
+function zonedTimeToUtc(year: number, month: number, day: number, hour: number, minute: number, timezone: string): Date {
+  // First guess: treat the inputs as if they were UTC.
+  const guess = new Date(Date.UTC(year, month - 1, day, hour, minute, 0));
+  // Find what local time that UTC moment maps to in the target tz.
+  const fmt = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+    hour12: false,
+  });
+  const parts = fmt.formatToParts(guess);
+  const get = (t: string) => parseInt(parts.find((p) => p.type === t)!.value, 10);
+  const localAsUtc = Date.UTC(
+    get("year"), get("month") - 1, get("day"),
+    get("hour") === 24 ? 0 : get("hour"),
+    get("minute"), get("second")
+  );
+  // Offset between what we wanted and what we got
+  const offset = guess.getTime() - localAsUtc;
+  return new Date(guess.getTime() + offset);
+}
+
+// Push a UTC instant forward until it falls within the quiet-hours window
+// in the target timezone. If the time is before 8 AM local, jump to 8 AM
+// the same local day. If at/after 9 PM local, jump to 8 AM next local day.
+function enforceQuietHours(utcDate: Date, timezone: string): Date {
+  // Look up to 7 days ahead just to be safe (DST + edge cases)
+  for (let i = 0; i < 8; i++) {
+    const localHour = getLocalHour(utcDate, timezone);
+    if (localHour >= QUIET_HOURS_START && localHour < QUIET_HOURS_END) {
+      return utcDate;
+    }
+    // Get local Y/M/D for this instant
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: timezone,
+      year: "numeric", month: "2-digit", day: "2-digit",
+    }).formatToParts(utcDate);
+    const get = (t: string) => parseInt(parts.find((p) => p.type === t)!.value, 10);
+    let y = get("year"), m = get("month"), d = get("day");
+    if (localHour >= QUIET_HOURS_END) {
+      // After 9 PM local — bump to 8 AM the following local day
+      const next = zonedTimeToUtc(y, m, d, QUIET_HOURS_START, 0, timezone);
+      utcDate = new Date(next.getTime() + 24 * 60 * 60 * 1000);
+    } else {
+      // Before 8 AM local — jump to 8 AM the same local day
+      utcDate = zonedTimeToUtc(y, m, d, QUIET_HOURS_START, 0, timezone);
+    }
+  }
+  return utcDate;
+}
+
+function computeScheduledAt(
+  delayDays: number,
+  delayTime: string | null,
+  scheduleType?: string,
+  scheduledDate?: string | null,
+  orgTimezone: string = DEFAULT_TIMEZONE,
+  baseTime?: Date
+): string {
   // If schedule_type is "specific_date" and a date is provided, use that directly
   if (scheduleType === "specific_date" && scheduledDate) {
     const target = new Date(scheduledDate);
-    // If the date is in the past, run immediately
     if (target.getTime() <= Date.now()) {
-      return new Date().toISOString();
+      return enforceQuietHours(new Date(), orgTimezone).toISOString();
     }
-    return target.toISOString();
+    return enforceQuietHours(target, orgTimezone).toISOString();
   }
 
-  const now = new Date();
+  const base = baseTime || new Date();
 
-  // If delay is 0 days, run immediately (ignore delayTime)
+  // If delay is 0 days, run immediately (still respect quiet hours)
   if (delayDays === 0) {
-    return now.toISOString();
+    return enforceQuietHours(base, orgTimezone).toISOString();
   }
 
-  const target = new Date(now.getTime() + delayDays * 24 * 60 * 60 * 1000);
+  // Add the day offset, then set the local hh:mm in the org's timezone
+  const target = new Date(base.getTime() + delayDays * 24 * 60 * 60 * 1000);
 
   if (delayTime) {
     const [hours, minutes] = delayTime.split(":").map(Number);
-    target.setUTCHours(hours, minutes, 0, 0);
+    // Read the local Y/M/D of `target` in the org's tz
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: orgTimezone,
+      year: "numeric", month: "2-digit", day: "2-digit",
+    }).formatToParts(target);
+    const get = (t: string) => parseInt(parts.find((p) => p.type === t)!.value, 10);
+    const localTarget = zonedTimeToUtc(get("year"), get("month"), get("day"), hours, minutes, orgTimezone);
+    return enforceQuietHours(localTarget, orgTimezone).toISOString();
   }
 
-  return target.toISOString();
+  return enforceQuietHours(target, orgTimezone).toISOString();
 }
 
 function replaceTokens(
