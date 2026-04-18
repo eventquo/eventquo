@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import {
   Mail, Send, Eye, MousePointerClick, Loader2, Search,
   ArrowUpRight, Clock, Filter, ExternalLink, User,
@@ -61,6 +62,7 @@ const PAGE_SIZE = 2000;
 
 const EmailActivityLog = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [emails, setEmails] = useState<EmailRow[]>([]);
   const [clients, setClients] = useState<Map<string, Client>>(new Map());
   const [latestClicks, setLatestClicks] = useState<Map<string, { url: string; at: string }>>(new Map());
@@ -165,6 +167,35 @@ const EmailActivityLog = () => {
     return () => { supabase.removeChannel(channel); };
   }, [fetchData]);
 
+
+  // Navigate to the contact's card. If we don't already have client_id,
+  // look up the contact by recipient email.
+  const goToContact = useCallback(async (activity: ActivityEvent) => {
+    const directId = activity.email.client_id;
+    if (directId) {
+      navigate(`/admin/clients/${directId}`);
+      return;
+    }
+    // Pick the appropriate email address based on direction
+    const lookupEmail = activity.type === "received"
+      ? activity.email.sender
+      : activity.email.recipient;
+    if (!lookupEmail) {
+      toast.error("No contact info available");
+      return;
+    }
+    const { data, error } = await supabase
+      .from("clients")
+      .select("id")
+      .eq("email", lookupEmail.toLowerCase())
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) {
+      toast.error(`No contact found for ${lookupEmail}`);
+      return;
+    }
+    navigate(`/admin/clients/${data.id}`);
+  }, [navigate]);
 
 
   // Build activity events from emails
@@ -368,7 +399,16 @@ const EmailActivityLog = () => {
               return (
                 <div
                   key={activity.id}
-                  className="flex items-start gap-3 px-4 py-3 hover:bg-muted/50 transition-colors"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => goToContact(activity)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      goToContact(activity);
+                    }
+                  }}
+                  className="flex items-start gap-3 px-4 py-3 hover:bg-muted/50 transition-colors cursor-pointer"
                 >
                   {/* Icon */}
                   <div className={`mt-0.5 flex items-center justify-center w-7 h-7 rounded-full shrink-0 ${cfg.bg} ${cfg.color}`}>
@@ -393,21 +433,22 @@ const EmailActivityLog = () => {
                         ? `To: ${activity.email.recipient}`
                         : `From: ${activity.email.sender}`}
                     </p>
-                    {activity.client && (
-                      <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    <div className="flex items-center gap-2 mt-1 flex-wrap">
+                      {activity.client && (
                         <span className="text-[11px] text-muted-foreground inline-flex items-center gap-0.5">
                           <User className="w-2.5 h-2.5" />
                           {activity.client.first_name} {activity.client.last_name}
                         </span>
-                        <Link
-                          to={`/admin/clients/${activity.email.client_id}`}
-                          className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted px-1.5 py-0.5 rounded border border-border/60 transition-colors"
-                        >
-                          Go to contact
-                          <ArrowUpRight className="w-2.5 h-2.5" />
-                        </Link>
-                      </div>
-                    )}
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); goToContact(activity); }}
+                        className="inline-flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted px-1.5 py-0.5 rounded border border-border/60 transition-colors"
+                      >
+                        Go to contact
+                        <ArrowUpRight className="w-2.5 h-2.5" />
+                      </button>
+                    </div>
 
                     {/* Extra engagement info for opened/clicked */}
                     {(activity.type === "opened" || activity.type === "clicked") && (
@@ -432,6 +473,7 @@ const EmailActivityLog = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         title={activity.latestClick.url}
+                        onClick={(e) => e.stopPropagation()}
                         className="mt-1 inline-flex items-center gap-1 text-[11px] text-primary hover:underline max-w-full"
                       >
                         <ExternalLink className="w-2.5 h-2.5 shrink-0" />
