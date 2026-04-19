@@ -28,7 +28,7 @@ import RichTextEditor from "@/components/admin/RichTextEditor";
 import { toast } from "sonner";
 import { memo } from "react";
 import type { FolderAction } from "./FolderExpandedDialog";
-import ActionConfigSidebar from "./ActionConfigSidebar";
+import ActionConfigSidebarV2 from "./ActionConfigSidebar";
 
 // ── Action definitions ──
 const ACTION_OPTIONS = [
