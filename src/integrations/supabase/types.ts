@@ -225,6 +225,24 @@ export type Database = {
           },
         ]
       }
+      app_config: {
+        Row: {
+          key: string
+          updated_at: string
+          value: string
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value: string
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: string
+        }
+        Relationships: []
+      }
       appointment_intake_fields: {
         Row: {
           booking_page_id: string
@@ -8593,6 +8611,10 @@ export type Database = {
       increment_known_issue_count: {
         Args: { issue_id: string }
         Returns: undefined
+      }
+      invoke_edge_function: {
+        Args: { _fn_name: string; _payload: Json }
+        Returns: number
       }
       is_admin: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
