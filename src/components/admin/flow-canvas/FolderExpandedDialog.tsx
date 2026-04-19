@@ -35,8 +35,6 @@ const ACTION_OPTIONS = [
   { value: "send_push", label: "Push Notification", icon: Bell, color: "text-yellow-600 bg-yellow-500/10" },
   { value: "assign_member", label: "Assign Team Member", icon: Users, color: "text-emerald-600 bg-emerald-500/10" },
   { value: "add_note", label: "Add Note", icon: StickyNote, color: "text-lime-600 bg-lime-500/10" },
-  { value: "create_event", label: "Create Event", icon: CalendarPlus, color: "text-pink-600 bg-pink-500/10" },
-  { value: "send_booking_link", label: "Send Booking Link", icon: Link2, color: "text-amber-700 bg-amber-600/10" },
 ];
 
 interface FolderExpandedDialogProps {

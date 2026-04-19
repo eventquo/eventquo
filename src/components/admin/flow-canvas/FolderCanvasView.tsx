@@ -675,7 +675,7 @@ export default function FolderCanvasView({ folderId, folderName, actions, onActi
 
       {/* Right: action config panel */}
       {selectedAction && (
-        <ActionConfigSidebar
+        <ActionConfigSidebarV2
           action={selectedAction}
           onUpdate={updateAction}
           onDelete={deleteAction}
