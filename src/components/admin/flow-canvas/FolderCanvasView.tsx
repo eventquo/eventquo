@@ -28,6 +28,7 @@ import RichTextEditor from "@/components/admin/RichTextEditor";
 import { toast } from "sonner";
 import { memo } from "react";
 import type { FolderAction } from "./FolderExpandedDialog";
+import ActionConfigSidebarV2 from "./ActionConfigSidebar";
 
 // ── Action definitions ──
 const ACTION_OPTIONS = [
@@ -45,8 +46,6 @@ const ACTION_OPTIONS = [
   { value: "send_push", label: "Push Notification", icon: Bell, color: "text-yellow-600", bg: "bg-yellow-500/10", border: "border-yellow-400/40" },
   { value: "assign_member", label: "Assign Team Member", icon: Users, color: "text-emerald-600", bg: "bg-emerald-500/10", border: "border-emerald-400/40" },
   { value: "add_note", label: "Add Note", icon: StickyNote, color: "text-lime-600", bg: "bg-lime-500/10", border: "border-lime-400/40" },
-  { value: "create_event", label: "Create Event", icon: CalendarPlus, color: "text-pink-600", bg: "bg-pink-500/10", border: "border-pink-400/40" },
-  { value: "send_booking_link", label: "Send Booking Link", icon: Link2, color: "text-amber-700", bg: "bg-amber-600/10", border: "border-amber-500/40" },
 ];
 
 // ── Start node ──
@@ -676,7 +675,7 @@ export default function FolderCanvasView({ folderId, folderName, actions, onActi
 
       {/* Right: action config panel */}
       {selectedAction && (
-        <ActionConfigSidebar
+        <ActionConfigSidebarV2
           action={selectedAction}
           onUpdate={updateAction}
           onDelete={deleteAction}

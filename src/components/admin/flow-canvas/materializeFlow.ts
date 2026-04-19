@@ -276,16 +276,33 @@ export async function materializeFlowToSteps(
       const resolvedSubject = cfg.subject ?? tmpl?.subject ?? null;
       const resolvedBody = cfg.body ?? cfg.message ?? tmpl?.body ?? null;
 
+      // Map UI delay modes → engine schedule_type / scheduled_date
+      let scheduleType = cfg.schedule_type || "delay";
+      let scheduledDate: string | null = cfg.scheduled_date || null;
+      let resolvedDelayDays = action.delayDays || 0;
+      if (action.actionType === "delay") {
+        const dm = cfg.delayMode || "days";
+        if (dm === "specific_date" && cfg.specificDate) {
+          scheduleType = "specific_date";
+          scheduledDate = cfg.specificDate;
+          resolvedDelayDays = 0;
+        } else if (dm === "contact_date") {
+          scheduleType = "contact_date";
+          scheduledDate = null;
+          resolvedDelayDays = 0;
+        }
+      }
+
       const row: any = {
         id: stepId,
         flow_id: flowId,
         sort_order: sortOrder++,
         name: action.name || folderName,
         action_type: normalizeActionType(action.actionType),
-        delay_days: action.delayDays || 0,
+        delay_days: resolvedDelayDays,
         delay_time: cfg.delay_time || "09:00:00",
-        schedule_type: cfg.schedule_type || "delay",
-        scheduled_date: cfg.scheduled_date || null,
+        schedule_type: scheduleType,
+        scheduled_date: scheduledDate,
         status: "live",
         subject: resolvedSubject,
         body: resolvedBody,
@@ -295,6 +312,9 @@ export async function materializeFlowToSteps(
           canvas_action_id: canvasId,
           canvas_folder_id: folderId,
           template_id: cfg.templateId ?? null,
+          // Forward the entire action config so the engine can read new options
+          // (delay modes, sender, multi-tag, pipeline, assign, note, etc.)
+          action_config: cfg,
         },
       };
 
