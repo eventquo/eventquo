@@ -153,6 +153,21 @@ const AdminDashboard = () => {
         const key = d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
         if (monthlyMap.has(key)) monthlyMap.set(key, (monthlyMap.get(key) || 0) + Number(p.amount || 0));
       }
+      // For Swequity10 org, merge in Stripe subscription revenue
+      const SWEQUITY10_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
+      if (orgId === SWEQUITY10_ORG_ID) {
+        try {
+          const { data: subData } = await supabase.functions.invoke("get-org-subscription-earnings");
+          const subMonthly: { month: string; amount: number }[] = subData?.monthly || [];
+          for (const sm of subMonthly) {
+            if (monthlyMap.has(sm.month)) {
+              monthlyMap.set(sm.month, (monthlyMap.get(sm.month) || 0) + Number(sm.amount || 0));
+            }
+          }
+        } catch (e) {
+          console.error("[Dashboard] Failed to fetch subscription earnings", e);
+        }
+      }
       const monthlyEarnings = Array.from(monthlyMap.entries()).map(([month, amount]) => ({ month, amount }));
 
       // Compute pipeline stage counts
