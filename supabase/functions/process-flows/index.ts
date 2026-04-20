@@ -1828,6 +1828,26 @@ async function executeCreateSmsTodo(
   }
 }
 
+// Resolve a task assignee per cfg.assigneeMode (main | contact_owner | specific)
+function resolveAssignee(cfg: any, orgOwner: string | null, contactOwner: string | null): string | null {
+  const mode = cfg?.assigneeMode || "main";
+  if (mode === "contact_owner") return contactOwner || orgOwner;
+  if (mode === "specific") return cfg?.assigneeUserId || orgOwner;
+  return orgOwner;
+}
+
+// Resolve a task due_date (YYYY-MM-DD) per cfg.dueMode (none | days | specific)
+function resolveDueDate(cfg: any): string | null {
+  const mode = cfg?.dueMode || "none";
+  if (mode === "specific" && cfg?.dueDate) return cfg.dueDate;
+  if (mode === "days") {
+    const offset = parseInt(cfg?.dueOffsetDays ?? 0, 10) || 0;
+    const d = new Date(Date.now() + offset * 24 * 60 * 60 * 1000);
+    return d.toISOString().slice(0, 10);
+  }
+  return null;
+}
+
 async function executeCreatePhoneTodo(
   supabase: any,
   step: any,
@@ -1835,9 +1855,10 @@ async function executeCreatePhoneTodo(
   flow: any,
   runId: string
 ) {
+  const cfg = step?.conditions?.action_config || {};
   const { data: client } = await supabase
     .from("clients")
-    .select("phone, first_name, last_name")
+    .select("phone, first_name, last_name, owner_user_id")
     .eq("id", enrollment.entity_id)
     .single();
 
@@ -1848,31 +1869,35 @@ async function executeCreatePhoneTodo(
     .single();
   const createdBy = orgData?.owner_id || flow.org_id;
 
+  const title = replaceTokens(cfg.title || step.subject || step.name || "Phone Contact", client || {});
+  const description = replaceTokens(
+    cfg.description || step.body || `Call ${client?.first_name || ""} ${client?.last_name || ""}`,
+    client || {}
+  );
+
   const { data: todo, error } = await supabase
     .from("todos")
     .insert({
-      title: `Call: ${step.subject || step.name || "Phone Contact"}`,
-      description: step.body ? replaceTokens(step.body, client || {}) : `Call ${client?.first_name || ""} ${client?.last_name || ""}`,
+      title: `Call: ${title}`,
+      description,
       org_id: flow.org_id,
       created_by: createdBy,
       client_id: enrollment.entity_id,
       source: "flow",
       flow_step_id: step.id,
-      priority: "medium",
+      priority: cfg.priority || "medium",
       status: "open",
       action_type: "phone",
       action_recipient: client?.phone || null,
+      assigned_to: resolveAssignee(cfg, createdBy, client?.owner_user_id || null),
+      due_date: resolveDueDate(cfg),
     })
     .select("id")
     .single();
 
   if (error) throw error;
-
   if (todo) {
-    await supabase
-      .from("flow_step_runs")
-      .update({ created_todo_id: todo.id })
-      .eq("id", runId);
+    await supabase.from("flow_step_runs").update({ created_todo_id: todo.id }).eq("id", runId);
   }
 }
 
@@ -1883,82 +1908,52 @@ async function executeCreateTodo(
   flow: any,
   runId: string
 ) {
-  const isExplode = !step.is_batch; // is_batch=false means "explode" (individual per contact)
-  const priority = flow.conditions?.[`step_${step.id}_priority`] || "medium";
+  const cfg = step?.conditions?.action_config || {};
+  const isExplode = !step.is_batch;
+  const priority = cfg.priority || flow.conditions?.[`step_${step.id}_priority`] || "medium";
 
-  // Get org owner for created_by
   const { data: orgData } = await supabase
-    .from("organizations")
-    .select("owner_id")
-    .eq("id", flow.org_id)
-    .single();
+    .from("organizations").select("owner_id").eq("id", flow.org_id).single();
   const createdBy = orgData?.owner_id || flow.org_id;
 
   if (isExplode && enrollment.entity_type === "contact") {
-    // Get contact details for token replacement in title
     const { data: client } = await supabase
-      .from("clients")
-      .select("email, first_name, last_name")
-      .eq("id", enrollment.entity_id)
-      .single();
+      .from("clients").select("email, first_name, last_name, owner_user_id")
+      .eq("id", enrollment.entity_id).single();
 
-    const title = replaceTokens(step.subject || step.name || "Flow Task", client || {});
-    const description = step.body
-      ? replaceTokens(step.body, client || {})
-      : null;
+    const title = replaceTokens(cfg.title || step.subject || step.name || "Flow Task", client || {});
+    const description = replaceTokens(cfg.description || step.body || "", client || {}) || null;
 
     const { data: todo, error } = await supabase
       .from("todos")
       .insert({
-        title,
-        description,
-        org_id: flow.org_id,
-        created_by: createdBy,
-        client_id: enrollment.entity_id,
-        source: "flow",
-        flow_step_id: step.id,
-        priority,
-        status: "open",
+        title, description,
+        org_id: flow.org_id, created_by: createdBy, client_id: enrollment.entity_id,
+        source: "flow", flow_step_id: step.id, priority, status: "open",
+        assigned_to: resolveAssignee(cfg, createdBy, client?.owner_user_id || null),
+        due_date: resolveDueDate(cfg),
       })
-      .select("id")
-      .single();
-
+      .select("id").single();
     if (error) throw error;
-
-    if (todo) {
-      await supabase
-        .from("flow_step_runs")
-        .update({ created_todo_id: todo.id })
-        .eq("id", runId);
-    }
+    if (todo) await supabase.from("flow_step_runs").update({ created_todo_id: todo.id }).eq("id", runId);
   } else {
-    // Batch mode: one shared todo linked to flow
     const { data: todo, error } = await supabase
       .from("todos")
       .insert({
-        title: step.subject || step.name || "Flow Task",
-        description: step.body || null,
-        org_id: flow.org_id,
-        created_by: createdBy,
+        title: cfg.title || step.subject || step.name || "Flow Task",
+        description: cfg.description || step.body || null,
+        org_id: flow.org_id, created_by: createdBy,
         client_id: enrollment.entity_type === "contact" ? enrollment.entity_id : null,
-        source: "flow",
-        flow_step_id: step.id,
-        priority,
-        status: "open",
+        source: "flow", flow_step_id: step.id, priority, status: "open",
+        assigned_to: resolveAssignee(cfg, createdBy, null),
+        due_date: resolveDueDate(cfg),
       })
-      .select("id")
-      .single();
-
+      .select("id").single();
     if (error) throw error;
-
-    if (todo) {
-      await supabase
-        .from("flow_step_runs")
-        .update({ created_todo_id: todo.id })
-        .eq("id", runId);
-    }
+    if (todo) await supabase.from("flow_step_runs").update({ created_todo_id: todo.id }).eq("id", runId);
   }
 }
+
 
 async function executeWebhook(
   supabase: any,
