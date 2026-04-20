@@ -2508,6 +2508,78 @@ function enforceQuietHours(utcDate: Date, timezone: string): Date {
   return utcDate;
 }
 
+/**
+ * Resolves a "contact date" delay step into a concrete UTC ISO scheduled_at.
+ * Reads cfg.contactDateField (system: "created_at" / "updated_at", or "cf:<custom_field_id>")
+ * and applies cfg.contactDateOffset (days; can be negative).
+ *
+ * Returns:
+ *   - ISO string  → schedule the step at this time
+ *   - "skip"      → date is missing or in the past → skip this step entirely
+ */
+async function resolveContactDateScheduledAt(
+  supabase: any,
+  step: any,
+  enrollment: any,
+  orgTimezone: string,
+  delayTime: string | null,
+): Promise<string | "skip"> {
+  if (enrollment?.entity_type !== "contact" || !enrollment?.entity_id) return "skip";
+  const cfg = step?.conditions?.action_config || {};
+  const fieldKey: string = cfg.contactDateField || "";
+  const offset: number = parseInt(cfg.contactDateOffset ?? 0) || 0;
+  if (!fieldKey) return "skip";
+
+  let rawDate: string | null = null;
+  try {
+    if (fieldKey.startsWith("cf:")) {
+      const customFieldId = fieldKey.slice(3);
+      const { data } = await supabase
+        .from("custom_field_values")
+        .select("value")
+        .eq("entity_id", enrollment.entity_id)
+        .eq("custom_field_id", customFieldId)
+        .maybeSingle();
+      rawDate = data?.value || null;
+    } else {
+      // System field on clients (created_at, updated_at, etc.)
+      const { data } = await supabase
+        .from("clients")
+        .select(fieldKey)
+        .eq("id", enrollment.entity_id)
+        .maybeSingle();
+      rawDate = data?.[fieldKey] || null;
+    }
+  } catch (e) {
+    console.error("[process-flows] resolveContactDateScheduledAt fetch error:", e);
+    return "skip";
+  }
+
+  if (!rawDate) return "skip";
+  const baseDate = new Date(rawDate);
+  if (isNaN(baseDate.getTime())) return "skip";
+
+  // Apply day offset
+  const target = new Date(baseDate.getTime() + offset * 24 * 60 * 60 * 1000);
+
+  // Apply delay_time (local hh:mm in org tz) if provided
+  let finalTarget = target;
+  if (delayTime) {
+    const [hours, minutes] = delayTime.split(":").map(Number);
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: orgTimezone,
+      year: "numeric", month: "2-digit", day: "2-digit",
+    }).formatToParts(target);
+    const get = (t: string) => parseInt(parts.find((p) => p.type === t)!.value, 10);
+    finalTarget = zonedTimeToUtc(get("year"), get("month"), get("day"), hours, minutes, orgTimezone);
+  }
+
+  // Skip past dates per product decision
+  if (finalTarget.getTime() <= Date.now()) return "skip";
+
+  return enforceQuietHours(finalTarget, orgTimezone).toISOString();
+}
+
 function computeScheduledAt(
   delayDays: number,
   delayTime: string | null,
