@@ -228,9 +228,40 @@ async function backfillEnrollments(supabase: any, enrollments: any[], newStep: a
     .single();
   const orgTimezone = await getOrgTimezone(supabase, flowMeta?.org_id);
 
-  const toInsert = enrollmentsToSchedule.map((e: any) => {
+  const isContactDate = newStep.schedule_type === "contact_date";
+
+  const toInsert: any[] = [];
+  for (const e of enrollmentsToSchedule) {
     const prevCompleted = prevStepCompletionMap.get(e.id);
     const baseTime = prevCompleted && newStep.delay_days > 0 ? new Date(prevCompleted) : undefined;
+
+    if (isContactDate) {
+      const resolved = await resolveContactDateScheduledAt(
+        supabase,
+        newStep,
+        { entity_type: "contact", entity_id: e.entity_id },
+        orgTimezone,
+        newStep.delay_time,
+      );
+      if (resolved === "skip") {
+        toInsert.push({
+          enrollment_id: e.id,
+          step_id: stepId,
+          scheduled_at: new Date().toISOString(),
+          status: "skipped",
+          completed_at: new Date().toISOString(),
+        });
+        continue;
+      }
+      toInsert.push({
+        enrollment_id: e.id,
+        step_id: stepId,
+        scheduled_at: resolved,
+        status: "scheduled",
+      });
+      continue;
+    }
+
     const scheduledAt = computeScheduledAt(
       newStep.delay_days,
       newStep.delay_time,
@@ -239,14 +270,13 @@ async function backfillEnrollments(supabase: any, enrollments: any[], newStep: a
       orgTimezone,
       baseTime
     );
-
-    return {
+    toInsert.push({
       enrollment_id: e.id,
       step_id: stepId,
       scheduled_at: scheduledAt,
       status: "scheduled",
-    };
-  });
+    });
+  }
 
   console.log("[process-flows] Backfilling", toInsert.length, "step runs for step", stepId);
 
