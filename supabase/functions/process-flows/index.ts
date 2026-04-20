@@ -1562,7 +1562,11 @@ async function executeAutoEmail(
   }
 
   const complianceFooter = buildComplianceFooter(orgData, unsubUrl);
-  const finalBody = injectComplianceFooter(body, complianceFooter);
+  // Hidden preview text shown by inboxes after the subject line
+  const previewBlock = previewText
+    ? `<div style="display:none;font-size:1px;color:#fefefe;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">${previewText}</div>`
+    : "";
+  const finalBody = injectComplianceFooter(previewBlock + body, complianceFooter);
 
   // Must have a connected inbox (newest first)
   const { data: connectedAccounts, error: accountErr } = await supabase
