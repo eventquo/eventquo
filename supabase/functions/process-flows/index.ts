@@ -2281,36 +2281,61 @@ async function scheduleNextStep(
   currentStep: any,
   enrollment: any
 ) {
-  const { data: allSteps } = await supabase
-    .from("flow_steps")
-    .select("id, sort_order, delay_days, delay_time, status, schedule_type, scheduled_date, flows!inner(org_id)")
-    .eq("flow_id", currentStep.flow_id)
-    .eq("status", "live")
-    .order("sort_order")
-    .gt("sort_order", currentStep.sort_order)
-    .limit(1);
+  // Walk forward through steps; if a contact_date step resolves to "skip",
+  // mark it skipped and continue to the step after it.
+  let cursorSortOrder = currentStep.sort_order;
 
-  if (!allSteps || allSteps.length === 0) {
-    await supabase
-      .from("flow_enrollments")
-      .update({ status: "completed" })
-      .eq("id", enrollment.id);
+  while (true) {
+    const { data: allSteps } = await supabase
+      .from("flow_steps")
+      .select("id, sort_order, delay_days, delay_time, status, schedule_type, scheduled_date, conditions, flows!inner(org_id)")
+      .eq("flow_id", currentStep.flow_id)
+      .eq("status", "live")
+      .order("sort_order")
+      .gt("sort_order", cursorSortOrder)
+      .limit(1);
+
+    if (!allSteps || allSteps.length === 0) {
+      await supabase
+        .from("flow_enrollments")
+        .update({ status: "completed" })
+        .eq("id", enrollment.id);
+      return;
+    }
+
+    const nextStep = allSteps[0];
+    const orgTimezone = await getOrgTimezone(supabase, nextStep.flows?.org_id);
+
+    let scheduledAt: string;
+    if (nextStep.schedule_type === "contact_date") {
+      const resolved = await resolveContactDateScheduledAt(
+        supabase, nextStep, enrollment, orgTimezone, nextStep.delay_time
+      );
+      if (resolved === "skip") {
+        // Insert a skipped run for traceability and advance cursor
+        await supabase.from("flow_step_runs").upsert({
+          enrollment_id: enrollment.id,
+          step_id: nextStep.id,
+          scheduled_at: new Date().toISOString(),
+          status: "skipped",
+          completed_at: new Date().toISOString(),
+        }, { onConflict: "enrollment_id,step_id", ignoreDuplicates: true });
+        cursorSortOrder = nextStep.sort_order;
+        continue;
+      }
+      scheduledAt = resolved;
+    } else {
+      scheduledAt = computeScheduledAt(nextStep.delay_days, nextStep.delay_time, nextStep.schedule_type, nextStep.scheduled_date, orgTimezone);
+    }
+
+    await supabase.from("flow_step_runs").upsert({
+      enrollment_id: enrollment.id,
+      step_id: nextStep.id,
+      scheduled_at: scheduledAt,
+      status: "scheduled",
+    }, { onConflict: "enrollment_id,step_id", ignoreDuplicates: true });
     return;
   }
-
-  const nextStep = allSteps[0];
-  const orgTimezone = await getOrgTimezone(supabase, nextStep.flows?.org_id);
-
-  // Use upsert with ignoreDuplicates — the unique constraint on (enrollment_id, step_id)
-  // guarantees no duplicate runs even under race conditions
-  const scheduledAt = computeScheduledAt(nextStep.delay_days, nextStep.delay_time, nextStep.schedule_type, nextStep.scheduled_date, orgTimezone);
-
-  await supabase.from("flow_step_runs").upsert({
-    enrollment_id: enrollment.id,
-    step_id: nextStep.id,
-    scheduled_at: scheduledAt,
-    status: "scheduled",
-  }, { onConflict: "enrollment_id,step_id", ignoreDuplicates: true });
 }
 
 // ───────────────────────────────────────────
