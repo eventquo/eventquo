@@ -1496,9 +1496,10 @@ async function executeAutoEmail(
   flow: any,
   runId: string
 ) {
+  const cfg = step?.conditions?.action_config || {};
   const { data: client } = await supabase
     .from("clients")
-    .select("email, first_name, last_name, phone, company_name, is_unsubscribed")
+    .select("email, first_name, last_name, phone, company_name, is_unsubscribed, owner_user_id")
     .eq("id", enrollment.entity_id)
     .single();
 
@@ -1509,10 +1510,10 @@ async function executeAutoEmail(
   // on the step (or its config), resolve the template on-the-fly so that
   // pre-existing flow_steps (saved before materialize fetched template bodies)
   // still send the correct content instead of an empty email.
-  let stepSubject = step.subject;
+  let stepSubject = step.subject || cfg.subject;
   let stepBody = step.body;
   if (!stepBody) {
-    const tmplId = step?.conditions?.template_id || step?.conditions?.templateId;
+    const tmplId = step?.conditions?.template_id || step?.conditions?.templateId || cfg.templateId;
     if (tmplId) {
       const { data: tmpl } = await supabase
         .from("message_templates")
@@ -1527,6 +1528,7 @@ async function executeAutoEmail(
   }
 
   const subject = replaceTokens(stepSubject || step.name || "Email", client);
+  const previewText = cfg.previewText ? replaceTokens(String(cfg.previewText), client) : "";
   const body = replaceTokens(stepBody || "", client);
 
   const { data: orgData } = await supabase
@@ -1534,7 +1536,15 @@ async function executeAutoEmail(
     .select("owner_id, name, contact_email, mailing_address")
     .eq("id", flow.org_id)
     .single();
-  const createdBy = orgData?.owner_id || flow.org_id;
+
+  // Resolve sender per cfg.senderMode (main | contact_owner | specific). Falls back to org owner.
+  const senderMode = cfg.senderMode || "main";
+  let createdBy: string = orgData?.owner_id || flow.org_id;
+  if (senderMode === "contact_owner" && client.owner_user_id) {
+    createdBy = client.owner_user_id;
+  } else if (senderMode === "specific" && cfg.senderUserId) {
+    createdBy = cfg.senderUserId;
+  }
 
   const appUrl = Deno.env.get("APP_URL") || "https://eventquo.com";
   const unsubToken = crypto.randomUUID();
