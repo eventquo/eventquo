@@ -1384,6 +1384,21 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
         await executeUpdateContact(supabase, step, enrollment, flow);
       } else if (step.action_type === "add_tag") {
         await executeAddTag(supabase, step, enrollment, flow);
+      } else if (step.action_type === "remove_tag") {
+        await executeRemoveTag(supabase, step, enrollment, flow);
+      } else if (step.action_type === "change_lead_type") {
+        await executeChangeLeadType(supabase, step, enrollment, flow);
+      } else if (step.action_type === "change_pipeline_stage") {
+        await executeChangePipelineStage(supabase, step, enrollment, flow);
+      } else if (step.action_type === "assign_member") {
+        await executeAssignMember(supabase, step, enrollment, flow);
+      } else if (step.action_type === "add_note") {
+        await executeAddNote(supabase, step, enrollment, flow);
+      } else if (step.action_type === "send_push") {
+        await executeSendPush(supabase, step, enrollment, flow);
+      } else if (step.action_type === "delay") {
+        // Delay is a no-op at execute time; scheduling already handled the wait.
+        // If the resolved schedule date was in the past, scheduleNextStep skipped it.
       }
 
       // Mark step run as completed
