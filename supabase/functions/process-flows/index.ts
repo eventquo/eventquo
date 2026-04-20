@@ -109,7 +109,7 @@ async function backfillNewStep(supabase: any, flowId: string, stepId: string, re
   // Get the new step and all steps in the flow
   const { data: allSteps } = await supabase
     .from("flow_steps")
-    .select("id, sort_order, delay_days, delay_time, schedule_type, scheduled_date, status, flow_id")
+    .select("id, sort_order, delay_days, delay_time, schedule_type, scheduled_date, status, flow_id, conditions")
     .eq("flow_id", flowId)
     .order("sort_order");
 
@@ -228,9 +228,40 @@ async function backfillEnrollments(supabase: any, enrollments: any[], newStep: a
     .single();
   const orgTimezone = await getOrgTimezone(supabase, flowMeta?.org_id);
 
-  const toInsert = enrollmentsToSchedule.map((e: any) => {
+  const isContactDate = newStep.schedule_type === "contact_date";
+
+  const toInsert: any[] = [];
+  for (const e of enrollmentsToSchedule) {
     const prevCompleted = prevStepCompletionMap.get(e.id);
     const baseTime = prevCompleted && newStep.delay_days > 0 ? new Date(prevCompleted) : undefined;
+
+    if (isContactDate) {
+      const resolved = await resolveContactDateScheduledAt(
+        supabase,
+        newStep,
+        { entity_type: "contact", entity_id: e.entity_id },
+        orgTimezone,
+        newStep.delay_time,
+      );
+      if (resolved === "skip") {
+        toInsert.push({
+          enrollment_id: e.id,
+          step_id: stepId,
+          scheduled_at: new Date().toISOString(),
+          status: "skipped",
+          completed_at: new Date().toISOString(),
+        });
+        continue;
+      }
+      toInsert.push({
+        enrollment_id: e.id,
+        step_id: stepId,
+        scheduled_at: resolved,
+        status: "scheduled",
+      });
+      continue;
+    }
+
     const scheduledAt = computeScheduledAt(
       newStep.delay_days,
       newStep.delay_time,
@@ -239,14 +270,13 @@ async function backfillEnrollments(supabase: any, enrollments: any[], newStep: a
       orgTimezone,
       baseTime
     );
-
-    return {
+    toInsert.push({
       enrollment_id: e.id,
       step_id: stepId,
       scheduled_at: scheduledAt,
       status: "scheduled",
-    };
-  });
+    });
+  }
 
   console.log("[process-flows] Backfilling", toInsert.length, "step runs for step", stepId);
 
@@ -416,16 +446,38 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
     }
 
     // Bulk insert first step runs for all new enrollments
-    // Use upsert with ignoreDuplicates on (enrollment_id, step_id) to prevent duplicate runs
     if (inserted && inserted.length > 0) {
       const orgTimezone = await getOrgTimezone(supabase, flow.org_id);
-      const scheduledAt = computeScheduledAt(firstStep.delay_days, firstStep.delay_time, firstStep.schedule_type, firstStep.scheduled_date, orgTimezone);
-      const stepRunRows = inserted.map((e: any) => ({
-        enrollment_id: e.id,
-        step_id: firstStep.id,
-        scheduled_at: scheduledAt,
-        status: "scheduled",
-      }));
+      const isContactDate = firstStep.schedule_type === "contact_date";
+
+      const stepRunRows: any[] = [];
+      for (const e of inserted) {
+        let row: any;
+        if (isContactDate) {
+          const resolved = await resolveContactDateScheduledAt(
+            supabase,
+            firstStep,
+            { entity_type: "contact", entity_id: e.entity_id },
+            orgTimezone,
+            firstStep.delay_time,
+          );
+          if (resolved === "skip") {
+            row = {
+              enrollment_id: e.id,
+              step_id: firstStep.id,
+              scheduled_at: new Date().toISOString(),
+              status: "skipped",
+              completed_at: new Date().toISOString(),
+            };
+          } else {
+            row = { enrollment_id: e.id, step_id: firstStep.id, scheduled_at: resolved, status: "scheduled" };
+          }
+        } else {
+          const scheduledAt = computeScheduledAt(firstStep.delay_days, firstStep.delay_time, firstStep.schedule_type, firstStep.scheduled_date, orgTimezone);
+          row = { enrollment_id: e.id, step_id: firstStep.id, scheduled_at: scheduledAt, status: "scheduled" };
+        }
+        stepRunRows.push(row);
+      }
 
       const { error: stepErr } = await supabase
         .from("flow_step_runs")
@@ -433,6 +485,20 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
 
       if (stepErr) {
         results.errors.push(`Bulk step insert error chunk ${i}: ${stepErr.message}`);
+      }
+
+      // For skipped first steps, advance to the next step immediately
+      if (isContactDate) {
+        for (const sr of stepRunRows.filter(r => r.status === "skipped")) {
+          const enrolled = inserted.find((x: any) => x.id === sr.enrollment_id);
+          if (enrolled) {
+            await scheduleNextStep(
+              supabase,
+              firstStep,
+              { id: sr.enrollment_id, entity_id: enrolled.entity_id, entity_type: "contact" },
+            );
+          }
+        }
       }
 
       results.enrolled += inserted.length;
@@ -2281,36 +2347,61 @@ async function scheduleNextStep(
   currentStep: any,
   enrollment: any
 ) {
-  const { data: allSteps } = await supabase
-    .from("flow_steps")
-    .select("id, sort_order, delay_days, delay_time, status, schedule_type, scheduled_date, flows!inner(org_id)")
-    .eq("flow_id", currentStep.flow_id)
-    .eq("status", "live")
-    .order("sort_order")
-    .gt("sort_order", currentStep.sort_order)
-    .limit(1);
+  // Walk forward through steps; if a contact_date step resolves to "skip",
+  // mark it skipped and continue to the step after it.
+  let cursorSortOrder = currentStep.sort_order;
 
-  if (!allSteps || allSteps.length === 0) {
-    await supabase
-      .from("flow_enrollments")
-      .update({ status: "completed" })
-      .eq("id", enrollment.id);
+  while (true) {
+    const { data: allSteps } = await supabase
+      .from("flow_steps")
+      .select("id, sort_order, delay_days, delay_time, status, schedule_type, scheduled_date, conditions, flows!inner(org_id)")
+      .eq("flow_id", currentStep.flow_id)
+      .eq("status", "live")
+      .order("sort_order")
+      .gt("sort_order", cursorSortOrder)
+      .limit(1);
+
+    if (!allSteps || allSteps.length === 0) {
+      await supabase
+        .from("flow_enrollments")
+        .update({ status: "completed" })
+        .eq("id", enrollment.id);
+      return;
+    }
+
+    const nextStep = allSteps[0];
+    const orgTimezone = await getOrgTimezone(supabase, nextStep.flows?.org_id);
+
+    let scheduledAt: string;
+    if (nextStep.schedule_type === "contact_date") {
+      const resolved = await resolveContactDateScheduledAt(
+        supabase, nextStep, enrollment, orgTimezone, nextStep.delay_time
+      );
+      if (resolved === "skip") {
+        // Insert a skipped run for traceability and advance cursor
+        await supabase.from("flow_step_runs").upsert({
+          enrollment_id: enrollment.id,
+          step_id: nextStep.id,
+          scheduled_at: new Date().toISOString(),
+          status: "skipped",
+          completed_at: new Date().toISOString(),
+        }, { onConflict: "enrollment_id,step_id", ignoreDuplicates: true });
+        cursorSortOrder = nextStep.sort_order;
+        continue;
+      }
+      scheduledAt = resolved;
+    } else {
+      scheduledAt = computeScheduledAt(nextStep.delay_days, nextStep.delay_time, nextStep.schedule_type, nextStep.scheduled_date, orgTimezone);
+    }
+
+    await supabase.from("flow_step_runs").upsert({
+      enrollment_id: enrollment.id,
+      step_id: nextStep.id,
+      scheduled_at: scheduledAt,
+      status: "scheduled",
+    }, { onConflict: "enrollment_id,step_id", ignoreDuplicates: true });
     return;
   }
-
-  const nextStep = allSteps[0];
-  const orgTimezone = await getOrgTimezone(supabase, nextStep.flows?.org_id);
-
-  // Use upsert with ignoreDuplicates — the unique constraint on (enrollment_id, step_id)
-  // guarantees no duplicate runs even under race conditions
-  const scheduledAt = computeScheduledAt(nextStep.delay_days, nextStep.delay_time, nextStep.schedule_type, nextStep.scheduled_date, orgTimezone);
-
-  await supabase.from("flow_step_runs").upsert({
-    enrollment_id: enrollment.id,
-    step_id: nextStep.id,
-    scheduled_at: scheduledAt,
-    status: "scheduled",
-  }, { onConflict: "enrollment_id,step_id", ignoreDuplicates: true });
 }
 
 // ───────────────────────────────────────────
@@ -2506,6 +2597,78 @@ function enforceQuietHours(utcDate: Date, timezone: string): Date {
     }
   }
   return utcDate;
+}
+
+/**
+ * Resolves a "contact date" delay step into a concrete UTC ISO scheduled_at.
+ * Reads cfg.contactDateField (system: "created_at" / "updated_at", or "cf:<custom_field_id>")
+ * and applies cfg.contactDateOffset (days; can be negative).
+ *
+ * Returns:
+ *   - ISO string  → schedule the step at this time
+ *   - "skip"      → date is missing or in the past → skip this step entirely
+ */
+async function resolveContactDateScheduledAt(
+  supabase: any,
+  step: any,
+  enrollment: any,
+  orgTimezone: string,
+  delayTime: string | null,
+): Promise<string | "skip"> {
+  if (enrollment?.entity_type !== "contact" || !enrollment?.entity_id) return "skip";
+  const cfg = step?.conditions?.action_config || {};
+  const fieldKey: string = cfg.contactDateField || "";
+  const offset: number = parseInt(cfg.contactDateOffset ?? 0) || 0;
+  if (!fieldKey) return "skip";
+
+  let rawDate: string | null = null;
+  try {
+    if (fieldKey.startsWith("cf:")) {
+      const customFieldId = fieldKey.slice(3);
+      const { data } = await supabase
+        .from("custom_field_values")
+        .select("value")
+        .eq("entity_id", enrollment.entity_id)
+        .eq("custom_field_id", customFieldId)
+        .maybeSingle();
+      rawDate = data?.value || null;
+    } else {
+      // System field on clients (created_at, updated_at, etc.)
+      const { data } = await supabase
+        .from("clients")
+        .select(fieldKey)
+        .eq("id", enrollment.entity_id)
+        .maybeSingle();
+      rawDate = data?.[fieldKey] || null;
+    }
+  } catch (e) {
+    console.error("[process-flows] resolveContactDateScheduledAt fetch error:", e);
+    return "skip";
+  }
+
+  if (!rawDate) return "skip";
+  const baseDate = new Date(rawDate);
+  if (isNaN(baseDate.getTime())) return "skip";
+
+  // Apply day offset
+  const target = new Date(baseDate.getTime() + offset * 24 * 60 * 60 * 1000);
+
+  // Apply delay_time (local hh:mm in org tz) if provided
+  let finalTarget = target;
+  if (delayTime) {
+    const [hours, minutes] = delayTime.split(":").map(Number);
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: orgTimezone,
+      year: "numeric", month: "2-digit", day: "2-digit",
+    }).formatToParts(target);
+    const get = (t: string) => parseInt(parts.find((p) => p.type === t)!.value, 10);
+    finalTarget = zonedTimeToUtc(get("year"), get("month"), get("day"), hours, minutes, orgTimezone);
+  }
+
+  // Skip past dates per product decision
+  if (finalTarget.getTime() <= Date.now()) return "skip";
+
+  return enforceQuietHours(finalTarget, orgTimezone).toISOString();
 }
 
 function computeScheduledAt(
