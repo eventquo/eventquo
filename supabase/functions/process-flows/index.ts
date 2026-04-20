@@ -2059,79 +2059,222 @@ async function executeWebhook(
   await response.text();
 }
 
+// Resolve a single value for an Update Contact row per cfg valueMode
+async function resolveUpdateValue(
+  supabase: any,
+  row: { field: string; valueMode: string; value?: string; sourceField?: string },
+  client: any,
+  customValuesById: Map<string, string>
+): Promise<any> {
+  if (row.valueMode === "today") {
+    return new Date().toISOString();
+  }
+  if (row.valueMode === "trigger") {
+    // Trigger payload data is not persisted on the enrollment — treat key as a static literal
+    return row.value || null;
+  }
+  if (row.valueMode === "field") {
+    const src = row.sourceField || "";
+    if (src.startsWith("cf:")) {
+      return customValuesById.get(src.slice(3)) || null;
+    }
+    return client?.[src] ?? null;
+  }
+  return row.value ?? null;
+}
+
 async function executeUpdateContact(
   supabase: any,
   step: any,
   enrollment: any,
   flow: any
 ) {
-  const field = step.subject; // field name: client_type, source, location, company_name, notes
-  const value = step.body;    // new value
+  if (enrollment.entity_type !== "contact") return;
+  const cfg = step?.conditions?.action_config || {};
+  const updates: Array<any> = Array.isArray(cfg.updates)
+    ? cfg.updates
+    : (step.subject && step.body ? [{ field: step.subject, valueMode: "static", value: step.body }] : []);
 
-  if (!field || !value) {
-    throw new Error("Update contact: field or value not configured");
+  if (updates.length === 0) return;
+
+  const { data: client } = await supabase
+    .from("clients").select("*").eq("id", enrollment.entity_id).single();
+
+  // Pre-load custom field values keyed by custom_field_id
+  const { data: cfvRows } = await supabase
+    .from("custom_field_values").select("custom_field_id, value").eq("entity_id", enrollment.entity_id);
+  const customValuesById = new Map<string, string>();
+  for (const r of (cfvRows || [])) customValuesById.set(r.custom_field_id, r.value);
+
+  const standardPatch: Record<string, any> = {};
+  const customFieldUpserts: Array<{ custom_field_id: string; entity_id: string; value: string | null }> = [];
+
+  for (const u of updates) {
+    if (!u.field) continue;
+    const value = await resolveUpdateValue(supabase, u, client, customValuesById);
+
+    if (u.field.startsWith("cf:")) {
+      customFieldUpserts.push({
+        custom_field_id: u.field.slice(3),
+        entity_id: enrollment.entity_id,
+        value: value == null ? null : String(value),
+      });
+    } else if (u.field === "notes") {
+      const existing = standardPatch.notes ?? client?.notes ?? "";
+      const stamped = `[Flow: ${flow.name || "Flow"}] ${value || ""}`;
+      standardPatch.notes = existing ? `${existing}\n\n${stamped}` : stamped;
+    } else {
+      standardPatch[u.field] = value;
+    }
   }
 
-  if (enrollment.entity_type !== "contact") return;
-
-  if (field === "notes") {
-    // Append to existing notes
-    const { data: client } = await supabase
-      .from("clients")
-      .select("notes")
-      .eq("id", enrollment.entity_id)
-      .single();
-
-    const existingNotes = client?.notes || "";
-    const newNotes = existingNotes
-      ? `${existingNotes}\n\n[Flow: ${flow.name}] ${value}`
-      : `[Flow: ${flow.name}] ${value}`;
-
-    const { error } = await supabase
-      .from("clients")
-      .update({ notes: newNotes })
-      .eq("id", enrollment.entity_id);
-
+  if (Object.keys(standardPatch).length > 0) {
+    const { error } = await supabase.from("clients").update(standardPatch).eq("id", enrollment.entity_id);
     if (error) throw error;
-  } else {
+  }
+  if (customFieldUpserts.length > 0) {
     const { error } = await supabase
-      .from("clients")
-      .update({ [field]: value })
-      .eq("id", enrollment.entity_id);
-
+      .from("custom_field_values")
+      .upsert(customFieldUpserts, { onConflict: "custom_field_id,entity_id" });
     if (error) throw error;
   }
 }
 
-async function executeAddTag(
-  supabase: any,
-  step: any,
-  enrollment: any,
-  flow: any
-) {
-  const tagId = step.subject; // tag ID stored in subject
-  if (!tagId) {
-    throw new Error("Add tag: no tag configured");
-  }
+function getCfgTagIds(step: any): string[] {
+  const cfg = step?.conditions?.action_config || {};
+  if (Array.isArray(cfg.tagIds) && cfg.tagIds.length) return cfg.tagIds;
+  if (cfg.tagId) return [cfg.tagId];
+  if (step.subject) return [step.subject]; // legacy
+  return [];
+}
 
+async function executeAddTag(supabase: any, step: any, enrollment: any, _flow: any) {
   if (enrollment.entity_type !== "contact") return;
+  const tagIds = getCfgTagIds(step);
+  if (tagIds.length === 0) return;
 
-  // Check if already tagged (avoid duplicates)
   const { data: existing } = await supabase
-    .from("contact_tags")
-    .select("id")
-    .eq("client_id", enrollment.entity_id)
-    .eq("tag_id", tagId)
-    .limit(1);
-
-  if (existing && existing.length > 0) return; // Already tagged
-
-  const { error } = await supabase
-    .from("contact_tags")
-    .insert({ client_id: enrollment.entity_id, tag_id: tagId });
-
+    .from("contact_tags").select("tag_id")
+    .eq("client_id", enrollment.entity_id).in("tag_id", tagIds);
+  const have = new Set((existing || []).map((r: any) => r.tag_id));
+  const toInsert = tagIds.filter((t) => !have.has(t)).map((t) => ({ client_id: enrollment.entity_id, tag_id: t }));
+  if (toInsert.length === 0) return;
+  const { error } = await supabase.from("contact_tags").insert(toInsert);
   if (error) throw error;
 }
+
+async function executeRemoveTag(supabase: any, step: any, enrollment: any, _flow: any) {
+  if (enrollment.entity_type !== "contact") return;
+  const tagIds = getCfgTagIds(step);
+  if (tagIds.length === 0) return;
+  const { error } = await supabase
+    .from("contact_tags").delete()
+    .eq("client_id", enrollment.entity_id).in("tag_id", tagIds);
+  if (error) throw error;
+}
+
+async function executeChangeLeadType(supabase: any, step: any, enrollment: any, _flow: any) {
+  if (enrollment.entity_type !== "contact") return;
+  const cfg = step?.conditions?.action_config || {};
+  const newType = cfg.clientType;
+  if (!newType) return;
+  const { error } = await supabase.from("clients").update({ client_type: newType }).eq("id", enrollment.entity_id);
+  if (error) throw error;
+}
+
+async function executeChangePipelineStage(supabase: any, step: any, enrollment: any, _flow: any) {
+  if (enrollment.entity_type !== "contact") return;
+  const cfg = step?.conditions?.action_config || {};
+  const requiredType = cfg.clientType;
+  const stageId = cfg.stageId;
+  if (!stageId) return;
+
+  const { data: client } = await supabase
+    .from("clients").select("client_type, pipeline_stage_dates").eq("id", enrollment.entity_id).single();
+  if (!client) return;
+
+  // Skip silently if the contact's lead type doesn't match the required one
+  if (requiredType && client.client_type !== requiredType) {
+    console.log("[process-flows] change_pipeline_stage: lead type mismatch, skipping", enrollment.entity_id);
+    return;
+  }
+
+  const stageDate = cfg.stageDateMode === "specific" && cfg.stageDate
+    ? cfg.stageDate
+    : new Date().toISOString().slice(0, 10);
+
+  const dates = { ...(client.pipeline_stage_dates || {}), [stageId]: stageDate };
+  const { error } = await supabase
+    .from("clients")
+    .update({ pipeline_stage_id: stageId, pipeline_stage_dates: dates })
+    .eq("id", enrollment.entity_id);
+  if (error) throw error;
+}
+
+async function executeAssignMember(supabase: any, step: any, enrollment: any, flow: any) {
+  if (enrollment.entity_type !== "contact") return;
+  const cfg = step?.conditions?.action_config || {};
+  const mode = cfg.assignMode || "specific";
+
+  let userId: string | null = null;
+  if (mode === "specific") {
+    userId = cfg.assigneeUserId || null;
+  } else if (mode === "round_robin") {
+    const pool: string[] = Array.isArray(cfg.roundRobinPool) ? cfg.roundRobinPool : [];
+    if (pool.length === 0) return;
+    // Rotate based on current count of contacts already owned by pool members in this org
+    const { data: ownedRows } = await supabase
+      .from("clients").select("owner_user_id").eq("org_id", flow.org_id).in("owner_user_id", pool);
+    const counts = new Map<string, number>(pool.map((u) => [u, 0]));
+    for (const r of (ownedRows || [])) {
+      if (r.owner_user_id) counts.set(r.owner_user_id, (counts.get(r.owner_user_id) || 0) + 1);
+    }
+    // Pick the user with the fewest assignments (deterministic round-robin tie-break by pool order)
+    userId = pool.reduce((best, u) => (counts.get(u)! < counts.get(best)! ? u : best), pool[0]);
+  }
+  if (!userId) return;
+  const { error } = await supabase.from("clients").update({ owner_user_id: userId }).eq("id", enrollment.entity_id);
+  if (error) throw error;
+}
+
+async function executeAddNote(supabase: any, step: any, enrollment: any, flow: any) {
+  if (enrollment.entity_type !== "contact") return;
+  const cfg = step?.conditions?.action_config || {};
+  const content = cfg.note || step.body || "";
+  if (!content) return;
+
+  const { data: orgData } = await supabase
+    .from("organizations").select("owner_id").eq("id", flow.org_id).single();
+  const userId = orgData?.owner_id || flow.org_id;
+
+  const validTypes = new Set(["note", "call", "meeting", "email", "other"]);
+  const noteType = validTypes.has(cfg.noteType) ? cfg.noteType : "other";
+
+  const { error } = await supabase.from("client_comments").insert({
+    client_id: enrollment.entity_id,
+    user_id: userId,
+    content,
+    subject: cfg.subject || null,
+    comm_type: noteType,
+  });
+  if (error) throw error;
+}
+
+async function executeSendPush(supabase: any, step: any, enrollment: any, flow: any) {
+  const cfg = step?.conditions?.action_config || {};
+  const title = cfg.title || step.subject || step.name || "Notification";
+  const body = cfg.body || step.body || "";
+  await supabase.functions.invoke("send-push-notification", {
+    body: {
+      type: "flow_notification",
+      org_id: flow.org_id,
+      title,
+      body,
+      contact_id: enrollment.entity_type === "contact" ? enrollment.entity_id : null,
+    },
+  }).catch((e: any) => console.error("[process-flows] send_push failed:", e));
+}
+
 
 async function scheduleNextStep(
   supabase: any,
