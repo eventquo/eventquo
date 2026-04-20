@@ -416,16 +416,38 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
     }
 
     // Bulk insert first step runs for all new enrollments
-    // Use upsert with ignoreDuplicates on (enrollment_id, step_id) to prevent duplicate runs
     if (inserted && inserted.length > 0) {
       const orgTimezone = await getOrgTimezone(supabase, flow.org_id);
-      const scheduledAt = computeScheduledAt(firstStep.delay_days, firstStep.delay_time, firstStep.schedule_type, firstStep.scheduled_date, orgTimezone);
-      const stepRunRows = inserted.map((e: any) => ({
-        enrollment_id: e.id,
-        step_id: firstStep.id,
-        scheduled_at: scheduledAt,
-        status: "scheduled",
-      }));
+      const isContactDate = firstStep.schedule_type === "contact_date";
+
+      const stepRunRows: any[] = [];
+      for (const e of inserted) {
+        let row: any;
+        if (isContactDate) {
+          const resolved = await resolveContactDateScheduledAt(
+            supabase,
+            firstStep,
+            { entity_type: "contact", entity_id: e.entity_id },
+            orgTimezone,
+            firstStep.delay_time,
+          );
+          if (resolved === "skip") {
+            row = {
+              enrollment_id: e.id,
+              step_id: firstStep.id,
+              scheduled_at: new Date().toISOString(),
+              status: "skipped",
+              completed_at: new Date().toISOString(),
+            };
+          } else {
+            row = { enrollment_id: e.id, step_id: firstStep.id, scheduled_at: resolved, status: "scheduled" };
+          }
+        } else {
+          const scheduledAt = computeScheduledAt(firstStep.delay_days, firstStep.delay_time, firstStep.schedule_type, firstStep.scheduled_date, orgTimezone);
+          row = { enrollment_id: e.id, step_id: firstStep.id, scheduled_at: scheduledAt, status: "scheduled" };
+        }
+        stepRunRows.push(row);
+      }
 
       const { error: stepErr } = await supabase
         .from("flow_step_runs")
@@ -433,6 +455,20 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
 
       if (stepErr) {
         results.errors.push(`Bulk step insert error chunk ${i}: ${stepErr.message}`);
+      }
+
+      // For skipped first steps, advance to the next step immediately
+      if (isContactDate) {
+        for (const sr of stepRunRows.filter(r => r.status === "skipped")) {
+          const enrolled = inserted.find((x: any) => x.id === sr.enrollment_id);
+          if (enrolled) {
+            await scheduleNextStep(
+              supabase,
+              firstStep,
+              { id: sr.enrollment_id, entity_id: enrolled.entity_id, entity_type: "contact" },
+            );
+          }
+        }
       }
 
       results.enrolled += inserted.length;
