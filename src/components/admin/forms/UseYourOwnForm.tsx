@@ -187,9 +187,14 @@ const UseYourOwnForm = () => {
                 <Mail className="w-4 h-4 text-primary" />
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-semibold text-foreground">Email Forwarding</h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-foreground">Email Forwarding</h3>
+                  <Badge variant="secondary" className="text-[9px] uppercase tracking-wide bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20">
+                    Active
+                  </Badge>
+                </div>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Best for legacy directories that only notify by email (Wedding Wire, The Knot, Zola).
+                  Forward leads from any directory (WeddingWire, The Knot, Zola) to your unique address. Powered by your own domain — no third-party email parser required.
                 </p>
               </div>
             </div>
