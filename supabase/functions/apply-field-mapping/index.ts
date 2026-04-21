@@ -1,4 +1,5 @@
-// Saves user-confirmed label → eventquo_field mappings and marks the sample as mapped.
+// Saves user-confirmed label → eventquo_field mappings for a specific form source,
+// updates the source's source_value, match_sender, and auto_tag_ids, and marks the sample mapped.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
@@ -14,7 +15,7 @@ const VALID_FIELDS = new Set([
 
 interface MappingInput {
   external_label: string;
-  eventquo_field: string | null; // null = ignore
+  eventquo_field: string | null;
 }
 
 Deno.serve(async (req) => {
@@ -51,7 +52,39 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const sampleId: string | null = body?.sample_id ?? null;
+    const formSourceId: string | null = body?.form_source_id ?? null;
     const mappings: MappingInput[] = Array.isArray(body?.mappings) ? body.mappings : [];
+    const sourceValue: string | null = body?.source_value ?? null;
+    const matchSender: string | null = body?.match_sender ?? null;
+    const tagIds: string[] = Array.isArray(body?.tag_ids) ? body.tag_ids : [];
+
+    if (!formSourceId) {
+      return new Response(JSON.stringify({ error: "form_source_id required" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Verify source belongs to org
+    const { data: srcRow } = await supabase
+      .from("form_sources")
+      .select("id, org_id")
+      .eq("id", formSourceId)
+      .maybeSingle();
+    if (!srcRow || (srcRow as any).org_id !== orgId) {
+      return new Response(JSON.stringify({ error: "Form source not found" }), {
+        status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Update source meta
+    await supabase
+      .from("form_sources")
+      .update({
+        source_value: sourceValue,
+        match_sender: matchSender,
+        auto_tag_ids: tagIds,
+      })
+      .eq("id", formSourceId);
 
     let saved = 0;
     for (const m of mappings) {
@@ -62,8 +95,13 @@ Deno.serve(async (req) => {
       const { error } = await supabase
         .from("field_mappings")
         .upsert(
-          { org_id: orgId, external_label: label, eventquo_field: field },
-          { onConflict: "org_id,external_label" },
+          {
+            org_id: orgId,
+            form_source_id: formSourceId,
+            external_label: label,
+            eventquo_field: field,
+          },
+          { onConflict: "form_source_id,external_label" },
         );
       if (!error) saved++;
     }
