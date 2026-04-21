@@ -30,24 +30,34 @@ serve(async (req) => {
     );
 
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("No authorization header");
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+      });
+    }
     const token = authHeader.replace("Bearer ", "");
-    const { data: userData, error: userErr } = await supabase.auth.getUser(token);
-    if (userErr) throw new Error(`Auth error: ${userErr.message}`);
-    const user = userData.user;
-    if (!user) throw new Error("Not authenticated");
+    const { data: claimsData, error: claimsErr } = await supabase.auth.getClaims(token);
+    if (claimsErr || !claimsData?.claims?.sub) {
+      log("Unauthorized — invalid/expired token", { message: claimsErr?.message });
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+      });
+    }
+    const userId = claimsData.claims.sub as string;
 
     const { data: roles } = await supabase
       .from("user_roles")
       .select("org_id, role")
-      .eq("user_id", user.id);
+      .eq("user_id", userId);
 
     const isAllowed = (roles ?? []).some(
       (r: any) => r.org_id === ALLOWED_ORG_ID && (r.role === "admin" || r.role === "super_admin")
     );
 
     if (!isAllowed) {
-      log("Forbidden — not an admin of allowed org", { userId: user.id });
+      log("Forbidden — not an admin of allowed org", { userId });
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
         status: 403,
