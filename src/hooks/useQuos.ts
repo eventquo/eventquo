@@ -75,7 +75,7 @@ export const useQuos = () => {
       toast.error("Failed to process AI credits");
       return false;
     }
-  }, []);
+  }, [isUnlimited]);
 
   const totalQuos = isUnlimited ? UNLIMITED_VALUE : balance.monthly_quos + balance.top_up_quos;
 
