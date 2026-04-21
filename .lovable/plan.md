@@ -1,73 +1,99 @@
 
 
-## Goal
+# Plan: Universal "Use Your Own Form" — Webhook + Email, both with Start Sync
 
-Replace today's blind "type the labels yourself" mapping with a **detect-then-map** workflow. The user clicks **Start Sync**, sends one real form notification from their external form, EventQuo captures the field labels automatically, and then the user just picks which EventQuo contact field each detected label belongs to.
+## The core insight
 
-## How it will work (user flow)
+Your users will use a mix of form providers. Some support webhooks (better), some only send email (worse but unavoidable for legacy directories). The interface should make **both feel equally easy** with the same detect-then-map flow you already built.
 
-1. On the **Use Your Own Form** tab, the user sees their unique inbound email plus a new primary button: **Start Sync**.
-2. Clicking **Start Sync** opens a step-by-step panel:
-   - **Step 1 — Send a sample.** Shows the inbound email + "Copy" + a clear instruction: *"Submit your form once (or forward one notification email) so we can detect the labels."*
-   - **Step 2 — Listening…** A live "Waiting for sample…" state polls every few seconds. As soon as a payload arrives for that org, the labels are extracted and shown.
-   - **Step 3 — Map detected fields.** Each detected label is shown as a row with the raw value sample on the left, and a dropdown on the right to pick the matching EventQuo field (First Name, Last Name, Email, Phone, Event Date, Event Type, Company, Location, Notes, or **Ignore**). Auto-suggestions are pre-selected when the label looks obvious (e.g. `email` → Email).
-   - **Step 4 — Save mapping.** Saves all rows into `field_mappings`. Future submissions are then parsed and turned into contacts automatically.
-3. The existing manual "Add a mapping" UI stays as an advanced/fallback option, collapsed by default.
-4. After saving, the page shows the mapped fields as the main view, with an **"Add another sync / re-detect"** button to repeat the wizard if their form changes.
+Form providers fall into 3 buckets:
 
-## What gets built
+| Type | Examples | How they send data |
+|---|---|---|
+| **Webhook-native** | Jotform, Typeform, Google Forms, Tally, Fillout, HubSpot, Wufoo | POST JSON to a URL ✅ |
+| **Email-only** | WeddingWire, The Knot, Zola, Honeybook inquiries, older directories | Send a notification email 📧 |
+| **Zapier/Make middleman** | Anything via automation platforms | POST JSON to a URL ✅ |
 
-### Backend
+You need both paths. So the answer isn't "ditch email" — it's "add webhook as the primary, keep email as the fallback."
 
-1. **New table `pending_form_samples`** to hold the raw labels detected from a sample submission while the user maps them.
-   - `id`, `org_id`, `raw_data jsonb` (label → sample value), `status` (`pending` | `mapped` | `discarded`), `created_at`.
-   - RLS: org admins can view/update their own rows; service role inserts.
-2. **Update `inbound-email` edge function**: when a payload arrives and the org has **zero** field mappings *or* the org has an active "listening" pending sample row, store the parsed `Label: Value` pairs into `pending_form_samples` instead of (or in addition to) trying to create a contact. Always still 200-OK so the external provider doesn't retry.
-3. **New edge function `start-form-sync`** (admin-only, JWT verified): creates/refreshes a "listening" pending sample row for the current org so the inbound function knows to capture the next email as a sample.
-4. **New edge function `apply-field-mapping`** (admin-only): takes the user's mapping decisions, upserts rows into `field_mappings`, marks the pending sample as `mapped`. Optionally backfills a contact from that sample if the user wants.
+## What the UI becomes
 
-### Frontend (`src/components/admin/forms/UseYourOwnForm.tsx`)
-
-1. Add a prominent **Start Sync** button next to the inbound email (rename existing manual section to "Manual mapping (advanced)" and collapse it).
-2. New `StartSyncWizard` component (modal or inline panel) with the 4 steps above.
-   - Polls `pending_form_samples` (or uses Supabase Realtime on that table) for the org, filtered to `status='pending'` created after the wizard opened.
-   - Shows detected labels with sample values in a clean two-column "external label → EventQuo field" grid, with smart auto-match (`first_name`/`firstname`/`first name` → First Name, etc.).
-   - Includes **Skip / Ignore** option per row.
-3. After save: success state with the resulting mapping list, and a link to test by sending another submission.
-4. Inline confirmation that the next real submission will now create a contact automatically.
-
-### Layout
+On `/admin/forms` → "Use Your Own Form", two side-by-side options:
 
 ```text
-┌─────────────────────────────────────────────────────────┐
-│  📬  Your inbound lead address                          │
-│  abc123@leads.eventquo.com   [Copy]   [▶ Start Sync]   │
-├─────────────────────────────────────────────────────────┤
-│  Mapped fields (active)                                 │
-│  • First_Name → First Name   [edit]                     │
-│  • email      → Email        [edit]                     │
-│  • Phone      → Phone        [edit]                     │
-├─────────────────────────────────────────────────────────┤
-│  ⚙ Manual mapping (advanced)        [collapsed]         │
-└─────────────────────────────────────────────────────────┘
+┌────────────────────────────────────┬────────────────────────────────────┐
+│  🔗 Webhook (recommended)          │  📬 Email Forwarding               │
+│  https://...functions/v1/lead-in   │  abc123@leads.eventquo.com         │
+│  Key: ••••••••••• [Show] [Copy]    │                                    │
+│                                    │                                    │
+│  Best for: Jotform, Typeform,      │  Best for: WeddingWire, The Knot,  │
+│  Google Forms, Tally, Zapier       │  Zola, Honeybook inquiries         │
+│                                    │                                    │
+│  [▶ Start Sync — Send Webhook]     │  [▶ Start Sync — Send Email]       │
+└────────────────────────────────────┴────────────────────────────────────┘
 
-Start Sync wizard:
- 1. Send a sample  →  2. Listening…  →  3. Map fields  →  4. Done
+Active form sources (mapped & live)
+  • Wedding Wire (email)        12 leads this month   [⋯]
+  • Jotform Wedding Inquiry     34 leads this month   [⋯]
+  • The Knot (email)            8 leads this month    [⋯]
 ```
 
-## Edge cases handled
+Both buttons launch the **same Start Sync wizard** — just listening on different channels.
 
-- Sample never arrives: wizard offers "Cancel" and a tip about checking the recipient address.
-- Multiple samples arrive: most recent one wins, older ones are auto-discarded.
-- User re-runs Start Sync later: existing mappings are preserved, new labels are appended, conflicts are highlighted.
-- During the listening window, real submissions are stored as samples (no contact created yet) so the user isn't surprised by a half-mapped contact; once mapping is saved, normal contact creation resumes.
+## What I'll build
+
+### 1. Unified intake function: `lead-intake`
+Replaces the dual `webhook-lead` + `inbound-email` split with one smarter function that:
+- Accepts both webhook POSTs (with API key) and email payloads (with inbound ID)
+- Runs the same Start Sync sample-capture logic for both → users map fields the same way regardless of source
+- Applies field mappings, source matching, and auto-tags identically
+
+### 2. Webhook keys per form source
+Today `webhook_keys` is one-key-per-org. Change it to one-key-per-form-source so each provider gets its own URL/key, can be revoked independently, and analytics work per-source.
+
+### 3. Update Start Sync wizard to handle both channels
+Same 4 steps. Step 1 shows the right instruction based on which button was clicked. Step 2 ("Listening…") polls `pending_form_samples` for samples of either type — extend that table with a `source_type` column so the wizard can show "Sample received via webhook" or "via email."
+
+### 4. Provider-specific copy-paste setup guides
+Below the webhook URL, a dropdown: **"Setup instructions for…"** with tailored 3-step guides for Jotform, Typeform, Google Forms (Apps Script), Zapier, and a generic curl example. This is what makes "any form source" feel easy.
+
+### 5. Backwards compatibility
+Keep `inbound-email` and `webhook-lead` deployed as thin forwarders to `lead-intake` so existing setups don't break.
+
+## Migration (no breaking changes)
+
+```sql
+ALTER TABLE pending_form_samples
+  ADD COLUMN source_type text DEFAULT 'email'
+  CHECK (source_type IN ('email','webhook'));
+
+ALTER TABLE webhook_keys
+  ADD COLUMN form_source_id uuid REFERENCES form_sources(id) ON DELETE CASCADE;
+```
 
 ## Files touched
 
-- New: `supabase/functions/start-form-sync/index.ts`
-- New: `supabase/functions/apply-field-mapping/index.ts`
-- New migration: `pending_form_samples` table + RLS
-- Edited: `supabase/functions/inbound-email/index.ts` (sample-capture branch)
-- Edited: `src/components/admin/forms/UseYourOwnForm.tsx` (Start Sync button + collapsed manual section)
-- New: `src/components/admin/forms/StartSyncWizard.tsx`
+**New:**
+- `supabase/functions/lead-intake/index.ts` — unified intake handler
+- `src/components/admin/forms/WebhookSourceCard.tsx` — webhook setup UI
+- `src/components/admin/forms/ProviderSetupGuides.tsx` — per-provider snippets
+
+**Edited:**
+- `src/components/admin/forms/UseYourOwnForm.tsx` — two-column layout
+- `src/components/admin/forms/StartSyncWizard.tsx` — channel-aware copy
+- `supabase/functions/inbound-email/index.ts` — forward to `lead-intake`
+- `supabase/functions/webhook-lead/index.ts` — forward to `lead-intake`
+
+## What this gives your users
+
+1. **Modern form builders** → webhook → instant, reliable, free, no DNS
+2. **Wedding directories** → email → works once `leads.eventquo.com` MX is set up
+3. **Zapier/Make users** → webhook → connects to literally anything
+4. **Same Start Sync mapping experience** for all of them
+
+## What this means for the WeddingWire / Resend question
+
+You don't need a second Resend account. The email path still needs MX records on `leads.eventquo.com` for directories that only send email — but that's now **one of two options** instead of the only option. Most of your users (anyone using a modern form builder) will never touch DNS.
+
+For your own Jotform testing right now: switch Jotform from email-forwarding to its native webhook integration and you'll have working leads in 2 minutes, no DNS required.
 
