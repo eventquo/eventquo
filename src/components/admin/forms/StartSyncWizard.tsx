@@ -16,7 +16,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { useQuos } from "@/hooks/useQuos";
+
 
 const EVENTQUO_FIELDS = [
   { value: "first_name", label: "First Name" },
