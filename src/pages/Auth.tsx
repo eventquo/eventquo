@@ -137,10 +137,14 @@ const Auth = () => {
 
       <main className="min-h-screen bg-background light grid grid-cols-1 lg:grid-cols-2">
         {/* LEFT — Social proof (renders BELOW form on mobile via order-2) */}
-        <aside className="order-2 lg:order-1 relative overflow-hidden bg-gradient-to-br from-cream via-secondary to-[hsl(var(--gold-light))] flex items-center justify-center p-8 sm:p-12 lg:p-16">
-          <div className="absolute inset-0 opacity-40 pointer-events-none" aria-hidden>
-            <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[hsl(var(--gold)/0.25)] blur-3xl" />
-            <div className="absolute -bottom-32 -right-16 w-[28rem] h-[28rem] rounded-full bg-[hsl(var(--action)/0.15)] blur-3xl" />
+        <aside
+          className="order-2 lg:order-1 relative overflow-hidden flex items-center justify-center p-8 sm:p-12 lg:p-16"
+          style={{ background: "var(--gradient-testimonial), linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--vibrant-2)) 100%)" }}
+        >
+          <div className="absolute inset-0 pointer-events-none" aria-hidden>
+            <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[hsl(var(--vibrant-4)/0.55)] blur-3xl" />
+            <div className="absolute top-1/3 -right-20 w-[26rem] h-[26rem] rounded-full bg-[hsl(var(--vibrant-3)/0.45)] blur-3xl" />
+            <div className="absolute -bottom-32 left-1/4 w-[28rem] h-[28rem] rounded-full bg-[hsl(var(--vibrant-2)/0.55)] blur-3xl" />
           </div>
 
           <div className="relative max-w-lg w-full">
