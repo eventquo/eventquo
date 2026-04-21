@@ -1015,9 +1015,10 @@ const AdminClients = () => {
             onClick={() => setShowFilters(true)} 
             size="sm" 
             variant="ghost" 
-            className="gap-2 relative text-muted-foreground hover:text-foreground hover:bg-muted/50"
+            aria-label="Filters"
+            className="gap-2 relative text-muted-foreground hover:text-foreground hover:bg-muted/50 px-2 sm:px-3"
           >
-            <Filter className="w-4 h-4" /> Filters
+            <Filter className="w-4 h-4" /> <span className="hidden sm:inline">Filters</span>
             {activeFilterCount > 0 && (
               <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gradient-to-br from-violet-500 to-purple-600 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
                 {activeFilterCount}
@@ -1028,6 +1029,7 @@ const AdminClients = () => {
             onClick={() => setShowImport(true)} 
             size="sm" 
             variant="ghost" 
+            aria-label="Import"
             className="hidden sm:inline-flex gap-2 text-muted-foreground hover:text-foreground hover:bg-muted/50" 
           >
             <Upload className="w-4 h-4" /> Import
@@ -1035,9 +1037,10 @@ const AdminClients = () => {
           <Button 
             onClick={() => setShowAdd(true)} 
             size="sm" 
-            className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-md hover:shadow-lg transition-all" 
+            aria-label="Add Contact"
+            className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-md hover:shadow-lg transition-all px-2 sm:px-3" 
           >
-            <Plus className="w-4 h-4" /> Add Contact
+            <Plus className="w-4 h-4" /> <span className="hidden sm:inline">Add Contact</span>
           </Button>
         </>}
       </AdminPageHeader>
