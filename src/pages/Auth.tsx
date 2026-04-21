@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Mail, Loader2, Lock, Eye, EyeOff, Check, X, Quote } from "lucide-react";
 import { logFormAttempt } from "@/lib/logFormAttempt";
-import kelseyImg from "@/assets/testimonial-kelsey.jpg";
+import kelseyImg from "@/assets/testimonial-kelsey.webp";
 import logoDark from "@/assets/logo-dark-long.png";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 
@@ -154,33 +154,33 @@ const Auth = () => {
 
             <Quote className="w-10 h-10 text-white/80 mb-6" aria-hidden />
 
-            <blockquote className="font-serif text-2xl sm:text-3xl leading-snug text-white mb-8 drop-shadow-sm">
-              "EventQuo gave me back my <em className="not-italic bg-gradient-to-r from-[hsl(var(--vibrant-3))] to-[hsl(var(--vibrant-2))] bg-clip-text text-transparent font-semibold">sanity</em>. I used to spend Sundays buried in spreadsheets — now my whole workflow runs itself, and I actually take weekends off."
+            <blockquote className="font-serif text-xl sm:text-2xl leading-relaxed text-white mb-8 drop-shadow-sm">
+              "I almost didn't try this. I was convinced it was just another CRM… I was <em className="not-italic bg-gradient-to-r from-[hsl(var(--vibrant-3))] to-[hsl(var(--vibrant-2))] bg-clip-text text-transparent font-semibold">very wrong</em>. EventQuo is hands down the easiest CRM I have ever used — and somehow the most intuitive too. It has honestly helped me feel more in control of my business, my time, and my sanity 🤪"
             </blockquote>
 
             <div className="flex items-center gap-4">
               <img
                 src={kelseyImg}
-                alt="Kelsey, event planner using EventQuo"
-                width={56}
-                height={56}
+                alt="Kelsey Wilson, owner of Captured by Kelsey"
+                width={64}
+                height={64}
                 loading="lazy"
-                className="w-14 h-14 rounded-full object-cover ring-2 ring-white/80 shadow-lg"
+                className="w-16 h-16 rounded-full object-cover ring-2 ring-white/80 shadow-lg"
               />
               <div>
-                <div className="font-serif text-base font-semibold text-white">Kelsey M.</div>
-                <div className="font-sans text-xs text-white/75 tracking-wide uppercase">Lead Event Planner · Verified User</div>
+                <div className="font-serif text-base font-semibold text-white">Kelsey Wilson</div>
+                <div className="font-sans text-xs text-white/75 tracking-wide uppercase">Captured by Kelsey · Verified User</div>
               </div>
             </div>
 
             <div className="mt-10 pt-6 border-t border-white/20 grid grid-cols-3 gap-4 text-center">
               <div>
-                <div className="font-serif text-2xl text-white">12hrs</div>
-                <div className="font-sans text-[10px] uppercase tracking-wider text-white/70 mt-1">Saved/week</div>
+                <div className="font-serif text-2xl text-white">30min</div>
+                <div className="font-sans text-[10px] uppercase tracking-wider text-white/70 mt-1">Demo to set up</div>
               </div>
               <div>
-                <div className="font-serif text-2xl text-white">3x</div>
-                <div className="font-sans text-[10px] uppercase tracking-wider text-white/70 mt-1">More events</div>
+                <div className="font-serif text-2xl text-white">All‑in‑1</div>
+                <div className="font-sans text-[10px] uppercase tracking-wider text-white/70 mt-1">No add‑ons</div>
               </div>
               <div>
                 <div className="font-serif text-2xl text-white">100%</div>
