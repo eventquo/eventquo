@@ -11,8 +11,9 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Loader2, Copy, Check, Mail, Sparkles, ArrowRight, CheckCircle2, Inbox, XCircle, Tag as TagIcon, AtSign,
+  Loader2, Copy, Check, Mail, Sparkles, ArrowRight, CheckCircle2, Inbox, XCircle, Tag as TagIcon, AtSign, Search, X, Plus,
 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -390,28 +391,11 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
                   No tags yet. Create tags in Settings → Tags first.
                 </p>
               ) : (
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {allTags.map((t) => {
-                    const selected = tagIds.includes(t.id);
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => toggleTag(t.id)}
-                        className={cn(
-                          "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all",
-                          selected
-                            ? "border-transparent text-white shadow-sm"
-                            : "border-border bg-muted/40 text-muted-foreground hover:bg-muted"
-                        )}
-                        style={selected ? { backgroundColor: t.color } : undefined}
-                      >
-                        {selected && <Check className="w-3 h-3" />}
-                        {t.name}
-                      </button>
-                    );
-                  })}
-                </div>
+                <TagSearchPicker
+                  allTags={allTags}
+                  selectedIds={tagIds}
+                  onToggle={toggleTag}
+                />
               )}
             </div>
 
@@ -581,3 +565,96 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
 };
 
 export default StartSyncWizard;
+
+// ---------- Tag search picker ----------
+interface TagSearchPickerProps {
+  allTags: Tag[];
+  selectedIds: string[];
+  onToggle: (id: string) => void;
+}
+
+const TagSearchPicker = ({ allTags, selectedIds, onToggle }: TagSearchPickerProps) => {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const selected = allTags.filter((t) => selectedIds.includes(t.id));
+  const filtered = allTags
+    .filter((t) => !selectedIds.includes(t.id))
+    .filter((t) => t.name.toLowerCase().includes(search.toLowerCase()))
+    .slice(0, 50);
+
+  return (
+    <div className="mt-2 space-y-2">
+      {selected.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {selected.map((t) => (
+            <span
+              key={t.id}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-white shadow-sm"
+              style={{ backgroundColor: t.color }}
+            >
+              {t.name}
+              <button
+                type="button"
+                onClick={() => onToggle(t.id)}
+                className="hover:opacity-75"
+                aria-label={`Remove ${t.name}`}
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border border-dashed border-border bg-background hover:bg-muted text-muted-foreground transition-colors"
+          >
+            <Plus className="w-3 h-3" />
+            Add tag
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="w-64 p-2" align="start">
+          <div className="relative mb-2">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+            <Input
+              autoFocus
+              placeholder="Search tags…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-8 text-xs pl-7"
+            />
+          </div>
+          <div className="max-h-56 overflow-y-auto space-y-0.5">
+            {filtered.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-3">
+                {allTags.length === selectedIds.length ? "All tags added." : "No tags found."}
+              </p>
+            ) : (
+              filtered.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    onToggle(t.id);
+                    setSearch("");
+                  }}
+                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs hover:bg-muted transition-colors text-left"
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: t.color || "#9ca3af" }}
+                  />
+                  <span className="truncate flex-1 text-foreground">{t.name}</span>
+                </button>
+              ))
+            )}
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+};
