@@ -1,14 +1,16 @@
 // Inbound email webhook for "Use Your Own Form".
-// Accepts a generic JSON payload (Postmark / Mailgun / SendGrid Inbound Parse compatible)
-// or a simple test payload from the UI. Routes the email to the correct Form Source
-// (e.g. "Wedding Wire") based on the sender, applies that source's field mappings,
-// sets the contact's `source` value, and auto-applies the source's tags.
+// Accepts payloads from:
+//  - Cloudflare Email Worker (eventquo-inbound-email) — preferred path
+//  - Postmark / Mailgun / SendGrid Inbound Parse — fallback shapes
+//  - Simple test payload from the UI
+// Routes the email to the correct Form Source based on the sender, applies that
+// source's field mappings, sets the contact's `source`, and auto-applies tags.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+    "authorization, x-client-info, apikey, content-type, x-eq-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -21,35 +23,54 @@ const VALID_FIELDS = new Set([
 
 function extractInboundId(payload: any): string | null {
   const candidates: string[] = [];
-  if (typeof payload?.To === "string") candidates.push(payload.To);
+  // Cloudflare Worker normalized shape
   if (typeof payload?.to === "string") candidates.push(payload.to);
+  // Postmark / generic
+  if (typeof payload?.To === "string") candidates.push(payload.To);
   if (typeof payload?.recipient === "string") candidates.push(payload.recipient);
   if (Array.isArray(payload?.envelope?.to)) candidates.push(...payload.envelope.to);
+  if (typeof payload?.envelope?.to === "string") candidates.push(payload.envelope.to);
   if (Array.isArray(payload?.ToFull)) {
     for (const e of payload.ToFull) if (e?.Email) candidates.push(e.Email);
   }
+  // Cloudflare headers.to
+  if (typeof payload?.headers?.to === "string") candidates.push(payload.headers.to);
   if (typeof payload?.inbound_id === "string") return payload.inbound_id.toLowerCase();
+
   for (const raw of candidates) {
     const m = raw.match(/([a-z0-9]{6})@leads\.eventquo\.com/i);
     if (m) return m[1].toLowerCase();
+  }
+  // Wildcard fallback: take the local-part prefix before any "-" or "+" if it's >= 6 chars
+  for (const raw of candidates) {
+    const m = raw.match(/([a-z0-9]+)[@+\-]/i);
+    if (m && m[1].length >= 6) return m[1].slice(0, 6).toLowerCase();
   }
   return null;
 }
 
 function extractBody(payload: any): string {
   return (
-    payload?.TextBody ||
     payload?.text ||
+    payload?.TextBody ||
     payload?.body_plain ||
     payload?.body ||
-    payload?.HtmlBody?.replace(/<[^>]+>/g, "\n") ||
+    payload?.plain ||
     payload?.html?.replace(/<[^>]+>/g, "\n") ||
+    payload?.HtmlBody?.replace(/<[^>]+>/g, "\n") ||
     ""
   );
 }
 
 function extractSender(payload: any): string | null {
-  return payload?.From || payload?.from || payload?.sender || payload?.FromFull?.Email || null;
+  return (
+    payload?.from ||
+    payload?.From ||
+    payload?.sender ||
+    payload?.FromFull?.Email ||
+    payload?.headers?.from ||
+    null
+  );
 }
 
 function parseBodyFields(body: string): ParsedFields {
@@ -72,12 +93,9 @@ function parseBodyFields(body: string): ParsedFields {
   return out;
 }
 
-/** Match the sender against form_sources.match_sender patterns.
- *  Pattern can be a full email, a domain (e.g. "weddingwire.com"), or "@weddingwire.com". */
 function pickSourceForSender(sources: any[], sender: string | null): any | null {
   if (!sender) return null;
   const senderLower = sender.toLowerCase();
-  // Extract bare email if "Name <a@b>"
   const emailMatch = senderLower.match(/<([^>]+)>/);
   const senderEmail = (emailMatch ? emailMatch[1] : senderLower).trim();
   const senderDomain = senderEmail.split("@").pop() || "";
@@ -99,6 +117,32 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
       status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
+  }
+
+  // Defense-in-depth: shared-secret check (only enforced when env var is set,
+  // so the UI test path and existing Postmark/Mailgun integrations keep working
+  // until you fully cut over to the Cloudflare Worker).
+  const expectedSecret = Deno.env.get("INBOUND_SHARED_SECRET");
+  if (expectedSecret) {
+    const provided = req.headers.get("x-eq-secret");
+    // Allow either header match OR a payload-level secret (some forwarders
+    // can't add custom headers); the Cloudflare Worker we provide uses the header.
+    let payloadSecret: string | null = null;
+    try {
+      const cloned = req.clone();
+      const peek = await cloned.json();
+      if (typeof peek?._secret === "string") payloadSecret = peek._secret;
+    } catch { /* ignore */ }
+
+    if (provided !== expectedSecret && payloadSecret !== expectedSecret) {
+      // Soft-allow legacy/unauth paths: only block if header is explicitly wrong.
+      // If neither is present, fall through (back-compat). If one is present and wrong, reject.
+      if (provided || payloadSecret) {
+        return new Response(JSON.stringify({ error: "Invalid secret" }), {
+          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
   }
 
   let payload: any;
@@ -134,7 +178,8 @@ Deno.serve(async (req) => {
   const body = extractBody(payload);
   const parsed = parseBodyFields(body);
   const sender = extractSender(payload);
-  const subject: string | null = payload?.Subject ?? payload?.subject ?? null;
+  const subject: string | null =
+    payload?.subject ?? payload?.Subject ?? payload?.headers?.subject ?? null;
 
   // Sample-capture path (Start Sync window)
   const { data: pendingRow } = await supabase
@@ -164,7 +209,6 @@ Deno.serve(async (req) => {
     );
   }
 
-  // Load all form_sources for this org and pick one that matches the sender
   const { data: sources } = await supabase
     .from("form_sources")
     .select("id, name, source_value, match_sender, auto_tag_ids, is_default")
@@ -176,7 +220,6 @@ Deno.serve(async (req) => {
     (sources || [])[0] ||
     null;
 
-  // Load mappings — scoped to active source if we have one, else all org mappings (safety)
   let mappingsQuery = supabase
     .from("field_mappings")
     .select("external_label, eventquo_field, form_source_id")
@@ -226,7 +269,6 @@ Deno.serve(async (req) => {
     activeSource?.name ||
     "external_form";
 
-  // Create contact
   const { data: contact, error: contactErr } = await supabase
     .from("clients")
     .insert({
@@ -251,14 +293,12 @@ Deno.serve(async (req) => {
     );
   }
 
-  // Auto-apply tags
   const autoTagIds: string[] = Array.isArray(activeSource?.auto_tag_ids) ? activeSource.auto_tag_ids : [];
   if (autoTagIds.length > 0) {
     const tagRows = autoTagIds.map((tag_id) => ({ client_id: contact.id, tag_id }));
     await supabase.from("contact_tags").insert(tagRows);
   }
 
-  // Find or create a synthetic form to anchor the submission
   const formName = activeSource?.name
     ? `External: ${activeSource.name}`
     : "External Email Gateway";
