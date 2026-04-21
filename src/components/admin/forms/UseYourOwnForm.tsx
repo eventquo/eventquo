@@ -190,7 +190,7 @@ const UseYourOwnForm = () => {
             onClick={handleAddSource}
             disabled={!inboundEmail || startingNew}
             size="lg"
-            className="gap-2 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md"
+            className="gap-2 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md rounded-lg"
           >
             {startingNew ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
             Add Form Source
