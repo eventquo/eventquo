@@ -46,6 +46,11 @@ export const useQuos = () => {
   useEffect(() => { fetchBalance(); }, [fetchBalance]);
 
   const deductQuos = useCallback(async (action: string, cost: number): Promise<boolean> => {
+    // Unlimited orgs bypass the edge function entirely
+    if (isUnlimited) {
+      setBalance({ monthly_quos: UNLIMITED_VALUE, top_up_quos: UNLIMITED_VALUE });
+      return true;
+    }
     try {
       const { data, error } = await supabase.functions.invoke("deduct-quos", {
         body: { action, cost },
