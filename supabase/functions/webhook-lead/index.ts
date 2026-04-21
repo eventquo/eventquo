@@ -114,11 +114,36 @@ Deno.serve(async (req) => {
   const querySource = url.searchParams.get("source");
   if (querySource) formSourceId = querySource;
 
-  let payload: any;
-  try { payload = await req.json(); } catch {
-    return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
-      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+  // Parse body — accept JSON, form-urlencoded (Jotform default), or multipart
+  let payload: any = {};
+  const contentType = (req.headers.get("content-type") || "").toLowerCase();
+  try {
+    if (contentType.includes("application/json")) {
+      payload = await req.json();
+    } else if (
+      contentType.includes("application/x-www-form-urlencoded") ||
+      contentType.includes("multipart/form-data")
+    ) {
+      const form = await req.formData();
+      const obj: Record<string, any> = {};
+      for (const [k, v] of form.entries()) obj[k] = typeof v === "string" ? v : v.name;
+      payload = obj;
+    } else {
+      // Fallback: try JSON, then form
+      const text = await req.text();
+      try { payload = JSON.parse(text); }
+      catch {
+        const params = new URLSearchParams(text);
+        const obj: Record<string, string> = {};
+        for (const [k, v] of params.entries()) obj[k] = v;
+        payload = obj;
+      }
+    }
+  } catch (e) {
+    return new Response(
+      JSON.stringify({ error: "Could not parse request body", details: String(e) }),
+      { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
   }
 
   // Strip routing/meta fields from the flatten output
