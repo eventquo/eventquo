@@ -154,11 +154,6 @@ const Auth = () => {
 
             <Quote className="w-10 h-10 text-white/80 mb-6" aria-hidden />
 
-            <blockquote className="font-serif text-2xl sm:text-3xl leading-snug text-white mb-8 drop-shadow-sm">
-              "EventQuo gave me back my <em className="not-italic bg-gradient-to-r from-[hsl(var(--vibrant-3))] to-[hsl(var(--vibrant-2))] bg-clip-text text-transparent font-semibold">sanity</em>. I used to spend Sundays buried in spreadsheets — now my whole workflow runs itself, and I actually take weekends off."
-            </blockquote>
-
-            <div className="flex items-center gap-4">
             <blockquote className="font-serif text-xl sm:text-2xl leading-relaxed text-white mb-8 drop-shadow-sm">
               "I almost didn't try this. I was convinced it was just another CRM… I was <em className="not-italic bg-gradient-to-r from-[hsl(var(--vibrant-3))] to-[hsl(var(--vibrant-2))] bg-clip-text text-transparent font-semibold">very wrong</em>. EventQuo is hands down the easiest CRM I have ever used — and somehow the most intuitive too. It has honestly helped me feel more in control of my business, my time, and my sanity 🤪"
             </blockquote>
