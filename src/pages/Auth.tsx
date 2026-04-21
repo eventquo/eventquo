@@ -2,13 +2,13 @@ import { useState, useEffect, useMemo } from "react";
 import { Helmet } from "react-helmet-async";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable/index";
 
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Mail, Loader2, Lock, Eye, EyeOff, Check, X } from "lucide-react";
+import { Mail, Loader2, Lock, Eye, EyeOff, Check, X, Quote, Sparkles } from "lucide-react";
 import { logFormAttempt } from "@/lib/logFormAttempt";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import kelseyImg from "@/assets/testimonial-kelsey.jpg";
 
 const PASSWORD_RULES = [
   { label: "One uppercase letter", test: (p: string) => /[A-Z]/.test(p) },
@@ -22,16 +22,17 @@ const Auth = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [mode, setMode] = useState<"login" | "signup">(searchParams.get("tab") === "signup" ? "signup" : "login");
+  // Default to signup; only switch to login if explicitly requested via ?tab=login
+  const [mode, setMode] = useState<"login" | "signup">(searchParams.get("tab") === "login" ? "login" : "signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [orgName, setOrgName] = useState("");
   const [phone, setPhone] = useState("");
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [oauthSubmitting, setOauthSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loginMethod, setLoginMethod] = useState<"password" | "magic">("password");
@@ -43,6 +44,25 @@ const Auth = () => {
   const showConfirmField = mode === "signup" && passwordValid;
 
   if (!loading && user) return <Navigate to="/dashboard" replace />;
+
+  const handleGoogleAuth = async () => {
+    setError("");
+    setOauthSubmitting(true);
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin + "/dashboard",
+      });
+      if (result.error) {
+        setError(result.error.message || "Google sign-in failed.");
+        setOauthSubmitting(false);
+        return;
+      }
+      if (result.redirected) return;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Google sign-in failed.");
+      setOauthSubmitting(false);
+    }
+  };
 
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,49 +144,91 @@ const Auth = () => {
 
   const handleLoginSubmit = loginMethod === "password" ? handlePasswordLogin : handleMagicLink;
 
-  const inputClass = "w-full px-4 py-3 border border-border rounded-sm font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-accent bg-background text-foreground";
+  const inputClass = "w-full px-4 py-3 border border-border rounded-md font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-action bg-background text-foreground";
 
   return (
     <>
       <Helmet>
-        <title>{mode === "login" ? "Sign In" : "Start Free Trial"} | EventQuo</title>
+        <title>{mode === "login" ? "Sign In" : "Start Your Free Trial"} | EventQuo</title>
         <meta name="robots" content="noindex" />
       </Helmet>
-      <Navbar />
-      <main className="pt-28 pb-24 min-h-screen bg-cream light">
-        <div className="container mx-auto px-6 max-w-md">
+
+      <main className="min-h-screen bg-background light grid grid-cols-1 lg:grid-cols-2">
+        {/* LEFT — Social proof (renders BELOW form on mobile via order-2) */}
+        <aside className="order-2 lg:order-1 relative overflow-hidden bg-gradient-to-br from-cream via-secondary to-[hsl(var(--gold-light))] flex items-center justify-center p-8 sm:p-12 lg:p-16">
+          <div className="absolute inset-0 opacity-40 pointer-events-none" aria-hidden>
+            <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[hsl(var(--gold)/0.25)] blur-3xl" />
+            <div className="absolute -bottom-32 -right-16 w-[28rem] h-[28rem] rounded-full bg-[hsl(var(--action)/0.15)] blur-3xl" />
+          </div>
+
+          <div className="relative max-w-lg w-full">
+            <Link to="/" className="inline-flex items-center gap-2 mb-12 text-foreground/80 hover:text-foreground transition-colors">
+              <Sparkles className="w-4 h-4 text-[hsl(var(--gold-dark))]" />
+              <span className="font-serif text-lg tracking-tight">EventQuo</span>
+            </Link>
+
+            <Quote className="w-10 h-10 text-[hsl(var(--gold-dark))] mb-6" aria-hidden />
+
+            <blockquote className="font-serif text-2xl sm:text-3xl leading-snug text-foreground mb-8">
+              "EventQuo gave me back my <em className="not-italic text-[hsl(var(--action))]">sanity</em>. I used to spend Sundays buried in spreadsheets — now my whole workflow runs itself, and I actually take weekends off."
+            </blockquote>
+
+            <div className="flex items-center gap-4">
+              <img
+                src={kelseyImg}
+                alt="Kelsey, event planner using EventQuo"
+                width={56}
+                height={56}
+                loading="lazy"
+                className="w-14 h-14 rounded-full object-cover ring-2 ring-background shadow-md"
+              />
+              <div>
+                <div className="font-serif text-base font-semibold text-foreground">Kelsey M.</div>
+                <div className="font-sans text-xs text-muted-foreground tracking-wide uppercase">Lead Event Planner · Verified User</div>
+              </div>
+            </div>
+
+            <div className="mt-10 pt-6 border-t border-foreground/10 grid grid-cols-3 gap-4 text-center">
+              <div>
+                <div className="font-serif text-2xl text-foreground">12hrs</div>
+                <div className="font-sans text-[10px] uppercase tracking-wider text-muted-foreground mt-1">Saved/week</div>
+              </div>
+              <div>
+                <div className="font-serif text-2xl text-foreground">3x</div>
+                <div className="font-sans text-[10px] uppercase tracking-wider text-muted-foreground mt-1">More events</div>
+              </div>
+              <div>
+                <div className="font-serif text-2xl text-foreground">100%</div>
+                <div className="font-sans text-[10px] uppercase tracking-wider text-muted-foreground mt-1">Less chaos</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        {/* RIGHT — Form */}
+        <section className="order-1 lg:order-2 flex items-center justify-center p-6 sm:p-10 lg:p-16 bg-background">
           <motion.div
-            className="bg-background border border-border rounded-xl p-8 shadow-sm"
-            initial={{ opacity: 0, y: 20 }}
+            className="w-full max-w-md"
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
           >
+            {/* Mobile-only logo (since left column moves below on mobile) */}
+            <Link to="/" className="lg:hidden inline-flex items-center gap-2 mb-8 text-foreground/80 hover:text-foreground">
+              <Sparkles className="w-4 h-4 text-[hsl(var(--gold-dark))]" />
+              <span className="font-serif text-lg tracking-tight">EventQuo</span>
+            </Link>
+
             {sent ? (
               <div className="text-center">
-                <Mail className="w-12 h-12 text-accent mx-auto mb-4" />
+                <Mail className="w-12 h-12 text-action mx-auto mb-4" />
                 <h1 className="text-2xl font-serif font-medium text-foreground mb-2">Check Your Email</h1>
                 <p className="text-muted-foreground font-sans text-sm">
                   We've sent a sign-in link to <strong>{email}</strong>. Click the link to sign in.
                 </p>
-                <p className="text-muted-foreground font-sans text-xs mt-3 bg-muted p-3 rounded-sm">
+                <p className="text-muted-foreground font-sans text-xs mt-3 bg-muted p-3 rounded-md">
                   ⚠️ Can't find it? Check your <strong>Junk</strong> or <strong>Spam</strong> folder.
                 </p>
-                <button
-                  onClick={async () => {
-                    setSubmitting(true);
-                    setError("");
-                    const { error } = await supabase.auth.signInWithOtp({
-                      email: email.trim(),
-                      options: { emailRedirectTo: window.location.origin + "/dashboard" },
-                    });
-                    if (error) setError(error.message);
-                    setSubmitting(false);
-                  }}
-                  disabled={submitting}
-                  className="mt-4 text-sm font-sans text-accent hover:underline inline-flex items-center gap-1.5 disabled:opacity-50"
-                >
-                  {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                  Didn't receive the link? Click here to resend →
-                </button>
                 {error && <p className="text-destructive text-sm font-sans mt-2">{error}</p>}
               </div>
             ) : forgotMode ? (
@@ -174,16 +236,13 @@ const Auth = () => {
                 <h1 className="text-2xl font-serif font-medium text-foreground mb-2 text-center">Reset Password</h1>
                 {forgotSent ? (
                   <div className="text-center">
-                    <Mail className="w-12 h-12 text-accent mx-auto mb-4 mt-4" />
+                    <Mail className="w-12 h-12 text-action mx-auto mb-4 mt-4" />
                     <p className="text-muted-foreground font-sans text-sm">
                       We've sent a password reset link to <strong>{email}</strong>.
                     </p>
-                    <p className="text-muted-foreground font-sans text-xs mt-3 bg-muted p-3 rounded-sm">
-                      ⚠️ Can't find it? Check your <strong>Junk</strong> or <strong>Spam</strong> folder.
-                    </p>
                     <button
                       onClick={() => { setForgotMode(false); setForgotSent(false); }}
-                      className="mt-6 text-sm font-sans text-accent hover:underline"
+                      className="mt-6 text-sm font-sans text-action hover:underline"
                     >
                       ← Back to Sign In
                     </button>
@@ -194,19 +253,12 @@ const Auth = () => {
                       Enter your email and we'll send you a link to reset your password.
                     </p>
                     <form onSubmit={handleForgotPassword} className="space-y-4">
-                      <input
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="your@email.com"
-                        required
-                        className={inputClass}
-                      />
+                      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your@email.com" required className={inputClass} />
                       {error && <p className="text-destructive text-sm font-sans">{error}</p>}
                       <button
                         type="submit"
                         disabled={submitting}
-                        className="w-full py-3 bg-[#131919] text-[#e2dad4] font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                        className="w-full py-3 bg-action text-action-foreground font-sans font-semibold text-sm rounded-md hover:bg-action-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                       >
                         {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                         Send Reset Link
@@ -214,7 +266,7 @@ const Auth = () => {
                     </form>
                     <button
                       onClick={() => { setForgotMode(false); setError(""); }}
-                      className="mt-4 text-sm font-sans text-accent hover:underline w-full text-center block"
+                      className="mt-4 text-sm font-sans text-action hover:underline w-full text-center block"
                     >
                       ← Back to Sign In
                     </button>
@@ -223,38 +275,50 @@ const Auth = () => {
               </div>
             ) : (
               <>
-                <h1 className="text-2xl font-serif font-medium text-foreground mb-2 text-center">
-                  {mode === "login" ? "Welcome Back" : "Start Your Free Trial"}
+                <h1 className="text-3xl sm:text-4xl font-serif font-semibold text-foreground mb-3 leading-tight">
+                  {mode === "signup"
+                    ? "Start building your first itinerary in 60 seconds."
+                    : "Welcome back."}
                 </h1>
-                <p className="text-muted-foreground font-sans text-sm text-center mb-6">
-                  {mode === "login"
-                    ? loginMethod === "password"
-                      ? "Sign in with your email and password."
-                      : "Enter your email and we'll send you a link to sign in."
-                    : "14 days free. No credit card required."}
+                <p className="text-muted-foreground font-sans text-base mb-8 leading-relaxed">
+                  {mode === "signup"
+                    ? "Join the community of event planners using the new Visual Task Flow editor to automate their business."
+                    : "Sign in to pick up right where you left off."}
                 </p>
 
-                <form onSubmit={mode === "login" ? (forgotMode ? handleForgotPassword : handleLoginSubmit) : handleSignup} className="space-y-4">
-                  {mode === "signup" && (
-                    <input
-                      type="text"
-                      value={orgName}
-                      onChange={(e) => setOrgName(e.target.value)}
-                      placeholder="Company / Organization name"
-                      required
-                      className={inputClass}
-                    />
+                {/* Google OAuth */}
+                <button
+                  type="button"
+                  onClick={handleGoogleAuth}
+                  disabled={oauthSubmitting || submitting}
+                  className="w-full py-3 px-4 border border-border bg-background hover:bg-muted text-foreground rounded-md font-sans font-medium text-sm flex items-center justify-center gap-3 transition-colors disabled:opacity-50 mb-5"
+                >
+                  {oauthSubmitting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    </svg>
                   )}
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="your@email.com"
-                    required
-                    className={inputClass}
-                  />
+                  Continue with Google
+                </button>
 
-                  {/* Password field for signup or password login */}
+                <div className="relative my-5">
+                  <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border" /></div>
+                  <div className="relative flex justify-center text-xs uppercase tracking-wider">
+                    <span className="bg-background px-3 text-muted-foreground font-sans">or with email</span>
+                  </div>
+                </div>
+
+                <form onSubmit={mode === "login" ? handleLoginSubmit : handleSignup} className="space-y-4">
+                  {mode === "signup" && (
+                    <input type="text" value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder="Company / Organization name" required className={inputClass} />
+                  )}
+                  <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your@email.com" required className={inputClass} />
+
                   {(mode === "signup" || (mode === "login" && loginMethod === "password")) && (
                     <div className="relative">
                       <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -266,39 +330,26 @@ const Auth = () => {
                         required
                         className={`${inputClass} pl-10 pr-10`}
                       />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                        tabIndex={-1}
-                      >
+                      <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" tabIndex={-1}>
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
                   )}
 
-                  {/* Password requirements for signup */}
                   {mode === "signup" && password.length > 0 && (
-                    <div className="bg-muted rounded-sm p-3 space-y-1">
+                    <div className="bg-muted rounded-md p-3 space-y-1">
                       {PASSWORD_RULES.map((rule) => {
                         const passes = rule.test(password);
                         return (
                           <div key={rule.label} className="flex items-center gap-2 text-xs font-sans">
-                            {passes ? (
-                              <Check className="w-3.5 h-3.5 text-green-600 shrink-0" />
-                            ) : (
-                              <X className="w-3.5 h-3.5 text-destructive shrink-0" />
-                            )}
-                            <span className={passes ? "text-green-700" : "text-muted-foreground"}>
-                              {rule.label}
-                            </span>
+                            {passes ? <Check className="w-3.5 h-3.5 text-green-600 shrink-0" /> : <X className="w-3.5 h-3.5 text-destructive shrink-0" />}
+                            <span className={passes ? "text-green-700" : "text-muted-foreground"}>{rule.label}</span>
                           </div>
                         );
                       })}
                     </div>
                   )}
 
-                  {/* Confirm password field — appears after all rules pass */}
                   {showConfirmField && (
                     <div className="relative">
                       <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -310,143 +361,85 @@ const Auth = () => {
                         required
                         className={`${inputClass} pl-10 pr-10`}
                       />
-                      <button
-                        type="button"
-                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                        tabIndex={-1}
-                      >
+                      <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" tabIndex={-1}>
                         {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
                   )}
 
-                  {/* Password match indicator */}
                   {showConfirmField && confirmPassword.length > 0 && (
                     <div className="flex items-center gap-2 text-xs font-sans px-1">
                       {passwordsMatch ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-green-600" />
-                          <span className="text-green-700">Passwords match</span>
-                        </>
+                        <><Check className="w-3.5 h-3.5 text-green-600" /><span className="text-green-700">Passwords match</span></>
                       ) : (
-                        <>
-                          <X className="w-3.5 h-3.5 text-destructive" />
-                          <span className="text-destructive">Passwords do not match</span>
-                        </>
+                        <><X className="w-3.5 h-3.5 text-destructive" /><span className="text-destructive">Passwords do not match</span></>
                       )}
                     </div>
                   )}
 
                   {mode === "signup" && (
-                    <>
-                      <input
-                        type="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="Phone number"
-                        required
-                        className={inputClass}
-                      />
-                      <label className="flex items-start gap-2.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={acceptedTerms}
-                          onChange={(e) => setAcceptedTerms(e.target.checked)}
-                          required
-                          className="mt-0.5 w-4 h-4 rounded border-border text-accent focus:ring-accent"
-                        />
-                        <span className="text-xs font-sans text-muted-foreground leading-relaxed">
-                          I agree to the{" "}
-                          <Link to="/terms-and-conditions" target="_blank" className="text-accent underline hover:no-underline">
-                            Terms &amp; Conditions
-                          </Link>{" "}
-                          and{" "}
-                          <Link to="/privacy-policy" target="_blank" className="text-accent underline hover:no-underline">
-                            Privacy Policy
-                          </Link>
-                        </span>
-                      </label>
-                    </>
+                    <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone number" required className={inputClass} />
                   )}
 
                   {error && <p className="text-destructive text-sm font-sans">{error}</p>}
 
                   <button
                     type="submit"
-                    disabled={
-                      submitting ||
-                      (mode === "signup" && (!acceptedTerms || !passwordValid || !passwordsMatch))
-                    }
-                    className="w-full py-3 bg-[#131919] text-[#e2dad4] font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                    disabled={submitting || (mode === "signup" && (!passwordValid || !passwordsMatch))}
+                    className="w-full py-3.5 bg-action text-action-foreground font-sans font-semibold text-sm rounded-md hover:bg-action-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2 shadow-md shadow-[hsl(var(--action)/0.25)]"
                   >
                     {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                     {mode === "login"
-                      ? loginMethod === "password"
-                        ? "Sign In"
-                        : "Send Sign-In Link"
-                      : "Start Free Trial"}
-                    {mode === "login" && loginMethod === "magic" && <Mail className="w-4 h-4" />}
-                    {mode === "login" && loginMethod === "password" && <Lock className="w-4 h-4" />}
+                      ? loginMethod === "password" ? "Sign In" : "Send Sign-In Link"
+                      : "Create Account"}
                   </button>
+
+                  {mode === "signup" ? (
+                    <>
+                      <p className="text-center text-xs font-sans text-muted-foreground">
+                        No credit card required. 14-day free trial.
+                      </p>
+                      <p className="text-center text-[11px] font-sans text-muted-foreground/80 leading-relaxed pt-1">
+                        By signing up, you agree to our{" "}
+                        <Link to="/terms-and-conditions" target="_blank" className="underline hover:text-foreground">Terms of Service</Link>{" "}and{" "}
+                        <Link to="/privacy-policy" target="_blank" className="underline hover:text-foreground">Privacy Policy</Link>.
+                      </p>
+                    </>
+                  ) : null}
                 </form>
 
-                {/* Forgot password & magic link toggle (login only) */}
                 {mode === "login" && (
                   <div className="mt-4 flex flex-col items-center gap-2">
                     {loginMethod === "password" && (
-                      <button
-                        onClick={() => { setForgotMode(true); setError(""); }}
-                        className="text-xs font-sans text-accent hover:underline"
-                      >
+                      <button onClick={() => { setForgotMode(true); setError(""); }} className="text-xs font-sans text-muted-foreground hover:text-foreground hover:underline">
                         Forgot your password?
                       </button>
                     )}
                     <button
-                      onClick={() => {
-                        setLoginMethod(loginMethod === "password" ? "magic" : "password");
-                        setError("");
-                        setPassword("");
-                      }}
+                      onClick={() => { setLoginMethod(loginMethod === "password" ? "magic" : "password"); setError(""); setPassword(""); }}
                       className="text-xs font-sans text-muted-foreground hover:text-foreground flex items-center gap-1.5"
                     >
-                      {loginMethod === "password" ? (
-                        <>
-                          <Mail className="w-3.5 h-3.5" /> Use Magic Link instead
-                        </>
-                      ) : (
-                        <>
-                          <Lock className="w-3.5 h-3.5" /> Use Password instead
-                        </>
-                      )}
+                      {loginMethod === "password" ? (<><Mail className="w-3.5 h-3.5" /> Use Magic Link instead</>) : (<><Lock className="w-3.5 h-3.5" /> Use Password instead</>)}
                     </button>
                   </div>
                 )}
 
-                <div className="mt-6 text-center border-t border-border pt-5">
-                  <p className="text-sm font-sans text-muted-foreground mb-2">
-                    {mode === "signup"
-                      ? "Already have an account?"
-                      : "Don't have an account?"}
+                <div className="mt-8 text-center">
+                  <p className="text-sm font-sans text-muted-foreground">
+                    {mode === "signup" ? "Already have an account? " : "Don't have an account? "}
+                    <button
+                      onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setError(""); setPassword(""); setConfirmPassword(""); }}
+                      className="text-foreground font-semibold hover:underline"
+                    >
+                      {mode === "signup" ? "Sign In" : "Start free trial"}
+                    </button>
                   </p>
-                  <button
-                    onClick={() => {
-                      setMode(mode === "signup" ? "login" : "signup");
-                      setError("");
-                      setPassword("");
-                      setConfirmPassword("");
-                    }}
-                    className="w-full py-2.5 border border-foreground rounded-sm font-sans font-semibold text-xs tracking-widest uppercase text-foreground hover:bg-muted transition-colors"
-                  >
-                    {mode === "signup" ? "Sign In" : "Start Free Trial"}
-                  </button>
                 </div>
               </>
             )}
           </motion.div>
-        </div>
+        </section>
       </main>
-      <Footer />
     </>
   );
 };
