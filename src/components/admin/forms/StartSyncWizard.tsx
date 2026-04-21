@@ -11,8 +11,9 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Loader2, Copy, Check, Mail, Sparkles, ArrowRight, CheckCircle2, Inbox, XCircle, Tag as TagIcon, AtSign,
+  Loader2, Copy, Check, Mail, Sparkles, ArrowRight, CheckCircle2, Inbox, XCircle, Tag as TagIcon, AtSign, Search, X, Plus,
 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
