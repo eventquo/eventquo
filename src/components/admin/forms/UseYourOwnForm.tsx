@@ -160,50 +160,81 @@ const UseYourOwnForm = () => {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-border bg-card p-6">
-        <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-xl bg-icon-sky flex items-center justify-center shrink-0">
-            <Mail className="w-5 h-5 text-primary" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h3 className="text-base font-semibold text-foreground">Your inbound lead address</h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              Point any external form's notification email to this address. Then add a <strong>Form Source</strong> below
-              for each form so we can route, tag, and map them automatically.
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <code className="flex-1 min-w-[220px] px-4 py-3 rounded-lg bg-muted/60 border border-border font-mono text-sm text-foreground select-all">
-                {inboundEmail || "—"}
-              </code>
-              <Button variant="outline" onClick={copy} className="gap-2">
-                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                {copied ? "Copied" : "Copy"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div>
-            <h3 className="text-base font-semibold text-foreground">Form Sources</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              One per external form (e.g. Wedding Wire, The Knot, Squarespace).
-            </p>
-          </div>
+      {/* Two-channel chooser */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        {/* Webhook column */}
+        <div className="space-y-3">
+          {orgId && <WebhookSourceCard orgId={orgId} />}
           <Button
-            onClick={handleAddSource}
-            disabled={!inboundEmail || startingNew}
+            onClick={() => handleAddSource("webhook")}
+            disabled={startingNew}
             size="lg"
-            className="gap-2 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md rounded-lg"
+            className="w-full gap-2 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md rounded-lg"
           >
-            {startingNew ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-            Add Form Source
+            {startingNew && wizardChannel === "webhook" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />}
+            Add Webhook Source
             <span className="ml-1 inline-flex items-center gap-1 bg-white/15 px-1.5 py-0.5 rounded-md text-[11px] font-semibold">
               <Zap className="w-3 h-3" /> 1
             </span>
           </Button>
+        </div>
+
+        {/* Email column */}
+        <div className="space-y-3">
+          <div className="rounded-xl border border-border bg-card p-5 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-icon-sky flex items-center justify-center shrink-0">
+                <Mail className="w-4 h-4 text-primary" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="text-sm font-semibold text-foreground">Email Forwarding</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Best for legacy directories that only notify by email (Wedding Wire, The Knot, Zola).
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                Forwarding address
+              </label>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 min-w-0 px-3 py-2 rounded-md bg-muted/60 border border-border font-mono text-[11px] text-foreground select-all truncate">
+                  {inboundEmail || "—"}
+                </code>
+                <Button variant="outline" size="sm" onClick={copy} className="gap-1.5 shrink-0" disabled={!inboundEmail}>
+                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                </Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Set this as the recipient for your form's notification emails, or auto-forward from another inbox.
+              </p>
+            </div>
+          </div>
+
+          <Button
+            onClick={() => handleAddSource("email")}
+            disabled={!inboundEmail || startingNew}
+            size="lg"
+            variant="outline"
+            className="w-full gap-2 border-dashed"
+          >
+            {startingNew && wizardChannel === "email" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+            Add Email Source
+            <span className="ml-1 inline-flex items-center gap-1 bg-muted px-1.5 py-0.5 rounded-md text-[11px] font-semibold text-muted-foreground">
+              <Zap className="w-3 h-3" /> 1
+            </span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Sources list */}
+      <div className="space-y-3">
+        <div>
+          <h3 className="text-base font-semibold text-foreground">Connected Form Sources</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            One per external form. Each source can have its own field mappings, auto-tags, and routing.
+          </p>
         </div>
 
         {sources.length === 0 ? (
@@ -213,7 +244,7 @@ const UseYourOwnForm = () => {
             </div>
             <p className="text-sm text-foreground font-medium">No form sources yet</p>
             <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-              Click <strong>Add Form Source</strong> to connect your first external form.
+              Pick a channel above and click <strong>Add Source</strong> to connect your first external form.
             </p>
           </div>
         ) : (
