@@ -81,7 +81,9 @@ interface MappingRow {
   field: EQField;
 }
 
-const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existingSource }: StartSyncWizardProps) => {
+const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existingSource, channel = "email" }: StartSyncWizardProps) => {
+  const isWebhook = channel === "webhook";
+  const WEBHOOK_URL = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/webhook-lead`;
   const isEditing = !!existingSource;
   const [step, setStep] = useState<Step>("details");
   const [starting, setStarting] = useState(false);
