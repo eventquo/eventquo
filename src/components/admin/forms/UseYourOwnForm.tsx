@@ -10,8 +10,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Trash2, Copy, Check, Mail, Loader2, ArrowRight, Info } from "lucide-react";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
+  Plus,
+  Trash2,
+  Copy,
+  Check,
+  Mail,
+  Loader2,
+  ArrowRight,
+  Sparkles,
+  ChevronDown,
+  Settings2,
+} from "lucide-react";
 import { toast } from "sonner";
+import StartSyncWizard from "./StartSyncWizard";
 
 const EVENTQUO_FIELDS = [
   { value: "first_name", label: "First Name" },
@@ -35,6 +52,9 @@ interface Mapping {
 
 const INBOUND_DOMAIN = "leads.eventquo.com";
 
+const fieldLabel = (v: EQField) =>
+  EVENTQUO_FIELDS.find((f) => f.value === v)?.label ?? v;
+
 const UseYourOwnForm = () => {
   const { orgId } = useOrgId();
   const [inboundId, setInboundId] = useState<string | null>(null);
@@ -44,22 +64,27 @@ const UseYourOwnForm = () => {
   const [copied, setCopied] = useState(false);
   const [newLabel, setNewLabel] = useState("");
   const [newField, setNewField] = useState<EQField>("first_name");
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+
+  const refresh = async () => {
+    if (!orgId) return;
+    const [orgRes, mapRes] = await Promise.all([
+      supabase.from("organizations").select("org_inbound_id").eq("id", orgId).single(),
+      (supabase.from("field_mappings" as any) as any)
+        .select("id, external_label, eventquo_field")
+        .eq("org_id", orgId)
+        .order("created_at", { ascending: true }),
+    ]);
+    setInboundId((orgRes.data as any)?.org_inbound_id ?? null);
+    setMappings((mapRes.data as Mapping[]) || []);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    if (!orgId) return;
-    (async () => {
-      setLoading(true);
-      const [orgRes, mapRes] = await Promise.all([
-        supabase.from("organizations").select("org_inbound_id").eq("id", orgId).single(),
-        (supabase.from("field_mappings" as any) as any)
-          .select("id, external_label, eventquo_field")
-          .eq("org_id", orgId)
-          .order("created_at", { ascending: true }),
-      ]);
-      setInboundId((orgRes.data as any)?.org_inbound_id ?? null);
-      setMappings((mapRes.data as Mapping[]) || []);
-      setLoading(false);
-    })();
+    setLoading(true);
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orgId]);
 
   const inboundEmail = inboundId ? `${inboundId}@${INBOUND_DOMAIN}` : "";
@@ -116,20 +141,9 @@ const UseYourOwnForm = () => {
     );
   }
 
-  const sampleSnippet = `To: ${inboundEmail}
-Subject: New Lead from My Website
-
-First_Name: Jane
-Last_Name: Doe
-Email: jane@example.com
-Phone: (250) 555-1234
-Event_Date: 2026-09-12
-Event_Type: Wedding
-Message: Hi! Looking for a planner for September.`;
-
   return (
     <div className="space-y-6">
-      {/* Header / Inbound Email */}
+      {/* Header / Inbound Email + Start Sync CTA */}
       <div className="rounded-xl border border-border bg-card p-6">
         <div className="flex items-start gap-4">
           <div className="w-10 h-10 rounded-xl bg-icon-sky flex items-center justify-center shrink-0">
@@ -138,67 +152,59 @@ Message: Hi! Looking for a planner for September.`;
           <div className="flex-1 min-w-0">
             <h3 className="text-base font-semibold text-foreground">Your inbound lead address</h3>
             <p className="text-sm text-muted-foreground mt-1">
-              Forward your existing form notification emails to this address. EventQuo will parse them
-              into contacts using the field map below.
+              Have your form's notification emails sent here. Click <strong>Start Sync</strong>,
+              submit your form once, and we'll detect the fields for you to map.
             </p>
-            <div className="mt-4 flex items-center gap-2">
-              <code className="flex-1 px-4 py-3 rounded-lg bg-muted/60 border border-border font-mono text-sm text-foreground select-all">
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <code className="flex-1 min-w-[220px] px-4 py-3 rounded-lg bg-muted/60 border border-border font-mono text-sm text-foreground select-all">
                 {inboundEmail || "—"}
               </code>
               <Button variant="outline" onClick={copy} className="gap-2">
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 {copied ? "Copied" : "Copy"}
               </Button>
+              <Button
+                onClick={() => setWizardOpen(true)}
+                disabled={!inboundEmail}
+                className="gap-2 bg-gradient-to-r from-primary to-accent hover:opacity-90 text-primary-foreground"
+              >
+                <Sparkles className="w-4 h-4" />
+                Start Sync
+              </Button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Mapping Tool */}
+      {/* Mapped fields summary */}
       <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="p-5 border-b border-border">
-          <h3 className="text-base font-semibold text-foreground">Field mappings</h3>
-          <p className="text-xs text-muted-foreground mt-1">
-            Tell EventQuo which labels in your external form correspond to which contact fields.
-          </p>
-        </div>
-
-        {/* Add new mapping */}
-        <div className="p-5 border-b border-border bg-muted/20">
-          <div className="grid grid-cols-[1fr_auto_1fr_auto] gap-3 items-center">
-            <Input
-              placeholder="Their form label (e.g. First_Name)"
-              value={newLabel}
-              onChange={(e) => setNewLabel(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") addMapping();
-              }}
-            />
-            <ArrowRight className="w-4 h-4 text-muted-foreground" />
-            <Select value={newField} onValueChange={(v) => setNewField(v as EQField)}>
-              <SelectTrigger>
-                <SelectValue placeholder="EventQuo field" />
-              </SelectTrigger>
-              <SelectContent>
-                {EVENTQUO_FIELDS.map((f) => (
-                  <SelectItem key={f.value} value={f.value}>
-                    {f.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button onClick={addMapping} disabled={saving} className="gap-2">
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-              Add
-            </Button>
+        <div className="p-5 border-b border-border flex items-center justify-between">
+          <div>
+            <h3 className="text-base font-semibold text-foreground">Active field mappings</h3>
+            <p className="text-xs text-muted-foreground mt-1">
+              These determine how incoming form fields turn into EventQuo contacts.
+            </p>
           </div>
+          {mappings.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setWizardOpen(true)}
+              className="gap-2"
+            >
+              <Sparkles className="w-3.5 h-3.5" /> Re-detect
+            </Button>
+          )}
         </div>
 
-        {/* Existing mappings */}
         {mappings.length === 0 ? (
           <div className="p-10 text-center">
-            <p className="text-sm text-muted-foreground">
-              No mappings yet. Add your first one above.
+            <div className="w-12 h-12 rounded-full bg-muted/40 flex items-center justify-center mx-auto mb-3">
+              <Sparkles className="w-5 h-5 text-muted-foreground" />
+            </div>
+            <p className="text-sm text-foreground font-medium">No mappings yet</p>
+            <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
+              Click <strong>Start Sync</strong> above to send a sample submission — we'll detect every field for you.
             </p>
           </div>
         ) : (
@@ -217,7 +223,7 @@ Message: Hi! Looking for a planner for September.`;
                   onValueChange={(v) => updateMappingField(m.id, v as EQField)}
                 >
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue>{fieldLabel(m.eventquo_field)}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {EVENTQUO_FIELDS.map((f) => (
@@ -240,23 +246,66 @@ Message: Hi! Looking for a planner for September.`;
         )}
       </div>
 
-      {/* Snippet */}
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="p-5 border-b border-border flex items-start gap-3">
-          <Info className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-          <div>
-            <h3 className="text-base font-semibold text-foreground">How to set it up</h3>
-            <p className="text-xs text-muted-foreground mt-1">
-              In your external form (Squarespace, Wix, Typeform, Gravity Forms, etc.), set the
-              notification email recipient to your EventQuo inbound address. Each field should be on
-              its own line as <code className="font-mono">Label: Value</code>.
-            </p>
-          </div>
+      {/* Advanced / manual */}
+      <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
+        <div className="rounded-xl border border-border bg-card overflow-hidden">
+          <CollapsibleTrigger className="w-full flex items-center justify-between p-5 hover:bg-muted/20 transition-colors">
+            <div className="flex items-center gap-3">
+              <Settings2 className="w-4 h-4 text-muted-foreground" />
+              <div className="text-left">
+                <p className="text-sm font-semibold text-foreground">Manual mapping (advanced)</p>
+                <p className="text-xs text-muted-foreground">
+                  Add a mapping by hand if you already know the exact label.
+                </p>
+              </div>
+            </div>
+            <ChevronDown
+              className={`w-4 h-4 text-muted-foreground transition-transform ${
+                advancedOpen ? "rotate-180" : ""
+              }`}
+            />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="p-5 border-t border-border bg-muted/10">
+              <div className="grid grid-cols-[1fr_auto_1fr_auto] gap-3 items-center">
+                <Input
+                  placeholder="Their form label (e.g. First_Name)"
+                  value={newLabel}
+                  onChange={(e) => setNewLabel(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") addMapping();
+                  }}
+                />
+                <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                <Select value={newField} onValueChange={(v) => setNewField(v as EQField)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="EventQuo field" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {EVENTQUO_FIELDS.map((f) => (
+                      <SelectItem key={f.value} value={f.value}>
+                        {f.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button onClick={addMapping} disabled={saving} className="gap-2">
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                  Add
+                </Button>
+              </div>
+            </div>
+          </CollapsibleContent>
         </div>
-        <pre className="p-5 bg-muted/40 text-xs font-mono text-foreground overflow-x-auto whitespace-pre">
-{sampleSnippet}
-        </pre>
-      </div>
+      </Collapsible>
+
+      <StartSyncWizard
+        open={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        inboundEmail={inboundEmail}
+        orgId={orgId || ""}
+        onSaved={refresh}
+      />
     </div>
   );
 };
