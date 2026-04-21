@@ -11,10 +11,11 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  Copy, Check, Mail, Loader2, ArrowRight, Sparkles, Plus, Pencil, Trash2, AtSign, Tag as TagIcon, Inbox,
+  Copy, Check, Mail, Loader2, ArrowRight, Sparkles, Plus, Pencil, Trash2, AtSign, Tag as TagIcon, Inbox, Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import StartSyncWizard, { type FormSource } from "./StartSyncWizard";
+import { useQuos } from "@/hooks/useQuos";
 
 const EVENTQUO_FIELDS = [
   { value: "first_name", label: "First Name" },
@@ -59,6 +60,24 @@ const UseYourOwnForm = () => {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [editingSource, setEditingSource] = useState<FormSource | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FormSource | null>(null);
+  const [startingNew, setStartingNew] = useState(false);
+  const { deductQuos } = useQuos();
+
+  const handleAddSource = async () => {
+    if (!inboundEmail || startingNew) return;
+    setStartingNew(true);
+    try {
+      const ok = await deductQuos("form_source_add", 1);
+      if (!ok) {
+        toast.error("Not enough Quos. Top up to add a new form source.");
+        return;
+      }
+      setEditingSource(null);
+      setWizardOpen(true);
+    } finally {
+      setStartingNew(false);
+    }
+  };
 
   const refresh = async () => {
     if (!orgId) return;
@@ -168,12 +187,16 @@ const UseYourOwnForm = () => {
             </p>
           </div>
           <Button
-            onClick={() => { setEditingSource(null); setWizardOpen(true); }}
-            disabled={!inboundEmail}
-            className="gap-2 bg-gradient-to-r from-primary to-accent hover:opacity-90 text-primary-foreground"
+            onClick={handleAddSource}
+            disabled={!inboundEmail || startingNew}
+            size="lg"
+            className="gap-2 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md"
           >
-            <Plus className="w-4 h-4" />
+            {startingNew ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
             Add Form Source
+            <span className="ml-1 inline-flex items-center gap-1 bg-white/15 px-1.5 py-0.5 rounded-md text-[11px] font-semibold">
+              <Zap className="w-3 h-3" /> 1
+            </span>
           </Button>
         </div>
 
