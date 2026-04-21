@@ -74,11 +74,20 @@ Deno.serve(async (req) => {
     });
   }
 
-  const apiKey = req.headers.get("x-api-key");
+  // Accept API key from header (preferred) OR query param ?key=...
+  // Many form builders (Jotform's basic webhook, Google Forms, etc.) cannot
+  // send custom headers, so we also accept the key in the URL.
+  const url = new URL(req.url);
+  const apiKey =
+    req.headers.get("x-api-key") ||
+    url.searchParams.get("key") ||
+    url.searchParams.get("api_key");
+
   if (!apiKey) {
-    return new Response(JSON.stringify({ error: "Missing x-api-key header" }), {
-      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({ error: "Missing API key. Send as 'x-api-key' header or '?key=' query param." }),
+      { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
   }
 
   const supabase = createClient(
