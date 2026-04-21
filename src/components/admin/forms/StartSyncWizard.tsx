@@ -1,30 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Loader2,
-  Copy,
-  Check,
-  Mail,
-  Sparkles,
-  ArrowRight,
-  CheckCircle2,
-  Inbox,
-  XCircle,
+  Loader2, Copy, Check, Mail, Sparkles, ArrowRight, CheckCircle2, Inbox, XCircle, Tag as TagIcon, AtSign,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -43,7 +30,6 @@ const EVENTQUO_FIELDS = [
 
 type EQField = (typeof EVENTQUO_FIELDS)[number]["value"] | "ignore";
 
-// Heuristic auto-suggest based on the external label
 function autoSuggest(label: string): EQField {
   const l = label.toLowerCase().replace(/[_\-\s]/g, "");
   if (/^firstname|fname|givenname$/.test(l)) return "first_name";
@@ -59,15 +45,32 @@ function autoSuggest(label: string): EQField {
   return "ignore";
 }
 
+export interface FormSource {
+  id: string;
+  name: string;
+  source_value: string | null;
+  match_sender: string | null;
+  auto_tag_ids: string[];
+  is_default: boolean;
+}
+
+interface Tag {
+  id: string;
+  name: string;
+  color: string;
+  group_id: string | null;
+}
+
 interface StartSyncWizardProps {
   open: boolean;
   onClose: () => void;
   inboundEmail: string;
   orgId: string;
   onSaved: () => void;
+  existingSource?: FormSource | null;
 }
 
-type Step = "instructions" | "listening" | "mapping" | "saved";
+type Step = "details" | "instructions" | "listening" | "mapping" | "saved";
 
 interface MappingRow {
   label: string;
@@ -75,28 +78,60 @@ interface MappingRow {
   field: EQField;
 }
 
-const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved }: StartSyncWizardProps) => {
-  const [step, setStep] = useState<Step>("instructions");
+const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existingSource }: StartSyncWizardProps) => {
+  const isEditing = !!existingSource;
+  const [step, setStep] = useState<Step>("details");
   const [starting, setStarting] = useState(false);
   const [sampleId, setSampleId] = useState<string | null>(null);
+  const [formSourceId, setFormSourceId] = useState<string | null>(null);
   const [rows, setRows] = useState<MappingRow[]>([]);
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const pollRef = useRef<number | null>(null);
 
-  // Reset on open/close
+  const [sourceName, setSourceName] = useState("");
+  const [sourceValue, setSourceValue] = useState("");
+  const [matchSender, setMatchSender] = useState("");
+  const [tagIds, setTagIds] = useState<string[]>([]);
+  const [allTags, setAllTags] = useState<Tag[]>([]);
+
   useEffect(() => {
     if (open) {
-      setStep("instructions");
+      if (existingSource) {
+        setStep("details");
+        setFormSourceId(existingSource.id);
+        setSourceName(existingSource.name);
+        setSourceValue(existingSource.source_value || "");
+        setMatchSender(existingSource.match_sender || "");
+        setTagIds(existingSource.auto_tag_ids || []);
+      } else {
+        setStep("details");
+        setFormSourceId(null);
+        setSourceName("");
+        setSourceValue("");
+        setMatchSender("");
+        setTagIds([]);
+      }
       setSampleId(null);
       setRows([]);
     } else if (pollRef.current) {
       window.clearInterval(pollRef.current);
       pollRef.current = null;
     }
-  }, [open]);
+  }, [open, existingSource]);
 
-  // Poll for the captured sample while listening
+  useEffect(() => {
+    if (!open || !orgId) return;
+    (async () => {
+      const { data } = await supabase
+        .from("tags")
+        .select("id, name, color, group_id")
+        .eq("org_id", orgId)
+        .order("name", { ascending: true });
+      setAllTags((data as Tag[]) || []);
+    })();
+  }, [open, orgId]);
+
   useEffect(() => {
     if (step !== "listening" || !sampleId) return;
     const tick = async () => {
@@ -131,18 +166,35 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved }: StartS
   }, [step, sampleId]);
 
   const startListening = async () => {
+    if (!sourceName.trim()) {
+      toast.error("Give this source a name first (e.g. Wedding Wire)");
+      return;
+    }
     setStarting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("start-form-sync", { body: {} });
+      const body: Record<string, any> = {};
+      if (formSourceId) body.form_source_id = formSourceId;
+      else body.new_source_name = sourceName.trim();
+
+      const { data, error } = await supabase.functions.invoke("start-form-sync", { body });
       if (error) throw error;
       if (!data?.sample_id) throw new Error("No sample id returned");
       setSampleId(data.sample_id);
+      if (data.form_source_id) setFormSourceId(data.form_source_id);
       setStep("listening");
     } catch (e: any) {
       toast.error(e.message || "Failed to start sync");
     } finally {
       setStarting(false);
     }
+  };
+
+  const goToInstructions = () => {
+    if (!sourceName.trim()) {
+      toast.error("Give this source a name first (e.g. Wedding Wire)");
+      return;
+    }
+    setStep("instructions");
   };
 
   const copyEmail = async () => {
@@ -154,6 +206,10 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved }: StartS
 
   const updateRow = (idx: number, field: EQField) => {
     setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, field } : r)));
+  };
+
+  const toggleTag = (id: string) => {
+    setTagIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
   const saveMappings = async () => {
@@ -170,14 +226,52 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved }: StartS
       }
 
       const { data, error } = await supabase.functions.invoke("apply-field-mapping", {
-        body: { sample_id: sampleId, mappings },
+        body: {
+          sample_id: sampleId,
+          form_source_id: formSourceId,
+          mappings,
+          source_value: sourceValue.trim() || sourceName.trim(),
+          match_sender: matchSender.trim() || null,
+          tag_ids: tagIds,
+        },
       });
       if (error) throw error;
-      toast.success(`Saved ${data?.saved ?? mappings.length} field mappings`);
+      toast.success(`Saved ${data?.saved ?? mappings.length} field mappings for ${sourceName}`);
       setStep("saved");
       onSaved();
     } catch (e: any) {
       toast.error(e.message || "Failed to save mappings");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // For Edit mode without re-detecting, save details only
+  const saveDetailsOnly = async () => {
+    if (!formSourceId) return;
+    setSaving(true);
+    try {
+      const { error } = await supabase.functions.invoke("apply-field-mapping", {
+        body: {
+          form_source_id: formSourceId,
+          mappings: [],
+          source_value: sourceValue.trim() || sourceName.trim(),
+          match_sender: matchSender.trim() || null,
+          tag_ids: tagIds,
+        },
+      });
+      if (error) throw error;
+      // Also update name if changed
+      if (existingSource && sourceName.trim() !== existingSource.name) {
+        await (supabase.from("form_sources" as any) as any)
+          .update({ name: sourceName.trim() })
+          .eq("id", formSourceId);
+      }
+      toast.success("Source updated");
+      onSaved();
+      onClose();
+    } catch (e: any) {
+      toast.error(e.message || "Failed to update");
     } finally {
       setSaving(false);
     }
@@ -192,7 +286,13 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved }: StartS
     onClose();
   };
 
-  const stepNumber = step === "instructions" ? 1 : step === "listening" ? 2 : step === "mapping" ? 3 : 4;
+  const stepNumber =
+    step === "details" ? 1 :
+    step === "instructions" ? 2 :
+    step === "listening" ? 3 :
+    step === "mapping" ? 4 : 5;
+
+  const stepLabels = ["Source", "Send sample", "Listening", "Map fields", "Done"];
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
@@ -200,21 +300,20 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved }: StartS
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-accent" />
-            Connect Your External Form
+            {isEditing ? `Edit "${existingSource?.name}"` : "Connect a New Form Source"}
           </DialogTitle>
           <DialogDescription>
-            Send one submission and we'll detect the fields automatically.
+            Name your source, route it by sender, and we'll detect its fields automatically.
           </DialogDescription>
         </DialogHeader>
 
-        {/* Step indicator */}
-        <div className="flex items-center gap-2 py-2">
-          {["Send sample", "Listening", "Map fields", "Done"].map((label, i) => {
+        <div className="flex items-center gap-2 py-2 overflow-x-auto">
+          {stepLabels.map((label, i) => {
             const num = i + 1;
             const active = stepNumber === num;
             const complete = stepNumber > num;
             return (
-              <div key={label} className="flex items-center gap-2 flex-1">
+              <div key={label} className="flex items-center gap-2 flex-1 min-w-0">
                 <div
                   className={cn(
                     "w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0",
@@ -228,13 +327,111 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved }: StartS
                 <span className={cn("text-xs truncate", active ? "text-foreground font-medium" : "text-muted-foreground")}>
                   {label}
                 </span>
-                {i < 3 && <div className="flex-1 h-px bg-border" />}
+                {i < stepLabels.length - 1 && <div className="flex-1 h-px bg-border" />}
               </div>
             );
           })}
         </div>
 
-        {/* STEP 1: Instructions */}
+        {step === "details" && (
+          <div className="space-y-4 py-2">
+            <div>
+              <Label htmlFor="source-name">Source name *</Label>
+              <Input
+                id="source-name"
+                placeholder="e.g. Wedding Wire, The Knot, Squarespace"
+                value={sourceName}
+                onChange={(e) => setSourceName(e.target.value)}
+                className="mt-1"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                A friendly title for this connection.
+              </p>
+            </div>
+
+            <div>
+              <Label htmlFor="source-value">Contact "Source" value</Label>
+              <Input
+                id="source-value"
+                placeholder={sourceName || "Wedding Wire"}
+                value={sourceValue}
+                onChange={(e) => setSourceValue(e.target.value)}
+                className="mt-1"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Saved to each new contact's <strong>Source</strong> field. Defaults to the source name.
+              </p>
+            </div>
+
+            <div>
+              <Label htmlFor="match-sender" className="flex items-center gap-1.5">
+                <AtSign className="w-3.5 h-3.5" />
+                Match by sender (optional)
+              </Label>
+              <Input
+                id="match-sender"
+                placeholder="e.g. weddingwire.com or noreply@weddingwire.com"
+                value={matchSender}
+                onChange={(e) => setMatchSender(e.target.value)}
+                className="mt-1"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Incoming emails from this sender or domain will use <strong>this</strong> source's mappings.
+              </p>
+            </div>
+
+            <div>
+              <Label className="flex items-center gap-1.5">
+                <TagIcon className="w-3.5 h-3.5" />
+                Auto-apply tags
+              </Label>
+              {allTags.length === 0 ? (
+                <p className="text-xs text-muted-foreground mt-2">
+                  No tags yet. Create tags in Settings → Tags first.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {allTags.map((t) => {
+                    const selected = tagIds.includes(t.id);
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => toggleTag(t.id)}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all",
+                          selected
+                            ? "border-transparent text-white shadow-sm"
+                            : "border-border bg-muted/40 text-muted-foreground hover:bg-muted"
+                        )}
+                        style={selected ? { backgroundColor: t.color } : undefined}
+                      >
+                        {selected && <Check className="w-3 h-3" />}
+                        {t.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-between gap-2 pt-2">
+              <Button variant="ghost" onClick={onClose}>Cancel</Button>
+              <div className="flex gap-2">
+                {isEditing && (
+                  <Button variant="outline" onClick={saveDetailsOnly} disabled={saving} className="gap-2">
+                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                    Save Details
+                  </Button>
+                )}
+                <Button onClick={goToInstructions} className="gap-2">
+                  {isEditing ? "Re-detect Fields" : "Next"} <ArrowRight className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {step === "instructions" && (
           <div className="space-y-5 py-2">
             <div className="rounded-xl bg-muted/40 border border-border p-5">
@@ -245,8 +442,8 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved }: StartS
                     Send a test submission to this address
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Either submit your existing external form once (with its notification recipient
-                    set to the address below), or forward one notification email to it.
+                    Submit your <strong>{sourceName}</strong> form once with its notification recipient set
+                    to the address below, or forward one notification email to it.
                   </p>
                   <div className="mt-3 flex items-center gap-2">
                     <code className="flex-1 px-3 py-2 rounded-md bg-background border border-border font-mono text-xs text-foreground select-all">
@@ -261,21 +458,22 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved }: StartS
               </div>
             </div>
             <div className="text-xs text-muted-foreground bg-icon-sky/40 border border-border rounded-lg p-3">
-              <strong className="text-foreground">Tip:</strong> Make sure each form field appears on its
+              <strong className="text-foreground">Tip:</strong> Each form field should appear on its
               own line in the notification email as <code className="font-mono">Label: Value</code>.
-              Most form builders (Squarespace, Wix, Typeform, Gravity Forms, etc.) do this by default.
             </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={onClose}>Cancel</Button>
-              <Button onClick={startListening} disabled={starting} className="gap-2">
-                {starting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
-                Start Listening
-              </Button>
+            <div className="flex justify-between gap-2">
+              <Button variant="ghost" onClick={() => setStep("details")}>← Back</Button>
+              <div className="flex gap-2">
+                <Button variant="ghost" onClick={onClose}>Cancel</Button>
+                <Button onClick={startListening} disabled={starting} className="gap-2">
+                  {starting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
+                  Start Listening
+                </Button>
+              </div>
             </div>
           </div>
         )}
 
-        {/* STEP 2: Listening */}
         {step === "listening" && (
           <div className="py-8 text-center space-y-4">
             <div className="relative mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
@@ -285,7 +483,7 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved }: StartS
             <div>
               <p className="text-base font-semibold text-foreground">Waiting for your submission…</p>
               <p className="text-xs text-muted-foreground mt-1">
-                We'll detect the fields the moment your test email arrives. This usually takes a few seconds.
+                We'll detect the fields the moment your test email arrives.
               </p>
             </div>
             <div className="text-xs text-muted-foreground inline-flex items-center gap-2">
@@ -300,12 +498,11 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved }: StartS
           </div>
         )}
 
-        {/* STEP 3: Mapping */}
         {step === "mapping" && (
           <div className="space-y-4 py-2">
             <div className="rounded-lg bg-accent/10 border border-accent/30 px-4 py-2.5 text-sm text-foreground flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-accent" />
-              Detected <strong>{rows.length}</strong> {rows.length === 1 ? "field" : "fields"} from your form.
+              Detected <strong>{rows.length}</strong> {rows.length === 1 ? "field" : "fields"} from <strong>{sourceName}</strong>.
             </div>
             <p className="text-xs text-muted-foreground">
               Pick which EventQuo contact field each label should fill in. We've auto-suggested matches where obvious.
@@ -345,23 +542,35 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved }: StartS
               <Button variant="ghost" onClick={onClose}>Cancel</Button>
               <Button onClick={saveMappings} disabled={saving} className="gap-2">
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                Save Mapping
+                Save Source
               </Button>
             </div>
           </div>
         )}
 
-        {/* STEP 4: Saved */}
         {step === "saved" && (
           <div className="py-8 text-center space-y-4">
             <div className="mx-auto w-16 h-16 rounded-full bg-accent/15 flex items-center justify-center">
               <CheckCircle2 className="w-8 h-8 text-accent" />
             </div>
             <div>
-              <p className="text-base font-semibold text-foreground">You're all set!</p>
+              <p className="text-base font-semibold text-foreground">"{sourceName}" is connected!</p>
               <p className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
-                Future submissions to your inbound address will automatically create contacts using this mapping.
+                New leads from this source will be tagged automatically and saved with their proper source label.
               </p>
+              {tagIds.length > 0 && (
+                <div className="flex justify-center flex-wrap gap-1.5 mt-3">
+                  {tagIds.map((id) => {
+                    const t = allTags.find((x) => x.id === id);
+                    if (!t) return null;
+                    return (
+                      <Badge key={id} style={{ backgroundColor: t.color, color: "white" }} className="border-0">
+                        {t.name}
+                      </Badge>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             <Button onClick={onClose} className="gap-2">Done</Button>
           </div>
