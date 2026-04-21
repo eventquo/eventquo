@@ -64,10 +64,12 @@ const UseYourOwnForm = () => {
   const [editingSource, setEditingSource] = useState<FormSource | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FormSource | null>(null);
   const [startingNew, setStartingNew] = useState(false);
+  const [wizardChannel, setWizardChannel] = useState<Channel>("webhook");
   const { deductQuos } = useQuos();
 
-  const handleAddSource = async () => {
-    if (!inboundEmail || startingNew) return;
+  const handleAddSource = async (channel: Channel) => {
+    if (channel === "email" && !inboundEmail) return;
+    if (startingNew) return;
     setStartingNew(true);
     try {
       const ok = await deductQuos("form_source_add", 1);
