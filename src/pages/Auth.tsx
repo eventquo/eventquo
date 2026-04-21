@@ -147,15 +147,15 @@ const Auth = () => {
             <div className="absolute -bottom-32 left-1/4 w-[28rem] h-[28rem] rounded-full bg-[hsl(var(--vibrant-2)/0.55)] blur-3xl" />
           </div>
 
-          <div className="relative max-w-lg w-full">
+          <div className="relative max-w-lg w-full text-white">
             <Link to="/" className="inline-flex items-center mb-12 hover:opacity-80 transition-opacity">
-              <img src={logoWhite} alt="EventQuo" className="h-8 brightness-0" />
+              <img src={logoWhite} alt="EventQuo" className="h-8" />
             </Link>
 
-            <Quote className="w-10 h-10 text-[hsl(var(--gold-dark))] mb-6" aria-hidden />
+            <Quote className="w-10 h-10 text-white/80 mb-6" aria-hidden />
 
-            <blockquote className="font-serif text-2xl sm:text-3xl leading-snug text-foreground mb-8">
-              "EventQuo gave me back my <em className="not-italic text-[hsl(var(--action))]">sanity</em>. I used to spend Sundays buried in spreadsheets — now my whole workflow runs itself, and I actually take weekends off."
+            <blockquote className="font-serif text-2xl sm:text-3xl leading-snug text-white mb-8 drop-shadow-sm">
+              "EventQuo gave me back my <em className="not-italic bg-gradient-to-r from-[hsl(var(--vibrant-3))] to-[hsl(var(--vibrant-2))] bg-clip-text text-transparent font-semibold">sanity</em>. I used to spend Sundays buried in spreadsheets — now my whole workflow runs itself, and I actually take weekends off."
             </blockquote>
 
             <div className="flex items-center gap-4">
@@ -165,26 +165,26 @@ const Auth = () => {
                 width={56}
                 height={56}
                 loading="lazy"
-                className="w-14 h-14 rounded-full object-cover ring-2 ring-background shadow-md"
+                className="w-14 h-14 rounded-full object-cover ring-2 ring-white/80 shadow-lg"
               />
               <div>
-                <div className="font-serif text-base font-semibold text-foreground">Kelsey M.</div>
-                <div className="font-sans text-xs text-muted-foreground tracking-wide uppercase">Lead Event Planner · Verified User</div>
+                <div className="font-serif text-base font-semibold text-white">Kelsey M.</div>
+                <div className="font-sans text-xs text-white/75 tracking-wide uppercase">Lead Event Planner · Verified User</div>
               </div>
             </div>
 
-            <div className="mt-10 pt-6 border-t border-foreground/10 grid grid-cols-3 gap-4 text-center">
+            <div className="mt-10 pt-6 border-t border-white/20 grid grid-cols-3 gap-4 text-center">
               <div>
-                <div className="font-serif text-2xl text-foreground">12hrs</div>
-                <div className="font-sans text-[10px] uppercase tracking-wider text-muted-foreground mt-1">Saved/week</div>
+                <div className="font-serif text-2xl text-white">12hrs</div>
+                <div className="font-sans text-[10px] uppercase tracking-wider text-white/70 mt-1">Saved/week</div>
               </div>
               <div>
-                <div className="font-serif text-2xl text-foreground">3x</div>
-                <div className="font-sans text-[10px] uppercase tracking-wider text-muted-foreground mt-1">More events</div>
+                <div className="font-serif text-2xl text-white">3x</div>
+                <div className="font-sans text-[10px] uppercase tracking-wider text-white/70 mt-1">More events</div>
               </div>
               <div>
-                <div className="font-serif text-2xl text-foreground">100%</div>
-                <div className="font-sans text-[10px] uppercase tracking-wider text-muted-foreground mt-1">Less chaos</div>
+                <div className="font-serif text-2xl text-white">100%</div>
+                <div className="font-sans text-[10px] uppercase tracking-wider text-white/70 mt-1">Less chaos</div>
               </div>
             </div>
           </div>
