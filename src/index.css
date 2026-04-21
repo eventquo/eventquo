@@ -24,22 +24,22 @@
     --muted: 30 18% 88%;
     --muted-foreground: 200 8% 35%;
 
-    --accent: 338 68% 68%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 220 14% 94%;
+    --accent-foreground: 200 15% 18%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 338 30% 84%;
-    --input: 338 30% 84%;
-    --ring: 338 68% 68%;
+    --border: 220 13% 88%;
+    --input: 220 13% 88%;
+    --ring: 220 10% 70%;
 
     --radius: 0.375rem;
 
     /* Custom tokens */
-    --gold: 338 68% 68%;
-    --gold-light: 338 60% 82%;
-    --gold-dark: 338 60% 52%;
+    --gold: 220 10% 60%;
+    --gold-light: 220 14% 88%;
+    --gold-dark: 200 15% 25%;
     --navy: 200 10% 10%;
     --navy-light: 200 10% 18%;
     --navy-dark: 200 16% 5%;
