@@ -147,6 +147,43 @@ Deno.serve(async (req) => {
   }
   const orgId = orgIdData as string;
 
+  // Parse body up front (needed for both sample capture and contact creation)
+  const body = extractBody(payload);
+  const parsed = parseBodyFields(body);
+  const sender = extractSender(payload);
+  const subject: string | null =
+    payload?.Subject ?? payload?.subject ?? null;
+
+  // Check if a "Start Sync" listening window is active for this org.
+  // If so, capture this submission as a sample for the mapping wizard
+  // instead of creating a contact (so the user isn't surprised by a half-mapped record).
+  const { data: pendingRow } = await supabase
+    .from("pending_form_samples")
+    .select("id")
+    .eq("org_id", orgId)
+    .eq("status", "pending")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (pendingRow && Object.keys(parsed).length > 0) {
+    await supabase
+      .from("pending_form_samples")
+      .update({
+        raw_data: parsed,
+        sender,
+        subject,
+        status: "captured",
+        detected_at: new Date().toISOString(),
+      })
+      .eq("id", (pendingRow as any).id);
+
+    return new Response(
+      JSON.stringify({ ok: true, mode: "sample_captured", labels: Object.keys(parsed) }),
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  }
+
   // Load field mappings
   const { data: mappings } = await supabase
     .from("field_mappings")
@@ -157,10 +194,6 @@ Deno.serve(async (req) => {
   for (const m of mappings || []) {
     mapByLabelLower.set(m.external_label.toLowerCase().trim(), m.eventquo_field);
   }
-
-  // Parse body
-  const body = extractBody(payload);
-  const parsed = parseBodyFields(body);
 
   // Build contact data using mappings
   const contactData: Record<string, string> = {};
@@ -174,17 +207,28 @@ Deno.serve(async (req) => {
   }
 
   if (!contactData.email && !contactData.first_name && !contactData.last_name) {
+    // Auto-create a pending sample so the user can map it later
+    if (Object.keys(parsed).length > 0) {
+      await supabase.from("pending_form_samples").insert({
+        org_id: orgId,
+        raw_data: parsed,
+        sender,
+        subject,
+        status: "captured",
+        detected_at: new Date().toISOString(),
+      });
+    }
     return new Response(
       JSON.stringify({
         error: "No mappable fields found in email body",
         parsed_labels: Object.keys(parsed),
+        hint: "Sample saved — map the labels in EventQuo > Forms > Use Your Own Form",
       }),
-      { status: 422, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
 
   // Create contact
-  const sender = extractSender(payload);
   const { data: contact, error: contactErr } = await supabase
     .from("clients")
     .insert({

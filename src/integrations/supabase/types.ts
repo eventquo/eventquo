@@ -5037,6 +5037,47 @@ export type Database = {
           },
         ]
       }
+      pending_form_samples: {
+        Row: {
+          created_at: string
+          detected_at: string | null
+          id: string
+          org_id: string
+          raw_data: Json
+          sender: string | null
+          status: string
+          subject: string | null
+        }
+        Insert: {
+          created_at?: string
+          detected_at?: string | null
+          id?: string
+          org_id: string
+          raw_data?: Json
+          sender?: string | null
+          status?: string
+          subject?: string | null
+        }
+        Update: {
+          created_at?: string
+          detected_at?: string | null
+          id?: string
+          org_id?: string
+          raw_data?: Json
+          sender?: string | null
+          status?: string
+          subject?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pending_form_samples_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       persona_presets: {
         Row: {
           color: string

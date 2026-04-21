@@ -5,3 +5,5 @@ project_id = "wbidlizbdvoqneagxddb"
     verify_jwt = false
   [functions.twilio-media-proxy]
     verify_jwt = false
+  [functions.inbound-email]
+    verify_jwt = false
