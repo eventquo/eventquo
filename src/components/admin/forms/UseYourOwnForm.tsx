@@ -60,6 +60,24 @@ const UseYourOwnForm = () => {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [editingSource, setEditingSource] = useState<FormSource | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FormSource | null>(null);
+  const [startingNew, setStartingNew] = useState(false);
+  const { deductQuos } = useQuos();
+
+  const handleAddSource = async () => {
+    if (!inboundEmail || startingNew) return;
+    setStartingNew(true);
+    try {
+      const ok = await deductQuos("form_source_add", 1);
+      if (!ok) {
+        toast.error("Not enough Quos. Top up to add a new form source.");
+        return;
+      }
+      setEditingSource(null);
+      setWizardOpen(true);
+    } finally {
+      setStartingNew(false);
+    }
+  };
 
   const refresh = async () => {
     if (!orgId) return;
