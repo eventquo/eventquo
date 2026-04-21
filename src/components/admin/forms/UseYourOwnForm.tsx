@@ -176,8 +176,8 @@ const UseYourOwnForm = () => {
           >
             {startingNew && wizardChannel === "webhook" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />}
             Add Webhook Source
-            <span className="ml-1 inline-flex items-center gap-1 bg-white/15 px-1.5 py-0.5 rounded-md text-[11px] font-semibold">
-              <Zap className="w-3 h-3" /> 1
+            <span className="ml-1 inline-flex items-center gap-1 bg-emerald-400/20 text-emerald-50 px-1.5 py-0.5 rounded-md text-[11px] font-semibold">
+              Free
             </span>
           </Button>
         </div>
