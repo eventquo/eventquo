@@ -1,92 +1,99 @@
 
 
-# Plan: Universal "Use Your Own Form" — UI Phase
+# Plan: Inbound `@leads.eventquo.com` via Cloudflare Email Routing + Email Worker
 
-The database and edge functions are done. Now to expose webhook + email as equal first-class options in the UI, with one-click setup guides for popular form providers.
+## How this actually works
 
-## What changes in the UI
+Cloudflare Email Routing on its own can **only forward emails to another mailbox** — it cannot POST to a webhook. To get email into our `inbound-email` edge function, we use Cloudflare's **Email Workers** feature: a tiny serverless function (~40 lines of JavaScript) that catches every email sent to `*@leads.eventquo.com`, parses it, and POSTs it to our edge function.
 
-### 1. `UseYourOwnForm.tsx` — two-channel landing
-
-Replace the single "inbound email" hero card with a two-column choice:
+100% free — Email Routing is free, and Workers' free tier (100k requests/day) covers this many times over. No third-party service.
 
 ```text
-┌───────────────────────────────────┬───────────────────────────────────┐
-│  🔗 Webhook  (Recommended)        │  📬 Email Forwarding              │
-│  Best for modern form builders.   │  Best for legacy directories.      │
-│  Instant. No DNS. Free.           │  Works with any "notify by email". │
-│                                   │                                    │
-│  POST URL:                        │  Forward to:                       │
-│  https://…/webhook-lead           │  abc123@leads.eventquo.com         │
-│  [Copy URL]  [Copy Key]           │  [Copy]                            │
-│                                   │                                    │
-│  Works with: Jotform, Typeform,   │  Works with: WeddingWire, The      │
-│  Google Forms, Tally, Zapier      │  Knot, Zola, Honeybook…            │
-└───────────────────────────────────┴───────────────────────────────────┘
+[directory sends email]
+        │
+        ▼
+[Cloudflare MX on leads.eventquo.com]
+        │
+        ▼
+[Email Worker: parses MIME, POSTs JSON]
+        │
+        ▼
+[supabase /functions/v1/inbound-email]
+        │
+        ▼
+[contact created OR sample captured for the wizard]
 ```
 
-Both cards open the **same Start Sync wizard**, channel-aware.
+## What you do in Cloudflare (one-time, ~10 min)
 
-### 2. New component: `WebhookSourceCard.tsx`
+### 1. Enable Email Routing on `eventquo.com`
+- Cloudflare → `eventquo.com` → **Email** → **Email Routing** → Enable
+- Cloudflare auto-suggests MX + TXT records — confirm
 
-Renders the webhook column. Responsibilities:
-- Reads/creates the org's `webhook_keys` row on first view (one shared key for the org, optional per-source override later)
-- Show/hide API key with reveal button
-- Copy URL (`{SUPABASE_URL}/functions/v1/webhook-lead`) and copy key
-- Provider quickstart dropdown (see next)
+### 2. Add `leads.eventquo.com` as a routable subdomain
+- Same Email Routing UI → **Add destination** → enter `leads.eventquo.com` → confirm the auto-added MX records for the subdomain
+- This isolates inbound parsing to the `leads.` subdomain only — your future `hello@eventquo.com` etc. stay independent
 
-### 3. New component: `ProviderSetupGuides.tsx`
+### 3. Create the Email Worker
+- Cloudflare → **Workers & Pages** → **Create** → **Hello World** → name it `eventquo-inbound-email`
+- Replace its code with the snippet I'll paste in chat after approval (~40 lines, lives in your Cloudflare account, NOT in our repo)
+- Add Worker environment variables:
+  - `SUPABASE_INBOUND_URL` = `https://wbidlizbdvoqneagxddb.supabase.co/functions/v1/inbound-email`
+  - `INBOUND_SHARED_SECRET` = (long random string I'll generate)
+- Deploy
 
-Dropdown under the webhook card: **"Setup instructions for…"**
-- **Jotform** — Settings → Integrations → Webhooks → paste URL + add `x-api-key` header
-- **Typeform** — Connect → Webhooks → Add a webhook
-- **Google Forms** — Apps Script snippet (3 lines, copy button)
-- **Tally / Fillout / Wufoo** — generic webhook field
-- **Zapier / Make** — "Webhooks by Zapier → POST"
-- **cURL** — generic example
+### 4. Bind the Worker to inbound mail
+- `eventquo.com` → **Email** → **Email Routing** → **Routing rules** → **Custom address**
+- Pattern: `*@leads.eventquo.com` → Action: **Send to a Worker** → pick `eventquo-inbound-email` → save
 
-Each guide shows the user's actual URL + key inlined, plus a 3-step screenshot-style description.
+### 5. Verify
+Send a test email from your phone to any `xyz@leads.eventquo.com` — the Cloudflare Worker dashboard shows live request logs within seconds.
 
-### 4. `StartSyncWizard.tsx` — channel-aware
+## What I'll change in code
 
-Add a `channel: 'email' | 'webhook'` prop (default `'email'`). Changes:
-- **Step 2 (Instructions)**: if webhook, show "POST a test submission to your URL" with the webhook URL + key + `curl` snippet; if email, keep current copy
-- **Step 3 (Listening)**: tweak label to "Listening on webhook URL" or "Listening on {email}"
-- Polling and mapping logic (Step 4) work unchanged — `pending_form_samples.source_type` already distinguishes them, and `webhook-lead` already writes captured samples
+### `supabase/functions/inbound-email/index.ts`
+1. **Shared-secret check** — verify `x-eq-secret` header matches an env var so only your Cloudflare Worker can post (defense in depth)
+2. **Cloudflare Worker payload shape** — accept the normalized JSON the Worker sends: `{ to, from, subject, text, html, headers }`. Add these to `extractInboundId`, `extractBody`, `extractSender`
+3. **Sample-capture parity with `webhook-lead`** — minor tightening so wizard Step 3 listening behaves identically for email and webhook channels
 
-### 5. Source list rows — channel badge
+Purely additive — existing Postmark/Mailgun/SendGrid shapes still work.
 
-Each existing source row in the list grows a small pill:
-- 🔗 Webhook source / 📬 Email source
+### `src/components/admin/forms/UseYourOwnForm.tsx`
+- Copy update on the Email card: *"Forward leads from any directory (WeddingWire, The Knot, Zola) to your unique address. Powered by your own domain — no third-party email parser required."*
+- Small "Active" pill on the Email column header
 
-Driven by inferring from any captured `source_type` or by an optional `webhook_keys.form_source_id` link.
+### Secret to add in Lovable Cloud
+- `INBOUND_SHARED_SECRET` — same value as in the Cloudflare Worker. I'll prompt you for this during implementation.
 
-## What does NOT change
+## Untouched
+- `webhook-lead` (Jotform keeps working)
+- `apply-field-mapping`, `start-form-sync`
+- `form_sources`, `webhook_keys`, `pending_form_samples` tables
+- `notify.eventquo.com` Lovable Emails (outbound, separate — see footnote)
 
-- Database schema (already migrated last turn)
-- `webhook-lead` edge function (already universal)
-- `inbound-email` edge function
-- `start-form-sync`, `apply-field-mapping` (channel-agnostic)
-- The mapping table UI — same shape regardless of channel
+## Test plan
+1. Finish Cloudflare steps 1–4 above
+2. `/admin/forms` → Use Your Own Form → **Email** column → **Add Form Source** → "WeddingWire Test"
+3. Click **Start Listening**
+4. From your phone email to `<your-6-char-inbound-id>@leads.eventquo.com`:
+   ```
+   First Name: Sarah
+   Last Name: Test
+   Email: sarah@example.com
+   Phone: 555-1234
+   Event Date: 2026-08-15
+   ```
+5. Wizard Step 3 detects it within ~10s → map labels → save
+6. Next matching email becomes a real contact with auto-tags applied
 
-## Files
+## Footnote: `notify.eventquo.com` is Drifted (separate issue)
+Lovable Emails outbound (auth/transactional) shows **Drifted** — DNS no longer matches. Unrelated to inbound. After this ships, I can surface the expected records so you can re-add them in Cloudflare DNS and re-verify.
 
-**New**
-- `src/components/admin/forms/WebhookSourceCard.tsx`
-- `src/components/admin/forms/ProviderSetupGuides.tsx`
+## Files I'll edit
+- `supabase/functions/inbound-email/index.ts` — Worker payload support + shared-secret + sample-capture parity
+- `src/components/admin/forms/UseYourOwnForm.tsx` — copy + status pill
 
-**Edited**
-- `src/components/admin/forms/UseYourOwnForm.tsx` — two-column hero, channel badge on rows, pass `channel` to wizard
-- `src/components/admin/forms/StartSyncWizard.tsx` — accept `channel` prop, swap copy on Steps 2 & 3
-
-## After this ships
-
-For your Jotform test today:
-1. Open the new "Use Your Own Form" tab
-2. Click the **Webhook** column's "Add Form Source" → name it "Jotform Test"
-3. Click "Start Listening" → copy URL + API key shown
-4. In Jotform: Settings → Integrations → Webhooks → paste URL → add header `x-api-key: <key>`
-5. Submit your form once → fields appear in the wizard for mapping → Save
-
-No DNS, no Resend, no waiting. Email path stays available for WeddingWire whenever you set up MX records on `leads.eventquo.com`.
+## What you'll get from me in chat (not in repo)
+- The full Cloudflare Email Worker JS code to paste into Cloudflare's editor
+- A randomly generated `INBOUND_SHARED_SECRET` for both Cloudflare Worker env AND Lovable Cloud secrets
 
