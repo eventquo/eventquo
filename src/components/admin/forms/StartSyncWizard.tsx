@@ -70,6 +70,7 @@ interface StartSyncWizardProps {
   orgId: string;
   onSaved: () => void;
   existingSource?: FormSource | null;
+  channel?: "email" | "webhook";
 }
 
 type Step = "details" | "instructions" | "listening" | "mapping" | "saved";
@@ -80,7 +81,9 @@ interface MappingRow {
   field: EQField;
 }
 
-const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existingSource }: StartSyncWizardProps) => {
+const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existingSource, channel = "email" }: StartSyncWizardProps) => {
+  const isWebhook = channel === "webhook";
+  const WEBHOOK_URL = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/webhook-lead`;
   const isEditing = !!existingSource;
   const [step, setStep] = useState<Step>("details");
   const [starting, setStarting] = useState(false);
@@ -96,7 +99,7 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
   const [matchSender, setMatchSender] = useState("");
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [allTags, setAllTags] = useState<Tag[]>([]);
-  
+  const [apiKey, setApiKey] = useState<string>("");
 
   useEffect(() => {
     if (open) {
@@ -132,8 +135,20 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
         .eq("org_id", orgId)
         .order("name", { ascending: true });
       setAllTags((data as Tag[]) || []);
+
+      if (isWebhook) {
+        const { data: keyRow } = await (supabase.from("webhook_keys" as any) as any)
+          .select("api_key")
+          .eq("org_id", orgId)
+          .is("form_source_id", null)
+          .eq("is_active", true)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (keyRow?.api_key) setApiKey(keyRow.api_key);
+      }
     })();
-  }, [open, orgId]);
+  }, [open, orgId, isWebhook]);
 
   useEffect(() => {
     if (step !== "listening" || !sampleId) return;
@@ -420,33 +435,115 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
 
         {step === "instructions" && (
           <div className="space-y-5 py-2">
-            <div className="rounded-xl bg-muted/40 border border-border p-5">
-              <div className="flex items-start gap-3">
-                <Mail className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                <div className="flex-1">
-                  <p className="text-sm text-foreground font-medium">
-                    Send a test submission to this address
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Submit your <strong>{sourceName}</strong> form once with its notification recipient set
-                    to the address below, or forward one notification email to it.
-                  </p>
-                  <div className="mt-3 flex items-center gap-2">
-                    <code className="flex-1 px-3 py-2 rounded-md bg-background border border-border font-mono text-xs text-foreground select-all">
-                      {inboundEmail}
-                    </code>
-                    <Button variant="outline" size="sm" onClick={copyEmail} className="gap-1.5">
-                      {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      {copied ? "Copied" : "Copy"}
-                    </Button>
+            {isWebhook ? (
+              <>
+                <div className="rounded-xl bg-muted/40 border border-border p-5 space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-icon-lavender flex items-center justify-center shrink-0">
+                      <Sparkles className="w-4 h-4 text-primary" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm text-foreground font-medium">
+                        Send a test POST to your webhook URL
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Configure your <strong>{sourceName}</strong> form to POST to the URL below with header
+                        <code className="font-mono mx-1 px-1 py-0.5 rounded bg-background">x-api-key</code>,
+                        then submit it once.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                      POST URL
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 px-3 py-2 rounded-md bg-background border border-border font-mono text-[11px] text-foreground select-all truncate">
+                        {WEBHOOK_URL}
+                      </code>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(WEBHOOK_URL);
+                          setCopied(true);
+                          setTimeout(() => setCopied(false), 1500);
+                        }}
+                        className="gap-1.5 shrink-0"
+                      >
+                        {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                      x-api-key
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <code className="flex-1 px-3 py-2 rounded-md bg-background border border-border font-mono text-[11px] text-foreground select-all truncate">
+                        {apiKey || "Loading…"}
+                      </code>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={async () => {
+                          if (!apiKey) return;
+                          await navigator.clipboard.writeText(apiKey);
+                          toast.success("API key copied");
+                        }}
+                        className="gap-1.5 shrink-0"
+                        disabled={!apiKey}
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
-            <div className="text-xs text-muted-foreground bg-icon-sky/40 border border-border rounded-lg p-3">
-              <strong className="text-foreground">Tip:</strong> Each form field should appear on its
-              own line in the notification email as <code className="font-mono">Label: Value</code>.
-            </div>
+
+                <div className="text-xs text-muted-foreground bg-icon-sky/40 border border-border rounded-lg p-3">
+                  <strong className="text-foreground">Tip:</strong> Don't have your form set up yet? Use this cURL to send a test:
+                  <pre className="mt-2 p-2 bg-background border border-border rounded font-mono text-[10px] overflow-x-auto whitespace-pre">
+{`curl -X POST "${WEBHOOK_URL}" \\
+  -H "Content-Type: application/json" \\
+  -H "x-api-key: ${apiKey}" \\
+  -d '{"first_name":"Jane","email":"jane@test.com","phone":"5551234"}'`}
+                  </pre>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="rounded-xl bg-muted/40 border border-border p-5">
+                  <div className="flex items-start gap-3">
+                    <Mail className="w-5 h-5 text-primary mt-0.5 shrink-0" />
+                    <div className="flex-1">
+                      <p className="text-sm text-foreground font-medium">
+                        Send a test submission to this address
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Submit your <strong>{sourceName}</strong> form once with its notification recipient set
+                        to the address below, or forward one notification email to it.
+                      </p>
+                      <div className="mt-3 flex items-center gap-2">
+                        <code className="flex-1 px-3 py-2 rounded-md bg-background border border-border font-mono text-xs text-foreground select-all">
+                          {inboundEmail}
+                        </code>
+                        <Button variant="outline" size="sm" onClick={copyEmail} className="gap-1.5">
+                          {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          {copied ? "Copied" : "Copy"}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="text-xs text-muted-foreground bg-icon-sky/40 border border-border rounded-lg p-3">
+                  <strong className="text-foreground">Tip:</strong> Each form field should appear on its
+                  own line in the notification email as <code className="font-mono">Label: Value</code>.
+                </div>
+              </>
+            )}
+
             <div className="flex justify-between gap-2">
               <Button variant="ghost" onClick={() => setStep("details")}>← Back</Button>
               <div className="flex gap-2">
@@ -474,12 +571,12 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
             <div>
               <p className="text-base font-semibold text-foreground">Waiting for your submission…</p>
               <p className="text-xs text-muted-foreground mt-1">
-                We'll detect the fields the moment your test email arrives.
+                We'll detect the fields the moment your test {isWebhook ? "POST arrives" : "email arrives"}.
               </p>
             </div>
-            <div className="text-xs text-muted-foreground inline-flex items-center gap-2">
-              <Loader2 className="w-3 h-3 animate-spin" />
-              Listening on {inboundEmail}
+            <div className="text-xs text-muted-foreground inline-flex items-center gap-2 max-w-full">
+              <Loader2 className="w-3 h-3 animate-spin shrink-0" />
+              <span className="truncate">Listening on {isWebhook ? "your webhook URL" : inboundEmail}</span>
             </div>
             <div className="pt-2">
               <Button variant="outline" size="sm" onClick={cancelListening} className="gap-2">
