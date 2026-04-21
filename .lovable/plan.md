@@ -1,99 +1,92 @@
 
 
-# Plan: Universal "Use Your Own Form" — Webhook + Email, both with Start Sync
+# Plan: Universal "Use Your Own Form" — UI Phase
 
-## The core insight
+The database and edge functions are done. Now to expose webhook + email as equal first-class options in the UI, with one-click setup guides for popular form providers.
 
-Your users will use a mix of form providers. Some support webhooks (better), some only send email (worse but unavoidable for legacy directories). The interface should make **both feel equally easy** with the same detect-then-map flow you already built.
+## What changes in the UI
 
-Form providers fall into 3 buckets:
+### 1. `UseYourOwnForm.tsx` — two-channel landing
 
-| Type | Examples | How they send data |
-|---|---|---|
-| **Webhook-native** | Jotform, Typeform, Google Forms, Tally, Fillout, HubSpot, Wufoo | POST JSON to a URL ✅ |
-| **Email-only** | WeddingWire, The Knot, Zola, Honeybook inquiries, older directories | Send a notification email 📧 |
-| **Zapier/Make middleman** | Anything via automation platforms | POST JSON to a URL ✅ |
-
-You need both paths. So the answer isn't "ditch email" — it's "add webhook as the primary, keep email as the fallback."
-
-## What the UI becomes
-
-On `/admin/forms` → "Use Your Own Form", two side-by-side options:
+Replace the single "inbound email" hero card with a two-column choice:
 
 ```text
-┌────────────────────────────────────┬────────────────────────────────────┐
-│  🔗 Webhook (recommended)          │  📬 Email Forwarding               │
-│  https://...functions/v1/lead-in   │  abc123@leads.eventquo.com         │
-│  Key: ••••••••••• [Show] [Copy]    │                                    │
-│                                    │                                    │
-│  Best for: Jotform, Typeform,      │  Best for: WeddingWire, The Knot,  │
-│  Google Forms, Tally, Zapier       │  Zola, Honeybook inquiries         │
-│                                    │                                    │
-│  [▶ Start Sync — Send Webhook]     │  [▶ Start Sync — Send Email]       │
-└────────────────────────────────────┴────────────────────────────────────┘
-
-Active form sources (mapped & live)
-  • Wedding Wire (email)        12 leads this month   [⋯]
-  • Jotform Wedding Inquiry     34 leads this month   [⋯]
-  • The Knot (email)            8 leads this month    [⋯]
+┌───────────────────────────────────┬───────────────────────────────────┐
+│  🔗 Webhook  (Recommended)        │  📬 Email Forwarding              │
+│  Best for modern form builders.   │  Best for legacy directories.      │
+│  Instant. No DNS. Free.           │  Works with any "notify by email". │
+│                                   │                                    │
+│  POST URL:                        │  Forward to:                       │
+│  https://…/webhook-lead           │  abc123@leads.eventquo.com         │
+│  [Copy URL]  [Copy Key]           │  [Copy]                            │
+│                                   │                                    │
+│  Works with: Jotform, Typeform,   │  Works with: WeddingWire, The      │
+│  Google Forms, Tally, Zapier      │  Knot, Zola, Honeybook…            │
+└───────────────────────────────────┴───────────────────────────────────┘
 ```
 
-Both buttons launch the **same Start Sync wizard** — just listening on different channels.
+Both cards open the **same Start Sync wizard**, channel-aware.
 
-## What I'll build
+### 2. New component: `WebhookSourceCard.tsx`
 
-### 1. Unified intake function: `lead-intake`
-Replaces the dual `webhook-lead` + `inbound-email` split with one smarter function that:
-- Accepts both webhook POSTs (with API key) and email payloads (with inbound ID)
-- Runs the same Start Sync sample-capture logic for both → users map fields the same way regardless of source
-- Applies field mappings, source matching, and auto-tags identically
+Renders the webhook column. Responsibilities:
+- Reads/creates the org's `webhook_keys` row on first view (one shared key for the org, optional per-source override later)
+- Show/hide API key with reveal button
+- Copy URL (`{SUPABASE_URL}/functions/v1/webhook-lead`) and copy key
+- Provider quickstart dropdown (see next)
 
-### 2. Webhook keys per form source
-Today `webhook_keys` is one-key-per-org. Change it to one-key-per-form-source so each provider gets its own URL/key, can be revoked independently, and analytics work per-source.
+### 3. New component: `ProviderSetupGuides.tsx`
 
-### 3. Update Start Sync wizard to handle both channels
-Same 4 steps. Step 1 shows the right instruction based on which button was clicked. Step 2 ("Listening…") polls `pending_form_samples` for samples of either type — extend that table with a `source_type` column so the wizard can show "Sample received via webhook" or "via email."
+Dropdown under the webhook card: **"Setup instructions for…"**
+- **Jotform** — Settings → Integrations → Webhooks → paste URL + add `x-api-key` header
+- **Typeform** — Connect → Webhooks → Add a webhook
+- **Google Forms** — Apps Script snippet (3 lines, copy button)
+- **Tally / Fillout / Wufoo** — generic webhook field
+- **Zapier / Make** — "Webhooks by Zapier → POST"
+- **cURL** — generic example
 
-### 4. Provider-specific copy-paste setup guides
-Below the webhook URL, a dropdown: **"Setup instructions for…"** with tailored 3-step guides for Jotform, Typeform, Google Forms (Apps Script), Zapier, and a generic curl example. This is what makes "any form source" feel easy.
+Each guide shows the user's actual URL + key inlined, plus a 3-step screenshot-style description.
 
-### 5. Backwards compatibility
-Keep `inbound-email` and `webhook-lead` deployed as thin forwarders to `lead-intake` so existing setups don't break.
+### 4. `StartSyncWizard.tsx` — channel-aware
 
-## Migration (no breaking changes)
+Add a `channel: 'email' | 'webhook'` prop (default `'email'`). Changes:
+- **Step 2 (Instructions)**: if webhook, show "POST a test submission to your URL" with the webhook URL + key + `curl` snippet; if email, keep current copy
+- **Step 3 (Listening)**: tweak label to "Listening on webhook URL" or "Listening on {email}"
+- Polling and mapping logic (Step 4) work unchanged — `pending_form_samples.source_type` already distinguishes them, and `webhook-lead` already writes captured samples
 
-```sql
-ALTER TABLE pending_form_samples
-  ADD COLUMN source_type text DEFAULT 'email'
-  CHECK (source_type IN ('email','webhook'));
+### 5. Source list rows — channel badge
 
-ALTER TABLE webhook_keys
-  ADD COLUMN form_source_id uuid REFERENCES form_sources(id) ON DELETE CASCADE;
-```
+Each existing source row in the list grows a small pill:
+- 🔗 Webhook source / 📬 Email source
 
-## Files touched
+Driven by inferring from any captured `source_type` or by an optional `webhook_keys.form_source_id` link.
 
-**New:**
-- `supabase/functions/lead-intake/index.ts` — unified intake handler
-- `src/components/admin/forms/WebhookSourceCard.tsx` — webhook setup UI
-- `src/components/admin/forms/ProviderSetupGuides.tsx` — per-provider snippets
+## What does NOT change
 
-**Edited:**
-- `src/components/admin/forms/UseYourOwnForm.tsx` — two-column layout
-- `src/components/admin/forms/StartSyncWizard.tsx` — channel-aware copy
-- `supabase/functions/inbound-email/index.ts` — forward to `lead-intake`
-- `supabase/functions/webhook-lead/index.ts` — forward to `lead-intake`
+- Database schema (already migrated last turn)
+- `webhook-lead` edge function (already universal)
+- `inbound-email` edge function
+- `start-form-sync`, `apply-field-mapping` (channel-agnostic)
+- The mapping table UI — same shape regardless of channel
 
-## What this gives your users
+## Files
 
-1. **Modern form builders** → webhook → instant, reliable, free, no DNS
-2. **Wedding directories** → email → works once `leads.eventquo.com` MX is set up
-3. **Zapier/Make users** → webhook → connects to literally anything
-4. **Same Start Sync mapping experience** for all of them
+**New**
+- `src/components/admin/forms/WebhookSourceCard.tsx`
+- `src/components/admin/forms/ProviderSetupGuides.tsx`
 
-## What this means for the WeddingWire / Resend question
+**Edited**
+- `src/components/admin/forms/UseYourOwnForm.tsx` — two-column hero, channel badge on rows, pass `channel` to wizard
+- `src/components/admin/forms/StartSyncWizard.tsx` — accept `channel` prop, swap copy on Steps 2 & 3
 
-You don't need a second Resend account. The email path still needs MX records on `leads.eventquo.com` for directories that only send email — but that's now **one of two options** instead of the only option. Most of your users (anyone using a modern form builder) will never touch DNS.
+## After this ships
 
-For your own Jotform testing right now: switch Jotform from email-forwarding to its native webhook integration and you'll have working leads in 2 minutes, no DNS required.
+For your Jotform test today:
+1. Open the new "Use Your Own Form" tab
+2. Click the **Webhook** column's "Add Form Source" → name it "Jotform Test"
+3. Click "Start Listening" → copy URL + API key shown
+4. In Jotform: Settings → Integrations → Webhooks → paste URL → add header `x-api-key: <key>`
+5. Submit your form once → fields appear in the wizard for mapping → Save
+
+No DNS, no Resend, no waiting. Email path stays available for WeddingWire whenever you set up MX records on `leads.eventquo.com`.
 
