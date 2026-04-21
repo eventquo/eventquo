@@ -70,6 +70,7 @@ interface StartSyncWizardProps {
   orgId: string;
   onSaved: () => void;
   existingSource?: FormSource | null;
+  channel?: "email" | "webhook";
 }
 
 type Step = "details" | "instructions" | "listening" | "mapping" | "saved";
