@@ -46,25 +46,6 @@ const Auth = () => {
 
   if (!loading && user) return <Navigate to="/dashboard" replace />;
 
-  const handleGoogleAuth = async () => {
-    setError("");
-    setOauthSubmitting(true);
-    try {
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin + "/dashboard",
-      });
-      if (result.error) {
-        setError(result.error.message || "Google sign-in failed.");
-        setOauthSubmitting(false);
-        return;
-      }
-      if (result.redirected) return;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Google sign-in failed.");
-      setOauthSubmitting(false);
-    }
-  };
-
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
