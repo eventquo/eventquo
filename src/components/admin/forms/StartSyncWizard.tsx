@@ -135,8 +135,20 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
         .eq("org_id", orgId)
         .order("name", { ascending: true });
       setAllTags((data as Tag[]) || []);
+
+      if (isWebhook) {
+        const { data: keyRow } = await (supabase.from("webhook_keys" as any) as any)
+          .select("api_key")
+          .eq("org_id", orgId)
+          .is("form_source_id", null)
+          .eq("is_active", true)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (keyRow?.api_key) setApiKey(keyRow.api_key);
+      }
     })();
-  }, [open, orgId]);
+  }, [open, orgId, isWebhook]);
 
   useEffect(() => {
     if (step !== "listening" || !sampleId) return;
