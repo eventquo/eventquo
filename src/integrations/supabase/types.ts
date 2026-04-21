@@ -2949,6 +2949,7 @@ export type Database = {
           created_at: string
           eventquo_field: string
           external_label: string
+          form_source_id: string
           id: string
           org_id: string
           updated_at: string
@@ -2957,6 +2958,7 @@ export type Database = {
           created_at?: string
           eventquo_field: string
           external_label: string
+          form_source_id: string
           id?: string
           org_id: string
           updated_at?: string
@@ -2965,11 +2967,19 @@ export type Database = {
           created_at?: string
           eventquo_field?: string
           external_label?: string
+          form_source_id?: string
           id?: string
           org_id?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "field_mappings_form_source_id_fkey"
+            columns: ["form_source_id"]
+            isOneToOne: false
+            referencedRelation: "form_sources"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "field_mappings_org_id_fkey"
             columns: ["org_id"]
@@ -3226,6 +3236,50 @@ export type Database = {
           user_agent?: string | null
         }
         Relationships: []
+      }
+      form_sources: {
+        Row: {
+          auto_tag_ids: string[]
+          created_at: string
+          id: string
+          is_default: boolean
+          match_sender: string | null
+          name: string
+          org_id: string
+          source_value: string | null
+          updated_at: string
+        }
+        Insert: {
+          auto_tag_ids?: string[]
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          match_sender?: string | null
+          name: string
+          org_id: string
+          source_value?: string | null
+          updated_at?: string
+        }
+        Update: {
+          auto_tag_ids?: string[]
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          match_sender?: string | null
+          name?: string
+          org_id?: string
+          source_value?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "form_sources_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       form_submissions: {
         Row: {
@@ -5041,6 +5095,7 @@ export type Database = {
         Row: {
           created_at: string
           detected_at: string | null
+          form_source_id: string | null
           id: string
           org_id: string
           raw_data: Json
@@ -5051,6 +5106,7 @@ export type Database = {
         Insert: {
           created_at?: string
           detected_at?: string | null
+          form_source_id?: string | null
           id?: string
           org_id: string
           raw_data?: Json
@@ -5061,6 +5117,7 @@ export type Database = {
         Update: {
           created_at?: string
           detected_at?: string | null
+          form_source_id?: string | null
           id?: string
           org_id?: string
           raw_data?: Json
@@ -5069,6 +5126,13 @@ export type Database = {
           subject?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "pending_form_samples_form_source_id_fkey"
+            columns: ["form_source_id"]
+            isOneToOne: false
+            referencedRelation: "form_sources"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "pending_form_samples_org_id_fkey"
             columns: ["org_id"]
