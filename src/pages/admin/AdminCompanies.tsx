@@ -88,8 +88,8 @@ const AdminCompanies = () => {
             className="pl-9"
           />
         </div>
-        <Button onClick={() => setShowAdd(true)} className="gap-2">
-          <Plus className="w-4 h-4" /> Add Company
+        <Button onClick={() => setShowAdd(true)} aria-label="Add Company" className="gap-2 px-2 sm:px-4">
+          <Plus className="w-4 h-4" /> <span className="hidden sm:inline">Add Company</span>
         </Button>
       </div>
 
