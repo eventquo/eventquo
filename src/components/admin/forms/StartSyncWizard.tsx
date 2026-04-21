@@ -96,7 +96,7 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
   const [matchSender, setMatchSender] = useState("");
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [allTags, setAllTags] = useState<Tag[]>([]);
-  const { deductQuos } = useQuos();
+  
 
   useEffect(() => {
     if (open) {
@@ -175,12 +175,6 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
     }
     setStarting(true);
     try {
-      const ok = await deductQuos("form_sync_listen", 1);
-      if (!ok) {
-        toast.error("Not enough Quos. Top up to start listening.");
-        return;
-      }
-
       const body: Record<string, any> = {};
       if (formSourceId) body.form_source_id = formSourceId;
       else body.new_source_name = sourceName.trim();
@@ -465,7 +459,6 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
                 >
                   {starting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                   Start Listening
-                  <span className="ml-1 text-[10px] font-medium opacity-80 bg-white/15 px-1.5 py-0.5 rounded-full">1 Quo</span>
                 </Button>
               </div>
             </div>
