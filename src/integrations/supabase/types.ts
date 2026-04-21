@@ -5100,6 +5100,7 @@ export type Database = {
           org_id: string
           raw_data: Json
           sender: string | null
+          source_type: string
           status: string
           subject: string | null
         }
@@ -5111,6 +5112,7 @@ export type Database = {
           org_id: string
           raw_data?: Json
           sender?: string | null
+          source_type?: string
           status?: string
           subject?: string | null
         }
@@ -5122,6 +5124,7 @@ export type Database = {
           org_id?: string
           raw_data?: Json
           sender?: string | null
+          source_type?: string
           status?: string
           subject?: string | null
         }
@@ -8399,6 +8402,54 @@ export type Database = {
           },
           {
             foreignKeyName: "voicemails_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      webhook_keys: {
+        Row: {
+          api_key: string
+          created_at: string
+          form_source_id: string | null
+          id: string
+          is_active: boolean
+          label: string
+          org_id: string
+          updated_at: string
+        }
+        Insert: {
+          api_key?: string
+          created_at?: string
+          form_source_id?: string | null
+          id?: string
+          is_active?: boolean
+          label?: string
+          org_id: string
+          updated_at?: string
+        }
+        Update: {
+          api_key?: string
+          created_at?: string
+          form_source_id?: string | null
+          id?: string
+          is_active?: boolean
+          label?: string
+          org_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhook_keys_form_source_id_fkey"
+            columns: ["form_source_id"]
+            isOneToOne: false
+            referencedRelation: "form_sources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "webhook_keys_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
