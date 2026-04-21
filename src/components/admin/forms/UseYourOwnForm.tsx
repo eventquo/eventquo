@@ -220,19 +220,24 @@ const UseYourOwnForm = () => {
             </div>
           </div>
 
-          <Button
-            onClick={() => handleAddSource("email")}
-            disabled={!inboundEmail || startingNew}
-            size="lg"
-            variant="outline"
-            className="w-full gap-2 border-dashed"
-          >
-            {startingNew && wizardChannel === "email" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
-            Add Email Source
-            <span className="ml-1 inline-flex items-center gap-1 bg-muted px-1.5 py-0.5 rounded-md text-[11px] font-semibold text-muted-foreground">
-              <Zap className="w-3 h-3" /> 1
-            </span>
-          </Button>
+          <div className="space-y-1.5">
+            <Button
+              onClick={() => handleAddSource("email")}
+              disabled={!inboundEmail || startingNew}
+              size="lg"
+              variant="outline"
+              className="w-full gap-2 border-dashed"
+            >
+              {startingNew && wizardChannel === "email" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+              Use the Email Setup Wizard
+              <span className="ml-1 inline-flex items-center gap-1 bg-muted px-1.5 py-0.5 rounded-md text-[11px] font-semibold text-muted-foreground">
+                <Zap className="w-3 h-3" /> 1
+              </span>
+            </Button>
+            <p className="text-[11px] text-muted-foreground text-center">
+              30-second setup — we'll auto-map fields from a sample email.
+            </p>
+          </div>
         </div>
       </div>
 
