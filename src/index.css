@@ -46,6 +46,11 @@
     --cream: 30 21% 93%;
     --warm-white: 30 15% 97%;
 
+    /* High-contrast CTA / action color (emerald) */
+    --action: 158 64% 38%;
+    --action-foreground: 0 0% 100%;
+    --action-hover: 158 64% 32%;
+
     /* Complementary icon palette */
     --icon-champagne: 26 19% 86%;
     --icon-sage: 126 19% 86%;
