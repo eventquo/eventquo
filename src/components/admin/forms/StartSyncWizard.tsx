@@ -99,7 +99,7 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
   const [matchSender, setMatchSender] = useState("");
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [allTags, setAllTags] = useState<Tag[]>([]);
-  
+  const [apiKey, setApiKey] = useState<string>("");
 
   useEffect(() => {
     if (open) {
