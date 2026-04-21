@@ -77,6 +77,7 @@ const UseYourOwnForm = () => {
         toast.error("Not enough Quos. Top up to add a new form source.");
         return;
       }
+      setWizardChannel(channel);
       setEditingSource(null);
       setWizardOpen(true);
     } finally {
