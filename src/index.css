@@ -46,10 +46,22 @@
     --cream: 30 21% 93%;
     --warm-white: 30 15% 97%;
 
-    /* High-contrast CTA / action color (emerald) */
-    --action: 158 64% 38%;
+    /* High-contrast CTA / action color (vibrant violet) */
+    --action: 262 83% 58%;
     --action-foreground: 0 0% 100%;
-    --action-hover: 158 64% 32%;
+    --action-hover: 262 83% 50%;
+    --action-glow: 322 84% 60%;
+
+    /* Vibrant gradient stops for landing/auth surfaces */
+    --vibrant-1: 262 90% 66%;  /* violet */
+    --vibrant-2: 322 84% 60%;  /* magenta/pink */
+    --vibrant-3: 25 95% 62%;   /* warm orange */
+    --vibrant-4: 199 89% 60%;  /* sky blue */
+
+    /* Composed gradients */
+    --gradient-action: linear-gradient(135deg, hsl(var(--action)) 0%, hsl(var(--action-glow)) 100%);
+    --gradient-action-hover: linear-gradient(135deg, hsl(var(--action-hover)) 0%, hsl(var(--action-glow)) 100%);
+    --gradient-testimonial: linear-gradient(135deg, hsl(var(--vibrant-4) / 0.18) 0%, hsl(var(--vibrant-1) / 0.22) 45%, hsl(var(--vibrant-2) / 0.22) 75%, hsl(var(--vibrant-3) / 0.20) 100%);
 
     /* Complementary icon palette */
     --icon-champagne: 26 19% 86%;
