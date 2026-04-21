@@ -369,6 +369,7 @@ const UseYourOwnForm = () => {
         orgId={orgId || ""}
         onSaved={refresh}
         existingSource={editingSource}
+        channel={editingSource ? "email" : wizardChannel}
       />
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(v) => !v && setDeleteTarget(null)}>
