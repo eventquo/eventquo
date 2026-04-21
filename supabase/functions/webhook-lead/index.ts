@@ -111,7 +111,6 @@ Deno.serve(async (req) => {
   let formSourceId: string | null = (keyRow as any).form_source_id ?? null;
 
   // Allow override via query param ?source=<form_source_id> or body.form_source_name
-  const url = new URL(req.url);
   const querySource = url.searchParams.get("source");
   if (querySource) formSourceId = querySource;
 
