@@ -164,9 +164,8 @@ const Auth = () => {
           </div>
 
           <div className="relative max-w-lg w-full">
-            <Link to="/" className="inline-flex items-center gap-2 mb-12 text-foreground/80 hover:text-foreground transition-colors">
-              <Sparkles className="w-4 h-4 text-[hsl(var(--gold-dark))]" />
-              <span className="font-serif text-lg tracking-tight">EventQuo</span>
+            <Link to="/" className="inline-flex items-center mb-12 hover:opacity-80 transition-opacity">
+              <img src={logoWhite} alt="EventQuo" className="h-8 brightness-0" />
             </Link>
 
             <Quote className="w-10 h-10 text-[hsl(var(--gold-dark))] mb-6" aria-hidden />
