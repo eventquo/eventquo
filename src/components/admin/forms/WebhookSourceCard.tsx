@@ -120,7 +120,30 @@ const WebhookSourceCard = ({ orgId }: WebhookSourceCardProps) => {
         <>
           <div className="space-y-2">
             <label className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-              POST URL
+              Quick URL (key included — easiest, paste into any form builder)
+            </label>
+            <div className="flex items-center gap-2">
+              <code className="flex-1 min-w-0 px-3 py-2 rounded-md bg-primary/5 border border-primary/30 font-mono text-[11px] text-foreground select-all truncate">
+                {apiKey ? `${WEBHOOK_URL}?key=${revealed ? apiKey : "•••••••••"}` : WEBHOOK_URL}
+              </code>
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => apiKey && copy(`${WEBHOOK_URL}?key=${apiKey}`, "fullurl")}
+                className="gap-1.5 shrink-0"
+              >
+                {copiedKey === "fullurl" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                Copy
+              </Button>
+            </div>
+            <p className="text-[10px] text-muted-foreground">
+              Works with Jotform, Google Forms, Tally, Zapier — no header configuration needed.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+              POST URL (use with <code className="font-mono">x-api-key</code> header)
             </label>
             <div className="flex items-center gap-2">
               <code className="flex-1 min-w-0 px-3 py-2 rounded-md bg-muted/60 border border-border font-mono text-[11px] text-foreground select-all truncate">
@@ -134,7 +157,7 @@ const WebhookSourceCard = ({ orgId }: WebhookSourceCardProps) => {
 
           <div className="space-y-2">
             <label className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-1.5">
-              <KeyRound className="w-3 h-3" /> API Key (header: <code className="font-mono">x-api-key</code>)
+              <KeyRound className="w-3 h-3" /> API Key
             </label>
             <div className="flex items-center gap-2">
               <code className="flex-1 min-w-0 px-3 py-2 rounded-md bg-muted/60 border border-border font-mono text-[11px] text-foreground select-all truncate">
