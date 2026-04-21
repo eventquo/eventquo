@@ -229,7 +229,6 @@ Deno.serve(async (req) => {
   }
 
   // Create contact
-  const sender = extractSender(payload);
   const { data: contact, error: contactErr } = await supabase
     .from("clients")
     .insert({
