@@ -72,10 +72,13 @@ const UseYourOwnForm = () => {
     if (startingNew) return;
     setStartingNew(true);
     try {
-      const ok = await deductQuos("form_source_add", 1);
-      if (!ok) {
-        toast.error("Not enough Quos. Top up to add a new form source.");
-        return;
+      // Webhooks are free; only the email setup wizard costs 1 Quo.
+      if (channel === "email") {
+        const ok = await deductQuos("form_source_add", 1);
+        if (!ok) {
+          toast.error("Not enough Quos. Top up to use the Email Setup Wizard.");
+          return;
+        }
       }
       setWizardChannel(channel);
       setEditingSource(null);
