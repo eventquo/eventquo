@@ -1,52 +1,73 @@
 
 
-# AI-Powered Floor Plan Import Tool
+## Goal
 
-## Problem
-Planning Pod and Aisle Planner only export floor plans as PDF/screenshots — no structured data export. Manually recreating layouts is tedious.
+Replace today's blind "type the labels yourself" mapping with a **detect-then-map** workflow. The user clicks **Start Sync**, sends one real form notification from their external form, EventQuo captures the field labels automatically, and then the user just picks which EventQuo contact field each detected label belongs to.
 
-## Solution
-Add an **"Import Floor Plan"** button to the SeatingPlanBuilder that uses AI vision to analyze an uploaded floor plan image/PDF and automatically detect and place tables, dance floors, bars, stages, and other elements — including room dimensions.
+## How it will work (user flow)
 
-## How It Works
+1. On the **Use Your Own Form** tab, the user sees their unique inbound email plus a new primary button: **Start Sync**.
+2. Clicking **Start Sync** opens a step-by-step panel:
+   - **Step 1 — Send a sample.** Shows the inbound email + "Copy" + a clear instruction: *"Submit your form once (or forward one notification email) so we can detect the labels."*
+   - **Step 2 — Listening…** A live "Waiting for sample…" state polls every few seconds. As soon as a payload arrives for that org, the labels are extracted and shown.
+   - **Step 3 — Map detected fields.** Each detected label is shown as a row with the raw value sample on the left, and a dropdown on the right to pick the matching EventQuo field (First Name, Last Name, Email, Phone, Event Date, Event Type, Company, Location, Notes, or **Ignore**). Auto-suggestions are pre-selected when the label looks obvious (e.g. `email` → Email).
+   - **Step 4 — Save mapping.** Saves all rows into `field_mappings`. Future submissions are then parsed and turned into contacts automatically.
+3. The existing manual "Add a mapping" UI stays as an advanced/fallback option, collapsed by default.
+4. After saving, the page shows the mapped fields as the main view, with an **"Add another sync / re-detect"** button to repeat the wizard if their form changes.
 
-1. **User uploads** a screenshot or PDF export from Planning Pod or Aisle Planner
-2. **AI vision model** (Gemini 2.5 Pro via Lovable AI gateway) analyzes the image and returns structured JSON: room dimensions, table positions/shapes/sizes/labels, and other elements
-3. **System maps** the AI output to the existing `TableItem[]` format and populates the canvas
-4. User can then fine-tune positions and assign guests
+## What gets built
 
-## Implementation
+### Backend
 
-### 1. New Edge Function: `analyze-floor-plan`
-- Accepts an image URL (uploaded to storage) or base64 image
-- Sends to Gemini 2.5 Pro with a detailed prompt asking it to identify:
-  - Room dimensions (width × height in feet)
-  - Each element: type (round table, rect table, bar, stage, dance floor, etc.), position (as % of room), size, label, seat count
-- Returns structured JSON matching the `TableItem` interface
-- Uses existing `LOVABLE_API_KEY` secret
+1. **New table `pending_form_samples`** to hold the raw labels detected from a sample submission while the user maps them.
+   - `id`, `org_id`, `raw_data jsonb` (label → sample value), `status` (`pending` | `mapped` | `discarded`), `created_at`.
+   - RLS: org admins can view/update their own rows; service role inserts.
+2. **Update `inbound-email` edge function**: when a payload arrives and the org has **zero** field mappings *or* the org has an active "listening" pending sample row, store the parsed `Label: Value` pairs into `pending_form_samples` instead of (or in addition to) trying to create a contact. Always still 200-OK so the external provider doesn't retry.
+3. **New edge function `start-form-sync`** (admin-only, JWT verified): creates/refreshes a "listening" pending sample row for the current org so the inbound function knows to capture the next email as a sample.
+4. **New edge function `apply-field-mapping`** (admin-only): takes the user's mapping decisions, upserts rows into `field_mappings`, marks the pending sample as `mapped`. Optionally backfills a contact from that sample if the user wants.
 
-### 2. UI Addition in SeatingPlanBuilder
-- Add an **"Import Layout"** button in the sidebar header (near existing Upload bg button)
-- Opens a dialog: upload image or PDF screenshot
-- Shows a loading state with "Analyzing floor plan..." message
-- On success: sets canvas dimensions, populates tables array, shows toast with count of detected elements
-- User can review and adjust before saving
+### Frontend (`src/components/admin/forms/UseYourOwnForm.tsx`)
 
-### 3. AI Prompt Design
-The prompt will instruct the model to:
-- Identify the scale/dimensions from any ruler, grid, or dimension labels in the image
-- Classify each element into the existing asset categories (round table, rect table, bar, stage, dance floor, buffet, etc.)
-- Estimate seat counts per table based on chairs visible
-- Return positions as percentages so they can be scaled to any canvas size
-- Include table labels/numbers if visible
+1. Add a prominent **Start Sync** button next to the inbound email (rename existing manual section to "Manual mapping (advanced)" and collapse it).
+2. New `StartSyncWizard` component (modal or inline panel) with the 4 steps above.
+   - Polls `pending_form_samples` (or uses Supabase Realtime on that table) for the org, filtered to `status='pending'` created after the wizard opened.
+   - Shows detected labels with sample values in a clean two-column "external label → EventQuo field" grid, with smart auto-match (`first_name`/`firstname`/`first name` → First Name, etc.).
+   - Includes **Skip / Ignore** option per row.
+3. After save: success state with the resulting mapping list, and a link to test by sending another submission.
+4. Inline confirmation that the next real submission will now create a contact automatically.
 
-### Files to Create/Modify
-- **Create**: `supabase/functions/analyze-floor-plan/index.ts` — edge function calling Gemini vision
-- **Modify**: `src/components/admin/SeatingPlanBuilder.tsx` — add Import Layout button, dialog, and handler that calls the edge function and maps results to `TableItem[]`
+### Layout
 
-### Technical Notes
-- Uses `google/gemini-2.5-pro` for best image analysis accuracy
-- No new database tables needed — output maps directly to existing `canvas_data` format
-- Reuses existing `itinerary-files` storage bucket for uploaded images
-- The 12px = 1ft scale convention is preserved
+```text
+┌─────────────────────────────────────────────────────────┐
+│  📬  Your inbound lead address                          │
+│  abc123@leads.eventquo.com   [Copy]   [▶ Start Sync]   │
+├─────────────────────────────────────────────────────────┤
+│  Mapped fields (active)                                 │
+│  • First_Name → First Name   [edit]                     │
+│  • email      → Email        [edit]                     │
+│  • Phone      → Phone        [edit]                     │
+├─────────────────────────────────────────────────────────┤
+│  ⚙ Manual mapping (advanced)        [collapsed]         │
+└─────────────────────────────────────────────────────────┘
+
+Start Sync wizard:
+ 1. Send a sample  →  2. Listening…  →  3. Map fields  →  4. Done
+```
+
+## Edge cases handled
+
+- Sample never arrives: wizard offers "Cancel" and a tip about checking the recipient address.
+- Multiple samples arrive: most recent one wins, older ones are auto-discarded.
+- User re-runs Start Sync later: existing mappings are preserved, new labels are appended, conflicts are highlighted.
+- During the listening window, real submissions are stored as samples (no contact created yet) so the user isn't surprised by a half-mapped contact; once mapping is saved, normal contact creation resumes.
+
+## Files touched
+
+- New: `supabase/functions/start-form-sync/index.ts`
+- New: `supabase/functions/apply-field-mapping/index.ts`
+- New migration: `pending_form_samples` table + RLS
+- Edited: `supabase/functions/inbound-email/index.ts` (sample-capture branch)
+- Edited: `src/components/admin/forms/UseYourOwnForm.tsx` (Start Sync button + collapsed manual section)
+- New: `src/components/admin/forms/StartSyncWizard.tsx`
 
