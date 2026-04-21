@@ -571,12 +571,12 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
             <div>
               <p className="text-base font-semibold text-foreground">Waiting for your submission…</p>
               <p className="text-xs text-muted-foreground mt-1">
-                We'll detect the fields the moment your test email arrives.
+                We'll detect the fields the moment your test {isWebhook ? "POST arrives" : "email arrives"}.
               </p>
             </div>
-            <div className="text-xs text-muted-foreground inline-flex items-center gap-2">
-              <Loader2 className="w-3 h-3 animate-spin" />
-              Listening on {inboundEmail}
+            <div className="text-xs text-muted-foreground inline-flex items-center gap-2 max-w-full">
+              <Loader2 className="w-3 h-3 animate-spin shrink-0" />
+              <span className="truncate">Listening on {isWebhook ? "your webhook URL" : inboundEmail}</span>
             </div>
             <div className="pt-2">
               <Button variant="outline" size="sm" onClick={cancelListening} className="gap-2">
