@@ -74,11 +74,20 @@ Deno.serve(async (req) => {
     });
   }
 
-  const apiKey = req.headers.get("x-api-key");
+  // Accept API key from header (preferred) OR query param ?key=...
+  // Many form builders (Jotform's basic webhook, Google Forms, etc.) cannot
+  // send custom headers, so we also accept the key in the URL.
+  const url = new URL(req.url);
+  const apiKey =
+    req.headers.get("x-api-key") ||
+    url.searchParams.get("key") ||
+    url.searchParams.get("api_key");
+
   if (!apiKey) {
-    return new Response(JSON.stringify({ error: "Missing x-api-key header" }), {
-      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({ error: "Missing API key. Send as 'x-api-key' header or '?key=' query param." }),
+      { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
   }
 
   const supabase = createClient(
@@ -102,15 +111,39 @@ Deno.serve(async (req) => {
   let formSourceId: string | null = (keyRow as any).form_source_id ?? null;
 
   // Allow override via query param ?source=<form_source_id> or body.form_source_name
-  const url = new URL(req.url);
   const querySource = url.searchParams.get("source");
   if (querySource) formSourceId = querySource;
 
-  let payload: any;
-  try { payload = await req.json(); } catch {
-    return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
-      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+  // Parse body — accept JSON, form-urlencoded (Jotform default), or multipart
+  let payload: any = {};
+  const contentType = (req.headers.get("content-type") || "").toLowerCase();
+  try {
+    if (contentType.includes("application/json")) {
+      payload = await req.json();
+    } else if (
+      contentType.includes("application/x-www-form-urlencoded") ||
+      contentType.includes("multipart/form-data")
+    ) {
+      const form = await req.formData();
+      const obj: Record<string, any> = {};
+      for (const [k, v] of form.entries()) obj[k] = typeof v === "string" ? v : v.name;
+      payload = obj;
+    } else {
+      // Fallback: try JSON, then form
+      const text = await req.text();
+      try { payload = JSON.parse(text); }
+      catch {
+        const params = new URLSearchParams(text);
+        const obj: Record<string, string> = {};
+        for (const [k, v] of params.entries()) obj[k] = v;
+        payload = obj;
+      }
+    }
+  } catch (e) {
+    return new Response(
+      JSON.stringify({ error: "Could not parse request body", details: String(e) }),
+      { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
   }
 
   // Strip routing/meta fields from the flatten output
