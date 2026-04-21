@@ -344,7 +344,7 @@ const Auth = () => {
                   <button
                     type="submit"
                     disabled={submitting || (mode === "signup" && (!passwordValid || !passwordsMatch))}
-                    className="w-full py-3.5 bg-action text-action-foreground font-sans font-semibold text-sm rounded-md hover:bg-action-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2 shadow-md shadow-[hsl(var(--action)/0.25)]"
+                    className="w-full py-3.5 text-action-foreground font-sans font-semibold text-sm rounded-md transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-[hsl(var(--vibrant-1)/0.35)] hover:shadow-xl hover:shadow-[hsl(var(--vibrant-2)/0.45)] hover:-translate-y-0.5 bg-gradient-to-r from-[hsl(var(--vibrant-1))] via-[hsl(var(--action))] to-[hsl(var(--vibrant-2))]"
                   >
                     {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                     {mode === "login"
