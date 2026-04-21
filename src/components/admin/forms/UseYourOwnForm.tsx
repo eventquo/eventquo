@@ -11,11 +11,14 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  Copy, Check, Mail, Loader2, ArrowRight, Sparkles, Plus, Pencil, Trash2, AtSign, Tag as TagIcon, Inbox, Zap,
+  Copy, Check, Mail, Loader2, ArrowRight, Sparkles, Plus, Pencil, Trash2, AtSign, Tag as TagIcon, Inbox, Zap, Link2,
 } from "lucide-react";
 import { toast } from "sonner";
 import StartSyncWizard, { type FormSource } from "./StartSyncWizard";
 import { useQuos } from "@/hooks/useQuos";
+import WebhookSourceCard from "./WebhookSourceCard";
+
+type Channel = "webhook" | "email";
 
 const EVENTQUO_FIELDS = [
   { value: "first_name", label: "First Name" },
