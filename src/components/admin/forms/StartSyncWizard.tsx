@@ -391,28 +391,11 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
                   No tags yet. Create tags in Settings → Tags first.
                 </p>
               ) : (
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {allTags.map((t) => {
-                    const selected = tagIds.includes(t.id);
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => toggleTag(t.id)}
-                        className={cn(
-                          "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all",
-                          selected
-                            ? "border-transparent text-white shadow-sm"
-                            : "border-border bg-muted/40 text-muted-foreground hover:bg-muted"
-                        )}
-                        style={selected ? { backgroundColor: t.color } : undefined}
-                      >
-                        {selected && <Check className="w-3 h-3" />}
-                        {t.name}
-                      </button>
-                    );
-                  })}
-                </div>
+                <TagSearchPicker
+                  allTags={allTags}
+                  selectedIds={tagIds}
+                  onToggle={toggleTag}
+                />
               )}
             </div>
 
