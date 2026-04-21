@@ -16,6 +16,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useQuos } from "@/hooks/useQuos";
 
 const EVENTQUO_FIELDS = [
   { value: "first_name", label: "First Name" },
@@ -95,6 +96,7 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
   const [matchSender, setMatchSender] = useState("");
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [allTags, setAllTags] = useState<Tag[]>([]);
+  const { deductQuos } = useQuos();
 
   useEffect(() => {
     if (open) {
@@ -173,6 +175,12 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
     }
     setStarting(true);
     try {
+      const ok = await deductQuos("form_sync_listen", 1);
+      if (!ok) {
+        toast.error("Not enough Quos. Top up to start listening.");
+        return;
+      }
+
       const body: Record<string, any> = {};
       if (formSourceId) body.form_source_id = formSourceId;
       else body.new_source_name = sourceName.trim();
@@ -449,9 +457,15 @@ const StartSyncWizard = ({ open, onClose, inboundEmail, orgId, onSaved, existing
               <Button variant="ghost" onClick={() => setStep("details")}>← Back</Button>
               <div className="flex gap-2">
                 <Button variant="ghost" onClick={onClose}>Cancel</Button>
-                <Button onClick={startListening} disabled={starting} className="gap-2">
-                  {starting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
+                <Button
+                  onClick={startListening}
+                  disabled={starting}
+                  size="lg"
+                  className="gap-2 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0 shadow-md"
+                >
+                  {starting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                   Start Listening
+                  <span className="ml-1 text-[10px] font-medium opacity-80 bg-white/15 px-1.5 py-0.5 rounded-full">1 Quo</span>
                 </Button>
               </div>
             </div>
