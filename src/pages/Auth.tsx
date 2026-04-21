@@ -215,9 +215,8 @@ const Auth = () => {
             transition={{ duration: 0.4 }}
           >
             {/* Mobile-only logo (since left column moves below on mobile) */}
-            <Link to="/" className="lg:hidden inline-flex items-center gap-2 mb-8 text-foreground/80 hover:text-foreground">
-              <Sparkles className="w-4 h-4 text-[hsl(var(--gold-dark))]" />
-              <span className="font-serif text-lg tracking-tight">EventQuo</span>
+            <Link to="/" className="lg:hidden inline-flex items-center mb-8 hover:opacity-80 transition-opacity">
+              <img src={logoDark} alt="EventQuo" className="h-7" />
             </Link>
 
             {sent ? (
