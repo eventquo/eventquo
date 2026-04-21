@@ -6,9 +6,11 @@ import { lovable } from "@/integrations/lovable/index";
 
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Mail, Loader2, Lock, Eye, EyeOff, Check, X, Quote, Sparkles } from "lucide-react";
+import { Mail, Loader2, Lock, Eye, EyeOff, Check, X, Quote } from "lucide-react";
 import { logFormAttempt } from "@/lib/logFormAttempt";
 import kelseyImg from "@/assets/testimonial-kelsey.jpg";
+import logoDark from "@/assets/logo-dark-long.png";
+import logoWhite from "@/assets/logo-eventquo-white.png";
 
 const PASSWORD_RULES = [
   { label: "One uppercase letter", test: (p: string) => /[A-Z]/.test(p) },
