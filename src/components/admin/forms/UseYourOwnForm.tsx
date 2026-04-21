@@ -2,33 +2,19 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
-  Plus,
-  Trash2,
-  Copy,
-  Check,
-  Mail,
-  Loader2,
-  ArrowRight,
-  Sparkles,
-  ChevronDown,
-  Settings2,
+  Copy, Check, Mail, Loader2, ArrowRight, Sparkles, Plus, Pencil, Trash2, AtSign, Tag as TagIcon, Inbox,
 } from "lucide-react";
 import { toast } from "sonner";
-import StartSyncWizard from "./StartSyncWizard";
+import StartSyncWizard, { type FormSource } from "./StartSyncWizard";
 
 const EVENTQUO_FIELDS = [
   { value: "first_name", label: "First Name" },
@@ -46,8 +32,15 @@ type EQField = (typeof EVENTQUO_FIELDS)[number]["value"];
 
 interface Mapping {
   id: string;
+  form_source_id: string;
   external_label: string;
   eventquo_field: EQField;
+}
+
+interface Tag {
+  id: string;
+  name: string;
+  color: string;
 }
 
 const INBOUND_DOMAIN = "leads.eventquo.com";
@@ -58,26 +51,34 @@ const fieldLabel = (v: EQField) =>
 const UseYourOwnForm = () => {
   const { orgId } = useOrgId();
   const [inboundId, setInboundId] = useState<string | null>(null);
+  const [sources, setSources] = useState<FormSource[]>([]);
   const [mappings, setMappings] = useState<Mapping[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [newLabel, setNewLabel] = useState("");
-  const [newField, setNewField] = useState<EQField>("first_name");
   const [wizardOpen, setWizardOpen] = useState(false);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [editingSource, setEditingSource] = useState<FormSource | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<FormSource | null>(null);
 
   const refresh = async () => {
     if (!orgId) return;
-    const [orgRes, mapRes] = await Promise.all([
+    const [orgRes, srcRes, mapRes, tagRes] = await Promise.all([
       supabase.from("organizations").select("org_inbound_id").eq("id", orgId).single(),
+      (supabase.from("form_sources" as any) as any)
+        .select("id, name, source_value, match_sender, auto_tag_ids, is_default")
+        .eq("org_id", orgId)
+        .order("is_default", { ascending: false })
+        .order("name", { ascending: true }),
       (supabase.from("field_mappings" as any) as any)
-        .select("id, external_label, eventquo_field")
+        .select("id, form_source_id, external_label, eventquo_field")
         .eq("org_id", orgId)
         .order("created_at", { ascending: true }),
+      supabase.from("tags").select("id, name, color").eq("org_id", orgId),
     ]);
     setInboundId((orgRes.data as any)?.org_inbound_id ?? null);
+    setSources((srcRes.data as FormSource[]) || []);
     setMappings((mapRes.data as Mapping[]) || []);
+    setTags((tagRes.data as Tag[]) || []);
     setLoading(false);
   };
 
@@ -97,29 +98,6 @@ const UseYourOwnForm = () => {
     setTimeout(() => setCopied(false), 1800);
   };
 
-  const addMapping = async () => {
-    const label = newLabel.trim();
-    if (!label) {
-      toast.error("Enter the label your form uses");
-      return;
-    }
-    if (!orgId) return;
-    setSaving(true);
-    const { data, error } = await (supabase.from("field_mappings" as any) as any)
-      .insert({ org_id: orgId, external_label: label, eventquo_field: newField })
-      .select()
-      .single();
-    setSaving(false);
-    if (error) {
-      toast.error(error.code === "23505" ? "That label is already mapped" : "Failed to add mapping");
-      return;
-    }
-    setMappings((prev) => [...prev, data as Mapping]);
-    setNewLabel("");
-    setNewField("first_name");
-    toast.success("Mapping added");
-  };
-
   const removeMapping = async (id: string) => {
     setMappings((prev) => prev.filter((m) => m.id !== id));
     const { error } = await (supabase.from("field_mappings" as any) as any).delete().eq("id", id);
@@ -133,6 +111,20 @@ const UseYourOwnForm = () => {
       .eq("id", id);
   };
 
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    const { error } = await (supabase.from("form_sources" as any) as any)
+      .delete()
+      .eq("id", deleteTarget.id);
+    if (error) {
+      toast.error("Failed to delete source");
+    } else {
+      toast.success(`Deleted "${deleteTarget.name}"`);
+      setDeleteTarget(null);
+      refresh();
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex justify-center py-12">
@@ -143,7 +135,6 @@ const UseYourOwnForm = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header / Inbound Email + Start Sync CTA */}
       <div className="rounded-xl border border-border bg-card p-6">
         <div className="flex items-start gap-4">
           <div className="w-10 h-10 rounded-xl bg-icon-sky flex items-center justify-center shrink-0">
@@ -152,8 +143,8 @@ const UseYourOwnForm = () => {
           <div className="flex-1 min-w-0">
             <h3 className="text-base font-semibold text-foreground">Your inbound lead address</h3>
             <p className="text-sm text-muted-foreground mt-1">
-              Have your form's notification emails sent here. Click <strong>Start Sync</strong>,
-              submit your form once, and we'll detect the fields for you to map.
+              Point any external form's notification email to this address. Then add a <strong>Form Source</strong> below
+              for each form so we can route, tag, and map them automatically.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <code className="flex-1 min-w-[220px] px-4 py-3 rounded-lg bg-muted/60 border border-border font-mono text-sm text-foreground select-all">
@@ -163,149 +154,179 @@ const UseYourOwnForm = () => {
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 {copied ? "Copied" : "Copy"}
               </Button>
-              <Button
-                onClick={() => setWizardOpen(true)}
-                disabled={!inboundEmail}
-                className="gap-2 bg-gradient-to-r from-primary to-accent hover:opacity-90 text-primary-foreground"
-              >
-                <Sparkles className="w-4 h-4" />
-                Start Sync
-              </Button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Mapped fields summary */}
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="p-5 border-b border-border flex items-center justify-between">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h3 className="text-base font-semibold text-foreground">Active field mappings</h3>
-            <p className="text-xs text-muted-foreground mt-1">
-              These determine how incoming form fields turn into EventQuo contacts.
+            <h3 className="text-base font-semibold text-foreground">Form Sources</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              One per external form (e.g. Wedding Wire, The Knot, Squarespace).
             </p>
           </div>
-          {mappings.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setWizardOpen(true)}
-              className="gap-2"
-            >
-              <Sparkles className="w-3.5 h-3.5" /> Re-detect
-            </Button>
-          )}
+          <Button
+            onClick={() => { setEditingSource(null); setWizardOpen(true); }}
+            disabled={!inboundEmail}
+            className="gap-2 bg-gradient-to-r from-primary to-accent hover:opacity-90 text-primary-foreground"
+          >
+            <Plus className="w-4 h-4" />
+            Add Form Source
+          </Button>
         </div>
 
-        {mappings.length === 0 ? (
-          <div className="p-10 text-center">
+        {sources.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center">
             <div className="w-12 h-12 rounded-full bg-muted/40 flex items-center justify-center mx-auto mb-3">
               <Sparkles className="w-5 h-5 text-muted-foreground" />
             </div>
-            <p className="text-sm text-foreground font-medium">No mappings yet</p>
+            <p className="text-sm text-foreground font-medium">No form sources yet</p>
             <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-              Click <strong>Start Sync</strong> above to send a sample submission — we'll detect every field for you.
+              Click <strong>Add Form Source</strong> to connect your first external form.
             </p>
           </div>
         ) : (
-          <ul className="divide-y divide-border">
-            {mappings.map((m) => (
-              <li
-                key={m.id}
-                className="grid grid-cols-[1fr_auto_1fr_auto] gap-3 items-center px-5 py-3 hover:bg-muted/20 transition-colors"
-              >
-                <div className="px-3 py-2 rounded-md bg-muted/40 border border-border font-mono text-sm text-foreground truncate">
-                  {m.external_label}
+          <div className="space-y-3">
+            {sources.map((source) => {
+              const sourceMappings = mappings.filter((m) => m.form_source_id === source.id);
+              const sourceTags = (source.auto_tag_ids || [])
+                .map((id) => tags.find((t) => t.id === id))
+                .filter(Boolean) as Tag[];
+
+              return (
+                <div key={source.id} className="rounded-xl border border-border bg-card overflow-hidden">
+                  <div className="p-5 border-b border-border bg-muted/10">
+                    <div className="flex items-start justify-between gap-4 flex-wrap">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="text-base font-semibold text-foreground">{source.name}</h4>
+                          {source.is_default && (
+                            <Badge variant="secondary" className="text-[10px] uppercase tracking-wide">Default</Badge>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-muted-foreground">
+                          {source.match_sender ? (
+                            <span className="inline-flex items-center gap-1.5">
+                              <AtSign className="w-3 h-3" />
+                              <code className="font-mono text-[11px] text-foreground">{source.match_sender}</code>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 italic">
+                              <AtSign className="w-3 h-3" /> No sender filter
+                            </span>
+                          )}
+                          <span className="inline-flex items-center gap-1.5">
+                            Source: <strong className="text-foreground font-medium">{source.source_value || source.name}</strong>
+                          </span>
+                        </div>
+                        {sourceTags.length > 0 && (
+                          <div className="flex items-center flex-wrap gap-1.5 mt-2">
+                            <TagIcon className="w-3 h-3 text-muted-foreground" />
+                            {sourceTags.map((t) => (
+                              <Badge key={t.id} style={{ backgroundColor: t.color, color: "white" }} className="border-0 text-[10px]">
+                                {t.name}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => { setEditingSource(source); setWizardOpen(true); }}
+                          className="gap-1.5"
+                        >
+                          <Pencil className="w-3.5 h-3.5" /> Edit
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDeleteTarget(source)}
+                          className="text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {sourceMappings.length === 0 ? (
+                    <div className="p-6 text-center text-xs text-muted-foreground">
+                      <Inbox className="w-5 h-5 mx-auto mb-2 text-muted-foreground/60" />
+                      No fields mapped yet. Click <strong>Edit</strong> to send a test and map them.
+                    </div>
+                  ) : (
+                    <ul className="divide-y divide-border">
+                      {sourceMappings.map((m) => (
+                        <li
+                          key={m.id}
+                          className="grid grid-cols-[1fr_auto_1fr_auto] gap-3 items-center px-5 py-2.5 hover:bg-muted/20 transition-colors"
+                        >
+                          <div className="px-3 py-1.5 rounded-md bg-muted/40 border border-border font-mono text-xs text-foreground truncate">
+                            {m.external_label}
+                          </div>
+                          <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+                          <Select
+                            value={m.eventquo_field}
+                            onValueChange={(v) => updateMappingField(m.id, v as EQField)}
+                          >
+                            <SelectTrigger className="h-8 text-xs">
+                              <SelectValue>{fieldLabel(m.eventquo_field)}</SelectValue>
+                            </SelectTrigger>
+                            <SelectContent>
+                              {EVENTQUO_FIELDS.map((f) => (
+                                <SelectItem key={f.value} value={f.value}>
+                                  {f.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <button
+                            onClick={() => removeMapping(m.id)}
+                            className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded-md hover:bg-destructive/10"
+                            aria-label="Remove mapping"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
-                <ArrowRight className="w-4 h-4 text-muted-foreground" />
-                <Select
-                  value={m.eventquo_field}
-                  onValueChange={(v) => updateMappingField(m.id, v as EQField)}
-                >
-                  <SelectTrigger>
-                    <SelectValue>{fieldLabel(m.eventquo_field)}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {EVENTQUO_FIELDS.map((f) => (
-                      <SelectItem key={f.value} value={f.value}>
-                        {f.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <button
-                  onClick={() => removeMapping(m.id)}
-                  className="text-muted-foreground hover:text-destructive transition-colors p-2 rounded-lg hover:bg-destructive/10"
-                  aria-label="Remove mapping"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </li>
-            ))}
-          </ul>
+              );
+            })}
+          </div>
         )}
       </div>
 
-      {/* Advanced / manual */}
-      <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
-        <div className="rounded-xl border border-border bg-card overflow-hidden">
-          <CollapsibleTrigger className="w-full flex items-center justify-between p-5 hover:bg-muted/20 transition-colors">
-            <div className="flex items-center gap-3">
-              <Settings2 className="w-4 h-4 text-muted-foreground" />
-              <div className="text-left">
-                <p className="text-sm font-semibold text-foreground">Manual mapping (advanced)</p>
-                <p className="text-xs text-muted-foreground">
-                  Add a mapping by hand if you already know the exact label.
-                </p>
-              </div>
-            </div>
-            <ChevronDown
-              className={`w-4 h-4 text-muted-foreground transition-transform ${
-                advancedOpen ? "rotate-180" : ""
-              }`}
-            />
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="p-5 border-t border-border bg-muted/10">
-              <div className="grid grid-cols-[1fr_auto_1fr_auto] gap-3 items-center">
-                <Input
-                  placeholder="Their form label (e.g. First_Name)"
-                  value={newLabel}
-                  onChange={(e) => setNewLabel(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") addMapping();
-                  }}
-                />
-                <ArrowRight className="w-4 h-4 text-muted-foreground" />
-                <Select value={newField} onValueChange={(v) => setNewField(v as EQField)}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="EventQuo field" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {EVENTQUO_FIELDS.map((f) => (
-                      <SelectItem key={f.value} value={f.value}>
-                        {f.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button onClick={addMapping} disabled={saving} className="gap-2">
-                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                  Add
-                </Button>
-              </div>
-            </div>
-          </CollapsibleContent>
-        </div>
-      </Collapsible>
-
       <StartSyncWizard
         open={wizardOpen}
-        onClose={() => setWizardOpen(false)}
+        onClose={() => { setWizardOpen(false); setEditingSource(null); }}
         inboundEmail={inboundEmail}
         orgId={orgId || ""}
         onSaved={refresh}
+        existingSource={editingSource}
       />
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(v) => !v && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete "{deleteTarget?.name}"?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the source and all of its field mappings. Existing contacts won't be affected.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
