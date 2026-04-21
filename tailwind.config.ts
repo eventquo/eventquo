@@ -61,6 +61,11 @@ export default {
           light: "hsl(var(--navy-light))",
           dark: "hsl(var(--navy-dark))",
         },
+        action: {
+          DEFAULT: "hsl(var(--action))",
+          foreground: "hsl(var(--action-foreground))",
+          hover: "hsl(var(--action-hover))",
+        },
         cream: "hsl(var(--cream))",
         "icon-champagne": "hsl(var(--icon-champagne))",
         "icon-sage": "hsl(var(--icon-sage))",
