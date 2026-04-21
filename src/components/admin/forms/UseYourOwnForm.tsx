@@ -11,10 +11,11 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  Copy, Check, Mail, Loader2, ArrowRight, Sparkles, Plus, Pencil, Trash2, AtSign, Tag as TagIcon, Inbox,
+  Copy, Check, Mail, Loader2, ArrowRight, Sparkles, Plus, Pencil, Trash2, AtSign, Tag as TagIcon, Inbox, Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import StartSyncWizard, { type FormSource } from "./StartSyncWizard";
+import { useQuos } from "@/hooks/useQuos";
 
 const EVENTQUO_FIELDS = [
   { value: "first_name", label: "First Name" },
