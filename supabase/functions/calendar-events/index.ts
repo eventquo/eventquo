@@ -149,14 +149,14 @@ Deno.serve(async (req) => {
     );
 
     const token = authHeader.replace("Bearer ", "");
-    const { data: claimsData, error: claimsErr } = await anonClient.auth.getClaims(token);
-    if (claimsErr || !claimsData?.claims?.sub) {
+    const { data: authData, error: authError } = await anonClient.auth.getUser(token);
+    if (authError || !authData?.user?.id) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const userId = claimsData.claims.sub as string;
+    const userId = authData.user.id;
 
     const { time_min, time_max } = await req.json();
     if (!time_min || !time_max) throw new Error("time_min and time_max required");
