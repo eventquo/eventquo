@@ -436,6 +436,26 @@ const AdminProfile = () => {
           </div>
         </div>
 
+        {/* Email Sending Defaults */}
+        <div className="p-6 bg-background border border-border rounded-xl space-y-5">
+          <h3 className="text-sm font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
+            <PenLine className="w-4 h-4" /> Email Sending Defaults
+          </h3>
+          <div className="flex items-start justify-between gap-4 rounded-lg border border-border bg-muted/30 px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-foreground">Always include my email signature</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                When on, your organization's email signature is automatically appended to one-off emails sent from a contact's page. You can still toggle it off per email.
+              </p>
+            </div>
+            <Switch
+              checked={alwaysIncludeSignature}
+              onCheckedChange={setAlwaysIncludeSignature}
+              className="mt-0.5 shrink-0"
+            />
+          </div>
+        </div>
+
         <Button type="submit" disabled={saving} className="gap-2">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Save Changes
