@@ -149,6 +149,7 @@ const ConfigPanel = (props: ConfigPanelProps) => {
 
   const [stopTagSearch, setStopTagSearch] = useState("");
   const [removeTagSearch, setRemoveTagSearch] = useState("");
+  const { lists: todoLists } = useTodoLists();
   const isEdgeSelected = !!selectedEdgeId && !selectedNodeId;
   if (!selectedNodeId && !selectedEdgeId) return null;
 
