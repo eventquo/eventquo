@@ -1746,6 +1746,29 @@ const AdminClientDetail = () => {
                 </div>
               )}
 
+              {/* Signature toggle — email only */}
+              {composeMode === "email" && (
+                <div className="shrink-0 flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-3 py-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <PenLine className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-foreground">Include email signature</p>
+                      <p className="text-[10px] text-muted-foreground truncate">
+                        {emailSignature.trim()
+                          ? (alwaysIncludeSignature ? "Default: on (change in My Profile)" : "Default: off (change in My Profile)")
+                          : "Add a signature in your account wizard to enable"}
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={includeSignature}
+                    onCheckedChange={setIncludeSignature}
+                    disabled={!emailSignature.trim()}
+                    className="shrink-0"
+                  />
+                </div>
+              )}
+
               {/* Footer */}
               <div className="shrink-0 space-y-3 pt-2 border-t border-border">
                 {composeMode === "email" && (
