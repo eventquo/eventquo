@@ -2,12 +2,13 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Loader2, Save, Pencil, Camera, User, Phone, MapPin, Globe, MessageSquareQuote, Mail, Smartphone, Hash, Briefcase } from "lucide-react";
+import { Loader2, Save, Pencil, Camera, User, Phone, MapPin, Globe, MessageSquareQuote, Mail, Smartphone, Hash, Briefcase, PenLine } from "lucide-react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
 const AdminProfile = () => {
@@ -23,6 +24,7 @@ const AdminProfile = () => {
   const [companySlogan, setCompanySlogan] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [alwaysIncludeSignature, setAlwaysIncludeSignature] = useState(false);
   const [profileExists, setProfileExists] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -41,7 +43,7 @@ const AdminProfile = () => {
     (async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("full_name, email, phone, first_name, last_name, address, website, company_slogan, company_name, job_title, mobile_phone, phone_extension, avatar_url")
+        .select("full_name, email, phone, first_name, last_name, address, website, company_slogan, company_name, job_title, mobile_phone, phone_extension, avatar_url, always_include_signature")
         .eq("id", user.id)
         .maybeSingle();
 
@@ -62,6 +64,7 @@ const AdminProfile = () => {
         setCompanySlogan((data as any).company_slogan || "");
         setCompanyName((data as any).company_name || "");
         setAvatarUrl((data as any).avatar_url || null);
+        setAlwaysIncludeSignature(!!(data as any).always_include_signature);
       } else {
         setProfileExists(false);
         const fullName = String(user.user_metadata?.full_name || "").trim();
@@ -93,6 +96,7 @@ const AdminProfile = () => {
       website: website.trim() || null,
       company_slogan: companySlogan.trim() || null,
       company_name: companyName.trim() || null,
+      always_include_signature: alwaysIncludeSignature,
       ...overrides,
     };
   };
@@ -428,6 +432,26 @@ const AdminProfile = () => {
               onChange={(e) => setWebsite(e.target.value)}
               placeholder="www.yourcompany.com"
               className="mt-1.5"
+            />
+          </div>
+        </div>
+
+        {/* Email Sending Defaults */}
+        <div className="p-6 bg-background border border-border rounded-xl space-y-5">
+          <h3 className="text-sm font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
+            <PenLine className="w-4 h-4" /> Email Sending Defaults
+          </h3>
+          <div className="flex items-start justify-between gap-4 rounded-lg border border-border bg-muted/30 px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-foreground">Always include my email signature</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                When on, your organization's email signature is automatically appended to one-off emails sent from a contact's page. You can still toggle it off per email.
+              </p>
+            </div>
+            <Switch
+              checked={alwaysIncludeSignature}
+              onCheckedChange={setAlwaysIncludeSignature}
+              className="mt-0.5 shrink-0"
             />
           </div>
         </div>

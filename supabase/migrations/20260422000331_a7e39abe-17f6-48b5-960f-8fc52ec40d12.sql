@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS always_include_signature boolean NOT NULL DEFAULT false;

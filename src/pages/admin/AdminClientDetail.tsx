@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent as AlertContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle as AlertTitle } from "@/components/ui/alert-dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle, MousePointerClick, AlertTriangle, Voicemail, Instagram, Facebook, ExternalLink, Linkedin, Globe, FolderOpen, Sparkles, Wand2 } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle, MousePointerClick, AlertTriangle, Voicemail, Instagram, Facebook, ExternalLink, Linkedin, Globe, FolderOpen, Sparkles, Wand2, PenLine } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -196,6 +196,11 @@ const AdminClientDetail = () => {
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
   const [composeTagId, setComposeTagId] = useState<string | null>(null);
   const [showAiWriter, setShowAiWriter] = useState(false);
+
+  // Email signature
+  const [emailSignature, setEmailSignature] = useState<string>("");
+  const [alwaysIncludeSignature, setAlwaysIncludeSignature] = useState(false);
+  const [includeSignature, setIncludeSignature] = useState(false);
 
   // Stripe card on file
   const [hasStripeKey, setHasStripeKey] = useState(false);
@@ -459,6 +464,19 @@ const AdminClientDetail = () => {
     }
   };
 
+  // Load org email signature + user always-on preference
+  useEffect(() => {
+    if (!orgId || !user) return;
+    (async () => {
+      const [{ data: orgData }, { data: profData }] = await Promise.all([
+        (supabase.from("organizations").select("email_signature").eq("id", orgId).maybeSingle() as any),
+        (supabase.from("profiles").select("always_include_signature").eq("id", user.id).maybeSingle() as any),
+      ]);
+      setEmailSignature(((orgData as any)?.email_signature as string) || "");
+      setAlwaysIncludeSignature(!!(profData as any)?.always_include_signature);
+    })();
+  }, [orgId, user]);
+
   const openCompose = async (mode: "email" | "sms") => {
     setComposeMode(mode);
     setComposeSubject("");
@@ -466,6 +484,7 @@ const AdminClientDetail = () => {
     setComposeFile(null);
     setShowTemplates(false);
     setComposeTagId(null);
+    setIncludeSignature(mode === "email" && alwaysIncludeSignature && !!emailSignature);
     // Fetch message templates
     const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").eq("org_id", orgId).order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
@@ -507,7 +526,12 @@ const AdminClientDetail = () => {
       setUploadingFile(false);
     }
 
-    const plainBody = htmlToPlain(composeBody);
+    // Build outgoing body — optionally append signature for emails
+    const sigHtml = (composeMode === "email" && includeSignature && emailSignature.trim())
+      ? `<br/><br/>--<br/>${emailSignature.replace(/\n/g, "<br/>")}`
+      : "";
+    const outgoingBody = composeMode === "email" ? `${composeBody}${sigHtml}` : composeBody;
+    const plainBody = htmlToPlain(outgoingBody);
 
     if (composeMode === "email" && client.email) {
       if (hasConnectedInbox) {
@@ -516,7 +540,7 @@ const AdminClientDetail = () => {
           const sendPayload: Record<string, unknown> = {
             to: [client.email],
             subject: composeSubject,
-            body: composeBody,
+            body: outgoingBody,
             client_id: clientId,
           };
 
@@ -560,7 +584,7 @@ const AdminClientDetail = () => {
       } else {
         // Fallback: open default email client
         const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
-        await copyAndOpenMailto({ to: client.email, subject: composeSubject, htmlBody: composeBody });
+        await copyAndOpenMailto({ to: client.email, subject: composeSubject, htmlBody: outgoingBody });
         toast.success("Formatted email copied — paste into your email body");
       }
     } else if (composeMode === "sms" && client.phone) {
@@ -586,8 +610,8 @@ const AdminClientDetail = () => {
     // Log as note for non-connected flows (connected inbox stores email body in emails table)
     if (!hasConnectedInbox || composeMode !== "email") {
       const noteContent = composeMode === "email"
-        ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${composeBody}`
-        : composeBody;
+        ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${outgoingBody}`
+        : outgoingBody;
 
       if (noteContent.trim() || fileUrl) {
         await supabase.from("client_comments").insert({
@@ -1719,6 +1743,29 @@ const AdminClientDetail = () => {
                       <input type="file" className="hidden" onChange={handleFileSelect} />
                     </label>
                   )}
+                </div>
+              )}
+
+              {/* Signature toggle — email only */}
+              {composeMode === "email" && (
+                <div className="shrink-0 flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-3 py-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <PenLine className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-foreground">Include email signature</p>
+                      <p className="text-[10px] text-muted-foreground truncate">
+                        {emailSignature.trim()
+                          ? (alwaysIncludeSignature ? "Default: on (change in My Profile)" : "Default: off (change in My Profile)")
+                          : "Add a signature in your account wizard to enable"}
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={includeSignature}
+                    onCheckedChange={setIncludeSignature}
+                    disabled={!emailSignature.trim()}
+                    className="shrink-0"
+                  />
                 </div>
               )}
 
