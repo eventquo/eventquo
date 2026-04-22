@@ -396,8 +396,8 @@ const AdminClientDetail = () => {
   const openEdit = () => {
     if (!client) return;
     setEditForm({
-      first_name: client.first_name,
-      last_name: client.last_name,
+      first_name: client.first_name || "",
+      last_name: client.last_name || "",
       email: client.email || "",
       phone: client.phone || "",
       notes: client.notes || "",
@@ -423,27 +423,27 @@ const AdminClientDetail = () => {
     setSaving(true);
     try {
       const { error } = await (supabase.from("clients").update({
-        first_name: editForm.first_name.trim(),
-        last_name: editForm.last_name.trim() || null,
-        email: editForm.email.trim() || null,
-        phone: editForm.phone.trim() || null,
-        notes: editForm.notes.trim() || null,
+        first_name: (editForm.first_name || "").trim(),
+        last_name: (editForm.last_name || "").trim() || null,
+        email: (editForm.email || "").trim() || null,
+        phone: (editForm.phone || "").trim() || null,
+        notes: (editForm.notes || "").trim() || null,
         client_type: editForm.client_type as any,
-        source: editForm.source.trim() || null,
-        location: editForm.location.trim() || null,
-        company_name: editForm.company_name.trim() || null,
-        instagram: editForm.instagram.trim() || null,
-        facebook: editForm.facebook.trim() || null,
-        x_handle: editForm.x_handle.trim() || null,
-        linkedin: editForm.linkedin.trim() || null,
-        tiktok: editForm.tiktok.trim() || null,
-        website: editForm.website.trim() || null,
-        address: editForm.address.trim() || null,
+        source: (editForm.source || "").trim() || null,
+        location: (editForm.location || "").trim() || null,
+        company_name: (editForm.company_name || "").trim() || null,
+        instagram: (editForm.instagram || "").trim() || null,
+        facebook: (editForm.facebook || "").trim() || null,
+        x_handle: (editForm.x_handle || "").trim() || null,
+        linkedin: (editForm.linkedin || "").trim() || null,
+        tiktok: (editForm.tiktok || "").trim() || null,
+        website: (editForm.website || "").trim() || null,
+        address: (editForm.address || "").trim() || null,
         owner_user_id: editForm.owner_user_id || null,
       } as any).eq("id", clientId) as any);
       if (error) {
         console.error("Contact save error:", error);
-        toast.error("Failed to update contact");
+        toast.error(`Failed to update contact: ${error.message || error.details || "Unknown error"}`);
       } else {
         toast.success("Contact updated");
         setShowEdit(false);
@@ -456,9 +456,9 @@ const AdminClientDetail = () => {
           }
         }
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Contact save exception:", err);
-      toast.error("Failed to update contact");
+      toast.error(`Failed to update contact: ${err?.message || "Unexpected error"}`);
     } finally {
       setSaving(false);
     }
