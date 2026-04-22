@@ -396,8 +396,8 @@ const AdminClientDetail = () => {
   const openEdit = () => {
     if (!client) return;
     setEditForm({
-      first_name: client.first_name,
-      last_name: client.last_name,
+      first_name: client.first_name || "",
+      last_name: client.last_name || "",
       email: client.email || "",
       phone: client.phone || "",
       notes: client.notes || "",
