@@ -584,7 +584,7 @@ const AdminClientDetail = () => {
       } else {
         // Fallback: open default email client
         const { copyAndOpenMailto } = await import("@/lib/clipboard-email");
-        await copyAndOpenMailto({ to: client.email, subject: composeSubject, htmlBody: composeBody });
+        await copyAndOpenMailto({ to: client.email, subject: composeSubject, htmlBody: outgoingBody });
         toast.success("Formatted email copied — paste into your email body");
       }
     } else if (composeMode === "sms" && client.phone) {
@@ -610,8 +610,8 @@ const AdminClientDetail = () => {
     // Log as note for non-connected flows (connected inbox stores email body in emails table)
     if (!hasConnectedInbox || composeMode !== "email") {
       const noteContent = composeMode === "email"
-        ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${composeBody}`
-        : composeBody;
+        ? `${composeSubject ? `Subject: ${composeSubject}\n\n` : ""}${outgoingBody}`
+        : outgoingBody;
 
       if (noteContent.trim() || fileUrl) {
         await supabase.from("client_comments").insert({
