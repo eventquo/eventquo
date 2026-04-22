@@ -2,12 +2,13 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Loader2, Save, Pencil, Camera, User, Phone, MapPin, Globe, MessageSquareQuote, Mail, Smartphone, Hash, Briefcase } from "lucide-react";
+import { Loader2, Save, Pencil, Camera, User, Phone, MapPin, Globe, MessageSquareQuote, Mail, Smartphone, Hash, Briefcase, PenLine } from "lucide-react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
 const AdminProfile = () => {
@@ -23,6 +24,7 @@ const AdminProfile = () => {
   const [companySlogan, setCompanySlogan] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [alwaysIncludeSignature, setAlwaysIncludeSignature] = useState(false);
   const [profileExists, setProfileExists] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -41,7 +43,7 @@ const AdminProfile = () => {
     (async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("full_name, email, phone, first_name, last_name, address, website, company_slogan, company_name, job_title, mobile_phone, phone_extension, avatar_url")
+        .select("full_name, email, phone, first_name, last_name, address, website, company_slogan, company_name, job_title, mobile_phone, phone_extension, avatar_url, always_include_signature")
         .eq("id", user.id)
         .maybeSingle();
 
@@ -62,6 +64,7 @@ const AdminProfile = () => {
         setCompanySlogan((data as any).company_slogan || "");
         setCompanyName((data as any).company_name || "");
         setAvatarUrl((data as any).avatar_url || null);
+        setAlwaysIncludeSignature(!!(data as any).always_include_signature);
       } else {
         setProfileExists(false);
         const fullName = String(user.user_metadata?.full_name || "").trim();
@@ -93,6 +96,7 @@ const AdminProfile = () => {
       website: website.trim() || null,
       company_slogan: companySlogan.trim() || null,
       company_name: companyName.trim() || null,
+      always_include_signature: alwaysIncludeSignature,
       ...overrides,
     };
   };
