@@ -443,7 +443,7 @@ const AdminClientDetail = () => {
       } as any).eq("id", clientId) as any);
       if (error) {
         console.error("Contact save error:", error);
-        toast.error("Failed to update contact");
+        toast.error(`Failed to update contact: ${error.message || error.details || "Unknown error"}`);
       } else {
         toast.success("Contact updated");
         setShowEdit(false);
@@ -456,9 +456,9 @@ const AdminClientDetail = () => {
           }
         }
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Contact save exception:", err);
-      toast.error("Failed to update contact");
+      toast.error(`Failed to update contact: ${err?.message || "Unexpected error"}`);
     } finally {
       setSaving(false);
     }
