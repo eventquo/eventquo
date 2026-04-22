@@ -5248,6 +5248,7 @@ export type Database = {
       profiles: {
         Row: {
           address: string | null
+          always_include_signature: boolean
           avatar_url: string | null
           company_name: string | null
           company_slogan: string | null
@@ -5269,6 +5270,7 @@ export type Database = {
         }
         Insert: {
           address?: string | null
+          always_include_signature?: boolean
           avatar_url?: string | null
           company_name?: string | null
           company_slogan?: string | null
@@ -5290,6 +5292,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          always_include_signature?: boolean
           avatar_url?: string | null
           company_name?: string | null
           company_slogan?: string | null
