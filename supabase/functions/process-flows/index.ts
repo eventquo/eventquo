@@ -1975,12 +1975,25 @@ async function executeCreateTodo(
   runId: string
 ) {
   const cfg = step?.conditions?.action_config || {};
+  const condRoot = step?.conditions || {};
   const isExplode = !step.is_batch;
-  const priority = cfg.priority || flow.conditions?.[`step_${step.id}_priority`] || "medium";
+  const priority = cfg.priority || condRoot.priority || flow.conditions?.[`step_${step.id}_priority`] || "medium";
 
   const { data: orgData } = await supabase
     .from("organizations").select("owner_id").eq("id", flow.org_id).single();
   const createdBy = orgData?.owner_id || flow.org_id;
+
+  // Resolve list_id: explicit choice → fallback to org's "general" system list
+  let listId: string | null = cfg.list_id || condRoot.list_id || null;
+  if (!listId) {
+    const { data: generalList } = await supabase
+      .from("todo_lists")
+      .select("id")
+      .eq("org_id", flow.org_id)
+      .eq("system_key", "general")
+      .maybeSingle();
+    listId = generalList?.id || null;
+  }
 
   if (isExplode && enrollment.entity_type === "contact") {
     const { data: client } = await supabase
@@ -1996,6 +2009,7 @@ async function executeCreateTodo(
         title, description,
         org_id: flow.org_id, created_by: createdBy, client_id: enrollment.entity_id,
         source: "flow", flow_step_id: step.id, priority, status: "open",
+        list_id: listId,
         assigned_to: resolveAssignee(cfg, createdBy, client?.owner_user_id || null),
         due_date: resolveDueDate(cfg),
       })
@@ -2011,6 +2025,7 @@ async function executeCreateTodo(
         org_id: flow.org_id, created_by: createdBy,
         client_id: enrollment.entity_type === "contact" ? enrollment.entity_id : null,
         source: "flow", flow_step_id: step.id, priority, status: "open",
+        list_id: listId,
         assigned_to: resolveAssignee(cfg, createdBy, null),
         due_date: resolveDueDate(cfg),
       })
