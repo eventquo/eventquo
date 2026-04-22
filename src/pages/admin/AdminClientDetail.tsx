@@ -464,6 +464,19 @@ const AdminClientDetail = () => {
     }
   };
 
+  // Load org email signature + user always-on preference
+  useEffect(() => {
+    if (!orgId || !user) return;
+    (async () => {
+      const [{ data: orgData }, { data: profData }] = await Promise.all([
+        (supabase.from("organizations").select("email_signature").eq("id", orgId).maybeSingle() as any),
+        (supabase.from("profiles").select("always_include_signature").eq("id", user.id).maybeSingle() as any),
+      ]);
+      setEmailSignature(((orgData as any)?.email_signature as string) || "");
+      setAlwaysIncludeSignature(!!(profData as any)?.always_include_signature);
+    })();
+  }, [orgId, user]);
+
   const openCompose = async (mode: "email" | "sms") => {
     setComposeMode(mode);
     setComposeSubject("");
@@ -471,6 +484,7 @@ const AdminClientDetail = () => {
     setComposeFile(null);
     setShowTemplates(false);
     setComposeTagId(null);
+    setIncludeSignature(mode === "email" && alwaysIncludeSignature && !!emailSignature);
     // Fetch message templates
     const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").eq("org_id", orgId).order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
