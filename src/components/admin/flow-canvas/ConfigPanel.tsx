@@ -814,6 +814,24 @@ const ConfigPanel = (props: ConfigPanelProps) => {
                   </Select>
                 </div>
                 <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">List</label>
+                  <Select
+                    value={getStepCond(step).list_id || "__general__"}
+                    onValueChange={(v) => updateStepCond(step, "list_id", v === "__general__" ? null : v)}
+                  >
+                    <SelectTrigger className="h-9 text-sm">
+                      <SelectValue placeholder="General" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__general__">General (default)</SelectItem>
+                      {todoLists.filter(l => l.system_key !== "general").map(l => (
+                        <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[11px] text-muted-foreground">If no list is chosen, tasks land in General.</p>
+                </div>
+                <div className="space-y-1.5">
                   <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Priority</label>
                   <Select
                     value={getStepCond(step).priority || flow.conditions?.[`step_${step.id}_priority`] || "medium"}
