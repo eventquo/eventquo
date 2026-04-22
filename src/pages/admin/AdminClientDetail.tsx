@@ -526,7 +526,12 @@ const AdminClientDetail = () => {
       setUploadingFile(false);
     }
 
-    const plainBody = htmlToPlain(composeBody);
+    // Build outgoing body — optionally append signature for emails
+    const sigHtml = (composeMode === "email" && includeSignature && emailSignature.trim())
+      ? `<br/><br/>--<br/>${emailSignature.replace(/\n/g, "<br/>")}`
+      : "";
+    const outgoingBody = composeMode === "email" ? `${composeBody}${sigHtml}` : composeBody;
+    const plainBody = htmlToPlain(outgoingBody);
 
     if (composeMode === "email" && client.email) {
       if (hasConnectedInbox) {
@@ -535,7 +540,7 @@ const AdminClientDetail = () => {
           const sendPayload: Record<string, unknown> = {
             to: [client.email],
             subject: composeSubject,
-            body: composeBody,
+            body: outgoingBody,
             client_id: clientId,
           };
 
