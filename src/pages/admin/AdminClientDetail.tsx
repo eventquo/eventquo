@@ -197,6 +197,11 @@ const AdminClientDetail = () => {
   const [composeTagId, setComposeTagId] = useState<string | null>(null);
   const [showAiWriter, setShowAiWriter] = useState(false);
 
+  // Email signature
+  const [emailSignature, setEmailSignature] = useState<string>("");
+  const [alwaysIncludeSignature, setAlwaysIncludeSignature] = useState(false);
+  const [includeSignature, setIncludeSignature] = useState(false);
+
   // Stripe card on file
   const [hasStripeKey, setHasStripeKey] = useState(false);
   const [cardInfo, setCardInfo] = useState<{ has_card: boolean; last4?: string; brand?: string; exp_month?: number; exp_year?: number } | null>(null);
