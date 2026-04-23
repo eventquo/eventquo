@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "EventQuo Migrator",
+  "version": "1.0.0",
+  "description": "Auto-pilot CRM migration: scrape contacts, events and invoices from your old CRM into EventQuo.",
+  "permissions": ["scripting", "storage", "tabs", "activeTab"],
+  "host_permissions": [
+    "https://*.honeybook.com/*",
+    "https://*.dubsado.com/*",
+    "https://*.aisleplanner.com/*",
+    "https://*.17hats.com/*",
+    "https://wbidlizbdvoqneagxddb.supabase.co/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "EventQuo Migrator"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.honeybook.com/*",
+        "https://*.dubsado.com/*",
+        "https://*.aisleplanner.com/*",
+        "https://*.17hats.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "48": "icon.png",
+    "128": "icon.png"
+  }
+}
