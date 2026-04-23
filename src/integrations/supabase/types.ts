@@ -4218,6 +4218,119 @@ export type Database = {
           },
         ]
       }
+      migration_items: {
+        Row: {
+          created_at: string
+          entity_type: string
+          error_message: string | null
+          id: string
+          mapped_payload: Json
+          org_id: string
+          raw_payload: Json
+          run_id: string
+          status: string
+          target_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          entity_type: string
+          error_message?: string | null
+          id?: string
+          mapped_payload?: Json
+          org_id: string
+          raw_payload?: Json
+          run_id: string
+          status?: string
+          target_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          entity_type?: string
+          error_message?: string | null
+          id?: string
+          mapped_payload?: Json
+          org_id?: string
+          raw_payload?: Json
+          run_id?: string
+          status?: string
+          target_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "migration_items_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "migration_items_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "migration_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      migration_runs: {
+        Row: {
+          completed_at: string | null
+          connection_token: string
+          created_at: string
+          id: string
+          last_heartbeat_at: string
+          org_id: string
+          source: string
+          started_at: string
+          status: string
+          total_imported: number
+          total_scraped: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          connection_token?: string
+          created_at?: string
+          id?: string
+          last_heartbeat_at?: string
+          org_id: string
+          source?: string
+          started_at?: string
+          status?: string
+          total_imported?: number
+          total_scraped?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          connection_token?: string
+          created_at?: string
+          id?: string
+          last_heartbeat_at?: string
+          org_id?: string
+          source?: string
+          started_at?: string
+          status?: string
+          total_imported?: number
+          total_scraped?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "migration_runs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       onboarding_progress: {
         Row: {
           created_at: string
