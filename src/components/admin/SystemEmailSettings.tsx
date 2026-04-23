@@ -1,0 +1,483 @@
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import {
+  Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter,
+} from "@/components/ui/sheet";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Loader2, Mail, RefreshCcw, Send, Eye, Edit3 } from "lucide-react";
+import { toast } from "sonner";
+import RichTextEditor from "@/components/admin/RichTextEditor";
+
+interface Definition {
+  key: string;
+  category: string;
+  label: string;
+  description: string | null;
+  default_subject: string;
+  default_body_html: string;
+  available_tokens: Array<{ key: string; description: string }>;
+  sort_order: number;
+}
+
+interface Setting {
+  id?: string;
+  org_id: string;
+  email_key: string;
+  enabled: boolean;
+  subject: string | null;
+  body_html: string | null;
+}
+
+const CATEGORY_LABELS: Record<string, string> = {
+  portal: "Client Portal",
+  invoices: "Invoices",
+  bookings: "Bookings",
+  forms: "Forms",
+  itinerary: "Itinerary",
+  vendors: "Vendors",
+  team: "Team",
+  chat: "Chat",
+};
+
+const CATEGORY_ORDER = ["portal", "invoices", "bookings", "forms", "itinerary", "vendors", "team", "chat"];
+
+export default function SystemEmailSettings() {
+  const { orgId, loading: orgLoading } = useOrgId();
+  const [definitions, setDefinitions] = useState<Definition[]>([]);
+  const [settings, setSettings] = useState<Record<string, Setting>>({});
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState<Definition | null>(null);
+
+  const load = async () => {
+    if (!orgId) return;
+    setLoading(true);
+    const [defsRes, settingsRes] = await Promise.all([
+      supabase
+        .from("system_email_definitions")
+        .select("*")
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("system_email_settings")
+        .select("*")
+        .eq("org_id", orgId),
+    ]);
+
+    if (defsRes.error) {
+      toast.error("Failed to load email definitions");
+    } else {
+      setDefinitions((defsRes.data || []) as unknown as Definition[]);
+    }
+
+    const map: Record<string, Setting> = {};
+    (settingsRes.data || []).forEach((row: any) => {
+      map[row.email_key] = row;
+    });
+    setSettings(map);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    if (orgId) load();
+  }, [orgId]);
+
+  const grouped = useMemo(() => {
+    const out: Record<string, Definition[]> = {};
+    definitions.forEach((d) => {
+      if (!out[d.category]) out[d.category] = [];
+      out[d.category].push(d);
+    });
+    return out;
+  }, [definitions]);
+
+  const isEnabled = (key: string) => settings[key]?.enabled ?? true;
+  const isCustomized = (key: string) => {
+    const s = settings[key];
+    if (!s) return false;
+    return Boolean(s.subject || s.body_html);
+  };
+
+  const upsertSetting = async (key: string, patch: Partial<Setting>) => {
+    if (!orgId) return;
+    const existing = settings[key];
+    const next: Setting = {
+      org_id: orgId,
+      email_key: key,
+      enabled: existing?.enabled ?? true,
+      subject: existing?.subject ?? null,
+      body_html: existing?.body_html ?? null,
+      ...patch,
+    };
+
+    const { data, error } = await supabase
+      .from("system_email_settings")
+      .upsert(next, { onConflict: "org_id,email_key" })
+      .select()
+      .maybeSingle();
+
+    if (error) {
+      toast.error("Failed to save: " + error.message);
+      return;
+    }
+    setSettings((prev) => ({ ...prev, [key]: data as Setting }));
+  };
+
+  const toggleEnabled = async (def: Definition, enabled: boolean) => {
+    await upsertSetting(def.key, { enabled });
+    toast.success(enabled ? `${def.label} enabled` : `${def.label} disabled`);
+  };
+
+  if (orgLoading || loading) {
+    return (
+      <div className="flex items-center justify-center py-16">
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight">System Emails</h2>
+          <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
+            Customize the automated emails your clients, vendors, and team
+            members receive. Toggle individual emails off, or click <strong>Edit</strong>
+            {" "}to override the subject and body. Unedited emails use the default content.
+          </p>
+        </div>
+      </div>
+
+      {CATEGORY_ORDER.filter((c) => grouped[c]?.length).map((cat) => (
+        <section key={cat} className="space-y-3">
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+              {CATEGORY_LABELS[cat] || cat}
+            </h3>
+            <div className="flex-1 h-px bg-border/50" />
+          </div>
+
+          <div className="rounded-xl border border-border/60 bg-card overflow-hidden divide-y divide-border/60">
+            {grouped[cat].map((def) => (
+              <div key={def.key} className="flex items-start gap-4 p-4">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                  <Mail className="h-4 w-4 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-sm font-semibold text-foreground">{def.label}</p>
+                    {isCustomized(def.key) && (
+                      <Badge variant="secondary" className="text-[10px] h-5">Customized</Badge>
+                    )}
+                    {!isEnabled(def.key) && (
+                      <Badge variant="outline" className="text-[10px] h-5 text-muted-foreground">
+                        Off
+                      </Badge>
+                    )}
+                  </div>
+                  {def.description && (
+                    <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                      {def.description}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <Switch
+                    checked={isEnabled(def.key)}
+                    onCheckedChange={(v) => toggleEnabled(def, v)}
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditing(def)}
+                    className="gap-1.5"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    Edit
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      {editing && (
+        <SystemEmailEditor
+          definition={editing}
+          setting={settings[editing.key]}
+          orgId={orgId!}
+          open={Boolean(editing)}
+          onClose={() => setEditing(null)}
+          onSaved={(s) => {
+            if (s) setSettings((prev) => ({ ...prev, [editing.key]: s }));
+            setEditing(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function SystemEmailEditor({
+  definition,
+  setting,
+  orgId,
+  open,
+  onClose,
+  onSaved,
+}: {
+  definition: Definition;
+  setting?: Setting;
+  orgId: string;
+  open: boolean;
+  onClose: () => void;
+  onSaved: (s: Setting | null) => void;
+}) {
+  const [subject, setSubject] = useState(setting?.subject || definition.default_subject);
+  const [body, setBody] = useState(setting?.body_html || definition.default_body_html);
+  const [saving, setSaving] = useState(false);
+  const [previewHtml, setPreviewHtml] = useState<string>("");
+  const [previewSubject, setPreviewSubject] = useState<string>("");
+  const [tab, setTab] = useState("edit");
+  const [testing, setTesting] = useState(false);
+
+  useEffect(() => {
+    setSubject(setting?.subject || definition.default_subject);
+    setBody(setting?.body_html || definition.default_body_html);
+  }, [definition.key, setting]);
+
+  const tokenOptions = (definition.available_tokens || []).map((t) => ({
+    token: `{{${t.key}}}`,
+    label: t.description || t.key,
+  }));
+
+  const handleSave = async () => {
+    setSaving(true);
+    const customSubject = subject.trim() === definition.default_subject.trim() ? null : subject;
+    const customBody = body.trim() === definition.default_body_html.trim() ? null : body;
+
+    const { data, error } = await supabase
+      .from("system_email_settings")
+      .upsert({
+        org_id: orgId,
+        email_key: definition.key,
+        enabled: setting?.enabled ?? true,
+        subject: customSubject,
+        body_html: customBody,
+      }, { onConflict: "org_id,email_key" })
+      .select()
+      .maybeSingle();
+
+    setSaving(false);
+    if (error) {
+      toast.error("Save failed: " + error.message);
+      return;
+    }
+    toast.success("Saved");
+    onSaved(data as Setting);
+  };
+
+  const handleReset = async () => {
+    if (!confirm(`Reset "${definition.label}" to default? Your custom subject and body will be discarded.`)) return;
+    setSaving(true);
+    const { data, error } = await supabase
+      .from("system_email_settings")
+      .upsert({
+        org_id: orgId,
+        email_key: definition.key,
+        enabled: setting?.enabled ?? true,
+        subject: null,
+        body_html: null,
+      }, { onConflict: "org_id,email_key" })
+      .select()
+      .maybeSingle();
+
+    setSaving(false);
+    if (error) {
+      toast.error("Reset failed: " + error.message);
+      return;
+    }
+    setSubject(definition.default_subject);
+    setBody(definition.default_body_html);
+    toast.success("Reset to default");
+    onSaved(data as Setting);
+  };
+
+  const loadPreview = async () => {
+    // Save current draft into a temporary preview by sending mode:preview
+    // We pass tokens=undefined so the function uses sample tokens, but we need
+    // to preview the *current draft* — so render locally using the same shell logic.
+    // Simplest: persist temporarily? No — call edge function but pass current body inline isn't supported.
+    // Instead, save first if dirty? We'll just call preview on the current saved version,
+    // OR render a quick local preview using the body as-is with sample tokens.
+    const sampleTokens: Record<string, string> = {
+      client_first_name: "Alex",
+      client_full_name: "Alex Morgan",
+      vendor_name: "Bloom Floral Co.",
+      trip_name: "Sample Wedding",
+      amount: "$1,250.00",
+      due_date: "January 15, 2026",
+      package_type: "Premium Coverage",
+      form_name: "Client Intake Form",
+      invite_role: "admin",
+      message_preview: "Hi! Just checking in about the timeline...",
+      action_link: "https://eventquo.com/my-trips",
+      org_name: "Your Organization",
+    };
+    const sub = (key: string, tpl: string) =>
+      tpl.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_m, k) => sampleTokens[k] ?? "");
+
+    setPreviewSubject(sub("subject", subject));
+    const innerHtml = sub("body", body);
+    setPreviewHtml(`<!DOCTYPE html><html><body style="margin:0;padding:24px;background:#f5f3ef;font-family:Georgia,serif;color:#1a2238;line-height:1.7;">
+      <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e2db;padding:32px;">${innerHtml}</div>
+    </body></html>`);
+  };
+
+  useEffect(() => {
+    if (tab === "preview") loadPreview();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, subject, body]);
+
+  const sendTest = async () => {
+    setTesting(true);
+    try {
+      // Save first so the edge function picks up the latest version
+      await supabase.from("system_email_settings").upsert({
+        org_id: orgId,
+        email_key: definition.key,
+        enabled: true, // force enabled for the test
+        subject: subject.trim() === definition.default_subject.trim() ? null : subject,
+        body_html: body.trim() === definition.default_body_html.trim() ? null : body,
+      }, { onConflict: "org_id,email_key" });
+
+      const { data, error } = await supabase.functions.invoke("send-system-email", {
+        body: { mode: "test", email_key: definition.key },
+      });
+      if (error) throw error;
+      if (data?.skipped) {
+        toast.warning(`Skipped: ${data.reason}`);
+      } else if (data?.success) {
+        toast.success("Test email sent — check your inbox");
+      } else {
+        toast.error("Send failed");
+      }
+    } catch (e: any) {
+      toast.error(e.message || "Test send failed");
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  return (
+    <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
+      <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
+        <SheetHeader>
+          <SheetTitle>{definition.label}</SheetTitle>
+          <SheetDescription>{definition.description}</SheetDescription>
+        </SheetHeader>
+
+        <Tabs value={tab} onValueChange={setTab} className="mt-6">
+          <TabsList>
+            <TabsTrigger value="edit" className="gap-1.5">
+              <Edit3 className="w-3.5 h-3.5" /> Edit
+            </TabsTrigger>
+            <TabsTrigger value="preview" className="gap-1.5">
+              <Eye className="w-3.5 h-3.5" /> Preview
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="edit" className="space-y-5 mt-5">
+            {tokenOptions.length > 0 && (
+              <div>
+                <Label className="text-xs uppercase tracking-wide text-muted-foreground">
+                  Available tokens
+                </Label>
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {tokenOptions.map((t) => (
+                    <button
+                      key={t.token}
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(t.token);
+                        toast.success(`Copied ${t.token}`);
+                      }}
+                      className="px-2 py-1 rounded-md bg-muted text-xs font-mono hover:bg-muted/80 transition"
+                      title={t.label}
+                    >
+                      {t.token}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] text-muted-foreground mt-1.5">
+                  Click a token to copy, then paste into the subject or body.
+                </p>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="subject">Subject</Label>
+              <Input
+                id="subject"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder={definition.default_subject}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Body</Label>
+              <RichTextEditor
+                content={body}
+                onChange={setBody}
+                tokens={tokenOptions}
+              />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="preview" className="space-y-4 mt-5">
+            <div className="rounded-lg border bg-muted/40 p-3">
+              <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-1">Subject</p>
+              <p className="text-sm font-medium">{previewSubject}</p>
+            </div>
+            <div className="rounded-lg border overflow-hidden bg-white">
+              <iframe
+                title="email preview"
+                srcDoc={previewHtml}
+                className="w-full h-[500px] border-0"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Preview uses sample data. Tokens are replaced with example values.
+            </p>
+          </TabsContent>
+        </Tabs>
+
+        <SheetFooter className="mt-6 flex-col-reverse sm:flex-row gap-2 sm:justify-between sm:items-center">
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={handleReset} disabled={saving} className="gap-1.5">
+              <RefreshCcw className="w-3.5 h-3.5" /> Reset to default
+            </Button>
+            <Button variant="outline" size="sm" onClick={sendTest} disabled={testing} className="gap-1.5">
+              {testing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              Send test to me
+            </Button>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
+            <Button onClick={handleSave} disabled={saving}>
+              {saving && <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />}
+              Save changes
+            </Button>
+          </div>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  );
+}

@@ -7208,6 +7208,96 @@ export type Database = {
         }
         Relationships: []
       }
+      system_email_definitions: {
+        Row: {
+          available_tokens: Json
+          category: string
+          created_at: string
+          default_body_html: string
+          default_subject: string
+          description: string | null
+          key: string
+          label: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          available_tokens?: Json
+          category: string
+          created_at?: string
+          default_body_html: string
+          default_subject: string
+          description?: string | null
+          key: string
+          label: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          available_tokens?: Json
+          category?: string
+          created_at?: string
+          default_body_html?: string
+          default_subject?: string
+          description?: string | null
+          key?: string
+          label?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      system_email_settings: {
+        Row: {
+          body_html: string | null
+          created_at: string
+          email_key: string
+          enabled: boolean
+          id: string
+          org_id: string
+          subject: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          body_html?: string | null
+          created_at?: string
+          email_key: string
+          enabled?: boolean
+          id?: string
+          org_id: string
+          subject?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body_html?: string | null
+          created_at?: string
+          email_key?: string
+          enabled?: boolean
+          id?: string
+          org_id?: string
+          subject?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_email_settings_email_key_fkey"
+            columns: ["email_key"]
+            isOneToOne: false
+            referencedRelation: "system_email_definitions"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "system_email_settings_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       system_memos: {
         Row: {
           body: string | null
