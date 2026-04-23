@@ -205,6 +205,8 @@ const EmailSyncSettings = () => {
     }
   };
 
+  const activeAccounts = accounts.filter((a) => a.is_active);
+
   const checkWebhookStatus = async () => {
     setWebhookStatus("checking");
     try {
