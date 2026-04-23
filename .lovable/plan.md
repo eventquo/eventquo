@@ -1,50 +1,74 @@
 
 
-## Fix: Per-User Email Signatures + Editable in My Account
+## Auto-Build a 2-Column HTML Signature From Your Profile
 
-### The two problems
+### What you'll get
 
-1. **Toggle won't turn on** — the composer's "Include email signature" switch is disabled whenever the signature field is empty. Today the signature lives on the **organization** record and is only ever written during the one-time Account Wizard. If you skipped it (or want to change it), there's no way to edit it, so the toggle stays greyed out forever.
+As you fill in your profile header (photo, name, title, company, phone, mobile, ext, email, website), EventQuo automatically renders a clean **2-column HTML email signature** — avatar on the left, contact details on the right, gold accent divider — exactly mirroring the card preview you already see at the top of My Account.
 
-2. **Wrong owner** — you want each team member's signature to be *their own*, pulled from their **My Account** profile. Today every user on the same org shares one signature.
+That same signature is then attachable in:
+- **One-off emails** from a contact's page (the Include signature toggle)
+- **Task Flow** email steps (the email builder's "Use my profile" button)
 
-### The fix
+No more separate signature textbox. The profile *is* the signature.
 
-**1. Move `email_signature` from the org to the user's profile**
+### How it works
 
-Add an `email_signature` column to the `profiles` table. Each admin/team member gets their own. The org-level field stays for backwards compatibility but is no longer the source of truth for one-off emails.
+**1. New shared signature renderer** (`src/lib/buildProfileSignature.ts`)
 
-**2. Add a Signature editor to My Account** (`Settings → My Account`)
+A pure function that takes a profile row and returns email-safe HTML using inline styles + a `<table>` 2-column layout (the only reliable way to render columns in Gmail, Outlook, Apple Mail). Output mirrors the visual card on the My Account screenshot:
 
-In the existing "Email Sending Defaults" card on `AdminProfile.tsx`, add right above the "Always include my email signature" toggle:
+```text
+┌──────┬──────────────────────────────┐
+│      │ Hannah Coleman               │
+│ [HC] │ Lead Coordinator             │
+│      │ EVENTQUO                     │
+│      │ ─                            │
+│      │ ✉ eventquocrm@gmail.com      │
+│      │ ☎ 250-470-2310               │
+│      │ 🌐 eventquo.com              │
+└──────┴──────────────────────────────┘
+```
 
-- A multi-line **Email Signature** rich-text field (textarea, 5-6 rows)
-- Helper text: *"This is appended to the bottom of one-off emails you send from a contact's page. Each team member has their own."*
-- A small live preview underneath (same style as the Account Wizard step)
-- Saves with the existing **Save Changes** button (no new save button)
+Avatar falls back to a circular initials chip (same accent color) when no photo is uploaded. Empty fields are silently skipped.
 
-**3. Update the email composer (`AdminClientDetail.tsx`)**
+**2. Live HTML preview in My Account**
 
-- Load signature from `profiles.email_signature` (the current user's), not `organizations.email_signature`.
-- Fall back to the org's `email_signature` if the user hasn't set their own yet (smooth migration).
-- Remove the "disabled when empty" condition on the toggle — instead, when there's no signature, show inline helper text *"You haven't set a signature yet — add one in My Account"* with a link.
-- Update the helper text on the toggle from *"Add a signature in your account wizard to enable"* → *"Manage your signature in My Account"*.
+Replace the current "card" in the profile header section with the same renderer's output, so what you see in Settings is byte-for-byte what recipients see. Add a small "Copy HTML" button for power users. The footer line changes from *"Use the 'Use my profile' button…"* to *"This signature is automatically added to your emails when 'Include signature' is on."*
 
-**4. (Optional) Backfill**
+**3. One-off email composer (`AdminClientDetail.tsx`)**
 
-In the migration, for each existing user, copy their org's `email_signature` into their `profiles.email_signature` if their personal one is null. So nobody loses what they already have.
+- Stop reading `organizations.email_signature`. 
+- Instead, load the current user's profile fields and call `buildProfileSignature(profile)` to get HTML.
+- The toggle is enabled whenever the user has at least a name in their profile (no more permanently-greyed switch).
+- The HTML is appended directly to the outgoing email body (already supports HTML).
+- Toggle helper text: *"Auto-built from your profile — edit in My Account."*
+
+**4. Email builder / Task Flows (`BlockEditor.tsx`)**
+
+The existing **"Use my profile"** button stays, and continues to populate the editable signature block (`sigName`, `sigTitle`, etc.) so planners can still tweak per-template. No regression — power users keep flexibility, but defaults now match the canonical signature.
+
+Optionally, add a second button **"Use full auto signature"** that drops in the full rendered HTML as a single locked block, so flow emails match one-off emails exactly.
+
+**5. Cleanup**
+
+- The org-level `email_signature` text field becomes legacy (kept in DB for back-compat, not surfaced anywhere new). 
+- Remove `profiles.email_signature` from the previous Phase work — not needed anymore since the signature is derived from the profile fields themselves, not a separate stored string.
+- Account Wizard: remove the "Craft your signature" textarea step (or keep it as an optional override). Recommend **removing** since it's redundant — the signature is built from earlier wizard steps automatically.
 
 ### Files touched
 
 | File | Change |
 |---|---|
-| New migration | Add `email_signature text` column to `profiles`; backfill from org |
-| `src/pages/admin/AdminProfile.tsx` | Load + save `email_signature`; add textarea + preview in "Email Sending Defaults" card |
-| `src/pages/admin/AdminClientDetail.tsx` | Read signature from profile (fallback to org); remove disabled-when-empty; update helper copy + add link to My Account |
+| `src/lib/buildProfileSignature.ts` | **New** — pure HTML signature renderer |
+| `src/pages/admin/AdminProfile.tsx` | Replace static card with `buildProfileSignature()` output; add Copy HTML button |
+| `src/pages/admin/AdminClientDetail.tsx` | Load profile → build HTML signature; remove disabled-when-empty; update copy |
+| `src/components/admin/email-builder/BlockEditor.tsx` | Add optional "Use full auto signature" button |
+| `src/pages/AccountWizard.tsx` | Remove signature textarea step (replaced by auto-generation) |
 
-### What stays the same
+### Out of scope
 
-- The Account Wizard still asks for a signature on first run — it will now write to **both** the org and the new user's profile, so existing onboarding flow is unchanged.
-- The "Always include my email signature" toggle in My Account — already wired up — keeps working as-is.
-- The "Use my profile" button in the email *builder* (separate templates feature) — out of scope, untouched.
+- The existing org-level `email_signature` column stays in the DB (so old templates don't break) but is no longer read.
+- No new database columns — everything is derived from existing profile fields.
+- Per-organization signature templating (different layouts) — can come later.
 
