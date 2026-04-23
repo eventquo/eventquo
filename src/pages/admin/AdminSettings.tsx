@@ -22,6 +22,7 @@ import AgreementTemplatesSettings from "@/components/admin/AgreementTemplatesSet
 import TagSettings from "@/components/admin/TagSettings";
 import TypeSettings from "@/components/admin/TypeSettings";
 import EmailTemplatesSettings from "@/components/admin/EmailTemplatesSettings";
+import SystemEmailSettings from "@/components/admin/SystemEmailSettings";
 import AddonsSettings from "@/components/admin/AddonsSettings";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import AdminLearn from "@/pages/admin/AdminLearn";
@@ -68,6 +69,7 @@ const sections: SettingsSection[] = [
 
   // Communications
   { id: "email_templates", label: "Message Templates", description: "Design reusable email, SMS & Social templates.", icon: Mail, component: EmailTemplatesSettings, pillar: "communications" },
+  { id: "system_emails", label: "System Emails", description: "Customize automated emails sent to clients, vendors & team", icon: Mails, component: SystemEmailSettings, pillar: "communications" },
   { id: "batches", label: "Email Batches", description: "Track mass email sends and engagement analytics", icon: Mails, component: BatchesSettings, pillar: "communications" },
   { id: "chat_widget", label: "Chat Widget", description: "Configure and embed live chat on your website", icon: MessageCircle, component: WidgetConfigurator, minTier: "package_three", pillar: "communications" },
   { id: "connections", label: "Integrations", description: "Stripe, Twilio, Email Sync, Google Drive & webhooks", icon: Plug, component: ConnectionsApiSettings, pillar: "communications" },

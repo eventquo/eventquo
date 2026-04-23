@@ -71,7 +71,7 @@ export default function SystemEmailSettings() {
     if (defsRes.error) {
       toast.error("Failed to load email definitions");
     } else {
-      setDefinitions((defsRes.data || []) as Definition[]);
+      setDefinitions((defsRes.data || []) as unknown as Definition[]);
     }
 
     const map: Record<string, Setting> = {};
