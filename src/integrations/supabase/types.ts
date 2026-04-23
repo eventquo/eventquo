@@ -8683,6 +8683,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_owns_block: { Args: { _block_id: string }; Returns: boolean }
+      admin_owns_block_event: {
+        Args: { _block_event_id: string }
+        Returns: boolean
+      }
+      admin_owns_trip: { Args: { _trip_id: string }; Returns: boolean }
       can_manage_profile: { Args: { _profile_id: string }; Returns: boolean }
       can_view_profile: { Args: { _profile_id: string }; Returns: boolean }
       client_has_proof_image_access: {
