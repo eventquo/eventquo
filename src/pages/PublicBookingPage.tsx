@@ -293,8 +293,9 @@ const PublicBookingPage = () => {
       return;
     }
 
-    // Auto-generate Google Meet link if booking page is set to google_meet
-    if (page.meeting_type === "google_meet" && aptData) {
+    // Send calendar invite via host's connected Google Calendar.
+    // Request a Meet link only when meeting_type is google_meet.
+    if (aptData) {
       try {
         await supabase.functions.invoke("create-meet-link", {
           body: {
@@ -303,6 +304,7 @@ const PublicBookingPage = () => {
             start_time: startTime,
             end_time: endTime,
             guest_email: guestEmail,
+            create_meet: page.meeting_type === "google_meet",
           },
         });
       } catch {

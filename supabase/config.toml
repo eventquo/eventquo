@@ -7,3 +7,7 @@ project_id = "wbidlizbdvoqneagxddb"
     verify_jwt = false
   [functions.inbound-email]
     verify_jwt = false
+  [functions.create-meet-link]
+    verify_jwt = false
+  [functions.manage-appointment]
+    verify_jwt = false

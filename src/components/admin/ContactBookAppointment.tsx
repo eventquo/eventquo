@@ -185,23 +185,28 @@ export default function ContactBookAppointment({ open, onOpenChange, clientId, c
 
       if (error) throw error;
 
-      // Auto-generate Google Meet link if needed
-      if (selectedPage.meeting_type === "google_meet" && aptData) {
+      // Send calendar invite via host's connected Google Calendar.
+      if (aptData) {
         try {
-          const { data: meetData } = await supabase.functions.invoke("create-meet-link", {
+          const { data: meetData, error: meetErr } = await supabase.functions.invoke("create-meet-link", {
             body: {
               appointment_id: aptData.id,
               summary: `${selectedPage.title} — ${clientName}`,
               start_time: startDt.toISOString(),
               end_time: endDt.toISOString(),
               guest_email: clientEmail,
+              create_meet: selectedPage.meeting_type === "google_meet",
             },
           });
-          if (meetData?.meeting_link) {
-            toast.success("Google Meet link created!");
+          if (meetErr) {
+            toast.info("Booked, but calendar invite could not be sent.");
+          } else if (meetData?.meeting_link) {
+            toast.success("Google Meet link created and invite sent!");
+          } else if (meetData?.invite_sent) {
+            toast.success("Calendar invite sent!");
           }
         } catch {
-          toast.info("Booked, but Meet link could not be generated.");
+          toast.info("Booked, but calendar invite could not be sent.");
         }
       }
 
