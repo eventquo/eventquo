@@ -1,74 +1,149 @@
 
 
-## Auto-Build a 2-Column HTML Signature From Your Profile
+## System Email Templates — Per-Org Customization
 
-### What you'll get
+You already have two related systems:
 
-As you fill in your profile header (photo, name, title, company, phone, mobile, ext, email, website), EventQuo automatically renders a clean **2-column HTML email signature** — avatar on the left, contact details on the right, gold accent divider — exactly mirroring the card preview you already see at the top of My Account.
+1. **Email Alerts** (`Settings → Email Alerts`) — controls *internal* notifications sent TO admins ("New Lead", "Payment Received", etc.).
+2. **Message Templates** (`Settings → Message Templates`) — *manual* templates planners pick when composing one-off emails.
 
-That same signature is then attachable in:
-- **One-off emails** from a contact's page (the Include signature toggle)
-- **Task Flow** email steps (the email builder's "Use my profile" button)
+What's missing is a third bucket: **System Emails** — automated emails sent FROM the platform TO clients/leads when something happens (portal invite, invoice created, booking link sent, etc.). Today these are hardcoded HTML in edge functions. Each org admin should be able to enable/disable them and customize subject + body.
 
-No more separate signature textbox. The profile *is* the signature.
+### What I'll build
 
-### How it works
+**1. New "System Emails" settings page** (`Settings → Communications → System Emails`)
 
-**1. New shared signature renderer** (`src/lib/buildProfileSignature.ts`)
+A dashboard that lists every automated outbound email with:
+- Toggle (Enabled / Disabled)
+- Editable **Subject**
+- Editable **Body** (rich text with token support — `{{client_first_name}}`, `{{trip_name}}`, `{{amount}}`, `{{action_link}}`, etc.)
+- "Reset to default" button per email
+- "Send test to me" button
 
-A pure function that takes a profile row and returns email-safe HTML using inline styles + a `<table>` 2-column layout (the only reliable way to render columns in Gmail, Outlook, Apple Mail). Output mirrors the visual card on the My Account screenshot:
+Grouped by category:
+
+| Category | System Email | Trigger |
+|---|---|---|
+| Client Portal | Portal Invite (new client) | Admin sends invite |
+| Client Portal | Portal Access Reminder | Admin re-sends to existing user |
+| Client Portal | Added to Event | Client added to a trip |
+| Invoices | Invoice Created | New invoice issued |
+| Invoices | Invoice Due Reminder | 3 days before due |
+| Invoices | Invoice Overdue | Day after due date |
+| Invoices | Payment Received Receipt | Payment recorded |
+| Bookings | Booking Link Sent | Planner sends booking link |
+| Bookings | Booking Reminder | Link unopened after 3 days |
+| Bookings | Agreement Signed Confirmation | Client signs |
+| Forms | Form Fill Requested | Planner requests form fill |
+| Forms | Form Submission Receipt | Client submits a form |
+| Itinerary | Itinerary Ready | Itinerary marked complete |
+| Vendors | Vendor Invite | Planner invites a vendor |
+| Vendors | Vendor Assigned to Event | Planner assigns vendor |
+| Team | Team Member Invite | Admin invites staff/admin |
+| Chat | New Chat Message (to client) | Admin replies via widget |
+
+**2. Database**
+
+Two new tables:
 
 ```text
-┌──────┬──────────────────────────────┐
-│      │ Hannah Coleman               │
-│ [HC] │ Lead Coordinator             │
-│      │ EVENTQUO                     │
-│      │ ─                            │
-│      │ ✉ eventquocrm@gmail.com      │
-│      │ ☎ 250-470-2310               │
-│      │ 🌐 eventquo.com              │
-└──────┴──────────────────────────────┘
+system_email_definitions  (seed table — global)
+  key (PK)              e.g. 'invoice_created'
+  category              'invoices' | 'portal' | 'bookings' | …
+  label                 'Invoice Created'
+  description           'Sent when a new invoice is issued'
+  default_subject
+  default_body_html
+  available_tokens      jsonb (list of token keys + descriptions)
+  sort_order
+
+system_email_settings  (per-org overrides)
+  id (PK)
+  org_id (FK)
+  email_key (FK → system_email_definitions.key)
+  enabled       boolean default true
+  subject       text (nullable → falls back to default)
+  body_html     text (nullable → falls back to default)
+  unique (org_id, email_key)
 ```
 
-Avatar falls back to a circular initials chip (same accent color) when no photo is uploaded. Empty fields are silently skipped.
+RLS: org admins can read/write their own org's `system_email_settings`. Definitions table is readable by all authenticated.
 
-**2. Live HTML preview in My Account**
+**3. Shared edge function helper** (`supabase/functions/_shared/system-email.ts`)
 
-Replace the current "card" in the profile header section with the same renderer's output, so what you see in Settings is byte-for-byte what recipients see. Add a small "Copy HTML" button for power users. The footer line changes from *"Use the 'Use my profile' button…"* to *"This signature is automatically added to your emails when 'Include signature' is on."*
+A single helper used by every outbound edge function:
 
-**3. One-off email composer (`AdminClientDetail.tsx`)**
+```text
+sendSystemEmail({
+  org_id,
+  email_key,        // e.g. 'invoice_created'
+  to,               // recipient
+  tokens            // { client_first_name, amount, action_link, … }
+})
+```
 
-- Stop reading `organizations.email_signature`. 
-- Instead, load the current user's profile fields and call `buildProfileSignature(profile)` to get HTML.
-- The toggle is enabled whenever the user has at least a name in their profile (no more permanently-greyed switch).
-- The HTML is appended directly to the outgoing email body (already supports HTML).
-- Toggle helper text: *"Auto-built from your profile — edit in My Account."*
+It:
+1. Loads org's override row (or falls back to defaults).
+2. Returns early if disabled.
+3. Substitutes `{{tokens}}` in subject + body.
+4. Wraps body in the standard branded EventQuo shell (header/footer/logo from org branding).
+5. Sends via Resend from `notifications@eventquo.com`.
+6. Logs to `email_send_log`.
 
-**4. Email builder / Task Flows (`BlockEditor.tsx`)**
+**4. Refactor existing edge functions to use the helper**
 
-The existing **"Use my profile"** button stays, and continues to populate the editable signature block (`sigName`, `sigTitle`, etc.) so planners can still tweak per-template. No regression — power users keep flexibility, but defaults now match the canonical signature.
+Replace the inline HTML in:
+- `notify-invoice` → `invoice_created`
+- `invite-contact` → `portal_invite`, `portal_reminder`, `event_added`
+- `invite-vendor` → `vendor_invite`, `vendor_event_assigned`
+- `invite-admin` → `team_invite`
+- `notify-itinerary-complete` → `itinerary_ready`
+- `guest-chat` (client side) → `chat_message_to_client`
+- `lookup-booking` (planner-sent links) → `booking_link_sent`, `agreement_signed`
 
-Optionally, add a second button **"Use full auto signature"** that drops in the full rendered HTML as a single locked block, so flow emails match one-off emails exactly.
+**5. New scheduled emails** (cron-driven, doesn't exist today)
 
-**5. Cleanup**
+- `invoice_due_reminder` — daily cron scans invoices due in 3 days
+- `invoice_overdue` — daily cron scans invoices past due (already an *internal* alert key, now also goes to client)
+- `booking_link_reminder` — daily cron, unopened booking links >3 days
 
-- The org-level `email_signature` text field becomes legacy (kept in DB for back-compat, not surfaced anywhere new). 
-- Remove `profiles.email_signature` from the previous Phase work — not needed anymore since the signature is derived from the profile fields themselves, not a separate stored string.
-- Account Wizard: remove the "Craft your signature" textarea step (or keep it as an optional override). Recommend **removing** since it's redundant — the signature is built from earlier wizard steps automatically.
+These reuse the existing `process-batch-send` cron pattern.
 
-### Files touched
+### How it looks in the UI
 
-| File | Change |
-|---|---|
-| `src/lib/buildProfileSignature.ts` | **New** — pure HTML signature renderer |
-| `src/pages/admin/AdminProfile.tsx` | Replace static card with `buildProfileSignature()` output; add Copy HTML button |
-| `src/pages/admin/AdminClientDetail.tsx` | Load profile → build HTML signature; remove disabled-when-empty; update copy |
-| `src/components/admin/email-builder/BlockEditor.tsx` | Add optional "Use full auto signature" button |
-| `src/pages/AccountWizard.tsx` | Remove signature textarea step (replaced by auto-generation) |
+```text
+Settings → Communications → System Emails
+
+┌─ Invoices ─────────────────────────────────┐
+│ ◉ Invoice Created            [On] [Edit]  │
+│   Sent when a new invoice is issued        │
+│                                            │
+│ ◉ Invoice Due Reminder       [On] [Edit]  │
+│   Sent 3 days before the due date          │
+│                                            │
+│ ◉ Invoice Overdue            [On] [Edit]  │
+│   Sent the day after an invoice goes past  │
+└────────────────────────────────────────────┘
+```
+
+Clicking **Edit** opens a side panel:
+- Subject input
+- Body rich-text editor with token chips at the top
+- Live preview using sample data
+- "Send test to my email" button
+- Save / Reset to default
+
+### Technical notes (for reference)
+
+- The token substitution layer mirrors the existing agreement template pattern (`[[bracket_syntax]]`) — using `{{token}}` to avoid collision.
+- Reuse `EmailBuilder` from `EmailTemplatesSettings` for consistent editing UX (or a stripped-down version since system emails have a fixed wrapper).
+- Default templates are the existing HTML extracted from edge functions, parameterized.
+- Migration seeds `system_email_definitions` with all rows + extracted defaults.
+- All sends still pass through the existing `email_send_log` table for auditing.
 
 ### Out of scope
 
-- The existing org-level `email_signature` column stays in the DB (so old templates don't break) but is no longer read.
-- No new database columns — everything is derived from existing profile fields.
-- Per-organization signature templating (different layouts) — can come later.
+- The internal "Email Alerts" page stays as-is (separate purpose: admin notifications, not client emails).
+- No new third-party email provider — keeps Resend.
+- No drag-and-drop block builder for system emails (rich text + tokens only) to avoid scope creep. Can add later if requested.
 

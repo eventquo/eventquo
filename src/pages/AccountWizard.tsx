@@ -95,7 +95,7 @@ const AccountWizard = () => {
           social_website: data.website || null,
           timezone: data.timezone || "America/New_York",
           currency: data.currency || "USD",
-          email_signature: data.email_signature || null,
+          // email_signature now auto-built from profile fields — not stored on org
           wizard_completed_at: new Date().toISOString(),
         } as any).eq("id", orgId);
 
@@ -281,10 +281,9 @@ const AccountWizard = () => {
       case 14: return <Step13 data={data} updateData={updateData} />;
       case 15: return <Step14 data={data} updateData={updateData} />;
       case 16: return <Step15 data={data} updateData={updateData} />;
-      case 17: return <Step16 data={data} updateData={updateData} />;
-      case 18: return <Step17 data={data} updateData={updateData} />;
-      case 19: return <Step18 data={data} updateData={updateData} />;
-      case 20: return <FinalScreen onEnter={async () => {
+      case 17: return <Step17 data={data} updateData={updateData} />;
+      case 18: return <Step18 data={data} updateData={updateData} />;
+      case 19: return <FinalScreen onEnter={async () => {
         await saveWizardComplete();
         navigate("/admin");
       }} />;

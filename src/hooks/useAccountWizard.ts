@@ -88,7 +88,7 @@ const INITIAL_DATA: WizardData = {
   notification_pref: "instant",
 };
 
-export const TOTAL_STEPS = 20; // 19 steps + final
+export const TOTAL_STEPS = 19; // 18 steps + final (signature step removed — auto-built from profile)
 
 export function useAccountWizard() {
   const [currentStep, setCurrentStep] = useState(1);
