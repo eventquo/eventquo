@@ -188,14 +188,14 @@ export default function TestModePanel({ connectionToken }: { connectionToken: st
   };
 
   return (
-    <Card className="border-dashed border-purple-500/40 bg-gradient-to-br from-purple-500/5 via-background to-background">
+    <Card className="border-dashed border-primary/40 bg-gradient-to-br from-primary/5 via-background to-background">
       <CardHeader>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <FlaskConical className="h-5 w-5 text-purple-500" />
+              <FlaskConical className="h-5 w-5 text-primary" />
               Test Mode
-              <Badge variant="outline" className="border-purple-500/40 text-purple-600 dark:text-purple-400">
+              <Badge variant="outline" className="border-primary/40 text-primary">
                 Super Admin
               </Badge>
             </CardTitle>
