@@ -71,12 +71,14 @@ connectBtn.addEventListener("click", async () => {
 startBtn.addEventListener("click", async () => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) return;
-  chrome.tabs.sendMessage(tab.id, { type: "START_SCRAPE" }, (resp) => {
+  const modeSel = document.getElementById("mode");
+  const mode = modeSel.value === "auto" ? null : modeSel.value;
+  chrome.tabs.sendMessage(tab.id, { type: "START_SCRAPE", mode }, (resp) => {
     if (chrome.runtime.lastError) {
       statusMsg.textContent =
         "Open your old CRM (HoneyBook, Dubsado, etc.) in this tab first, then click Start.";
     } else {
-      statusMsg.textContent = "Scraping started…";
+      statusMsg.textContent = `Scraping started (${resp?.mode || mode || "auto"})…`;
     }
   });
 });
