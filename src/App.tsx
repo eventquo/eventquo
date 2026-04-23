@@ -78,6 +78,7 @@ const ClientFloorPlan = lazy(() => import("./pages/client/ClientFloorPlan"));
 const AdminRentals = lazy(() => import("./pages/admin/AdminRentals"));
 const AdminRentalOrderDetail = lazy(() => import("./pages/admin/AdminRentalOrderDetail"));
 const AdminAppointments = lazy(() => import("./pages/admin/AdminAppointments"));
+const AdminMigrationDashboard = lazy(() => import("./pages/admin/AdminMigrationDashboard"));
 const AdminLearn = lazy(() => import("./pages/admin/AdminLearn"));
 const AdminBatchReport = lazy(() => import("./pages/admin/AdminBatchReport"));
 const SuperAdminLayout = lazy(() => import("./components/super-admin/SuperAdminLayout"));
@@ -297,6 +298,7 @@ const App = () => (
                   <Route path="rentals/:orderId" element={<AdminRentalOrderDetail />} />
                   <Route path="stripe" element={<AdminStripeIntegration />} />
                   <Route path="appointments" element={<AdminAppointments />} />
+                  <Route path="migration-dashboard" element={<AdminMigrationDashboard />} />
                 </Route>
 
                 {/* Super Admin Platform */}

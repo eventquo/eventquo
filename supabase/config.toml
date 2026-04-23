@@ -11,3 +11,7 @@ project_id = "wbidlizbdvoqneagxddb"
     verify_jwt = false
   [functions.manage-appointment]
     verify_jwt = false
+  [functions.migrate-connect]
+    verify_jwt = false
+  [functions.migrate-data]
+    verify_jwt = false

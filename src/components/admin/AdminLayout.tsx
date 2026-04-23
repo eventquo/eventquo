@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoMark from "@/assets/logo-mark-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, GraduationCap, X, Bell, BellOff, Package, Clock, Landmark,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, GraduationCap, X, Bell, BellOff, Package, Clock, Landmark, Sparkles,
 } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Progress } from "@/components/ui/progress";
@@ -486,6 +486,11 @@ const AdminLayout = () => {
                 <DropdownMenuItem asChild>
                   <Link to="/admin/settings">
                     <Settings className="w-4 h-4 mr-2" /> Settings
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/admin/migration-dashboard">
+                    <Sparkles className="w-4 h-4 mr-2" /> CRM Migration
                   </Link>
                 </DropdownMenuItem>
                 {personaConfig.presetName !== "Paradigm" && (

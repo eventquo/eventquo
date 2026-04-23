@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>EventQuo Migrator</title>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        width: 320px;
+        margin: 0;
+        padding: 16px;
+        background: #fafafa;
+        color: #131919;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 16px;
+      }
+      p.muted {
+        margin: 0 0 12px;
+        color: #6b7280;
+        font-size: 12px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 10px 0;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #cbd5e1;
+      }
+      .dot.online {
+        background: #10b981;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+      }
+      label {
+        font-size: 12px;
+        font-weight: 600;
+        display: block;
+        margin-bottom: 4px;
+      }
+      input,
+      select {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        border: 1px solid #d4d4d8;
+        border-radius: 8px;
+        font-size: 12px;
+        font-family: monospace;
+      }
+      button {
+        width: 100%;
+        padding: 9px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: #131919;
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 13px;
+      }
+      button.secondary {
+        background: #fff;
+        color: #131919;
+        border: 1px solid #d4d4d8;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .stat {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 6px 8px;
+      }
+      .stat .label {
+        font-size: 10px;
+        text-transform: uppercase;
+        color: #6b7280;
+      }
+      .stat .value {
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .footer {
+        margin-top: 12px;
+        font-size: 10px;
+        color: #6b7280;
+        text-align: center;
+      }
+      .hidden {
+        display: none;
+      }
+      #status-msg {
+        font-size: 11px;
+        color: #6b7280;
+        min-height: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>EventQuo Migrator</h1>
+    <p class="muted">Walk through your old CRM and auto-import to EventQuo.</p>
+
+    <div class="row">
+      <div id="status-dot" class="dot"></div>
+      <span id="status-text">Not connected</span>
+    </div>
+
+    <div id="connect-section">
+      <label for="token">Connection token</label>
+      <input id="token" placeholder="Paste from EventQuo dashboard" />
+      <div style="height: 8px"></div>
+      <button id="connect-btn">Connect</button>
+    </div>
+
+    <div id="run-section" class="hidden">
+      <div class="stats">
+        <div class="stat">
+          <div class="label">Sent</div>
+          <div class="value" id="sent-count">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Server total</div>
+          <div class="value" id="total-count">0</div>
+        </div>
+      </div>
+      <div style="height: 10px"></div>
+      <button id="start-btn">Start Migration</button>
+      <div style="height: 6px"></div>
+      <button id="stop-btn" class="secondary">Pause / Stop</button>
+      <div style="height: 6px"></div>
+      <button id="disconnect-btn" class="secondary">Disconnect</button>
+    </div>
+
+    <div id="status-msg"></div>
+
+    <p class="footer">
+      Use only with CRMs you own data in. Respects each site's rate.
+    </p>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
