@@ -55,18 +55,33 @@ const ClientDesignReview = ({ tripId }: ClientDesignReviewProps) => {
   const [approving, setApproving] = useState(false);
 
   const fetchSets = useCallback(async () => {
-    const { data } = await (supabase.from("proof_sets" as any) as any)
+    const { data: sets } = await (supabase.from("proof_sets" as any) as any)
       .select("id, title, description, status, created_at")
       .eq("trip_id", tripId)
       .eq("status", "in_review")
       .order("created_at", { ascending: false });
 
-    const enriched = await Promise.all((data || []).map(async (s: any) => {
-      const { count: imageCount } = await (supabase.from("proof_images" as any) as any)
-        .select("id", { count: "exact", head: true }).eq("proof_set_id", s.id);
-      const { count: approvedCount } = await (supabase.from("proof_images" as any) as any)
-        .select("id", { count: "exact", head: true }).eq("proof_set_id", s.id).eq("status", "approved");
-      return { ...s, imageCount: imageCount || 0, approvedCount: approvedCount || 0 };
+    const setIds = (sets || []).map((s: any) => s.id);
+    const countsBySet: Record<string, { total: number; approved: number }> = {};
+
+    if (setIds.length > 0) {
+      // Single query: fetch all images for all sets, then aggregate client-side
+      const { data: allImages } = await (supabase.from("proof_images" as any) as any)
+        .select("proof_set_id, status")
+        .in("proof_set_id", setIds);
+
+      (allImages || []).forEach((img: any) => {
+        const sid = img.proof_set_id;
+        if (!countsBySet[sid]) countsBySet[sid] = { total: 0, approved: 0 };
+        countsBySet[sid].total += 1;
+        if (img.status === "approved") countsBySet[sid].approved += 1;
+      });
+    }
+
+    const enriched = (sets || []).map((s: any) => ({
+      ...s,
+      imageCount: countsBySet[s.id]?.total || 0,
+      approvedCount: countsBySet[s.id]?.approved || 0,
     }));
 
     setProofSets(enriched);
@@ -82,12 +97,24 @@ const ClientDesignReview = ({ tripId }: ClientDesignReviewProps) => {
       .eq("proof_set_id", setId)
       .order("sort_order");
 
-    const enriched = await Promise.all((data || []).map(async (img: any) => {
-      const { data: comments } = await (supabase.from("proof_comments" as any) as any)
-        .select("id, content, sender_role, created_at, user_id")
-        .eq("proof_image_id", img.id)
+    const imageIds = (data || []).map((i: any) => i.id);
+    const commentsByImage: Record<string, ProofComment[]> = {};
+
+    if (imageIds.length > 0) {
+      const { data: allComments } = await (supabase.from("proof_comments" as any) as any)
+        .select("id, content, sender_role, created_at, user_id, proof_image_id")
+        .in("proof_image_id", imageIds)
         .order("created_at");
-      return { ...img, comments: comments || [] };
+
+      (allComments || []).forEach((c: any) => {
+        if (!commentsByImage[c.proof_image_id]) commentsByImage[c.proof_image_id] = [];
+        commentsByImage[c.proof_image_id].push(c);
+      });
+    }
+
+    const enriched = (data || []).map((img: any) => ({
+      ...img,
+      comments: commentsByImage[img.id] || [],
     }));
 
     setImages(enriched);
