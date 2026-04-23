@@ -333,12 +333,6 @@ function SystemEmailEditor({
   };
 
   const loadPreview = async () => {
-    // Save current draft into a temporary preview by sending mode:preview
-    // We pass tokens=undefined so the function uses sample tokens, but we need
-    // to preview the *current draft* — so render locally using the same shell logic.
-    // Simplest: persist temporarily? No — call edge function but pass current body inline isn't supported.
-    // Instead, save first if dirty? We'll just call preview on the current saved version,
-    // OR render a quick local preview using the body as-is with sample tokens.
     const sampleTokens: Record<string, string> = {
       client_first_name: "Alex",
       client_full_name: "Alex Morgan",
@@ -351,15 +345,47 @@ function SystemEmailEditor({
       invite_role: "admin",
       message_preview: "Hi! Just checking in about the timeline...",
       action_link: "https://eventquo.com/my-trips",
-      org_name: "Your Organization",
+      org_name: orgBrand.name,
     };
-    const sub = (key: string, tpl: string) =>
+    const sub = (tpl: string) =>
       tpl.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_m, k) => sampleTokens[k] ?? "");
 
-    setPreviewSubject(sub("subject", subject));
-    const innerHtml = sub("body", body);
-    setPreviewHtml(`<!DOCTYPE html><html><body style="margin:0;padding:24px;background:#f5f3ef;font-family:Georgia,serif;color:#1a2238;line-height:1.7;">
-      <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e2db;padding:32px;">${innerHtml}</div>
+    setPreviewSubject(sub(subject));
+    const innerHtml = sub(body);
+
+    // Mirror the branded shell from supabase/functions/_shared/system-email.ts
+    const accent = orgBrand.brand_color || "#c9a96e";
+    const escapeHtml = (s: string) =>
+      s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const logoBlock = orgBrand.logo_url
+      ? `<img src="${orgBrand.logo_url}" alt="${escapeHtml(orgBrand.name)}" style="max-height: 40px; max-width: 180px; display: inline-block;" />`
+      : `<p style="margin: 0; font-family: Georgia, serif; font-size: 14px; letter-spacing: 4px; text-transform: uppercase; color: ${accent};">${escapeHtml(orgBrand.name)}</p>`;
+
+    setPreviewHtml(`<!DOCTYPE html><html><body style="margin:0;padding:0;background-color:#f5f3ef;font-family:Georgia,'Times New Roman',serif;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f5f3ef;padding:40px 20px;">
+        <tr><td align="center">
+          <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+            <tr>
+              <td style="background-color:#1a2238;padding:28px 40px;text-align:center;border-radius:2px 2px 0 0;">
+                ${logoBlock}
+                <div style="margin:12px auto 0;width:40px;height:1px;background-color:${accent};opacity:0.5;"></div>
+              </td>
+            </tr>
+            <tr>
+              <td style="background-color:#ffffff;padding:36px 40px;border-left:1px solid #e5e2db;border-right:1px solid #e5e2db;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.7;color:#1a2238;">
+                ${innerHtml}
+              </td>
+            </tr>
+            <tr>
+              <td style="background-color:#1a2238;padding:20px 40px;text-align:center;border-radius:0 0 2px 2px;">
+                <p style="margin:0;font-family:sans-serif;font-size:11px;color:#8a9ab5;letter-spacing:1px;">
+                  © ${new Date().getFullYear()} ${escapeHtml(orgBrand.name)} · Powered by EventQuo
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td></tr>
+      </table>
     </body></html>`);
   };
 
