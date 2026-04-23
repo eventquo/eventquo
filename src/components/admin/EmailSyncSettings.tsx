@@ -389,16 +389,38 @@ const EmailSyncSettings = () => {
                             Last synced: {new Date(account.last_sync_at).toLocaleString()}
                           </p>
                         )}
+                        {account.last_sent_pull_at && (
+                          <p className="text-xs text-muted-foreground">
+                            Sent mail synced: {new Date(account.last_sent_pull_at).toLocaleString()}
+                          </p>
+                        )}
                       </div>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => disconnectAccount(account.id)}
-                      className="text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => syncSentMailNow(account.id)}
+                        disabled={syncingSentId === account.id}
+                        className="gap-1.5"
+                        title="Pull recently sent emails from this account"
+                      >
+                        {syncingSentId === account.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <RefreshCw className="h-3.5 w-3.5" />
+                        )}
+                        <span className="hidden sm:inline">Sync sent mail</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => disconnectAccount(account.id)}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
 
                   {/* Share with org toggle */}
