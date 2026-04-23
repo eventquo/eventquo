@@ -215,88 +215,89 @@ const AdminProfile = () => {
 
   const initials = [firstName.charAt(0), lastName.charAt(0)].filter(Boolean).join("").toUpperCase() || authEmail.charAt(0).toUpperCase();
 
+  const signatureHtml = useMemo(
+    () =>
+      buildProfileSignature({
+        first_name: firstName,
+        last_name: lastName,
+        email: authEmail,
+        phone,
+        mobile_phone: mobilePhone,
+        phone_extension: phoneExtension,
+        job_title: jobTitle,
+        company_name: companyName,
+        website,
+        avatar_url: avatarUrl || undefined,
+      }),
+    [firstName, lastName, authEmail, phone, mobilePhone, phoneExtension, jobTitle, companyName, website, avatarUrl]
+  );
+
+  const handleCopyHtml = async () => {
+    try {
+      await navigator.clipboard.writeText(signatureHtml);
+      toast.success("Signature HTML copied to clipboard");
+    } catch {
+      toast.error("Couldn't copy. Select & copy manually.");
+    }
+  };
+
   return (
     <div className="max-w-2xl">
       <h2 className="text-xl font-semibold text-foreground mb-6">My Profile</h2>
 
-      {/* Signature-style Profile Card */}
+      {/* Live HTML Email Signature Preview */}
       <div className="mb-8 p-6 bg-background border border-border rounded-xl">
-        <div className="flex items-start gap-5">
-          <div className="relative group shrink-0">
-            <Avatar className="h-20 w-20 border-2 border-border">
-              <AvatarImage src={avatarUrl || undefined} alt="Profile" />
-              <AvatarFallback className="bg-accent/10 text-accent text-xl font-semibold">
-                {initials}
-              </AvatarFallback>
-            </Avatar>
-            <button
+        <div className="flex items-start justify-between gap-4 mb-4">
+          <div>
+            <h3 className="text-sm font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
+              <PenLine className="w-4 h-4" /> Your Email Signature
+            </h3>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Auto-built from the fields below — this is exactly what recipients see.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => fileInputRef.current?.click()}
               disabled={uploadingAvatar}
-              className="absolute inset-0 flex items-center justify-center bg-foreground/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+              className="gap-1.5"
             >
-              {uploadingAvatar ? (
-                <Loader2 className="w-5 h-5 text-background animate-spin" />
-              ) : (
-                <Camera className="w-5 h-5 text-background" />
-              )}
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleAvatarUpload}
-              className="hidden"
-            />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-serif font-medium text-foreground leading-tight">
-              {firstName || lastName ? `${firstName} ${lastName}`.trim() : "Your Name"}
-            </h2>
-            {jobTitle && (
-              <p className="text-sm text-muted-foreground mt-0.5">{jobTitle}</p>
-            )}
-            {companyName && (
-              <p className="text-[11px] font-sans font-semibold tracking-widest uppercase text-foreground mt-1.5">
-                {companyName}
-              </p>
-            )}
-            <div className="w-7 h-0.5 bg-accent/40 my-2.5" />
-            <div className="space-y-1 text-xs text-muted-foreground">
-              <div className="flex items-center gap-2">
-                <Mail className="w-3 h-3 shrink-0" />
-                <span className="truncate">{authEmail}</span>
-              </div>
-              {phone && (
-                <div className="flex items-center gap-2">
-                  <Phone className="w-3 h-3 shrink-0" />
-                  <span>{phone}{phoneExtension ? ` ext. ${phoneExtension}` : ""}</span>
-                </div>
-              )}
-              {mobilePhone && (
-                <div className="flex items-center gap-2">
-                  <Smartphone className="w-3 h-3 shrink-0" />
-                  <span>{mobilePhone} <span className="text-[10px]">(mobile)</span></span>
-                </div>
-              )}
-              {website && (
-                <div className="flex items-center gap-2">
-                  <Globe className="w-3 h-3 shrink-0" />
-                  <span className="truncate">{website}</span>
-                </div>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="text-xs text-accent hover:text-accent/80 font-medium mt-3 transition-colors"
-            >
+              {uploadingAvatar ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
               {avatarUrl ? "Change photo" : "Upload photo"}
-            </button>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleCopyHtml}
+              disabled={!signatureHtml}
+              className="gap-1.5"
+            >
+              <Copy className="w-3.5 h-3.5" /> Copy HTML
+            </Button>
           </div>
         </div>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleAvatarUpload}
+          className="hidden"
+        />
+        <div className="rounded-lg border border-border bg-muted/20 p-5 overflow-x-auto">
+          {signatureHtml ? (
+            <div dangerouslySetInnerHTML={{ __html: signatureHtml }} />
+          ) : (
+            <p className="text-sm text-muted-foreground italic">
+              Add your name below to generate your signature.
+            </p>
+          )}
+        </div>
         <p className="text-[11px] text-muted-foreground mt-4 pt-4 border-t border-border">
-          This is how you'll appear in email signatures. Use the "Use my profile" button in the email builder to apply it.
+          This signature is automatically added to your emails when "Include signature" is on.
         </p>
       </div>
 
