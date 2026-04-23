@@ -54,10 +54,11 @@ function buildBrandedShell(opts: {
   brandColor?: string | null;
   preheader?: string;
 }): string {
-  const accent = opts.brandColor || "#c9a96e";
-  const logoBlock = opts.logoUrl
-    ? `<img src="${opts.logoUrl}" alt="${escapeHtml(opts.orgName)}" style="max-height: 40px; max-width: 180px; display: inline-block;" />`
-    : `<p style="margin: 0; font-family: Georgia, serif; font-size: 14px; letter-spacing: 4px; text-transform: uppercase; color: ${accent};">${escapeHtml(opts.orgName)}</p>`;
+  // Mirrors the EventQuo auth-email aesthetic:
+  // white card, soft beige page bg, rounded corners, Poppins, dark accent.
+  const headerBlock = opts.logoUrl
+    ? `<img src="${opts.logoUrl}" alt="${escapeHtml(opts.orgName)}" style="max-height: 56px; max-width: 200px; display: block; margin: 0 auto;" />`
+    : `<p style="margin: 0; font-family: 'Poppins', Arial, sans-serif; font-size: 20px; font-weight: 600; color: #131919; letter-spacing: 0.5px;">${escapeHtml(opts.orgName)}</p>`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -66,25 +67,26 @@ function buildBrandedShell(opts: {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(opts.orgName)}</title>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f5f3ef; font-family: Georgia, 'Times New Roman', serif;">
+<body style="margin: 0; padding: 0; background-color: #faf7f4; font-family: 'Poppins', Arial, sans-serif; color: #131919;">
   ${opts.preheader ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(opts.preheader)}</div>` : ""}
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f3ef; padding: 40px 20px;">
+  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background-color: #faf7f4; padding: 40px 16px;">
     <tr><td align="center">
-      <table width="600" cellpadding="0" cellspacing="0" style="max-width: 600px; width: 100%;">
+      <table width="520" cellpadding="0" cellspacing="0" role="presentation" style="max-width: 520px; width: 100%; background-color: #ffffff; border: 1px solid #e2dad4; border-radius: 12px; overflow: hidden;">
         <tr>
-          <td style="background-color: #1a2238; padding: 28px 40px; text-align: center; border-radius: 2px 2px 0 0;">
-            ${logoBlock}
-            <div style="margin: 12px auto 0; width: 40px; height: 1px; background-color: ${accent}; opacity: 0.5;"></div>
+          <td style="padding: 32px 32px 8px 32px; text-align: center;">
+            ${headerBlock}
           </td>
         </tr>
         <tr>
-          <td style="background-color: #ffffff; padding: 36px 40px; border-left: 1px solid #e5e2db; border-right: 1px solid #e5e2db; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; line-height: 1.7; color: #1a2238;">
+          <td style="padding: 16px 32px 32px 32px; font-family: 'Poppins', Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #4a4a4a;">
             ${opts.bodyHtml}
           </td>
         </tr>
+      </table>
+      <table width="520" cellpadding="0" cellspacing="0" role="presentation" style="max-width: 520px; width: 100%; margin-top: 16px;">
         <tr>
-          <td style="background-color: #1a2238; padding: 20px 40px; text-align: center; border-radius: 0 0 2px 2px;">
-            <p style="margin: 0; font-family: sans-serif; font-size: 11px; color: #8a9ab5; letter-spacing: 1px;">
+          <td style="text-align: center; padding: 8px 16px;">
+            <p style="margin: 0; font-family: 'Poppins', Arial, sans-serif; font-size: 11px; color: #999999;">
               © ${new Date().getFullYear()} ${escapeHtml(opts.orgName)} · Powered by EventQuo
             </p>
           </td>

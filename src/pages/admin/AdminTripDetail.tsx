@@ -521,19 +521,6 @@ const AdminTripDetail = () => {
       }
     }
 
-    // Send email when changing to "complete"
-    if (newStatus === "complete" && oldStatus !== "complete") {
-      try {
-        await supabase.functions.invoke("notify-itinerary-complete", {
-          body: { trip_id: tripId },
-        });
-        toast.success("Contact notified by email — card details purged");
-      } catch (e) {
-        console.error("Failed to send notification:", e);
-        toast.error("Status updated but email notification failed");
-      }
-    }
-    
     fetchData();
   };
 
