@@ -392,7 +392,7 @@ function SystemEmailEditor({
   useEffect(() => {
     if (tab === "preview") loadPreview();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, subject, body]);
+  }, [tab, subject, body, orgBrand]);
 
   const sendTest = async () => {
     setTesting(true);
