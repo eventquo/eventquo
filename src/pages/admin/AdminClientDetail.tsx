@@ -1751,25 +1751,36 @@ const AdminClientDetail = () => {
 
               {/* Signature toggle — email only */}
               {composeMode === "email" && (
-                <div className="shrink-0 flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-3 py-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <PenLine className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-foreground">Include email signature</p>
-                      <p className="text-[10px] text-muted-foreground truncate">
-                        {emailSignature.trim() ? (
-                          <>Auto-built from your profile — <Link to="/admin/settings?section=profile" className="underline hover:text-foreground">edit in My Account</Link>.</>
-                        ) : (
-                          <>No signature yet — <Link to="/admin/settings?section=profile" className="underline hover:text-foreground">add one in My Account</Link>.</>
-                        )}
-                      </p>
+                <div className="shrink-0 space-y-2">
+                  <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-3 py-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <PenLine className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-foreground">Include email signature</p>
+                        <p className="text-[10px] text-muted-foreground truncate">
+                          {emailSignature.trim() ? (
+                            <>Auto-built from your profile — <Link to="/admin/settings?section=profile" className="underline hover:text-foreground">edit in My Account</Link>.</>
+                          ) : (
+                            <>No signature yet — <Link to="/admin/settings?section=profile" className="underline hover:text-foreground">add one in My Account</Link>.</>
+                          )}
+                        </p>
+                      </div>
                     </div>
+                    <Switch
+                      checked={includeSignature}
+                      onCheckedChange={setIncludeSignature}
+                      className="shrink-0"
+                    />
                   </div>
-                  <Switch
-                    checked={includeSignature}
-                    onCheckedChange={setIncludeSignature}
-                    className="shrink-0"
-                  />
+                  {includeSignature && emailSignature.trim() && (
+                    <div className="rounded-md border border-dashed border-border bg-background px-3 py-3">
+                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-2">Signature preview</p>
+                      <div
+                        className="text-foreground"
+                        dangerouslySetInnerHTML={{ __html: emailSignature }}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
 
