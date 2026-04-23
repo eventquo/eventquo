@@ -1416,6 +1416,7 @@ export type Database = {
           email_address: string | null
           id: string
           is_active: boolean
+          last_sent_pull_at: string | null
           last_sync_at: string | null
           provider_name: string
           refresh_token: string | null
@@ -1430,6 +1431,7 @@ export type Database = {
           email_address?: string | null
           id?: string
           is_active?: boolean
+          last_sent_pull_at?: string | null
           last_sync_at?: string | null
           provider_name: string
           refresh_token?: string | null
@@ -1444,6 +1446,7 @@ export type Database = {
           email_address?: string | null
           id?: string
           is_active?: boolean
+          last_sent_pull_at?: string | null
           last_sync_at?: string | null
           provider_name?: string
           refresh_token?: string | null
