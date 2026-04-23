@@ -8685,6 +8685,15 @@ export type Database = {
     Functions: {
       can_manage_profile: { Args: { _profile_id: string }; Returns: boolean }
       can_view_profile: { Args: { _profile_id: string }; Returns: boolean }
+      client_has_proof_image_access: {
+        Args: { _proof_image_id: string }
+        Returns: boolean
+      }
+      client_has_proof_set_access: {
+        Args: { _proof_set_id: string }
+        Returns: boolean
+      }
+      client_has_trip_access: { Args: { _trip_id: string }; Returns: boolean }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
