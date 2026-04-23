@@ -1,149 +1,68 @@
 
 
-## System Email Templates — Per-Org Customization
+## Capture Sent Mail From Gmail / Outlook Apps Into the CRM Timeline
 
-You already have two related systems:
+### What's actually wrong
 
-1. **Email Alerts** (`Settings → Email Alerts`) — controls *internal* notifications sent TO admins ("New Lead", "Payment Received", etc.).
-2. **Message Templates** (`Settings → Message Templates`) — *manual* templates planners pick when composing one-off emails.
+The plumbing for this already exists — the `email-webhook` function handles `message.created` for both inbound and outbound, computes direction by comparing the sender to the connected mailbox address, links to the matching CRM contact by recipient email, and inserts into the `emails` table. But emails sent from the native Gmail/Outlook/iCloud app aren't showing up. There are three real reasons this fails today:
 
-What's missing is a third bucket: **System Emails** — automated emails sent FROM the platform TO clients/leads when something happens (portal invite, invoice created, booking link sent, etc.). Today these are hardcoded HTML in edge functions. Each org admin should be able to enable/disable them and customize subject + body.
+1. **The Nylas webhook only subscribes to inbound messages.** Nylas v3's `message.created` trigger fires only for messages arriving in the inbox by default. Sent-folder messages need a separate trigger: **`message.send_success`** (for Nylas-API sends) doesn't help here, but **`folder.updated`** + Sent-folder poll, or a periodic **Sent-folder backfill job**, does. The cleanest fix is to add a lightweight **periodic sent-folder pull** for each connected account, since Nylas v3 doesn't emit a webhook for "user sent this from Gmail app".
 
-### What I'll build
+2. **Contact matching is too strict.** Today we only match by exact `email = recipient`. We need to also check secondary email fields, contact CC fields, and to-list addresses (when sending from the app to multiple recipients).
 
-**1. New "System Emails" settings page** (`Settings → Communications → System Emails`)
+3. **No backfill on connect.** When a user first connects Gmail, only newly-sent messages get captured. Existing recent sent mail is invisible. We should pull the last N days of Sent items on connect.
 
-A dashboard that lists every automated outbound email with:
-- Toggle (Enabled / Disabled)
-- Editable **Subject**
-- Editable **Body** (rich text with token support — `{{client_first_name}}`, `{{trip_name}}`, `{{amount}}`, `{{action_link}}`, etc.)
-- "Reset to default" button per email
-- "Send test to me" button
+### The fix — three pieces
 
-Grouped by category:
+**1. New scheduled function: `pull-sent-mail` (runs every 2 minutes via pg_cron)**
 
-| Category | System Email | Trigger |
-|---|---|---|
-| Client Portal | Portal Invite (new client) | Admin sends invite |
-| Client Portal | Portal Access Reminder | Admin re-sends to existing user |
-| Client Portal | Added to Event | Client added to a trip |
-| Invoices | Invoice Created | New invoice issued |
-| Invoices | Invoice Due Reminder | 3 days before due |
-| Invoices | Invoice Overdue | Day after due date |
-| Invoices | Payment Received Receipt | Payment recorded |
-| Bookings | Booking Link Sent | Planner sends booking link |
-| Bookings | Booking Reminder | Link unopened after 3 days |
-| Bookings | Agreement Signed Confirmation | Client signs |
-| Forms | Form Fill Requested | Planner requests form fill |
-| Forms | Form Submission Receipt | Client submits a form |
-| Itinerary | Itinerary Ready | Itinerary marked complete |
-| Vendors | Vendor Invite | Planner invites a vendor |
-| Vendors | Vendor Assigned to Event | Planner assigns vendor |
-| Team | Team Member Invite | Admin invites staff/admin |
-| Chat | New Chat Message (to client) | Admin replies via widget |
+For each row in `connected_email_accounts`:
+- Track a `last_sent_pull_at` cursor (new column).
+- Call Nylas v3 `GET /v3/grants/{grant_id}/messages?in=SENT&received_after={cursor}&limit=50`.
+- For each returned message, run the same insert-into-`emails` logic the webhook uses (extracted into a shared helper `_shared/ingest-email.ts`):
+  - Dedup by `external_message_id` (Nylas id + RFC `message_id`).
+  - Compute direction = outbound (sender = account email).
+  - Match recipient to a CRM contact (across `email`, `secondary_email`, all `to[]` recipients).
+  - Insert with `thread_id` so it appears on the contact timeline.
+- Update cursor.
 
-**2. Database**
+**2. Backfill on connect**
 
-Two new tables:
+In `email-oauth-callback`, after a successful grant, call `pull-sent-mail` once with a 30-day cursor for that account so the user sees recent history immediately.
 
-```text
-system_email_definitions  (seed table — global)
-  key (PK)              e.g. 'invoice_created'
-  category              'invoices' | 'portal' | 'bookings' | …
-  label                 'Invoice Created'
-  description           'Sent when a new invoice is issued'
-  default_subject
-  default_body_html
-  available_tokens      jsonb (list of token keys + descriptions)
-  sort_order
+**3. Strengthen contact matching in the shared ingest helper**
 
-system_email_settings  (per-org overrides)
-  id (PK)
-  org_id (FK)
-  email_key (FK → system_email_definitions.key)
-  enabled       boolean default true
-  subject       text (nullable → falls back to default)
-  body_html     text (nullable → falls back to default)
-  unique (org_id, email_key)
-```
+Currently only matches `clients.email = recipient`. Update to also check:
+- `clients.secondary_email`
+- All `to[]` addresses (a sent email to 3 contacts should appear on all 3 timelines — insert one `email` row per matched client, or a single row with a join table)
+- Case-insensitive comparison
 
-RLS: org admins can read/write their own org's `system_email_settings`. Definitions table is readable by all authenticated.
+For multi-recipient sends, the simplest approach: keep one `emails` row but also write rows to a new `email_contact_links` table so the email appears on every matched contact's timeline. (Or, simpler still: keep current 1:1 model and just attach to the *first* matched contact, leaving multi-link as a follow-up.)
 
-**3. Shared edge function helper** (`supabase/functions/_shared/system-email.ts`)
+**4. Refactor webhook + new puller to share code**
 
-A single helper used by every outbound edge function:
+Extract the existing inbound/outbound insert logic from `email-webhook/index.ts` lines 86-160 into `supabase/functions/_shared/ingest-email.ts`. Both `email-webhook` and `pull-sent-mail` call it. This guarantees identical dedup, contact matching, and bounce detection regardless of source.
 
-```text
-sendSystemEmail({
-  org_id,
-  email_key,        // e.g. 'invoice_created'
-  to,               // recipient
-  tokens            // { client_first_name, amount, action_link, … }
-})
-```
+### Files touched
 
-It:
-1. Loads org's override row (or falls back to defaults).
-2. Returns early if disabled.
-3. Substitutes `{{tokens}}` in subject + body.
-4. Wraps body in the standard branded EventQuo shell (header/footer/logo from org branding).
-5. Sends via Resend from `notifications@eventquo.com`.
-6. Logs to `email_send_log`.
+| File | Change |
+|---|---|
+| New migration | Add `connected_email_accounts.last_sent_pull_at timestamptz`; schedule `pull-sent-mail` cron every 2 minutes |
+| `supabase/functions/_shared/ingest-email.ts` | **New** — extracted ingest helper (dedup + contact match + insert) |
+| `supabase/functions/email-webhook/index.ts` | Refactor `message.created` branch to call shared helper |
+| `supabase/functions/pull-sent-mail/index.ts` | **New** — iterates connected accounts, pulls recent Sent messages from Nylas, ingests via shared helper |
+| `supabase/functions/email-oauth-callback/index.ts` | After upsert, fire-and-forget call to `pull-sent-mail` for that account with a 30-day backfill window |
+| `src/components/admin/EmailSyncSettings.tsx` | Add "Sync sent mail now" button + show `last_sent_pull_at` per account |
 
-**4. Refactor existing edge functions to use the helper**
+### What stays the same
 
-Replace the inline HTML in:
-- `notify-invoice` → `invoice_created`
-- `invite-contact` → `portal_invite`, `portal_reminder`, `event_added`
-- `invite-vendor` → `vendor_invite`, `vendor_event_assigned`
-- `invite-admin` → `team_invite`
-- `notify-itinerary-complete` → `itinerary_ready`
-- `guest-chat` (client side) → `chat_message_to_client`
-- `lookup-booking` (planner-sent links) → `booking_link_sent`, `agreement_signed`
-
-**5. New scheduled emails** (cron-driven, doesn't exist today)
-
-- `invoice_due_reminder` — daily cron scans invoices due in 3 days
-- `invoice_overdue` — daily cron scans invoices past due (already an *internal* alert key, now also goes to client)
-- `booking_link_reminder` — daily cron, unopened booking links >3 days
-
-These reuse the existing `process-batch-send` cron pattern.
-
-### How it looks in the UI
-
-```text
-Settings → Communications → System Emails
-
-┌─ Invoices ─────────────────────────────────┐
-│ ◉ Invoice Created            [On] [Edit]  │
-│   Sent when a new invoice is issued        │
-│                                            │
-│ ◉ Invoice Due Reminder       [On] [Edit]  │
-│   Sent 3 days before the due date          │
-│                                            │
-│ ◉ Invoice Overdue            [On] [Edit]  │
-│   Sent the day after an invoice goes past  │
-└────────────────────────────────────────────┘
-```
-
-Clicking **Edit** opens a side panel:
-- Subject input
-- Body rich-text editor with token chips at the top
-- Live preview using sample data
-- "Send test to my email" button
-- Save / Reset to default
-
-### Technical notes (for reference)
-
-- The token substitution layer mirrors the existing agreement template pattern (`[[bracket_syntax]]`) — using `{{token}}` to avoid collision.
-- Reuse `EmailBuilder` from `EmailTemplatesSettings` for consistent editing UX (or a stripped-down version since system emails have a fixed wrapper).
-- Default templates are the existing HTML extracted from edge functions, parameterized.
-- Migration seeds `system_email_definitions` with all rows + extracted defaults.
-- All sends still pass through the existing `email_send_log` table for auditing.
+- The `email-webhook` continues to handle inbound messages, opens, clicks, bounces in real time — unchanged.
+- Outbound emails sent through the in-app composer still log directly to `emails` at send time (no double-insert because dedup by Nylas message_id catches the puller's later attempt).
+- Sent emails with no matching CRM contact are stored with `client_id = null` (consistent with current behavior) so they still appear in the Inbox view but not on a contact's timeline until the contact is created.
 
 ### Out of scope
 
-- The internal "Email Alerts" page stays as-is (separate purpose: admin notifications, not client emails).
-- No new third-party email provider — keeps Resend.
-- No drag-and-drop block builder for system emails (rich text + tokens only) to avoid scope creep. Can add later if requested.
+- Multi-recipient timeline links (one email showing on multiple contacts) — keep current 1:1 for now.
+- Capturing emails sent by *other* employees from their own Gmail when those Gmail accounts aren't connected to EventQuo — impossible without their grants.
+- Drafts and scheduled-send capture.
 
