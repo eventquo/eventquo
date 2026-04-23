@@ -447,7 +447,7 @@ const AdminProfile = () => {
             <div className="min-w-0">
               <p className="text-sm font-medium text-foreground">Always include my email signature</p>
               <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                When on, your organization's email signature is automatically appended to one-off emails sent from a contact's page. You can still toggle it off per email.
+                When on, your auto-built signature (preview above) is automatically appended to one-off emails sent from a contact's page. You can still toggle it off per email.
               </p>
             </div>
             <Switch
