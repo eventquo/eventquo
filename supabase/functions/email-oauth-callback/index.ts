@@ -82,6 +82,27 @@ Deno.serve(async (req) => {
       return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Failed to save account")}`, 302);
     }
 
+    // Look up the freshly-inserted account row to get its internal id
+    const { data: acctRow } = await supabaseAdmin
+      .from("connected_email_accounts")
+      .select("id")
+      .eq("user_id", user_id)
+      .eq("account_id", tokenData.grant_id)
+      .maybeSingle();
+
+    // Fire-and-forget: backfill last 30 days of sent mail for this account
+    if (acctRow?.id) {
+      const pullUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/pull-sent-mail`;
+      fetch(pullUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+        },
+        body: JSON.stringify({ account_id: acctRow.id, backfill_days: 30 }),
+      }).catch((e) => console.warn("Backfill trigger failed (non-fatal):", e));
+    }
+
     return Response.redirect(`${appUrl}/email-callback?status=success&message=${encodeURIComponent("Email connected successfully!")}`, 302);
   } catch (err) {
     console.error("email-oauth-callback error:", err);
