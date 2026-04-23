@@ -495,6 +495,11 @@ function SystemEmailEditor({
               <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-1">Subject</p>
               <p className="text-sm font-medium">{previewSubject}</p>
             </div>
+            {!orgBrand.logo_url && (
+              <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                💡 No organization logo uploaded yet — your org name will show in the header instead. Upload one in <strong>Settings → Company</strong> to brand all system emails.
+              </div>
+            )}
             <div className="rounded-lg border overflow-hidden bg-white">
               <iframe
                 title="email preview"
@@ -503,7 +508,7 @@ function SystemEmailEditor({
               />
             </div>
             <p className="text-xs text-muted-foreground">
-              Preview uses sample data. Tokens are replaced with example values.
+              Preview uses sample data and your org's branding. Tokens are replaced with example values.
             </p>
           </TabsContent>
         </Tabs>
