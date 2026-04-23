@@ -17,6 +17,7 @@ interface ConnectedAccount {
   display_name: string | null;
   is_active: boolean;
   last_sync_at: string | null;
+  last_sent_pull_at: string | null;
   created_at: string;
   share_with_org?: boolean;
 }
@@ -36,6 +37,7 @@ const EmailSyncSettings = () => {
   const [connecting, setConnecting] = useState(false);
   const [webhookStatus, setWebhookStatus] = useState<"unknown" | "checking" | "active" | "inactive">("unknown");
   const [registeringWebhook, setRegisteringWebhook] = useState(false);
+  const [syncingSentId, setSyncingSentId] = useState<string | null>(null);
   const [stats, setStats] = useState<EmailStats>({ total_sent: 0, total_received: 0, total_opens: 0, total_clicks: 0 });
 
   const fetchAccounts = async () => {
@@ -176,6 +178,30 @@ const EmailSyncSettings = () => {
     } else {
       toast.success(!currentValue ? "Emails shared with team" : "Emails set to private");
       fetchAccounts();
+    }
+  };
+
+  const syncSentMailNow = async (accountId: string) => {
+    setSyncingSentId(accountId);
+    try {
+      const { data, error } = await supabase.functions.invoke("pull-sent-mail", {
+        body: { account_id: accountId },
+      });
+      if (error) throw error;
+      const summary = (data as any)?.summary?.[0];
+      const inserted = summary?.inserted ?? 0;
+      toast.success(
+        inserted > 0
+          ? `Synced ${inserted} sent ${inserted === 1 ? "email" : "emails"}`
+          : "Sent mail is up to date",
+      );
+      fetchAccounts();
+      fetchStats();
+    } catch (err) {
+      console.error("Sync sent mail error:", err);
+      toast.error("Failed to sync sent mail");
+    } finally {
+      setSyncingSentId(null);
     }
   };
 
@@ -363,16 +389,38 @@ const EmailSyncSettings = () => {
                             Last synced: {new Date(account.last_sync_at).toLocaleString()}
                           </p>
                         )}
+                        {account.last_sent_pull_at && (
+                          <p className="text-xs text-muted-foreground">
+                            Sent mail synced: {new Date(account.last_sent_pull_at).toLocaleString()}
+                          </p>
+                        )}
                       </div>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => disconnectAccount(account.id)}
-                      className="text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => syncSentMailNow(account.id)}
+                        disabled={syncingSentId === account.id}
+                        className="gap-1.5"
+                        title="Pull recently sent emails from this account"
+                      >
+                        {syncingSentId === account.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <RefreshCw className="h-3.5 w-3.5" />
+                        )}
+                        <span className="hidden sm:inline">Sync sent mail</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => disconnectAccount(account.id)}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
 
                   {/* Share with org toggle */}
