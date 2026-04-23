@@ -21,6 +21,7 @@
     if (host.includes("dubsado")) return "dubsado";
     if (host.includes("aisleplanner")) return "aisle_planner";
     if (host.includes("17hats")) return "17hats";
+    if (host.includes("planningpod")) return "planning_pod";
     return "other";
   }
 
