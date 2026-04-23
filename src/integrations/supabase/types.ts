@@ -5367,6 +5367,7 @@ export type Database = {
           company_slogan: string | null
           created_at: string
           email: string | null
+          email_signature: string | null
           first_name: string | null
           full_name: string | null
           id: string
@@ -5389,6 +5390,7 @@ export type Database = {
           company_slogan?: string | null
           created_at?: string
           email?: string | null
+          email_signature?: string | null
           first_name?: string | null
           full_name?: string | null
           id: string
@@ -5411,6 +5413,7 @@ export type Database = {
           company_slogan?: string | null
           created_at?: string
           email?: string | null
+          email_signature?: string | null
           first_name?: string | null
           full_name?: string | null
           id?: string
