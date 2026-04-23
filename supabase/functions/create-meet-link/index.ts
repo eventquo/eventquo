@@ -12,24 +12,13 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("Missing auth");
-
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    const supabaseAuth = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } }
-    );
-
-    const { data: { user }, error: authError } = await supabaseAuth.auth.getUser();
-    if (authError || !user) throw new Error("Unauthorized");
-
-    const { appointment_id, summary, start_time, end_time, guest_email } = await req.json();
+    const { appointment_id, summary, start_time, end_time, guest_email, create_meet } =
+      await req.json();
 
     if (!appointment_id || !start_time || !end_time) {
       return new Response(
@@ -38,11 +27,25 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Get user's Google calendar connection
+    // Look up the appointment to find the host (works for both authed and public bookings)
+    const { data: apt, error: aptErr } = await supabaseAdmin
+      .from("appointments")
+      .select("host_user_id, booking_page_id, guest_email")
+      .eq("id", appointment_id)
+      .single();
+
+    if (aptErr || !apt) {
+      return new Response(
+        JSON.stringify({ error: "Appointment not found" }),
+        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Get the HOST's Google calendar connection (not the caller's)
     const { data: conn } = await supabaseAdmin
       .from("calendar_connections")
       .select("*")
-      .eq("user_id", user.id)
+      .eq("user_id", apt.host_user_id)
       .eq("provider", "google")
       .eq("is_active", true)
       .limit(1)
@@ -50,7 +53,10 @@ Deno.serve(async (req) => {
 
     if (!conn) {
       return new Response(
-        JSON.stringify({ error: "No Google calendar connected. Connect Google Calendar in Settings > Integrations to auto-generate Meet links." }),
+        JSON.stringify({
+          error:
+            "Host has no Google Calendar connected. Connect Google Calendar in Settings > Integrations to send calendar invites.",
+        }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -78,6 +84,8 @@ Deno.serve(async (req) => {
       });
 
       if (!refreshRes.ok) {
+        const errText = await refreshRes.text();
+        console.error("Failed to refresh Google token:", errText);
         return new Response(
           JSON.stringify({ error: "Failed to refresh Google token" }),
           { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -96,22 +104,29 @@ Deno.serve(async (req) => {
       await supabaseAdmin.from("calendar_connections").update(updateData).eq("id", conn.id);
     }
 
-    // Create a Google Calendar event with conferenceData to generate a Meet link
-    const calendarEvent = {
+    const finalGuestEmail = guest_email || apt.guest_email;
+
+    // Create a Google Calendar event. Optionally request a Meet link via conferenceData.
+    const calendarEvent: Record<string, unknown> = {
       summary: summary || "Appointment",
       start: { dateTime: start_time, timeZone: "UTC" },
       end: { dateTime: end_time, timeZone: "UTC" },
-      attendees: guest_email ? [{ email: guest_email }] : [],
-      conferenceData: {
+      attendees: finalGuestEmail ? [{ email: finalGuestEmail }] : [],
+    };
+
+    // Default to creating a Meet link unless explicitly disabled
+    const wantMeet = create_meet !== false;
+    if (wantMeet) {
+      calendarEvent.conferenceData = {
         createRequest: {
           requestId: appointment_id,
           conferenceSolutionKey: { type: "hangoutsMeet" },
         },
-      },
-    };
+      };
+    }
 
     const calRes = await fetch(
-      "https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1&sendUpdates=all",
+      `https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=${wantMeet ? 1 : 0}&sendUpdates=all`,
       {
         method: "POST",
         headers: {
@@ -126,13 +141,14 @@ Deno.serve(async (req) => {
       const errText = await calRes.text();
       console.error("Google Calendar API error:", errText);
       return new Response(
-        JSON.stringify({ error: "Failed to create Google Calendar event" }),
+        JSON.stringify({ error: "Failed to create Google Calendar event", details: errText }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     const calData = await calRes.json();
-    const meetLink = calData.hangoutLink || calData.conferenceData?.entryPoints?.[0]?.uri || null;
+    const meetLink =
+      calData.hangoutLink || calData.conferenceData?.entryPoints?.[0]?.uri || null;
 
     // Save meeting link to appointment
     if (meetLink) {
@@ -143,11 +159,16 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ meeting_link: meetLink, google_event_id: calData.id }),
+      JSON.stringify({
+        meeting_link: meetLink,
+        google_event_id: calData.id,
+        invite_sent: true,
+      }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Unknown error";
+    console.error("create-meet-link error:", message);
     return new Response(
       JSON.stringify({ error: message }),
       { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
