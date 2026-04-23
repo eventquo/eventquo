@@ -17,6 +17,7 @@ interface ConnectedAccount {
   display_name: string | null;
   is_active: boolean;
   last_sync_at: string | null;
+  last_sent_pull_at: string | null;
   created_at: string;
   share_with_org?: boolean;
 }
@@ -36,6 +37,7 @@ const EmailSyncSettings = () => {
   const [connecting, setConnecting] = useState(false);
   const [webhookStatus, setWebhookStatus] = useState<"unknown" | "checking" | "active" | "inactive">("unknown");
   const [registeringWebhook, setRegisteringWebhook] = useState(false);
+  const [syncingSentId, setSyncingSentId] = useState<string | null>(null);
   const [stats, setStats] = useState<EmailStats>({ total_sent: 0, total_received: 0, total_opens: 0, total_clicks: 0 });
 
   const fetchAccounts = async () => {
@@ -179,7 +181,29 @@ const EmailSyncSettings = () => {
     }
   };
 
-  const activeAccounts = accounts.filter((a) => a.is_active);
+  const syncSentMailNow = async (accountId: string) => {
+    setSyncingSentId(accountId);
+    try {
+      const { data, error } = await supabase.functions.invoke("pull-sent-mail", {
+        body: { account_id: accountId },
+      });
+      if (error) throw error;
+      const summary = (data as any)?.summary?.[0];
+      const inserted = summary?.inserted ?? 0;
+      toast.success(
+        inserted > 0
+          ? `Synced ${inserted} sent ${inserted === 1 ? "email" : "emails"}`
+          : "Sent mail is up to date",
+      );
+      fetchAccounts();
+      fetchStats();
+    } catch (err) {
+      console.error("Sync sent mail error:", err);
+      toast.error("Failed to sync sent mail");
+    } finally {
+      setSyncingSentId(null);
+    }
+  };
 
   const checkWebhookStatus = async () => {
     setWebhookStatus("checking");
