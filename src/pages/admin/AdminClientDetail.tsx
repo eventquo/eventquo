@@ -38,6 +38,7 @@ import ContactFilesStorage from "@/components/admin/ContactFilesStorage";
 import AiSocialLookupDialog from "@/components/admin/AiSocialLookupDialog";
 import AiSalesCoachDialog from "@/components/admin/AiSalesCoachDialog";
 import AiEmailWriterDialog from "@/components/admin/AiEmailWriterDialog";
+import { buildProfileSignature, buildProfileSignatureBlock } from "@/lib/buildProfileSignature";
 
 // X/Twitter icon
 const XIcon = ({ className }: { className?: string }) => (
@@ -464,18 +465,20 @@ const AdminClientDetail = () => {
     }
   };
 
-  // Load org email signature + user always-on preference
+  // Load profile-based email signature + user always-on preference
   useEffect(() => {
-    if (!orgId || !user) return;
+    if (!user) return;
     (async () => {
-      const [{ data: orgData }, { data: profData }] = await Promise.all([
-        (supabase.from("organizations").select("email_signature").eq("id", orgId).maybeSingle() as any),
-        (supabase.from("profiles").select("always_include_signature").eq("id", user.id).maybeSingle() as any),
-      ]);
-      setEmailSignature(((orgData as any)?.email_signature as string) || "");
+      const { data: profData } = await (supabase
+        .from("profiles")
+        .select("first_name, last_name, full_name, email, phone, mobile_phone, phone_extension, job_title, company_name, website, avatar_url, always_include_signature")
+        .eq("id", user.id)
+        .maybeSingle() as any);
+      const html = buildProfileSignature(profData as any);
+      setEmailSignature(html);
       setAlwaysIncludeSignature(!!(profData as any)?.always_include_signature);
     })();
-  }, [orgId, user]);
+  }, [user]);
 
   const openCompose = async (mode: "email" | "sms") => {
     setComposeMode(mode);
@@ -526,9 +529,9 @@ const AdminClientDetail = () => {
       setUploadingFile(false);
     }
 
-    // Build outgoing body — optionally append signature for emails
+    // Build outgoing body — optionally append auto-generated profile signature for emails
     const sigHtml = (composeMode === "email" && includeSignature && emailSignature.trim())
-      ? `<br/><br/>--<br/>${emailSignature.replace(/\n/g, "<br/>")}`
+      ? `<br/><br/>--<br/>${emailSignature}`
       : "";
     const outgoingBody = composeMode === "email" ? `${composeBody}${sigHtml}` : composeBody;
     const plainBody = htmlToPlain(outgoingBody);
@@ -1754,16 +1757,17 @@ const AdminClientDetail = () => {
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-foreground">Include email signature</p>
                       <p className="text-[10px] text-muted-foreground truncate">
-                        {emailSignature.trim()
-                          ? (alwaysIncludeSignature ? "Default: on (change in My Profile)" : "Default: off (change in My Profile)")
-                          : "Add a signature in your account wizard to enable"}
+                        {emailSignature.trim() ? (
+                          <>Auto-built from your profile — <Link to="/admin/settings?section=profile" className="underline hover:text-foreground">edit in My Account</Link>.</>
+                        ) : (
+                          <>No signature yet — <Link to="/admin/settings?section=profile" className="underline hover:text-foreground">add one in My Account</Link>.</>
+                        )}
                       </p>
                     </div>
                   </div>
                   <Switch
                     checked={includeSignature}
                     onCheckedChange={setIncludeSignature}
-                    disabled={!emailSignature.trim()}
                     className="shrink-0"
                   />
                 </div>
