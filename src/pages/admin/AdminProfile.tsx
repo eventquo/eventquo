@@ -205,16 +205,6 @@ const AdminProfile = () => {
     setChangingEmail(false);
   };
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
-  const initials = [firstName.charAt(0), lastName.charAt(0)].filter(Boolean).join("").toUpperCase() || authEmail.charAt(0).toUpperCase();
-
   const signatureHtml = useMemo(
     () =>
       buildProfileSignature({
@@ -231,6 +221,16 @@ const AdminProfile = () => {
       }),
     [firstName, lastName, authEmail, phone, mobilePhone, phoneExtension, jobTitle, companyName, website, avatarUrl]
   );
+
+  if (loading) {
+    return (
+      <div className="flex justify-center py-12">
+        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  const initials = [firstName.charAt(0), lastName.charAt(0)].filter(Boolean).join("").toUpperCase() || authEmail.charAt(0).toUpperCase();
 
   const handleCopyHtml = async () => {
     try {
