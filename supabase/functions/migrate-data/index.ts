@@ -22,9 +22,15 @@ const ENTITY_SCHEMAS: Record<string, any> = {
     type: "object",
     properties: {
       name: { type: "string" },
-      event_date: { type: "string" },
+      event_date: { type: "string", description: "ISO date YYYY-MM-DD" },
       venue: { type: "string" },
+      destination: { type: "string" },
       status: { type: "string" },
+      package_type: { type: "string" },
+      budget: { type: "number" },
+      notes: { type: "string" },
+      client_email: { type: "string", description: "Email of primary contact, used to link event to imported contact" },
+      client_name: { type: "string" },
     },
   },
   invoice: {
@@ -42,6 +48,70 @@ const ENTITY_SCHEMAS: Record<string, any> = {
       content: { type: "string" },
       contact_email: { type: "string" },
     },
+  },
+  task_template: {
+    type: "object",
+    properties: {
+      name: { type: "string", description: "Template name (e.g. Wedding Planning Checklist)" },
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            title: { type: "string" },
+            description: { type: "string" },
+            assignee_label: { type: "string" },
+            days_before_event: { type: "number" },
+            priority: { type: "string", enum: ["low", "medium", "high"] },
+            category: { type: "string" },
+          },
+          required: ["title"],
+        },
+      },
+    },
+    required: ["name"],
+  },
+  guest: {
+    type: "object",
+    properties: {
+      event_name: { type: "string", description: "Name of the source event this guest belongs to" },
+      event_date: { type: "string", description: "ISO date of the source event for matching" },
+      name: { type: "string" },
+      email: { type: "string" },
+      category: { type: "string", description: "general, family, vip, vendor, etc." },
+      status: { type: "string", enum: ["confirmed", "pending", "declined"] },
+      notes: { type: "string" },
+      plus_one_allowed: { type: "boolean" },
+      plus_one_name: { type: "string" },
+      table_name: { type: "string", description: "Table or seating assignment label, if known" },
+    },
+    required: ["name"],
+  },
+  floor_plan: {
+    type: "object",
+    properties: {
+      event_name: { type: "string" },
+      event_date: { type: "string" },
+      name: { type: "string", description: "Floor plan name" },
+      width: { type: "number" },
+      height: { type: "number" },
+      tables: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            label: { type: "string" },
+            shape: { type: "string", enum: ["round", "rectangle", "square", "oval"] },
+            seats: { type: "number" },
+            x: { type: "number", description: "Approximate x position 0-1 normalized" },
+            y: { type: "number", description: "Approximate y position 0-1 normalized" },
+            assignments: { type: "array", items: { type: "string" }, description: "Guest names seated at this table" },
+          },
+          required: ["label"],
+        },
+      },
+    },
+    required: ["name", "tables"],
   },
 };
 
@@ -76,7 +146,13 @@ function heuristicMap(entityType: string, raw: Record<string, any>): Record<stri
       name: pick("name", "title", "eventname", "project"),
       event_date: pick("eventdate", "date", "starts", "startdate"),
       venue: pick("venue", "location", "place"),
+      destination: pick("destination", "city"),
       status: pick("status", "stage"),
+      package_type: pick("package", "packagetype", "service"),
+      budget: Number(pick("budget", "estimate")) || undefined,
+      notes: pick("notes", "description"),
+      client_email: pick("clientemail", "customeremail", "contactemail"),
+      client_name: pick("clientname", "customername", "contactname"),
     };
   }
   if (entityType === "invoice") {
@@ -85,6 +161,34 @@ function heuristicMap(entityType: string, raw: Record<string, any>): Record<stri
       status: pick("status", "state"),
       due_date: pick("duedate", "due"),
       line_items: pick("lineitems", "items") || [],
+    };
+  }
+  if (entityType === "task_template") {
+    return {
+      name: pick("name", "title", "templatename") || "Imported Template",
+      items: pick("items", "tasks", "checklist") || [],
+    };
+  }
+  if (entityType === "guest") {
+    return {
+      event_name: pick("eventname", "event", "project"),
+      event_date: pick("eventdate", "date"),
+      name: pick("name", "guestname", "fullname") || "Unknown Guest",
+      email: pick("email"),
+      category: pick("category", "group", "side") || "general",
+      status: pick("status", "rsvp") || "pending",
+      notes: pick("notes", "dietary", "comments"),
+      plus_one_allowed: !!pick("plusone", "plusoneallowed"),
+      plus_one_name: pick("plusonename", "guestplusone"),
+      table_name: pick("table", "tablename", "tableassignment"),
+    };
+  }
+  if (entityType === "floor_plan") {
+    return {
+      event_name: pick("eventname", "event"),
+      event_date: pick("eventdate", "date"),
+      name: pick("name", "planname") || "Imported Floor Plan",
+      tables: pick("tables", "tablelist") || [],
     };
   }
   return raw;
@@ -105,7 +209,7 @@ async function aiMap(entityType: string, raw: Record<string, any>): Promise<Reco
         messages: [
           {
             role: "system",
-            content: `You map raw CRM ${entityType} records into a normalized EventQuo schema. Only return fields you can confidently infer.`,
+            content: `You map raw CRM ${entityType} records into a normalized EventQuo schema. Only return fields you can confidently infer. For dates, use YYYY-MM-DD format.`,
           },
           { role: "user", content: `Raw record:\n${JSON.stringify(raw)}` },
         ],
@@ -144,6 +248,13 @@ Deno.serve(async (req) => {
     const { connection_token, entity_type, records } = await req.json();
     if (!connection_token || !entity_type || !Array.isArray(records)) {
       return new Response(JSON.stringify({ error: "Invalid payload" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (!ENTITY_SCHEMAS[entity_type]) {
+      return new Response(JSON.stringify({ error: `Unknown entity_type: ${entity_type}` }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

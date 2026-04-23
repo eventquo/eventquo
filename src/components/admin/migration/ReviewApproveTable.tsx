@@ -20,6 +20,9 @@ type Item = {
 const TABS = [
   { value: "contact", label: "Contacts" },
   { value: "event", label: "Events" },
+  { value: "guest", label: "Guests" },
+  { value: "floor_plan", label: "Floor Plans" },
+  { value: "task_template", label: "Templates" },
   { value: "invoice", label: "Invoices" },
   { value: "errors", label: "Errors" },
 ];

@@ -138,6 +138,16 @@
         </div>
       </div>
       <div style="height: 10px"></div>
+      <label for="mode">What to import from this page</label>
+      <select id="mode">
+        <option value="auto">Auto-detect from URL</option>
+        <option value="contact">Contacts</option>
+        <option value="event">Events / Projects</option>
+        <option value="guest">Guest list (current event)</option>
+        <option value="floor_plan">Floor plan (current event)</option>
+        <option value="task_template">Task template / Workflow</option>
+      </select>
+      <div style="height: 8px"></div>
       <button id="start-btn">Start Migration</button>
       <div style="height: 6px"></div>
       <button id="stop-btn" class="secondary">Pause / Stop</button>
