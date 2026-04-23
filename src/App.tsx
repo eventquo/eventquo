@@ -79,6 +79,7 @@ const AdminRentals = lazy(() => import("./pages/admin/AdminRentals"));
 const AdminRentalOrderDetail = lazy(() => import("./pages/admin/AdminRentalOrderDetail"));
 const AdminAppointments = lazy(() => import("./pages/admin/AdminAppointments"));
 const AdminMigrationDashboard = lazy(() => import("./pages/admin/AdminMigrationDashboard"));
+const MigrationTestFixtures = lazy(() => import("./pages/admin/MigrationTestFixtures"));
 const AdminLearn = lazy(() => import("./pages/admin/AdminLearn"));
 const AdminBatchReport = lazy(() => import("./pages/admin/AdminBatchReport"));
 const SuperAdminLayout = lazy(() => import("./components/super-admin/SuperAdminLayout"));
@@ -265,6 +266,7 @@ const App = () => (
                 <Route path="/admin/staff/preview" element={<AdminStaffPreview />} />
                 <Route path="/admin/flows/:flowId" element={<AdminFlowDetail />} />
                 <Route path="/admin/batches/:batchId" element={<AdminBatchReport />} />
+                <Route path="/admin/migration-test-fixtures" element={<MigrationTestFixtures />} />
 
                 {/* Admin CRM */}
                 <Route path="/admin" element={<AdminLayout />}>

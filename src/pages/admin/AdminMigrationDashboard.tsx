@@ -19,6 +19,7 @@ import { Sparkles, Copy, Download, Plug, Power, Play, RefreshCw } from "lucide-r
 import { toast } from "sonner";
 import LiveProgressFeed from "@/components/admin/migration/LiveProgressFeed";
 import ReviewApproveTable from "@/components/admin/migration/ReviewApproveTable";
+import TestModePanel from "@/components/admin/migration/TestModePanel";
 
 type MigrationRun = {
   id: string;
@@ -42,7 +43,7 @@ const SOURCES = [
 
 export default function AdminMigrationDashboard() {
   const { orgId } = useOrgId();
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const [activeRun, setActiveRun] = useState<MigrationRun | null>(null);
   const [source, setSource] = useState("honeybook");
   const [loading, setLoading] = useState(true);
@@ -287,6 +288,11 @@ export default function AdminMigrationDashboard() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Test Mode (super admin only) */}
+          {role === "super_admin" && (
+            <TestModePanel connectionToken={activeRun.connection_token} />
+          )}
 
           {/* Live feed */}
           <Card>
