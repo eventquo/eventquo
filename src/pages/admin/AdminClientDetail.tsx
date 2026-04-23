@@ -470,9 +470,11 @@ const AdminClientDetail = () => {
     (async () => {
       const [{ data: orgData }, { data: profData }] = await Promise.all([
         (supabase.from("organizations").select("email_signature").eq("id", orgId).maybeSingle() as any),
-        (supabase.from("profiles").select("always_include_signature").eq("id", user.id).maybeSingle() as any),
+        (supabase.from("profiles").select("always_include_signature, email_signature").eq("id", user.id).maybeSingle() as any),
       ]);
-      setEmailSignature(((orgData as any)?.email_signature as string) || "");
+      const profileSig = ((profData as any)?.email_signature as string) || "";
+      const orgSig = ((orgData as any)?.email_signature as string) || "";
+      setEmailSignature(profileSig || orgSig);
       setAlwaysIncludeSignature(!!(profData as any)?.always_include_signature);
     })();
   }, [orgId, user]);
@@ -1754,16 +1756,17 @@ const AdminClientDetail = () => {
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-foreground">Include email signature</p>
                       <p className="text-[10px] text-muted-foreground truncate">
-                        {emailSignature.trim()
-                          ? (alwaysIncludeSignature ? "Default: on (change in My Profile)" : "Default: off (change in My Profile)")
-                          : "Add a signature in your account wizard to enable"}
+                        {emailSignature.trim() ? (
+                          <>Manage your signature in <Link to="/admin/profile" className="underline hover:text-foreground">My Account</Link></>
+                        ) : (
+                          <>No signature set — <Link to="/admin/profile" className="underline hover:text-foreground">add one in My Account</Link></>
+                        )}
                       </p>
                     </div>
                   </div>
                   <Switch
                     checked={includeSignature}
                     onCheckedChange={setIncludeSignature}
-                    disabled={!emailSignature.trim()}
                     className="shrink-0"
                   />
                 </div>
