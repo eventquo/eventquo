@@ -1,4 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { sendSystemEmail } from "../_shared/system-email.ts";
+
+const SITE_URL = Deno.env.get("APP_URL") || "https://eventquo.com";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -63,10 +66,34 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "Failed to save agreement" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      // Send agreement_signed confirmation email to client
+      try {
+        const { data: tripWithClient } = await supabase
+          .from("trips")
+          .select("name, clients(first_name, email)")
+          .eq("id", trip_id)
+          .single();
+
+        const c = (tripWithClient as any)?.clients;
+        if (c?.email) {
+          await sendSystemEmail({
+            org_id: org_id || null,
+            email_key: "agreement_signed",
+            to: c.email,
+            tokens: {
+              client_first_name: c.first_name,
+              trip_name: (tripWithClient as any)?.name || "",
+              action_link: `${SITE_URL}/my-trips`,
+            },
+            supabase,
+          });
+        }
+      } catch (emailErr) {
+        console.error("[lookup-booking] agreement_signed email failed:", emailErr);
+      }
+
       return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
-
-    // Action: submit_form
     if (action === "submit_form" && booking_id) {
       const { form_id, form_data, client_id, trip_id } = body;
 
