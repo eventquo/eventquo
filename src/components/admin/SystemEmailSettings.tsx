@@ -246,11 +246,34 @@ function SystemEmailEditor({
   const [previewSubject, setPreviewSubject] = useState<string>("");
   const [tab, setTab] = useState("edit");
   const [testing, setTesting] = useState(false);
+  const [orgBrand, setOrgBrand] = useState<{ name: string; logo_url: string | null; brand_color: string | null }>({
+    name: "Your Organization",
+    logo_url: null,
+    brand_color: "#c9a96e",
+  });
 
   useEffect(() => {
     setSubject(setting?.subject || definition.default_subject);
     setBody(setting?.body_html || definition.default_body_html);
   }, [definition.key, setting]);
+
+  // Load org branding once for preview
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase
+        .from("organizations")
+        .select("name, logo_url, brand_color")
+        .eq("id", orgId)
+        .maybeSingle();
+      if (data) {
+        setOrgBrand({
+          name: (data as any).name || "Your Organization",
+          logo_url: (data as any).logo_url || null,
+          brand_color: (data as any).brand_color || "#c9a96e",
+        });
+      }
+    })();
+  }, [orgId]);
 
   const tokenOptions = (definition.available_tokens || []).map((t) => ({
     token: `{{${t.key}}}`,
