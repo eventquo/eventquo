@@ -52,6 +52,7 @@ const Navbar = () => {
   const links = [
     { to: "/", label: "Home" },
     { to: ROUTES.pricing, label: "Pricing" },
+    { to: ROUTES.blog, label: "Blog" },
     { to: ROUTES.about, label: "About" },
     { to: ROUTES.contact, label: "Contact" },
   ];
