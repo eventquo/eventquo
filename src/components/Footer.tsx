@@ -15,6 +15,7 @@ const Footer = () => {
             <Link to={ROUTES.pricing} className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Pricing</Link>
             <Link to={ROUTES.about} className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">About</Link>
             <Link to={ROUTES.contact} className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Contact</Link>
+            <Link to={ROUTES.blog} className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Blog</Link>
             <Link to={ROUTES.privacy} className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Privacy</Link>
             <Link to={ROUTES.conditions} className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Terms</Link>
             <Link to="/auth" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Sign In</Link>

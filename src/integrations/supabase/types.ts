@@ -674,6 +674,81 @@ export type Database = {
           },
         ]
       }
+      blog_posts: {
+        Row: {
+          author_id: string | null
+          author_name: string | null
+          category: string | null
+          content_html: string
+          content_json: Json | null
+          cover_image_url: string | null
+          created_at: string
+          excerpt: string | null
+          id: string
+          published_at: string | null
+          read_minutes: number
+          seo_canonical: string | null
+          seo_description: string | null
+          seo_noindex: boolean
+          seo_og_image: string | null
+          seo_title: string | null
+          slug: string
+          status: string
+          tags: string[] | null
+          title: string
+          updated_at: string
+          view_count: number
+        }
+        Insert: {
+          author_id?: string | null
+          author_name?: string | null
+          category?: string | null
+          content_html?: string
+          content_json?: Json | null
+          cover_image_url?: string | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          published_at?: string | null
+          read_minutes?: number
+          seo_canonical?: string | null
+          seo_description?: string | null
+          seo_noindex?: boolean
+          seo_og_image?: string | null
+          seo_title?: string | null
+          slug: string
+          status?: string
+          tags?: string[] | null
+          title: string
+          updated_at?: string
+          view_count?: number
+        }
+        Update: {
+          author_id?: string | null
+          author_name?: string | null
+          category?: string | null
+          content_html?: string
+          content_json?: Json | null
+          cover_image_url?: string | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          published_at?: string | null
+          read_minutes?: number
+          seo_canonical?: string | null
+          seo_description?: string | null
+          seo_noindex?: boolean
+          seo_og_image?: string | null
+          seo_title?: string | null
+          slug?: string
+          status?: string
+          tags?: string[] | null
+          title?: string
+          updated_at?: string
+          view_count?: number
+        }
+        Relationships: []
+      }
       booking_links: {
         Row: {
           agreement_template_id: string | null
@@ -8961,6 +9036,14 @@ export type Database = {
           subject: string
         }[]
       }
+      get_published_blog_posts: {
+        Args: never
+        Returns: {
+          published_at: string
+          slug: string
+          updated_at: string
+        }[]
+      }
       get_rental_item_available_qty: {
         Args: {
           p_delivery_date: string
@@ -8995,6 +9078,7 @@ export type Database = {
         Args: { issue_id: string }
         Returns: undefined
       }
+      increment_post_views: { Args: { _slug: string }; Returns: undefined }
       invoke_edge_function: {
         Args: { _fn_name: string; _payload: Json }
         Returns: number

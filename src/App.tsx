@@ -136,6 +136,10 @@ const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
 const AdminStripeIntegration = lazy(() => import("./pages/admin/AdminStripeIntegration"));
 const PublicBookingPage = lazy(() => import("./pages/PublicBookingPage"));
 const ManageAppointment = lazy(() => import("./pages/ManageAppointment"));
+const Blog = lazy(() => import("./pages/Blog"));
+const BlogPost = lazy(() => import("./pages/BlogPost"));
+const SuperAdminBlog = lazy(() => import("./pages/super-admin/SuperAdminBlog"));
+const SuperAdminBlogEditor = lazy(() => import("./pages/super-admin/SuperAdminBlogEditor"));
 
 const queryClient = new QueryClient();
 
@@ -215,6 +219,8 @@ const App = () => (
                 <Route path="/appointment/manage/:token" element={<ManageAppointment />} />
                 <Route path="/setup" element={<AccountWizard />} />
                 <Route path={ROUTES.help} element={<HelpCenter />} />
+                <Route path={ROUTES.blog} element={<Blog />} />
+                <Route path="/blog/:slug" element={<BlogPost />} />
 
                 {/* Legacy redirects */}
                 {Object.keys(REDIRECTS).map((oldPath) => (
@@ -320,6 +326,8 @@ const App = () => (
                   <Route path="settings" element={<SuperAdminSiteSettings />} />
                   <Route path="referrals" element={<SuperAdminReferrals />} />
                   <Route path="referral-settings" element={<SuperAdminReferralSettings />} />
+                  <Route path="blog" element={<SuperAdminBlog />} />
+                  <Route path="blog/:id" element={<SuperAdminBlogEditor />} />
                 </Route>
 
                 {/* Referrer portal */}
