@@ -25,6 +25,7 @@ export const ROUTES = {
   conditions: "/terms-and-conditions",
   knownIssues: "/known-issues",
   modes: "/quo-modes-for-wedding-event-professionals",
+  blog: "/blog",
   modePlanner: "/best-wedding-planner-crm-software-with-floorplans",
   modePhoto: "/best-wedding-photographer-crm-software",
   modeVibe: "/modes/vibequo-dj-entertainer-crm",
