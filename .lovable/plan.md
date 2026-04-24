@@ -1,68 +1,108 @@
 
 
-## Capture Sent Mail From Gmail / Outlook Apps Into the CRM Timeline
+## Blog & SEO Content Engine
 
-### What's actually wrong
+A full blog system managed from the Super Admin panel and rendered on the public marketing site to drive SEO traffic.
 
-The plumbing for this already exists — the `email-webhook` function handles `message.created` for both inbound and outbound, computes direction by comparing the sender to the connected mailbox address, links to the matching CRM contact by recipient email, and inserts into the `emails` table. But emails sent from the native Gmail/Outlook/iCloud app aren't showing up. There are three real reasons this fails today:
+### Author experience (Super Admin → Blog)
 
-1. **The Nylas webhook only subscribes to inbound messages.** Nylas v3's `message.created` trigger fires only for messages arriving in the inbox by default. Sent-folder messages need a separate trigger: **`message.send_success`** (for Nylas-API sends) doesn't help here, but **`folder.updated`** + Sent-folder poll, or a periodic **Sent-folder backfill job**, does. The cleanest fix is to add a lightweight **periodic sent-folder pull** for each connected account, since Nylas v3 doesn't emit a webhook for "user sent this from Gmail app".
+A new "Blog" group in the Super Admin sidebar with two pages:
 
-2. **Contact matching is too strict.** Today we only match by exact `email = recipient`. We need to also check secondary email fields, contact CC fields, and to-list addresses (when sending from the app to multiple recipients).
+**Posts list** (`/super-admin/blog`)
+- Table of all posts: title, status (Draft / Scheduled / Published), publish date, author, views.
+- Filter by status, search by title.
+- Buttons: "New Post", row actions (Edit, Duplicate, Preview, Unpublish, Delete).
 
-3. **No backfill on connect.** When a user first connects Gmail, only newly-sent messages get captured. Existing recent sent mail is invisible. We should pull the last N days of Sent items on connect.
+**Post editor** (`/super-admin/blog/:id`)
+- **Hero**: Title, slug (auto-generated from title, editable), cover image upload, excerpt (160 char counter), category dropdown, tags (chip input).
+- **Content**: Reuses the existing Tiptap `RichTextEditor` — headings, bold/italic, lists, quotes, links, **inline images** (drag-drop or upload button → stored in the existing `email-assets` Supabase bucket and inserted as `<img>`), horizontal rules, alignment.
+- **SEO block** (collapsible card):
+  - Meta title (60 char counter, falls back to post title)
+  - Meta description (160 char counter, falls back to excerpt)
+  - Canonical URL override (optional)
+  - OG image (defaults to cover image)
+  - "noindex" toggle
+  - Live Google search-result preview
+- **Publish controls**: Status dropdown (Draft / Scheduled / Published), publish-date picker, "Save draft" + "Publish now" buttons, "View live" link once published.
 
-### The fix — three pieces
+### Public marketing site
 
-**1. New scheduled function: `pull-sent-mail` (runs every 2 minutes via pg_cron)**
+**Blog index** (`/blog`) — listed in the main Navbar
+- Hero header with title and search bar.
+- Optional category pills above the grid.
+- Responsive 3-column card grid (1 col mobile, 2 tablet) sorted by publish date desc.
+- Each card: cover image, category badge, title, excerpt, author + date, read-time.
+- Pagination (12 per page) with `?page=N`.
 
-For each row in `connected_email_accounts`:
-- Track a `last_sent_pull_at` cursor (new column).
-- Call Nylas v3 `GET /v3/grants/{grant_id}/messages?in=SENT&received_after={cursor}&limit=50`.
-- For each returned message, run the same insert-into-`emails` logic the webhook uses (extracted into a shared helper `_shared/ingest-email.ts`):
-  - Dedup by `external_message_id` (Nylas id + RFC `message_id`).
-  - Compute direction = outbound (sender = account email).
-  - Match recipient to a CRM contact (across `email`, `secondary_email`, all `to[]` recipients).
-  - Insert with `thread_id` so it appears on the contact timeline.
-- Update cursor.
+**Single post** (`/blog/:slug`)
+- Full-width cover image + title + meta (author, date, read-time, category).
+- Article body rendered from stored HTML (sanitized) with prose typography matching the existing marketing site.
+- Per-post `<SEO>` block injects title, description, canonical, OG image, and Article JSON-LD (`@type: BlogPosting`) for rich Google results.
+- Sticky social share bar: Copy link, X/Twitter, LinkedIn, Facebook, Email.
+- "Related posts" (3 cards from same category) at the bottom.
+- Final CTA card: "Try EventQuo free for 14 days".
 
-**2. Backfill on connect**
+**SEO infrastructure**
+- Add all published posts to `public/sitemap.xml` (regenerated on publish via edge function or static include).
+- Add `/blog` link to footer + main navigation.
+- Each post gets canonical URL `https://eventquo.com/blog/{slug}`.
+- View counter increments via lightweight RPC on page load.
 
-In `email-oauth-callback`, after a successful grant, call `pull-sent-mail` once with a 30-day cursor for that account so the user sees recent history immediately.
+### Database
 
-**3. Strengthen contact matching in the shared ingest helper**
+New `blog_posts` table:
+```text
+id              uuid PK
+slug            text UNIQUE NOT NULL
+title           text NOT NULL
+excerpt         text
+cover_image_url text
+content_html    text NOT NULL          -- Tiptap output
+content_json    jsonb                  -- Tiptap doc (for re-edit fidelity)
+category        text
+tags            text[]
+author_id       uuid → profiles.id
+author_name     text                   -- denormalized snapshot
+status          text                   -- 'draft' | 'scheduled' | 'published'
+published_at    timestamptz
+seo_title       text
+seo_description text
+seo_canonical   text
+seo_og_image    text
+seo_noindex     boolean default false
+read_minutes    int                    -- auto-computed on save
+view_count      int default 0
+created_at, updated_at timestamptz
+```
 
-Currently only matches `clients.email = recipient`. Update to also check:
-- `clients.secondary_email`
-- All `to[]` addresses (a sent email to 3 contacts should appear on all 3 timelines — insert one `email` row per matched client, or a single row with a join table)
-- Case-insensitive comparison
+RLS:
+- `SELECT` allowed publicly for `status = 'published' AND published_at <= now()`.
+- All write operations restricted to `super_admin` via `is_super_admin()`.
+- View-count increment via SECURITY DEFINER RPC (`increment_post_views(slug)`).
 
-For multi-recipient sends, the simplest approach: keep one `emails` row but also write rows to a new `email_contact_links` table so the email appears on every matched contact's timeline. (Or, simpler still: keep current 1:1 model and just attach to the *first* matched contact, leaving multi-link as a follow-up.)
+Sitemap fetched via a public RPC `get_published_blog_posts()` returning slug + updated_at.
 
-**4. Refactor webhook + new puller to share code**
-
-Extract the existing inbound/outbound insert logic from `email-webhook/index.ts` lines 86-160 into `supabase/functions/_shared/ingest-email.ts`. Both `email-webhook` and `pull-sent-mail` call it. This guarantees identical dedup, contact matching, and bounce detection regardless of source.
-
-### Files touched
+### Files
 
 | File | Change |
 |---|---|
-| New migration | Add `connected_email_accounts.last_sent_pull_at timestamptz`; schedule `pull-sent-mail` cron every 2 minutes |
-| `supabase/functions/_shared/ingest-email.ts` | **New** — extracted ingest helper (dedup + contact match + insert) |
-| `supabase/functions/email-webhook/index.ts` | Refactor `message.created` branch to call shared helper |
-| `supabase/functions/pull-sent-mail/index.ts` | **New** — iterates connected accounts, pulls recent Sent messages from Nylas, ingests via shared helper |
-| `supabase/functions/email-oauth-callback/index.ts` | After upsert, fire-and-forget call to `pull-sent-mail` for that account with a 30-day backfill window |
-| `src/components/admin/EmailSyncSettings.tsx` | Add "Sync sent mail now" button + show `last_sent_pull_at` per account |
+| Migration | Create `blog_posts` + RLS + `increment_post_views` RPC |
+| `src/components/super-admin/SuperAdminLayout.tsx` | Add "Marketing → Blog" nav item |
+| `src/pages/super-admin/SuperAdminBlog.tsx` | **New** — posts list |
+| `src/pages/super-admin/SuperAdminBlogEditor.tsx` | **New** — editor + SEO block |
+| `src/pages/Blog.tsx` | **New** — public blog index |
+| `src/pages/BlogPost.tsx` | **New** — single post + share + JSON-LD |
+| `src/components/blog/BlogCard.tsx`, `ShareBar.tsx`, `RelatedPosts.tsx` | **New** — shared UI |
+| `src/components/Navbar.tsx` + `Footer.tsx` | Add "Blog" link |
+| `src/lib/routes.ts` | Add `blog: "/blog"` |
+| `src/App.tsx` | Wire up new routes |
+| `public/sitemap.xml` or new `supabase/functions/blog-sitemap` | Serve dynamic sitemap |
 
-### What stays the same
+### Out of scope (can come later)
 
-- The `email-webhook` continues to handle inbound messages, opens, clicks, bounces in real time — unchanged.
-- Outbound emails sent through the in-app composer still log directly to `emails` at send time (no double-insert because dedup by Nylas message_id catches the puller's later attempt).
-- Sent emails with no matching CRM contact are stored with `client_id = null` (consistent with current behavior) so they still appear in the Inbox view but not on a contact's timeline until the contact is created.
-
-### Out of scope
-
-- Multi-recipient timeline links (one email showing on multiple contacts) — keep current 1:1 for now.
-- Capturing emails sent by *other* employees from their own Gmail when those Gmail accounts aren't connected to EventQuo — impossible without their grants.
-- Drafts and scheduled-send capture.
+- Comments / reactions
+- Multi-author permissions beyond super admin
+- Email-newsletter on publish
+- Multi-language posts
+- AI draft writer (could plug into Lovable AI later)
 
