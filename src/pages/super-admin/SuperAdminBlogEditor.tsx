@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, Save, ExternalLink, Upload, Loader2, X, ChevronDown } from "lucide-react";
+import { ArrowLeft, Save, ExternalLink, Upload, Loader2, X, ChevronDown, Maximize2, Minimize2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import RichTextEditor from "@/components/admin/RichTextEditor";
@@ -38,8 +38,28 @@ const SuperAdminBlogEditor = () => {
   const [seoOpen, setSeoOpen] = useState(false);
   const [tagInput, setTagInput] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const slugManuallyEdited = useRef(false);
+
+  // Lock body scroll while fullscreen
+  useEffect(() => {
+    if (fullscreen) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => { document.body.style.overflow = prev; };
+    }
+  }, [fullscreen]);
+
+  // Esc to exit fullscreen
+  useEffect(() => {
+    if (!fullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFullscreen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fullscreen]);
 
   useEffect(() => {
     if (!id) return;
@@ -355,7 +375,17 @@ const SuperAdminBlogEditor = () => {
 
       {/* Content editor */}
       <div className="rounded-2xl bg-white/[0.03] border border-white/[0.06] p-6">
-        <label className="block text-xs font-semibold text-white/50 uppercase tracking-widest mb-3">Content</label>
+        <div className="flex items-center justify-between mb-3">
+          <label className="text-xs font-semibold text-white/50 uppercase tracking-widest">Content</label>
+          <button
+            type="button"
+            onClick={() => setFullscreen(true)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+            title="Open fullscreen editor"
+          >
+            <Maximize2 className="w-3.5 h-3.5" /> Fullscreen
+          </button>
+        </div>
         <div className="bg-white rounded-lg overflow-hidden">
           <RichTextEditor
             content={post.content_html}
@@ -367,6 +397,61 @@ const SuperAdminBlogEditor = () => {
           ~{computeReadMinutes(post.content_html)} min read · Insert images via the toolbar — they will be stored automatically.
         </p>
       </div>
+
+      {/* Fullscreen editor overlay */}
+      {fullscreen && (
+        <div className="fixed inset-0 z-[100] bg-slate-950 flex flex-col">
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 px-4 md:px-8 py-3 border-b border-white/10 bg-slate-950/95 backdrop-blur">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <button
+                onClick={() => setFullscreen(false)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-white/60 hover:text-white hover:bg-white/10"
+                title="Exit fullscreen (Esc)"
+              >
+                <Minimize2 className="w-3.5 h-3.5" /> Exit
+              </button>
+              <div className="hidden md:block h-5 w-px bg-white/10" />
+              <input
+                type="text"
+                value={post.title}
+                onChange={(e) => onTitleChange(e.target.value)}
+                placeholder="Post title"
+                className="flex-1 min-w-0 bg-transparent text-base md:text-lg font-semibold text-white placeholder:text-white/20 focus:outline-none truncate"
+              />
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="hidden md:inline text-[11px] text-white/40">
+                ~{computeReadMinutes(post.content_html)} min read
+              </span>
+              <button
+                onClick={() => save(false)}
+                disabled={saving}
+                className="px-3 py-1.5 rounded-md text-xs font-semibold bg-white/10 text-white hover:bg-white/20 transition-colors disabled:opacity-50"
+              >
+                {saving ? "Saving…" : "Save Draft"}
+              </button>
+              <button
+                onClick={() => save(true)}
+                disabled={saving}
+                className="px-3 py-1.5 rounded-md text-xs font-semibold bg-gradient-to-br from-blue-500 to-indigo-600 text-white hover:from-blue-400 hover:to-indigo-500 transition-all disabled:opacity-50"
+              >
+                {post.status === "published" ? "Update" : "Publish"}
+              </button>
+            </div>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            <div className="max-w-4xl mx-auto px-4 md:px-8 py-6">
+              <div className="bg-white rounded-xl overflow-hidden shadow-2xl min-h-[calc(100vh-160px)]">
+                <RichTextEditor
+                  content={post.content_html}
+                  onChange={(html) => update("content_html", html)}
+                  placeholder="Start writing your post…"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* SEO Block */}
       <div className="rounded-2xl bg-white/[0.03] border border-white/[0.06] overflow-hidden">
