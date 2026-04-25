@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, Save, ExternalLink, Upload, Loader2, X, ChevronDown } from "lucide-react";
+import { ArrowLeft, Save, ExternalLink, Upload, Loader2, X, ChevronDown, Maximize2, Minimize2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import RichTextEditor from "@/components/admin/RichTextEditor";
