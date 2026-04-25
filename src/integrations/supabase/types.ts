@@ -1977,6 +1977,7 @@ export type Database = {
           sent_at: string | null
           sort_order: number
           status: string
+          updated_at: string
         }
         Insert: {
           batch_id: string
@@ -1990,6 +1991,7 @@ export type Database = {
           sent_at?: string | null
           sort_order?: number
           status?: string
+          updated_at?: string
         }
         Update: {
           batch_id?: string
@@ -2003,6 +2005,7 @@ export type Database = {
           sent_at?: string | null
           sort_order?: number
           status?: string
+          updated_at?: string
         }
         Relationships: [
           {
