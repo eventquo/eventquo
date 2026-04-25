@@ -38,8 +38,28 @@ const SuperAdminBlogEditor = () => {
   const [seoOpen, setSeoOpen] = useState(false);
   const [tagInput, setTagInput] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const slugManuallyEdited = useRef(false);
+
+  // Lock body scroll while fullscreen
+  useEffect(() => {
+    if (fullscreen) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => { document.body.style.overflow = prev; };
+    }
+  }, [fullscreen]);
+
+  // Esc to exit fullscreen
+  useEffect(() => {
+    if (!fullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFullscreen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fullscreen]);
 
   useEffect(() => {
     if (!id) return;
