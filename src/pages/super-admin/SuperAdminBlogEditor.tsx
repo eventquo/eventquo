@@ -439,16 +439,12 @@ const SuperAdminBlogEditor = () => {
               </button>
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto">
-            <div className="max-w-4xl mx-auto px-4 md:px-8 py-6">
-              <div className="bg-white rounded-xl overflow-hidden shadow-2xl min-h-[calc(100vh-160px)]">
-                <RichTextEditor
-                  content={post.content_html}
-                  onChange={(html) => update("content_html", html)}
-                  placeholder="Start writing your post…"
-                />
-              </div>
-            </div>
+          <div className="flex-1 min-h-0 bg-slate-950">
+            <RichTextEditor
+              content={post.content_html}
+              onChange={(html) => update("content_html", html)}
+              placeholder="Start writing your post…"
+            />
           </div>
         </div>
       )}
