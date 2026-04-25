@@ -123,27 +123,53 @@ Deno.serve(async (req) => {
         .eq("id", batch.org_id)
         .maybeSingle();
 
-      // Pull next chunk of pending recipients
-      const { data: recipients } = await supabase
-        .from("email_batch_recipients")
-        .select("id, client_id, email, sort_order")
-        .eq("batch_id", batch.id)
-        .eq("status", "pending")
-        .order("sort_order", { ascending: true })
-        .limit(BATCH_LIMIT);
+      // ATOMIC CLAIM: grab the next chunk of pending recipients and flip
+      // them to 'sending' in one statement so concurrent invocations of
+      // this function (cron overlap, manual re-trigger, etc.) cannot
+      // pick up the same rows and double-send.
+      const { data: claimedIds, error: claimErr } = await supabase.rpc(
+        "claim_batch_recipients",
+        { p_batch_id: batch.id, p_limit: BATCH_LIMIT }
+      );
 
-      if (!recipients || recipients.length === 0) {
-        // Nothing left → mark complete
-        const { count: sentCount } = await supabase
+      if (claimErr) {
+        console.error(`[process-batch-send] claim failed for batch ${batch.id}:`, claimErr.message);
+        continue;
+      }
+
+      const claimedIdList = (claimedIds as Array<{ id: string }> | null)?.map((r) => r.id) ?? [];
+
+      if (claimedIdList.length === 0) {
+        // Nothing left to claim. If nothing is still 'sending' either,
+        // the batch is fully drained → mark complete.
+        const { count: inFlight } = await supabase
           .from("email_batch_recipients")
           .select("id", { count: "exact", head: true })
           .eq("batch_id", batch.id)
-          .eq("status", "sent");
-        await supabase.from("email_batches").update({
-          status: "complete",
-          sent_count: sentCount || 0,
-          completed_at: new Date().toISOString(),
-        }).eq("id", batch.id);
+          .in("status", ["pending", "sending"]);
+        if (!inFlight) {
+          const { count: sentCount } = await supabase
+            .from("email_batch_recipients")
+            .select("id", { count: "exact", head: true })
+            .eq("batch_id", batch.id)
+            .eq("status", "sent");
+          await supabase.from("email_batches").update({
+            status: "complete",
+            sent_count: sentCount || 0,
+            completed_at: new Date().toISOString(),
+          }).eq("id", batch.id);
+        }
+        continue;
+      }
+
+      // Hydrate the claimed rows with the data we need to send
+      const { data: recipients } = await supabase
+        .from("email_batch_recipients")
+        .select("id, client_id, email, sort_order")
+        .in("id", claimedIdList)
+        .order("sort_order", { ascending: true });
+
+      if (!recipients || recipients.length === 0) {
         continue;
       }
 
