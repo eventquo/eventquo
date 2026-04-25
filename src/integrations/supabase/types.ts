@@ -1977,6 +1977,7 @@ export type Database = {
           sent_at: string | null
           sort_order: number
           status: string
+          updated_at: string
         }
         Insert: {
           batch_id: string
@@ -1990,6 +1991,7 @@ export type Database = {
           sent_at?: string | null
           sort_order?: number
           status?: string
+          updated_at?: string
         }
         Update: {
           batch_id?: string
@@ -2003,6 +2005,7 @@ export type Database = {
           sent_at?: string | null
           sort_order?: number
           status?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -8975,6 +8978,12 @@ export type Database = {
       admin_owns_trip: { Args: { _trip_id: string }; Returns: boolean }
       can_manage_profile: { Args: { _profile_id: string }; Returns: boolean }
       can_view_profile: { Args: { _profile_id: string }; Returns: boolean }
+      claim_batch_recipients: {
+        Args: { p_batch_id: string; p_limit: number }
+        Returns: {
+          id: string
+        }[]
+      }
       client_has_proof_image_access: {
         Args: { _proof_image_id: string }
         Returns: boolean
