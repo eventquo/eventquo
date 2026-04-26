@@ -53,8 +53,10 @@ const AddRentalItemDialog = ({ open, onOpenChange }: Props) => {
 
       let image_url: string | null = null;
       if (imageFile) {
+        const { data: orgId, error: orgErr } = await supabase.rpc("get_user_org_id");
+        if (orgErr || !orgId) throw new Error("Unable to determine organization");
         const ext = imageFile.name.split(".").pop() || "jpg";
-        const path = `${crypto.randomUUID()}.${ext}`;
+        const path = `${orgId}/${crypto.randomUUID()}.${ext}`;
         const { error: uploadErr } = await supabase.storage.from("rental-images").upload(path, imageFile);
         if (uploadErr) throw uploadErr;
         const { data: urlData } = supabase.storage.from("rental-images").getPublicUrl(path);
