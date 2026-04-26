@@ -790,6 +790,7 @@ const AdminClients = () => {
                 size={32}
                 className="rounded-full"
                 fallbackColor={typeColor}
+                strokeColor={typeColor}
               />
             </button>
           )}
