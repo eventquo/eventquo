@@ -55,14 +55,19 @@ const md5 = (str: string): string => {
 };
 
 const GravatarAvatar = ({ email, name, size = 48, className = "", fallbackColor, strokeColor, strokeWidth = 2 }: GravatarAvatarProps) => {
-  const [imgSrc, setImgSrc] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
 
   useEffect(() => {
+    setLoadedSrc(null);
     if (!email) return;
-    setFailed(false);
     const h = md5(email);
-    setImgSrc(`https://www.gravatar.com/avatar/${h}?s=${size * 2}&d=404`);
+    const url = `https://www.gravatar.com/avatar/${h}?s=${size * 2}&d=404`;
+    let cancelled = false;
+    const probe = new Image();
+    probe.onload = () => { if (!cancelled) setLoadedSrc(url); };
+    probe.onerror = () => { /* leave initials showing */ };
+    probe.src = url;
+    return () => { cancelled = true; };
   }, [email, size]);
 
   const initials = name
@@ -77,45 +82,39 @@ const GravatarAvatar = ({ email, name, size = 48, className = "", fallbackColor,
     ? { boxShadow: `0 0 0 ${strokeWidth}px ${strokeColor}` }
     : {};
 
-  if (!email || failed || !imgSrc) {
-    return (
-      <div
-        className={`flex items-center justify-center shrink-0 ${fallbackColor ? "" : "bg-primary/10"} ${className}`}
-        style={{
-          width: size,
-          height: size,
-          ...(fallbackColor ? { backgroundColor: fallbackColor } : {}),
-          borderRadius: className.includes("rounded-full") ? "9999px" : "0.75rem",
-          ...strokeStyle,
-        }}
-      >
-        {initials ? (
-          <span
-            className={fallbackColor ? "font-semibold" : "text-primary font-semibold"}
-            style={{ fontSize: size * 0.35, ...(fallbackColor ? { color: "white" } : {}) }}
-          >
-            {initials}
-          </span>
-        ) : (
-          <User className="w-6 h-6 text-primary" />
-        )}
-      </div>
-    );
-  }
+  const radius = className.includes("rounded-full") ? "9999px" : "0.75rem";
 
+  // Always render the colored initials first; overlay the gravatar only after it's confirmed loaded.
   return (
-    <img
-      src={imgSrc}
-      alt={name}
-      className={`object-cover shrink-0 ${className}`}
+    <div
+      className={`relative flex items-center justify-center shrink-0 overflow-hidden ${fallbackColor ? "" : "bg-primary/10"} ${className}`}
       style={{
         width: size,
         height: size,
-        borderRadius: className.includes("rounded-full") ? "9999px" : "0.75rem",
+        ...(fallbackColor ? { backgroundColor: fallbackColor } : {}),
+        borderRadius: radius,
         ...strokeStyle,
       }}
-      onError={() => setFailed(true)}
-    />
+    >
+      {initials ? (
+        <span
+          className={fallbackColor ? "font-semibold" : "text-primary font-semibold"}
+          style={{ fontSize: size * 0.35, ...(fallbackColor ? { color: "white" } : {}) }}
+        >
+          {initials}
+        </span>
+      ) : (
+        <User className="w-6 h-6 text-primary" />
+      )}
+      {loadedSrc && (
+        <img
+          src={loadedSrc}
+          alt={name}
+          className="absolute inset-0 w-full h-full object-cover"
+          style={{ borderRadius: radius }}
+        />
+      )}
+    </div>
   );
 };
 
