@@ -139,7 +139,8 @@ const DesignReviewSection = ({ tripId }: DesignReviewSectionProps) => {
         .select("id, content, sender_role, created_at, user_id")
         .eq("proof_image_id", img.id)
         .order("created_at");
-      return { ...img, comments: comments || [] };
+      const signed_url = await getProofFileSignedUrl(img.file_url);
+      return { ...img, signed_url, comments: comments || [] };
     }));
 
     setImages(enriched);
