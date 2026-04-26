@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getProofFileSignedUrl } from "@/lib/proofFileUrl";
 import { useOrgId } from "@/hooks/useOrgId";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
