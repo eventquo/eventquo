@@ -923,18 +923,8 @@ const AdminVendorDetail = () => {
                     </button>
                   </PopoverTrigger>
                   {msgTemplates.length > 0 && (
-                    <PopoverContent className="w-56 p-0" align="start" side="bottom" avoidCollisions={false} onWheel={(e) => e.stopPropagation()}>
-                      <div className="max-h-[300px] overflow-y-auto p-1.5 space-y-0.5 overscroll-contain">
-                        {msgTemplates.map(tpl => (
-                          <button
-                            key={tpl.id}
-                            onClick={() => applyTemplate(tpl)}
-                            className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors truncate text-foreground"
-                          >
-                            {tpl.name}
-                          </button>
-                        ))}
-                      </div>
+                    <PopoverContent className="w-64 p-0" align="start" side="bottom" avoidCollisions={false} onWheel={(e) => e.stopPropagation()}>
+                      <TemplatePickerList templates={msgTemplates} onSelect={applyTemplate} />
                     </PopoverContent>
                   )}
                 </Popover>
