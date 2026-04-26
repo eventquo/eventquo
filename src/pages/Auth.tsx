@@ -29,7 +29,7 @@ const Auth = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [orgName, setOrgName] = useState("");
-  const [phone, setPhone] = useState("");
+  // phone removed from trial signup
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -110,7 +110,6 @@ const Auth = () => {
         emailRedirectTo: window.location.origin + "/signup-confirm?type=trial&confirmed=true",
         data: {
           org_name: orgName.trim() || undefined,
-          phone: phone.trim() || undefined,
         },
       },
     });
@@ -333,10 +332,6 @@ const Auth = () => {
                         <><X className="w-3.5 h-3.5 text-destructive" /><span className="text-destructive">Passwords do not match</span></>
                       )}
                     </div>
-                  )}
-
-                  {mode === "signup" && (
-                    <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone number" required className={inputClass} />
                   )}
 
                   {error && <p className="text-destructive text-sm font-sans">{error}</p>}
