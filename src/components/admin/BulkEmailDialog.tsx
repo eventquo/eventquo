@@ -363,16 +363,31 @@ const BulkEmailDialog = ({
                       ))}
                     </div>
                   )}
-                  {/* Template list */}
+                  {/* Search + Template list */}
+                  <div className="px-2 pt-2 pb-1 border-b border-border">
+                    <div className="relative">
+                      <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground pointer-events-none" />
+                      <Input
+                        value={templateSearch}
+                        onChange={(e) => setTemplateSearch(e.target.value)}
+                        placeholder="Search templates…"
+                        className="h-7 text-xs pl-7"
+                      />
+                    </div>
+                  </div>
                   <div className="max-h-[250px] overflow-y-auto p-1.5 space-y-0.5 overscroll-contain" onWheel={(e) => e.stopPropagation()}>
                     {(() => {
-                      const filtered = selectedCategoryId
+                      const byCat = selectedCategoryId
                         ? templates.filter(t => t.category_id === selectedCategoryId)
                         : templates;
+                      const q = templateSearch.trim().toLowerCase();
+                      const filtered = q
+                        ? byCat.filter(t => t.name.toLowerCase().includes(q) || (t.subject || "").toLowerCase().includes(q))
+                        : byCat;
                       if (filtered.length === 0) {
                         return (
                           <p className="text-xs text-muted-foreground text-center py-4">
-                            No templates in this category
+                            {q ? "No templates match" : "No templates in this category"}
                           </p>
                         );
                       }
