@@ -489,7 +489,7 @@ const AdminClientDetail = () => {
     setComposeTagId(null);
     setIncludeSignature(mode === "email" && alwaysIncludeSignature && !!emailSignature);
     // Fetch message templates
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").eq("org_id", orgId).order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").eq("org_id", orgId).eq("channel", mode).order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
 
