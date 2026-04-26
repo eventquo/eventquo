@@ -114,10 +114,11 @@ const ClientDesignReview = ({ tripId }: ClientDesignReviewProps) => {
       });
     }
 
-    const enriched = (data || []).map((img: any) => ({
+    const enriched = await Promise.all((data || []).map(async (img: any) => ({
       ...img,
+      signed_url: await getProofFileSignedUrl(img.file_url),
       comments: commentsByImage[img.id] || [],
-    }));
+    })));
 
     setImages(enriched);
     setLoadingImages(false);
