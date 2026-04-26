@@ -786,7 +786,7 @@ const AdminClientDetail = () => {
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 space-y-3">
                 <div className="flex items-center gap-3">
-                  <GravatarAvatar email={client.email} name={`${client.first_name} ${client.last_name}`} size={48} />
+                  <GravatarAvatar email={client.email} name={`${client.first_name} ${client.last_name}`} size={48} fallbackColor={typeColor} strokeColor={typeColor} />
                   <div>
                     <h1 className="text-xl font-semibold text-foreground">
                       {client.first_name} {client.last_name}

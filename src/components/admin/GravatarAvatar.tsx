@@ -8,6 +8,10 @@ interface GravatarAvatarProps {
   className?: string;
   /** Custom background color for the initials fallback (hex). Overrides the default primary/10. */
   fallbackColor?: string;
+  /** Optional border/stroke color (hex) applied around the avatar (image or initials). */
+  strokeColor?: string;
+  /** Stroke width in pixels. Defaults to 2. */
+  strokeWidth?: number;
 }
 
 const md5 = (str: string): string => {
@@ -50,7 +54,7 @@ const md5 = (str: string): string => {
   return hex;
 };
 
-const GravatarAvatar = ({ email, name, size = 48, className = "", fallbackColor }: GravatarAvatarProps) => {
+const GravatarAvatar = ({ email, name, size = 48, className = "", fallbackColor, strokeColor, strokeWidth = 2 }: GravatarAvatarProps) => {
   const [imgSrc, setImgSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -69,6 +73,10 @@ const GravatarAvatar = ({ email, name, size = 48, className = "", fallbackColor 
     .toUpperCase()
     .slice(0, 2);
 
+  const strokeStyle = strokeColor
+    ? { boxShadow: `0 0 0 ${strokeWidth}px ${strokeColor}` }
+    : {};
+
   if (!email || failed || !imgSrc) {
     return (
       <div
@@ -78,6 +86,7 @@ const GravatarAvatar = ({ email, name, size = 48, className = "", fallbackColor 
           height: size,
           ...(fallbackColor ? { backgroundColor: fallbackColor } : {}),
           borderRadius: className.includes("rounded-full") ? "9999px" : "0.75rem",
+          ...strokeStyle,
         }}
       >
         {initials ? (
@@ -103,6 +112,7 @@ const GravatarAvatar = ({ email, name, size = 48, className = "", fallbackColor 
         width: size,
         height: size,
         borderRadius: className.includes("rounded-full") ? "9999px" : "0.75rem",
+        ...strokeStyle,
       }}
       onError={() => setFailed(true)}
     />
