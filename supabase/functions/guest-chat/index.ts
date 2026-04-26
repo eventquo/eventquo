@@ -327,9 +327,22 @@ Deno.serve(async (req) => {
         );
       }
 
-      // Verify the caller is authenticated
+      // Validate the JWT — not just the presence of the Authorization header.
       const authHeader = req.headers.get("Authorization");
-      if (!authHeader) {
+      const token = authHeader?.replace("Bearer ", "").trim();
+      if (!token) {
+        return new Response(
+          JSON.stringify({ error: "Unauthorized" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const anonClient = createClient(
+        Deno.env.get("SUPABASE_URL")!,
+        Deno.env.get("SUPABASE_ANON_KEY")!
+      );
+      const { data: userData, error: userError } = await anonClient.auth.getUser(token);
+      if (userError || !userData?.user) {
         return new Response(
           JSON.stringify({ error: "Unauthorized" }),
           { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -338,19 +351,45 @@ Deno.serve(async (req) => {
 
       const { data: clientData } = await supabase
         .from("clients")
-        .select("first_name, last_name, email, org_id")
+        .select("first_name, last_name, email, org_id, user_id")
         .eq("id", client_id)
         .maybeSingle();
 
-      if (clientData) {
-        await notifyAdmins(
-          supabase,
-          `${clientData.first_name} ${clientData.last_name}`,
-          clientData.email || "",
-          content,
-          clientData.org_id
+      if (!clientData) {
+        return new Response(
+          JSON.stringify({ error: "Not found" }),
+          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
+
+      // Caller must be the client themselves OR an admin in the client's org.
+      const callerId = userData.user.id;
+      let allowed = clientData.user_id === callerId;
+      if (!allowed && clientData.org_id) {
+        const { data: roleRow } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", callerId)
+          .eq("org_id", clientData.org_id)
+          .in("role", ["admin", "super_admin"])
+          .maybeSingle();
+        allowed = !!roleRow;
+      }
+
+      if (!allowed) {
+        return new Response(
+          JSON.stringify({ error: "Forbidden" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      await notifyAdmins(
+        supabase,
+        `${clientData.first_name} ${clientData.last_name}`,
+        clientData.email || "",
+        content,
+        clientData.org_id
+      );
 
       return new Response(
         JSON.stringify({ success: true }),
