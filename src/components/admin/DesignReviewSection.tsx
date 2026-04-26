@@ -31,6 +31,7 @@ interface ProofSet {
 interface ProofImage {
   id: string;
   file_url: string;
+  signed_url?: string | null;
   file_name: string;
   sort_order: number;
   status: string;
