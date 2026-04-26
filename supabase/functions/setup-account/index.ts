@@ -152,8 +152,6 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-      });
-    }
 
     // Link beta tester to user account
     if (betaTester) {
