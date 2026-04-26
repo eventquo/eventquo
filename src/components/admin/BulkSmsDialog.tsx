@@ -5,6 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { TemplatePickerList } from "@/components/admin/TemplatePickerList";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
