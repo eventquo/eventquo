@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getProofFileSignedUrl } from "@/lib/proofFileUrl";
 import { useOrgId } from "@/hooks/useOrgId";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -31,6 +32,7 @@ interface ProofSet {
 interface ProofImage {
   id: string;
   file_url: string;
+  signed_url?: string | null;
   file_name: string;
   sort_order: number;
   status: string;
@@ -137,7 +139,8 @@ const DesignReviewSection = ({ tripId }: DesignReviewSectionProps) => {
         .select("id, content, sender_role, created_at, user_id")
         .eq("proof_image_id", img.id)
         .order("created_at");
-      return { ...img, comments: comments || [] };
+      const signed_url = await getProofFileSignedUrl(img.file_url);
+      return { ...img, signed_url, comments: comments || [] };
     }));
 
     setImages(enriched);
@@ -159,11 +162,11 @@ const DesignReviewSection = ({ tripId }: DesignReviewSectionProps) => {
       const path = `${orgId}/${selectedSet.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
       const { error: uploadErr } = await supabase.storage.from("proof-files").upload(path, file);
       if (uploadErr) { toast.error(`Upload failed: ${file.name}`); continue; }
-      const { data: urlData } = supabase.storage.from("proof-files").getPublicUrl(path);
+      // Store the storage path (bucket is private — render via signed URL)
       await (supabase.from("proof_images" as any) as any).insert({
         proof_set_id: selectedSet.id,
         org_id: orgId,
-        file_url: urlData.publicUrl,
+        file_url: path,
         file_name: file.name,
         sort_order: sortStart++,
       });
@@ -330,7 +333,7 @@ const DesignReviewSection = ({ tripId }: DesignReviewSectionProps) => {
               <div className="space-y-3">
                 <div className="rounded-lg overflow-hidden bg-muted/30 border relative">
                   <img
-                    src={selectedImage.file_url}
+                    src={selectedImage.signed_url || selectedImage.file_url}
                     alt={selectedImage.file_name}
                     className="w-full max-h-[500px] object-contain"
                   />
@@ -376,7 +379,7 @@ const DesignReviewSection = ({ tripId }: DesignReviewSectionProps) => {
                     selectedImage?.id === img.id ? "border-primary" : "border-transparent hover:border-muted-foreground/30"
                   }`}
                 >
-                  <img src={img.file_url} alt={img.file_name} className="w-full h-full object-cover" />
+                  <img src={img.signed_url || img.file_url} alt={img.file_name} className="w-full h-full object-cover" />
                   {img.status === "approved" && (
                     <div className="absolute inset-0 bg-green-500/20 flex items-center justify-center">
                       <CheckCircle2 className="w-4 h-4 text-green-600" />

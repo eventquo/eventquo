@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getProofFileSignedUrl } from "@/lib/proofFileUrl";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,7 @@ interface ProofSet {
 interface ProofImage {
   id: string;
   file_url: string;
+  signed_url?: string | null;
   file_name: string;
   sort_order: number;
   status: string;
@@ -112,10 +114,11 @@ const ClientDesignReview = ({ tripId }: ClientDesignReviewProps) => {
       });
     }
 
-    const enriched = (data || []).map((img: any) => ({
+    const enriched = await Promise.all((data || []).map(async (img: any) => ({
       ...img,
+      signed_url: await getProofFileSignedUrl(img.file_url),
       comments: commentsByImage[img.id] || [],
-    }));
+    })));
 
     setImages(enriched);
     setLoadingImages(false);
@@ -284,7 +287,7 @@ const ClientDesignReview = ({ tripId }: ClientDesignReviewProps) => {
               <div className="space-y-3">
                 <div className="rounded-lg overflow-hidden bg-muted/30 border relative">
                   <img
-                    src={selectedImage.file_url}
+                    src={selectedImage.signed_url || selectedImage.file_url}
                     alt={selectedImage.file_name}
                     className="w-full max-h-[500px] object-contain"
                   />
@@ -337,7 +340,7 @@ const ClientDesignReview = ({ tripId }: ClientDesignReviewProps) => {
                     selectedImage?.id === img.id ? "border-primary" : "border-transparent hover:border-muted-foreground/30"
                   }`}
                 >
-                  <img src={img.file_url} alt={img.file_name} className="w-full h-full object-cover" />
+                  <img src={img.signed_url || img.file_url} alt={img.file_name} className="w-full h-full object-cover" />
                   {img.status === "approved" && (
                     <div className="absolute inset-0 bg-green-500/20 flex items-center justify-center">
                       <CheckCircle2 className="w-4 h-4 text-green-600" />
