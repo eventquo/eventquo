@@ -5,6 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { TemplatePickerList } from "@/components/admin/TemplatePickerList";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -164,18 +165,8 @@ const BulkSmsDialog = ({
                   <FileText className="w-3 h-3" /> Use template
                 </button>
               </PopoverTrigger>
-              <PopoverContent className="w-56 p-0" align="start" side="bottom" avoidCollisions={false} onWheel={(e) => e.stopPropagation()}>
-                <div className="max-h-[300px] overflow-y-auto p-1.5 space-y-0.5 overscroll-contain">
-                  {templates.map(tpl => (
-                    <button
-                      key={tpl.id}
-                      onClick={() => applyTemplate(tpl)}
-                      className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors truncate text-foreground"
-                    >
-                      {tpl.name}
-                    </button>
-                  ))}
-                </div>
+              <PopoverContent className="w-64 p-0" align="start" side="bottom" avoidCollisions={false} onWheel={(e) => e.stopPropagation()}>
+                <TemplatePickerList templates={templates} onSelect={applyTemplate} />
               </PopoverContent>
             </Popover>
           )}

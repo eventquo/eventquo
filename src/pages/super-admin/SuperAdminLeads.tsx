@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Search, Pencil, Trash2, Check, X, ArrowLeft, Mail, Phone, MessageSquare, Plus, Send, Loader2, FileText, User, Clock, ChevronRight, StickyNote, Paperclip, Upload, Braces, Save } from "lucide-react";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
+import { TemplatePickerList } from "@/components/admin/TemplatePickerList";
 
 import BulkActionBar from "@/components/admin/BulkActionBar";
 import { format } from "date-fns";
@@ -318,7 +319,7 @@ const SuperAdminLeads = () => {
     setShowTemplates(false);
     setShowSaveTemplate(false);
     setSaveTemplateName("");
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").eq("channel", mode).order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
 
@@ -346,7 +347,7 @@ const SuperAdminLeads = () => {
     setSavingTemplate(false);
     setShowSaveTemplate(false);
     setSaveTemplateName("");
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body").eq("channel", composeMode).order("name") as any);
     setMsgTemplates((data as MsgTemplate[]) || []);
   };
 
@@ -654,18 +655,8 @@ const SuperAdminLeads = () => {
                       </button>
                     </PopoverTrigger>
                     {msgTemplates.length > 0 && (
-                       <PopoverContent className="w-56 p-0" align="start" side="bottom" avoidCollisions={false} onWheel={(e) => e.stopPropagation()}>
-                        <div className="max-h-[300px] overflow-y-auto p-1.5 space-y-0.5 overscroll-contain">
-                          {msgTemplates.map(tpl => (
-                            <button
-                              key={tpl.id}
-                              onClick={() => applyTemplate(tpl)}
-                              className="w-full text-left px-2.5 py-1.5 text-xs hover:bg-muted rounded-md transition-colors truncate text-foreground"
-                            >
-                              {tpl.name}
-                            </button>
-                          ))}
-                        </div>
+                       <PopoverContent className="w-64 p-0" align="start" side="bottom" avoidCollisions={false} onWheel={(e) => e.stopPropagation()}>
+                        <TemplatePickerList templates={msgTemplates} onSelect={applyTemplate} />
                       </PopoverContent>
                     )}
                   </Popover>

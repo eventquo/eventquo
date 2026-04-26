@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useOrgId } from "@/hooks/useOrgId";
-import { Mail, Send, Loader2, FileText, Save, Braces, Users, AlertTriangle } from "lucide-react";
+import { Mail, Send, Loader2, FileText, Save, Braces, Users, AlertTriangle, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
@@ -69,6 +69,7 @@ const BulkEmailDialog = ({
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
   const [categories, setCategories] = useState<TemplateCategory[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [templateSearch, setTemplateSearch] = useState("");
   const { hasConnectedInbox } = useConnectedInbox();
   const { orgId } = useOrgId();
 
@@ -82,9 +83,10 @@ const BulkEmailDialog = ({
       setSaveTemplateName("");
       setApplyTagId(null);
       setSelectedCategoryId(null);
+      setTemplateSearch("");
       (async () => {
         const [{ data: tplData }, { data: catData }] = await Promise.all([
-          (supabase.from("message_templates" as any).select("id, name, subject, body, category_id").eq("org_id", orgId).order("name") as any),
+          (supabase.from("message_templates" as any).select("id, name, subject, body, category_id").eq("org_id", orgId).eq("channel", "email").order("name") as any),
           (supabase.from("template_categories" as any).select("id, name, color").eq("org_id", orgId).order("sort_order").order("name") as any),
         ]);
         setTemplates((tplData as MsgTemplate[]) || []);
@@ -266,7 +268,7 @@ const BulkEmailDialog = ({
     toast.success("Saved as template");
     setShowSaveTemplate(false);
     setSaveTemplateName("");
-    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body, category_id").eq("org_id", orgId).order("name") as any);
+    const { data } = await (supabase.from("message_templates" as any).select("id, name, subject, body, category_id").eq("org_id", orgId).eq("channel", "email").order("name") as any);
     setTemplates((data as MsgTemplate[]) || []);
   };
 
@@ -363,16 +365,31 @@ const BulkEmailDialog = ({
                       ))}
                     </div>
                   )}
-                  {/* Template list */}
+                  {/* Search + Template list */}
+                  <div className="px-2 pt-2 pb-1 border-b border-border">
+                    <div className="relative">
+                      <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground pointer-events-none" />
+                      <Input
+                        value={templateSearch}
+                        onChange={(e) => setTemplateSearch(e.target.value)}
+                        placeholder="Search templates…"
+                        className="h-7 text-xs pl-7"
+                      />
+                    </div>
+                  </div>
                   <div className="max-h-[250px] overflow-y-auto p-1.5 space-y-0.5 overscroll-contain" onWheel={(e) => e.stopPropagation()}>
                     {(() => {
-                      const filtered = selectedCategoryId
+                      const byCat = selectedCategoryId
                         ? templates.filter(t => t.category_id === selectedCategoryId)
                         : templates;
+                      const q = templateSearch.trim().toLowerCase();
+                      const filtered = q
+                        ? byCat.filter(t => t.name.toLowerCase().includes(q) || (t.subject || "").toLowerCase().includes(q))
+                        : byCat;
                       if (filtered.length === 0) {
                         return (
                           <p className="text-xs text-muted-foreground text-center py-4">
-                            No templates in this category
+                            {q ? "No templates match" : "No templates in this category"}
                           </p>
                         );
                       }
