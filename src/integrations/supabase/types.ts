@@ -9033,6 +9033,16 @@ export type Database = {
         }[]
       }
       get_org_by_inbound_id: { Args: { _inbound_id: string }; Returns: string }
+      get_org_payment_key_status: {
+        Args: { _provider: string }
+        Returns: {
+          environment: string
+          has_key: boolean
+          is_valid: boolean
+          location_id: string
+          updated_at: string
+        }[]
+      }
       get_public_known_issues: {
         Args: never
         Returns: {
