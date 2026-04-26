@@ -69,6 +69,7 @@ const BulkEmailDialog = ({
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
   const [categories, setCategories] = useState<TemplateCategory[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [templateSearch, setTemplateSearch] = useState("");
   const { hasConnectedInbox } = useConnectedInbox();
   const { orgId } = useOrgId();
 
