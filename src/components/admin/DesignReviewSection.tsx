@@ -333,7 +333,7 @@ const DesignReviewSection = ({ tripId }: DesignReviewSectionProps) => {
               <div className="space-y-3">
                 <div className="rounded-lg overflow-hidden bg-muted/30 border relative">
                   <img
-                    src={selectedImage.file_url}
+                    src={selectedImage.signed_url || selectedImage.file_url}
                     alt={selectedImage.file_name}
                     className="w-full max-h-[500px] object-contain"
                   />
