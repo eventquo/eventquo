@@ -8,6 +8,10 @@ interface GravatarAvatarProps {
   className?: string;
   /** Custom background color for the initials fallback (hex). Overrides the default primary/10. */
   fallbackColor?: string;
+  /** Optional border/stroke color (hex) applied around the avatar (image or initials). */
+  strokeColor?: string;
+  /** Stroke width in pixels. Defaults to 2. */
+  strokeWidth?: number;
 }
 
 const md5 = (str: string): string => {
