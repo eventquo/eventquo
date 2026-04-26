@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Search, Pencil, Trash2, Check, X, ArrowLeft, Mail, Phone, MessageSquare, Plus, Send, Loader2, FileText, User, Clock, ChevronRight, StickyNote, Paperclip, Upload, Braces, Save } from "lucide-react";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
+import { TemplatePickerList } from "@/components/admin/TemplatePickerList";
 
 import BulkActionBar from "@/components/admin/BulkActionBar";
 import { format } from "date-fns";
