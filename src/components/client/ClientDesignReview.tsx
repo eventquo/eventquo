@@ -340,7 +340,7 @@ const ClientDesignReview = ({ tripId }: ClientDesignReviewProps) => {
                     selectedImage?.id === img.id ? "border-primary" : "border-transparent hover:border-muted-foreground/30"
                   }`}
                 >
-                  <img src={img.file_url} alt={img.file_name} className="w-full h-full object-cover" />
+                  <img src={img.signed_url || img.file_url} alt={img.file_name} className="w-full h-full object-cover" />
                   {img.status === "approved" && (
                     <div className="absolute inset-0 bg-green-500/20 flex items-center justify-center">
                       <CheckCircle2 className="w-4 h-4 text-green-600" />
