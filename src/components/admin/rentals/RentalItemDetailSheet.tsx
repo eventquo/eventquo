@@ -74,8 +74,10 @@ const RentalItemDetailSheet = ({ itemId, onClose }: Props) => {
 
     setUploading(true);
     try {
+      const { data: orgId, error: orgErr } = await supabase.rpc("get_user_org_id");
+      if (orgErr || !orgId) throw new Error("Unable to determine organization");
       const ext = file.name.split(".").pop() || "jpg";
-      const path = `${crypto.randomUUID()}.${ext}`;
+      const path = `${orgId}/${crypto.randomUUID()}.${ext}`;
       const { error: uploadErr } = await supabase.storage.from("rental-images").upload(path, file);
       if (uploadErr) throw uploadErr;
       const { data: urlData } = supabase.storage.from("rental-images").getPublicUrl(path);
