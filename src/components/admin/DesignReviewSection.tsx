@@ -162,11 +162,11 @@ const DesignReviewSection = ({ tripId }: DesignReviewSectionProps) => {
       const path = `${orgId}/${selectedSet.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
       const { error: uploadErr } = await supabase.storage.from("proof-files").upload(path, file);
       if (uploadErr) { toast.error(`Upload failed: ${file.name}`); continue; }
-      const { data: urlData } = supabase.storage.from("proof-files").getPublicUrl(path);
+      // Store the storage path (bucket is private — render via signed URL)
       await (supabase.from("proof_images" as any) as any).insert({
         proof_set_id: selectedSet.id,
         org_id: orgId,
-        file_url: urlData.publicUrl,
+        file_url: path,
         file_name: file.name,
         sort_order: sortStart++,
       });
