@@ -84,7 +84,7 @@ const BulkEmailDialog = ({
       setSelectedCategoryId(null);
       (async () => {
         const [{ data: tplData }, { data: catData }] = await Promise.all([
-          (supabase.from("message_templates" as any).select("id, name, subject, body, category_id").eq("org_id", orgId).order("name") as any),
+          (supabase.from("message_templates" as any).select("id, name, subject, body, category_id").eq("org_id", orgId).eq("channel", "email").order("name") as any),
           (supabase.from("template_categories" as any).select("id, name, color").eq("org_id", orgId).order("sort_order").order("name") as any),
         ]);
         setTemplates((tplData as MsgTemplate[]) || []);
