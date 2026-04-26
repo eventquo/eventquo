@@ -77,8 +77,9 @@ Deno.serve(async (req) => {
       });
 
     if (insertError) {
+      console.error("[beta-signup] insert failed:", insertError.message);
       return new Response(
-        JSON.stringify({ error: insertError.message }),
+        JSON.stringify({ error: "Failed to register beta tester. Please try again." }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
