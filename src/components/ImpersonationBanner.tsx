@@ -22,18 +22,20 @@ const ImpersonationBanner = () => {
     }
 
     try {
-      const { access_token, refresh_token } = JSON.parse(stored);
+      const { access_token } = JSON.parse(stored);
       sessionStorage.removeItem("impersonating_as");
       sessionStorage.removeItem("superadmin_return_session");
       clearOrgIdCache();
 
+      // We intentionally do NOT persist the refresh token (XSS exfiltration risk).
+      // Pass an empty refresh_token; if the access token is still valid the user
+      // is restored. Otherwise we sign out and redirect to /auth for re-login.
       const { error } = await supabase.auth.setSession({
         access_token,
-        refresh_token: refresh_token || "",
+        refresh_token: "",
       });
 
       if (error) {
-        // Token expired — prompt re-login
         console.warn("Super admin token expired, redirecting to login.");
         await supabase.auth.signOut();
         window.location.href = "/auth";

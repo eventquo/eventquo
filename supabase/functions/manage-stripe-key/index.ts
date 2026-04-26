@@ -137,7 +137,11 @@ serve(async (req) => {
     throw new Error("Invalid action");
   } catch (error) {
     logStep("ERROR", { message: error.message });
-    return new Response(JSON.stringify({ error: error.message }), {
+    // Surface validation-style errors verbatim, but hide internal details.
+    const safeMessage = /^(Invalid Stripe|Stripe key|No organization|Stripe key is required|Invalid action)/i.test(error.message || "")
+      ? error.message
+      : "An internal error occurred. Please try again.";
+    return new Response(JSON.stringify({ error: safeMessage }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 400,
     });

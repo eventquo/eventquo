@@ -123,7 +123,8 @@ Deno.serve(async (req) => {
       .single();
 
     if (orgError) {
-      return new Response(JSON.stringify({ error: orgError.message }), {
+      console.error("[setup-account] org insert failed:", orgError.message);
+      return new Response(JSON.stringify({ error: "Failed to create organization." }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -145,7 +146,8 @@ Deno.serve(async (req) => {
     });
 
     if (roleError) {
-      return new Response(JSON.stringify({ error: roleError.message }), {
+      console.error("[setup-account] role insert failed:", roleError.message);
+      return new Response(JSON.stringify({ error: "Failed to assign user role." }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

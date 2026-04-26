@@ -97,7 +97,8 @@ Deno.serve(async (req) => {
 
     if (!verifyRes.ok) {
       const errBody = await verifyRes.text();
-      return new Response(JSON.stringify({ error: "Token verification failed: " + errBody }), {
+      console.error("[impersonate-user] token verification failed:", errBody);
+      return new Response(JSON.stringify({ error: "Token verification failed." }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -117,7 +118,8 @@ Deno.serve(async (req) => {
       }
     );
   } catch (e) {
-    return new Response(JSON.stringify({ error: e.message }), {
+    console.error("[impersonate-user] internal error:", e?.message || e);
+    return new Response(JSON.stringify({ error: "An internal error occurred." }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
