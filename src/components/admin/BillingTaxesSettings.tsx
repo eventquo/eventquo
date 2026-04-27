@@ -6,8 +6,16 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Plus, Trash2, Loader2, Star, Save, Receipt, Percent, CalendarClock } from "lucide-react";
+import { Plus, Trash2, Loader2, Star, Save, Receipt, Percent, CalendarClock, Globe } from "lucide-react";
 import { toast } from "sonner";
+
+type TaxCountry = "US" | "CA" | "AU";
+
+const COUNTRIES: { value: TaxCountry; label: string; flag: string; authority: string }[] = [
+  { value: "US", label: "United States", flag: "🇺🇸", authority: "IRS — Schedule C, 1099-NEC, Sales Tax" },
+  { value: "CA", label: "Canada", flag: "🇨🇦", authority: "CRA — T2125, GST/HST, T4A" },
+  { value: "AU", label: "Australia", flag: "🇦🇺", authority: "ATO — BAS, PAYG, TPAR" },
+];
 
 /* ────────────────────── Types ────────────────────── */
 
