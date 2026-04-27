@@ -207,12 +207,45 @@ const BillingTaxesSettings = () => {
   };
 
   /* ── Loading ── */
-  if (taxesLoading || feesLoading || termsLoading || orgLoading) {
+  if (taxesLoading || feesLoading || termsLoading || orgLoading || countryLoading) {
     return <div className="flex items-center gap-2 text-muted-foreground py-12 justify-center"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</div>;
   }
 
   return (
     <div className="space-y-10">
+
+      {/* ═══════════════ TAX JURISDICTION ═══════════════ */}
+      <section>
+        <div className="flex items-center gap-2.5 mb-1">
+          <Globe className="w-5 h-5 text-primary" />
+          <h2 className="text-lg font-serif font-semibold text-foreground">Tax Jurisdiction</h2>
+        </div>
+        <p className="text-sm text-muted-foreground mb-5 ml-[30px]">
+          Sets which country's tax forms and reports the AI Report Generator uses (Schedule C, T2125, BAS, GST/HST, 1099-NEC, T4A, TPAR, etc.).
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl">
+          {COUNTRIES.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              onClick={() => saveCountry(c.value)}
+              className={`text-left p-4 rounded-sm border transition-colors ${
+                taxCountry === c.value
+                  ? "border-primary bg-primary/5"
+                  : "border-border bg-card hover:bg-muted"
+              }`}
+            >
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-lg">{c.flag}</span>
+                <span className="text-sm font-medium text-foreground">{c.label}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">{c.authority}</p>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <Separator />
 
       {/* ═══════════════ TAXES ═══════════════ */}
       <section>
