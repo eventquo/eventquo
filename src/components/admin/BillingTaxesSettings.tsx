@@ -71,6 +71,10 @@ const BillingTaxesSettings = () => {
   const [termSaving, setTermSaving] = useState(false);
   const [form, setForm] = useState({ label: "", deposit_percent: "30", balance_due_days: "30", description: "", schedule_type: "fixed" });
 
+  // Tax country
+  const [taxCountry, setTaxCountry] = useState<TaxCountry>("US");
+  const [countryLoading, setCountryLoading] = useState(true);
+
   /* ── Fetch ── */
 
   const fetchTaxes = async () => {
@@ -96,8 +100,29 @@ const BillingTaxesSettings = () => {
     setTermsLoading(false);
   };
 
+  const fetchCountry = async () => {
+    if (!orgId) return;
+    const { data } = await (supabase.from("organizations") as any).select("tax_country").eq("id", orgId).maybeSingle();
+    const c = (data as any)?.tax_country;
+    if (c === "US" || c === "CA" || c === "AU") setTaxCountry(c);
+    setCountryLoading(false);
+  };
+
+  const saveCountry = async (next: TaxCountry) => {
+    if (!orgId) return;
+    const prev = taxCountry;
+    setTaxCountry(next);
+    const { error } = await (supabase.from("organizations") as any).update({ tax_country: next }).eq("id", orgId);
+    if (error) {
+      setTaxCountry(prev);
+      toast.error("Could not update country");
+    } else {
+      toast.success(`Tax jurisdiction set to ${COUNTRIES.find(c => c.value === next)?.label}`);
+    }
+  };
+
   useEffect(() => {
-    if (orgId) { fetchTaxes(); fetchFees(); fetchTerms(); }
+    if (orgId) { fetchTaxes(); fetchFees(); fetchTerms(); fetchCountry(); }
   }, [orgId]);
 
   /* ── Tax actions ── */
