@@ -4973,6 +4973,7 @@ export type Database = {
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
           tagline: string | null
+          tax_country: string
           timezone: string | null
           trial_ends_at: string | null
           updated_at: string
@@ -5008,6 +5009,7 @@ export type Database = {
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           tagline?: string | null
+          tax_country?: string
           timezone?: string | null
           trial_ends_at?: string | null
           updated_at?: string
@@ -5043,6 +5045,7 @@ export type Database = {
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           tagline?: string | null
+          tax_country?: string
           timezone?: string | null
           trial_ends_at?: string | null
           updated_at?: string

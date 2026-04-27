@@ -1,16 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Sparkles, Zap, Loader2, FileText, FileSpreadsheet, AlertTriangle } from "lucide-react";
+import { Sparkles, Zap, Loader2, FileText, FileSpreadsheet, AlertTriangle, Globe } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import QuoTopUpModal from "@/components/admin/QuoTopUpModal";
 import { useQuos } from "@/hooks/useQuos";
+import { useOrgId } from "@/hooks/useOrgId";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
 const QUO_COST = 5;
+
+type TaxCountry = "US" | "CA" | "AU";
 
 interface ReportData {
   title: string;
@@ -27,21 +30,63 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-const SAMPLE_PROMPTS = [
-  "Total revenue by client for Q1 2025",
-  "All tax-deductible expenses in 2025 YTD grouped by category",
-  "Monthly P&L for the last 6 months",
-  "Top 10 vendors by spend last quarter",
-];
+const COUNTRY_META: Record<TaxCountry, { label: string; flag: string; authority: string }> = {
+  US: { label: "United States", flag: "🇺🇸", authority: "IRS-aware" },
+  CA: { label: "Canada", flag: "🇨🇦", authority: "CRA-aware" },
+  AU: { label: "Australia", flag: "🇦🇺", authority: "ATO-aware" },
+};
+
+const SAMPLE_PROMPTS: Record<TaxCountry, string[]> = {
+  US: [
+    "Schedule C summary for 2024",
+    "1099-NEC vendors over $600 last year",
+    "Sales tax collected by state — Q1 2025",
+    "Quarterly estimated tax — Q1 2025",
+    "Profit & Loss for last quarter",
+  ],
+  CA: [
+    "T2125 summary for 2024",
+    "GST/HST return for Q1 2025",
+    "Contractor T4A summary for 2024",
+    "ITCs claimable this quarter",
+    "Profit & Loss for last quarter",
+  ],
+  AU: [
+    "BAS for Q1 2025 (G1, 1A, 1B, W1)",
+    "P&L aligned to ATO categories — FY24/25",
+    "TPAR contractors for FY24/25",
+    "PAYG instalment summary",
+    "GST collected last quarter",
+  ],
+};
 
 export default function AiAccountingReportDialog({ open, onOpenChange }: Props) {
   const { totalQuos, deductQuos, refreshBalance } = useQuos();
+  const { orgId } = useOrgId();
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState<ReportData | null>(null);
   const [showTopUp, setShowTopUp] = useState(false);
+  const [orgCountry, setOrgCountry] = useState<TaxCountry>("US");
+  const [overrideCountry, setOverrideCountry] = useState<TaxCountry | null>(null);
 
-  const reset = () => { setReport(null); setPrompt(""); };
+  // Load org's tax country
+  useEffect(() => {
+    if (!orgId || !open) return;
+    (async () => {
+      const { data } = await (supabase.from("organizations") as any)
+        .select("tax_country")
+        .eq("id", orgId)
+        .maybeSingle();
+      const c = (data as any)?.tax_country;
+      if (c === "US" || c === "CA" || c === "AU") setOrgCountry(c);
+    })();
+  }, [orgId, open]);
+
+  const activeCountry = overrideCountry || orgCountry;
+  const meta = COUNTRY_META[activeCountry];
+
+  const reset = () => { setReport(null); setPrompt(""); setOverrideCountry(null); };
 
   const generate = async () => {
     if (!prompt.trim()) { toast.error("Describe the report you'd like"); return; }
@@ -53,7 +98,9 @@ export default function AiAccountingReportDialog({ open, onOpenChange }: Props) 
       const ok = await deductQuos("ai_accounting_report", QUO_COST);
       if (!ok) { setShowTopUp(true); setLoading(false); return; }
 
-      const { data, error } = await supabase.functions.invoke("ai-accounting-report", { body: { prompt } });
+      const { data, error } = await supabase.functions.invoke("ai-accounting-report", {
+        body: { prompt, country_override: overrideCountry || undefined },
+      });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setReport(data.report);
@@ -167,19 +214,51 @@ export default function AiAccountingReportDialog({ open, onOpenChange }: Props) 
                 Describe the accounting report you need in plain English. Quo AI will pull from your payments, invoices, expenses, write-offs and tax data — then generate a downloadable PDF or CSV.
               </p>
 
+              {/* Country chip + override */}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-purple-50 border border-purple-200 text-purple-900 text-xs font-medium">
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>{meta.flag} {meta.label} — {meta.authority}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  {(["US", "CA", "AU"] as TaxCountry[]).map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setOverrideCountry(c === orgCountry ? null : c)}
+                      disabled={loading}
+                      className={`text-[11px] px-2 py-1 rounded-md border transition-colors ${
+                        activeCountry === c
+                          ? "bg-foreground text-background border-foreground"
+                          : "bg-card text-muted-foreground border-border hover:bg-muted"
+                      }`}
+                    >
+                      {COUNTRY_META[c].flag} {c}
+                    </button>
+                  ))}
+                </div>
+                {overrideCountry && overrideCountry !== orgCountry && (
+                  <span className="text-[10px] text-muted-foreground italic">
+                    (one-time override — default is {COUNTRY_META[orgCountry].label})
+                  </span>
+                )}
+              </div>
+
               <Textarea
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder="e.g. Show me revenue by client for Q1 2025"
+                placeholder={`e.g. ${SAMPLE_PROMPTS[activeCountry][0]}`}
                 rows={4}
                 disabled={loading}
                 className="resize-none"
               />
 
               <div className="space-y-2">
-                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Try one of these</p>
+                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                  Try one of these — {meta.label}
+                </p>
                 <div className="flex flex-wrap gap-2">
-                  {SAMPLE_PROMPTS.map((s) => (
+                  {SAMPLE_PROMPTS[activeCountry].map((s) => (
                     <button
                       key={s}
                       type="button"
@@ -196,7 +275,7 @@ export default function AiAccountingReportDialog({ open, onOpenChange }: Props) 
               <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
                 <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
                 <p className="text-xs">
-                  AI-generated reports are based on your accounting data. Always review numbers before submitting to authorities or sharing externally.
+                  AI-generated reports are drafts based on your accounting data. Always review numbers with your accountant before submitting to {activeCountry === "US" ? "the IRS" : activeCountry === "CA" ? "the CRA" : "the ATO"} or sharing externally.
                 </p>
               </div>
 

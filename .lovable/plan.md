@@ -1,108 +1,85 @@
+## Goal
 
+Make the **AI Generate Report** in Accounting → Reports fluent in US, Canadian, and Australian tax forms so a planner can ask for country-specific reports (e.g. "Generate my GST/HST return for Q1", "BAS for last quarter", "Schedule C summary for 2024") and get a properly structured output.
 
-## Blog & SEO Content Engine
+## What changes
 
-A full blog system managed from the Super Admin panel and rendered on the public marketing site to drive SEO traffic.
+### 1. Country setting on the organization
 
-### Author experience (Super Admin → Blog)
+Add a `tax_country` column to `organizations` (values: `US`, `CA`, `AU`, with default `US`). This is the single source of truth for which tax framework the AI uses.
 
-A new "Blog" group in the Super Admin sidebar with two pages:
+Also expose a small selector in **Admin → Settings → Billing/Taxes** so the user can switch their country once. Default detection: if `tax_label` already contains "GST", "HST", "PST", or "BAS", auto-suggest CA or AU on first load.
 
-**Posts list** (`/super-admin/blog`)
-- Table of all posts: title, status (Draft / Scheduled / Published), publish date, author, views.
-- Filter by status, search by title.
-- Buttons: "New Post", row actions (Edit, Duplicate, Preview, Unpublish, Delete).
+### 2. Teach the edge function the three tax frameworks
 
-**Post editor** (`/super-admin/blog/:id`)
-- **Hero**: Title, slug (auto-generated from title, editable), cover image upload, excerpt (160 char counter), category dropdown, tags (chip input).
-- **Content**: Reuses the existing Tiptap `RichTextEditor` — headings, bold/italic, lists, quotes, links, **inline images** (drag-drop or upload button → stored in the existing `email-assets` Supabase bucket and inserted as `<img>`), horizontal rules, alignment.
-- **SEO block** (collapsible card):
-  - Meta title (60 char counter, falls back to post title)
-  - Meta description (160 char counter, falls back to excerpt)
-  - Canonical URL override (optional)
-  - OG image (defaults to cover image)
-  - "noindex" toggle
-  - Live Google search-result preview
-- **Publish controls**: Status dropdown (Draft / Scheduled / Published), publish-date picker, "Save draft" + "Publish now" buttons, "View live" link once published.
+Update `supabase/functions/ai-accounting-report/index.ts` so the system prompt is country-aware. The function will:
 
-### Public marketing site
+- Read `organizations.tax_country` for the caller's org
+- Inject a country-specific knowledge block into the system prompt
+- Add country-specific sample report templates
+- Return the same structured `generate_report` tool call as today (no breaking changes to the UI)
 
-**Blog index** (`/blog`) — listed in the main Navbar
-- Hero header with title and search bar.
-- Optional category pills above the grid.
-- Responsive 3-column card grid (1 col mobile, 2 tablet) sorted by publish date desc.
-- Each card: cover image, category badge, title, excerpt, author + date, read-time.
-- Pagination (12 per page) with `?page=N`.
+The knowledge block covers, per country:
 
-**Single post** (`/blog/:slug`)
-- Full-width cover image + title + meta (author, date, read-time, category).
-- Article body rendered from stored HTML (sanitized) with prose typography matching the existing marketing site.
-- Per-post `<SEO>` block injects title, description, canonical, OG image, and Article JSON-LD (`@type: BlogPosting`) for rich Google results.
-- Sticky social share bar: Copy link, X/Twitter, LinkedIn, Facebook, Email.
-- "Related posts" (3 cards from same category) at the bottom.
-- Final CTA card: "Try EventQuo free for 14 days".
+**United States (`US`)**
+- Schedule C (Form 1040) — Profit or Loss from Business: gross receipts, returns, COGS, expense categories matching IRS lines (advertising, car/truck, contract labor, depreciation, insurance, legal, office, rent, supplies, travel, meals at 50%, utilities, wages)
+- Form 1099-NEC summary (vendor payments ≥ $600 to non-corporations)
+- Quarterly estimated tax summary (Form 1040-ES periods)
+- Sales tax collected by state (where applicable)
+- W-2 / payroll summaries (where applicable)
 
-**SEO infrastructure**
-- Add all published posts to `public/sitemap.xml` (regenerated on publish via edge function or static include).
-- Add `/blog` link to footer + main navigation.
-- Each post gets canonical URL `https://eventquo.com/blog/{slug}`.
-- View counter increments via lightweight RPC on page load.
+**Canada (`CA`)**
+- T2125 — Statement of Business or Professional Activities (CRA line items: gross sales, returns, GST/HST collected, COGS, expense categories matching CRA lines 8521–9270)
+- GST/HST Return (GST34): line 101 (sales), 103 (GST/HST collected), 106 (ITCs), 109 (net tax)
+- PST/QST breakdown for BC, SK, MB, QC where applicable
+- T4A summary for contractors paid ≥ $500
+- Quarterly instalment summary
 
-### Database
+**Australia (`AU`)**
+- BAS (Business Activity Statement): G1 (total sales), 1A (GST on sales), G11 (capital purchases), 1B (GST on purchases), W1/W2 (PAYG withholding)
+- IAS (Instalment Activity Statement) where relevant
+- Profit & Loss aligned to ATO categories
+- TPAR (Taxable Payments Annual Report) for contractor payments in eligible industries
+- Quarterly PAYG instalments
 
-New `blog_posts` table:
-```text
-id              uuid PK
-slug            text UNIQUE NOT NULL
-title           text NOT NULL
-excerpt         text
-cover_image_url text
-content_html    text NOT NULL          -- Tiptap output
-content_json    jsonb                  -- Tiptap doc (for re-edit fidelity)
-category        text
-tags            text[]
-author_id       uuid → profiles.id
-author_name     text                   -- denormalized snapshot
-status          text                   -- 'draft' | 'scheduled' | 'published'
-published_at    timestamptz
-seo_title       text
-seo_description text
-seo_canonical   text
-seo_og_image    text
-seo_noindex     boolean default false
-read_minutes    int                    -- auto-computed on save
-view_count      int default 0
-created_at, updated_at timestamptz
-```
+The AI is instructed to:
+- Use the country's currency formatting and tax terminology (HST vs Sales Tax vs GST)
+- Map the org's existing `expense_categories` to the closest official line item where possible
+- Add a `notes` section describing which lines were estimated vs. directly mapped, and a disclaimer that the report is a draft for accountant review
 
-RLS:
-- `SELECT` allowed publicly for `status = 'published' AND published_at <= now()`.
-- All write operations restricted to `super_admin` via `is_super_admin()`.
-- View-count increment via SECURITY DEFINER RPC (`increment_post_views(slug)`).
+### 3. Country-aware sample prompts in the dialog
 
-Sitemap fetched via a public RPC `get_published_blog_posts()` returning slug + updated_at.
+Update `AiAccountingReportDialog.tsx` to:
+- Fetch the org's `tax_country` and show **only the relevant sample prompts** for that country
+- Add a small country chip (e.g. "🇨🇦 Canada — CRA-aware") above the textarea so the user knows the AI is tuned for their jurisdiction
+- Allow a one-click country override for the current report (e.g. a Canadian planner running a US client report)
 
-### Files
+Sample prompt sets:
 
-| File | Change |
-|---|---|
-| Migration | Create `blog_posts` + RLS + `increment_post_views` RPC |
-| `src/components/super-admin/SuperAdminLayout.tsx` | Add "Marketing → Blog" nav item |
-| `src/pages/super-admin/SuperAdminBlog.tsx` | **New** — posts list |
-| `src/pages/super-admin/SuperAdminBlogEditor.tsx` | **New** — editor + SEO block |
-| `src/pages/Blog.tsx` | **New** — public blog index |
-| `src/pages/BlogPost.tsx` | **New** — single post + share + JSON-LD |
-| `src/components/blog/BlogCard.tsx`, `ShareBar.tsx`, `RelatedPosts.tsx` | **New** — shared UI |
-| `src/components/Navbar.tsx` + `Footer.tsx` | Add "Blog" link |
-| `src/lib/routes.ts` | Add `blog: "/blog"` |
-| `src/App.tsx` | Wire up new routes |
-| `public/sitemap.xml` or new `supabase/functions/blog-sitemap` | Serve dynamic sitemap |
+- **US:** "Schedule C summary for 2024", "1099-NEC vendors over $600 last year", "Sales tax collected by state — Q1 2025", "Quarterly estimated tax — Q1 2025"
+- **CA:** "T2125 summary for 2024", "GST/HST return for Q1 2025", "Contractor T4A summary for 2024", "ITCs claimable this quarter"
+- **AU:** "BAS for Q1 2025 (G1, 1A, 1B, W1)", "P&L aligned to ATO categories — FY24/25", "TPAR contractors for 2024/25", "PAYG instalment summary"
 
-### Out of scope (can come later)
+## Out of scope
 
-- Comments / reactions
-- Multi-author permissions beyond super admin
-- Email-newsletter on publish
-- Multi-language posts
-- AI draft writer (could plug into Lovable AI later)
+- No actual e-filing or direct CRA/IRS/ATO submission. Output stays as PDF/CSV draft for the accountant.
+- No multi-currency conversion; the report uses the org's existing `currency` setting.
+- No new payroll/withholding data capture — payroll-dependent lines (W-2, T4, PAYG W1) are computed only from data already in the system, with notes when fields are missing.
 
+## Files
+
+**Migration**
+- New: `organizations.tax_country` text column with check constraint (`'US' | 'CA' | 'AU'`), default `'US'`
+
+**Edge function**
+- `supabase/functions/ai-accounting-report/index.ts` — fetch `tax_country`, inject country-specific system prompt block, expand schema description
+
+**UI**
+- `src/components/admin/AiAccountingReportDialog.tsx` — country chip, country-aware sample prompts, optional override
+- `src/pages/admin/AdminSettings.tsx` (or the existing Taxes/Billing settings section) — add country selector
+
+## Technical notes
+
+- The country knowledge block is hardcoded in the edge function (no extra DB tables, no AI training needed) — it's purely additional context in the system prompt.
+- Keep using `google/gemini-2.5-flash` with the `generate_report` tool call so the existing PDF/CSV export keeps working unchanged.
+- `notes` field in the report is the natural place for the AI to surface caveats like "Line 8810 (Office expenses) mapped from your 'Office Supplies' and 'Software' categories" or "PAYG W1 not available — no payroll data found".

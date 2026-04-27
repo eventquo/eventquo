@@ -6,8 +6,16 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Plus, Trash2, Loader2, Star, Save, Receipt, Percent, CalendarClock } from "lucide-react";
+import { Plus, Trash2, Loader2, Star, Save, Receipt, Percent, CalendarClock, Globe } from "lucide-react";
 import { toast } from "sonner";
+
+type TaxCountry = "US" | "CA" | "AU";
+
+const COUNTRIES: { value: TaxCountry; label: string; flag: string; authority: string }[] = [
+  { value: "US", label: "United States", flag: "🇺🇸", authority: "IRS — Schedule C, 1099-NEC, Sales Tax" },
+  { value: "CA", label: "Canada", flag: "🇨🇦", authority: "CRA — T2125, GST/HST, T4A" },
+  { value: "AU", label: "Australia", flag: "🇦🇺", authority: "ATO — BAS, PAYG, TPAR" },
+];
 
 /* ────────────────────── Types ────────────────────── */
 
@@ -63,6 +71,10 @@ const BillingTaxesSettings = () => {
   const [termSaving, setTermSaving] = useState(false);
   const [form, setForm] = useState({ label: "", deposit_percent: "30", balance_due_days: "30", description: "", schedule_type: "fixed" });
 
+  // Tax country
+  const [taxCountry, setTaxCountry] = useState<TaxCountry>("US");
+  const [countryLoading, setCountryLoading] = useState(true);
+
   /* ── Fetch ── */
 
   const fetchTaxes = async () => {
@@ -88,8 +100,29 @@ const BillingTaxesSettings = () => {
     setTermsLoading(false);
   };
 
+  const fetchCountry = async () => {
+    if (!orgId) return;
+    const { data } = await (supabase.from("organizations") as any).select("tax_country").eq("id", orgId).maybeSingle();
+    const c = (data as any)?.tax_country;
+    if (c === "US" || c === "CA" || c === "AU") setTaxCountry(c);
+    setCountryLoading(false);
+  };
+
+  const saveCountry = async (next: TaxCountry) => {
+    if (!orgId) return;
+    const prev = taxCountry;
+    setTaxCountry(next);
+    const { error } = await (supabase.from("organizations") as any).update({ tax_country: next }).eq("id", orgId);
+    if (error) {
+      setTaxCountry(prev);
+      toast.error("Could not update country");
+    } else {
+      toast.success(`Tax jurisdiction set to ${COUNTRIES.find(c => c.value === next)?.label}`);
+    }
+  };
+
   useEffect(() => {
-    if (orgId) { fetchTaxes(); fetchFees(); fetchTerms(); }
+    if (orgId) { fetchTaxes(); fetchFees(); fetchTerms(); fetchCountry(); }
   }, [orgId]);
 
   /* ── Tax actions ── */
@@ -174,12 +207,45 @@ const BillingTaxesSettings = () => {
   };
 
   /* ── Loading ── */
-  if (taxesLoading || feesLoading || termsLoading || orgLoading) {
+  if (taxesLoading || feesLoading || termsLoading || orgLoading || countryLoading) {
     return <div className="flex items-center gap-2 text-muted-foreground py-12 justify-center"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</div>;
   }
 
   return (
     <div className="space-y-10">
+
+      {/* ═══════════════ TAX JURISDICTION ═══════════════ */}
+      <section>
+        <div className="flex items-center gap-2.5 mb-1">
+          <Globe className="w-5 h-5 text-primary" />
+          <h2 className="text-lg font-serif font-semibold text-foreground">Tax Jurisdiction</h2>
+        </div>
+        <p className="text-sm text-muted-foreground mb-5 ml-[30px]">
+          Sets which country's tax forms and reports the AI Report Generator uses (Schedule C, T2125, BAS, GST/HST, 1099-NEC, T4A, TPAR, etc.).
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl">
+          {COUNTRIES.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              onClick={() => saveCountry(c.value)}
+              className={`text-left p-4 rounded-sm border transition-colors ${
+                taxCountry === c.value
+                  ? "border-primary bg-primary/5"
+                  : "border-border bg-card hover:bg-muted"
+              }`}
+            >
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-lg">{c.flag}</span>
+                <span className="text-sm font-medium text-foreground">{c.label}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">{c.authority}</p>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <Separator />
 
       {/* ═══════════════ TAXES ═══════════════ */}
       <section>
