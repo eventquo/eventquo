@@ -497,6 +497,7 @@ const AdminClients = () => {
           (c.location?.toLowerCase().includes(q) ?? false);
         if (!matchesSearch) return false;
       }
+      // Legacy support: a saved filter using the old `client_type` key still works
       if (filters.client_type && c.client_type !== filters.client_type) return false;
       if (filters.name && !((`${c.first_name} ${c.last_name || ''}`).toLowerCase().includes(filters.name.toLowerCase()))) return false;
       if (filters.email && !(c.email?.toLowerCase().includes(filters.email.toLowerCase()))) return false;
