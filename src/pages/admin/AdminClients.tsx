@@ -30,6 +30,7 @@ import { useCrmViewSettings } from "@/hooks/useCrmViewSettings";
 import { useCrmListState } from "@/hooks/useCrmListState";
 import { cn } from "@/lib/utils";
 import { useCustomFieldFilters } from "@/hooks/useCustomFieldFilters";
+import { resolveDateRange } from "@/lib/dateRangePresets";
 import DeletingContactOverlay from "@/components/admin/DeletingContactOverlay";
 
 interface Client {
@@ -49,6 +50,7 @@ interface Client {
   source: string | null;
   email_status: string;
   pipeline_stage_id: string | null;
+  pipeline_stage_dates: Record<string, string> | null;
 }
 
 const FALLBACK_TYPE_LABELS: Record<string, string> = {
@@ -83,26 +85,26 @@ const GROUP_BY_OPTIONS: GroupByOption[] = [
 const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key);
 
 const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
-  { key: "name", label: "Name", type: "text", placeholder: "Search by name…" },
-  { key: "email", label: "Email", type: "text", placeholder: "Search by email…" },
-  { key: "has_phone", label: "Has Phone Number", type: "boolean" },
-  { key: "area_code", label: "Area Code", type: "text", placeholder: "e.g. 416, 905…" },
-  { key: "has_portal_access", label: "Portal Access", type: "boolean" },
+  { key: "name", label: "Name", type: "text", placeholder: "Search by name…", group: "basics" },
+  { key: "email", label: "Email", type: "text", placeholder: "Search by email…", group: "basics" },
+  { key: "has_phone", label: "Has Phone Number", type: "boolean", group: "basics" },
+  { key: "area_code", label: "Area Code", type: "text", placeholder: "e.g. 416, 905…", group: "basics" },
+  { key: "has_portal_access", label: "Portal Access", type: "boolean", group: "status" },
   {
     key: "is_read",
     label: "Read Status",
     type: "select",
+    group: "status",
     options: [
       { value: "unread", label: "Unread" },
       { value: "read", label: "Read" },
     ],
   },
-  { key: "created_at", label: "Created Date", type: "dynamic-date" },
-  { key: "days_since_emailed", label: "Days Since Emailed", type: "text", placeholder: "Show contacts not emailed in X days…" },
   {
     key: "email_status",
     label: "Email Status",
     type: "select",
+    group: "status",
     options: [
       { value: "active", label: "Active" },
       { value: "verified", label: "Verified" },
@@ -112,6 +114,8 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
       { value: "unsubscribed", label: "Unsubscribed" },
     ],
   },
+  { key: "created_at", label: "Created Date", type: "dynamic-date", group: "engagement" },
+  { key: "days_since_emailed", label: "Days Since Emailed", type: "text", placeholder: "Show contacts not emailed in X days…", group: "engagement" },
 ];
 
 const AdminClients = () => {
@@ -227,7 +231,7 @@ const AdminClients = () => {
       while (hasMore) {
         const { data, error } = await supabase
           .from("clients")
-          .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status, pipeline_stage_id")
+          .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status, pipeline_stage_id, pipeline_stage_dates")
           .eq("org_id", orgId)
           .order("created_at", { ascending: false })
           .range(from, from + clientPageSize - 1);
@@ -271,32 +275,43 @@ const AdminClients = () => {
     return map;
   }, [clientTypes]);
 
-  const filterFields: FilterFieldConfig[] = useMemo(() => [
-    {
-      key: "client_type",
-      label: "Type",
-      type: "select" as const,
-      options: clientTypes.length > 0
-        ? clientTypes.map(t => ({ value: t.key, label: t.label }))
+  const leadTypeOptions = useMemo(
+    () =>
+      clientTypes.length > 0
+        ? clientTypes.map((t) => ({ value: t.key, label: t.label }))
         : Object.entries(FALLBACK_TYPE_LABELS).map(([value, label]) => ({ value, label })),
-    },
-    ...(pipelineStages.length > 0 ? [{
-      key: "pipeline_stage_id",
-      label: "Pipeline Stage",
-      type: "searchable-multi-select" as const,
-      placeholder: "Search stages…",
-      options: pipelineStages.map(s => ({ value: s.id, label: s.name })),
-    }] : []),
-    ...STATIC_FILTER_FIELDS,
-    ...(allTags.length > 0 ? [{
-      key: "tags",
-      label: "Tags",
-      type: "searchable-multi-select" as const,
-      placeholder: "Search tags…",
-      options: allTags.map(t => ({ value: t.id, label: t.name })),
-    }] : []),
-    ...cfFilterFields,
-  ], [allTags, clientTypes, pipelineStages, cfFilterFields]);
+    [clientTypes]
+  );
+
+  const filterFields: FilterFieldConfig[] = useMemo(
+    () => [
+      {
+        key: "pipeline_activity",
+        label: "Pipeline activity",
+        type: "pipeline-cascade" as const,
+        group: "pipeline",
+        cascade: {
+          leadTypes: leadTypeOptions,
+          stages: pipelineStages,
+        },
+      },
+      ...STATIC_FILTER_FIELDS,
+      ...(allTags.length > 0
+        ? [
+            {
+              key: "tags",
+              label: "Tags",
+              type: "searchable-multi-select" as const,
+              placeholder: "Search tags…",
+              group: "tags",
+              options: allTags.map((t) => ({ value: t.id, label: t.name })),
+            },
+          ]
+        : []),
+      ...cfFilterFields.map((f) => ({ ...f, group: "custom" as const })),
+    ],
+    [allTags, leadTypeOptions, pipelineStages, cfFilterFields]
+  );
 
   useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
 
@@ -483,6 +498,7 @@ const AdminClients = () => {
           (c.location?.toLowerCase().includes(q) ?? false);
         if (!matchesSearch) return false;
       }
+      // Legacy support: a saved filter using the old `client_type` key still works
       if (filters.client_type && c.client_type !== filters.client_type) return false;
       if (filters.name && !((`${c.first_name} ${c.last_name || ''}`).toLowerCase().includes(filters.name.toLowerCase()))) return false;
       if (filters.email && !(c.email?.toLowerCase().includes(filters.email.toLowerCase()))) return false;
@@ -498,28 +514,8 @@ const AdminClients = () => {
       if (filters.is_read === "unread" && c.is_read) return false;
       if (filters.is_read === "read" && !c.is_read) return false;
       if (filters.created_at?.preset) {
+        const { from, to } = resolveDateRange(filters.created_at);
         const createdDate = new Date(c.created_at);
-        const now = new Date();
-        const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-        const sod = startOfDay(now);
-        let from: Date | null = null;
-        let to: Date | null = null;
-        switch (filters.created_at.preset) {
-          case "today": from = sod; to = now; break;
-          case "yesterday": { const y = new Date(sod); y.setDate(y.getDate() - 1); from = y; to = sod; break; }
-          case "this_week": { const d = new Date(sod); d.setDate(d.getDate() - d.getDay()); from = d; to = now; break; }
-          case "last_week": { const d = new Date(sod); d.setDate(d.getDate() - d.getDay() - 7); from = d; const e = new Date(d); e.setDate(e.getDate() + 7); to = e; break; }
-          case "this_month": from = new Date(now.getFullYear(), now.getMonth(), 1); to = now; break;
-          case "last_month": from = new Date(now.getFullYear(), now.getMonth() - 1, 1); to = new Date(now.getFullYear(), now.getMonth(), 1); break;
-          case "last_7_days": { const d = new Date(sod); d.setDate(d.getDate() - 7); from = d; to = now; break; }
-          case "last_30_days": { const d = new Date(sod); d.setDate(d.getDate() - 30); from = d; to = now; break; }
-          case "last_90_days": { const d = new Date(sod); d.setDate(d.getDate() - 90); from = d; to = now; break; }
-          case "this_year": from = new Date(now.getFullYear(), 0, 1); to = now; break;
-          case "custom":
-            if (filters.created_at.from) from = new Date(filters.created_at.from);
-            if (filters.created_at.to) to = new Date(filters.created_at.to + "T23:59:59");
-            break;
-        }
         if (from && createdDate < from) return false;
         if (to && createdDate > to) return false;
       }
@@ -537,8 +533,35 @@ const AdminClients = () => {
         }
       }
       if (filters.email_status && (c as any).email_status !== filters.email_status) return false;
-      const selectedStages: string[] = Array.isArray(filters.pipeline_stage_id) ? filters.pipeline_stage_id : [];
-      if (selectedStages.length > 0 && !selectedStages.includes(c.pipeline_stage_id || "")) return false;
+
+      // Legacy pipeline_stage_id filter (older saved filters)
+      const legacyStages: string[] = Array.isArray(filters.pipeline_stage_id) ? filters.pipeline_stage_id : [];
+      if (legacyStages.length > 0 && !legacyStages.includes(c.pipeline_stage_id || "")) return false;
+
+      // New cascading "pipeline activity" filter: lead type → stages → date reached
+      const pa = filters.pipeline_activity;
+      if (pa && (pa.client_type || (pa.stage_ids && pa.stage_ids.length > 0))) {
+        if (pa.client_type && c.client_type !== pa.client_type) return false;
+        const stageIds: string[] = Array.isArray(pa.stage_ids) ? pa.stage_ids : [];
+        if (stageIds.length > 0) {
+          const reachedMap = c.pipeline_stage_dates || {};
+          const hits = stageIds.filter((id) => reachedMap[id]);
+          if (hits.length === 0) return false;
+
+          if (pa.date?.preset) {
+            const { from, to } = resolveDateRange(pa.date);
+            if (from || to) {
+              const inWindow = hits.some((id) => {
+                const d = new Date(reachedMap[id]);
+                if (from && d < from) return false;
+                if (to && d > to) return false;
+                return true;
+              });
+              if (!inWindow) return false;
+            }
+          }
+        }
+      }
       if (!matchesCustomFilters(c.id, filters)) return false;
       return true;
     });
