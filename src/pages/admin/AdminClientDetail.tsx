@@ -357,7 +357,6 @@ const AdminClientDetail = () => {
           status: "active",
           exit_reason: null,
           triggered_at: new Date().toISOString(),
-          completed_at: null,
         })
         .eq("id", enrollment.id);
       if (updErr) throw updErr;
