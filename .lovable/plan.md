@@ -1,27 +1,45 @@
-## Goal
-In the Contact Pipeline editor (used on contact/client detail pages), give users a clear way to remove a stage's date when adding or editing it.
+## The Issue
 
-## Where
-`src/components/admin/ContactPipeline.tsx` — the date popover that opens from each pipeline stage row (around lines 161–180). Today the popover only shows a calendar; there is no way to remove a date once one exists.
+Your auth email domain is currently registered as **`notify.notify.eventquo.com`** (a typo / double prefix) and is stuck in `Pending` — DNS will never verify because that hostname doesn't exist in your Cloudflare zone. Meanwhile, default Lovable auth emails are still going out (which is why some emails work), but your custom branded `notifications@eventquo.com` flow is broken.
 
-## Changes
+Your `leads.eventquo.com` (Cloudflare-managed) is unrelated and fine. Auth emails should NOT go through Cloudflare — they need to go through Lovable's nameservers on a delegated subdomain.
 
-1. **Add a "Clear date" action inside the popover**
-   - Below the `CalendarPicker`, add a small footer row with a ghost button labeled "Clear date" (using the `X` icon from lucide).
-   - Clicking it calls `onDateChange(stage.id, undefined)`, which already deletes the entry from `stageDates` (logic at lines 271–273 already handles `undefined`/missing dates by removing them — verify and adjust `onDateChange` handler if needed so passing `undefined` removes the key rather than writing an invalid value).
-   - Close the popover after clearing (convert the `Popover` to a controlled `open` state so we can close it programmatically on both select and clear).
+## The Plan
 
-2. **Make the "edit date" affordance more discoverable**
-   - The current pencil icon next to the formatted date is subtle. Keep the date pill but make the hover state slightly more prominent so users recognize it as editable.
+### 1. Remove the broken domain
+Delete `notify.notify.eventquo.com` from Cloud → Emails → Manage Domains.
 
-3. **Allow setting a date even when none exists (optional safety)**
-   - Today the date pill only renders when `stageDate` is truthy (line 161). If a stage has no date, there's no way to add one from this UI either. Confirm whether dates are auto-set when a stage is selected; if a stage can exist without a date, render a faint "Add date" button in the same slot so the new Clear/Set flow is symmetrical. (Quick code check during implementation will confirm; if dates are always auto-set on stage change, skip this sub-step.)
+### 2. Re-add the correct domain
+Re-run the email setup with `notify.eventquo.com` (single `notify.`). This generates fresh NS records (e.g. `ns3.lovable.cloud` / `ns4.lovable.cloud`).
 
-## Technical notes
-- `onDateChange` signature is already `(stageId: string, date: Date | undefined) => void` — supports clearing.
-- In the parent (`updateStageDates` / handler that wraps `onDateChange`), ensure that when `date` is `undefined`, the stage key is deleted from `stageDates` and persisted via the existing `clients.pipeline_stage_dates` update.
-- Use controlled `Popover` (`open` / `onOpenChange`) so both "select date" and "clear date" close it.
+### 3. Clean Cloudflare DNS for `notify.eventquo.com`
+In your Cloudflare DNS for `eventquo.com`, you confirmed there are existing records for `notify`. **Remove all of them** — any `A`, `CNAME`, `MX`, `TXT`, or old `NS` records on `notify.eventquo.com`. They will conflict with the NS delegation.
 
-## Out of scope
-- No schema changes.
-- No changes to how stages themselves are added/edited/reordered.
+### 4. Add the new NS records in Cloudflare
+Add the two NS records Lovable provides for `notify`:
+- Type: `NS`, Name: `notify`, Content: `ns3.lovable.cloud`
+- Type: `NS`, Name: `notify`, Content: `ns4.lovable.cloud`
+
+**Critical Cloudflare gotcha:** NS records cannot be proxied. Cloudflare automatically forces them to "DNS only" — confirm the cloud icon stays grey, never orange. Don't add any other records on `notify` after this — Lovable's nameservers handle everything for that subdomain.
+
+### 5. Wait for DNS verification
+Cloudflare propagates fast (usually minutes). Lovable auto-detects and flips the domain to Active, then your custom branded auth emails (`EventQuo <notifications@eventquo.com>`) resume sending. Default Lovable auth emails continue in the meantime — there's no downtime.
+
+### 6. Verify `leads.eventquo.com` is untouched
+Different subdomain, different DNS records, no conflict. Stays exactly as-is.
+
+## What I'll Do When You Approve
+
+1. Trigger the email domain setup dialog so you can re-add `notify.eventquo.com` correctly.
+2. Surface the exact NS records you need to paste into Cloudflare.
+3. Once you've cleaned the old `notify` records and added the NS records, monitor Cloud → Emails for verification to flip to Active.
+
+## What You'll Need to Do in Cloudflare
+
+- Delete every existing record on `notify.eventquo.com`
+- Add the two `NS` records Lovable provides (DNS only / grey cloud)
+- That's it — no SPF/DKIM/MX needed, Lovable's nameservers handle them
+
+## Why This Won't Break `leads.eventquo.com`
+
+Cloudflare DNS works subdomain-by-subdomain. Delegating `notify.eventquo.com` to Lovable's nameservers only affects queries for `notify.*` — `leads.eventquo.com`, `eventquo.com`, `www.eventquo.com`, and every other subdomain stay fully under Cloudflare's control.
