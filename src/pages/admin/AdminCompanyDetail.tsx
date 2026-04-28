@@ -360,7 +360,7 @@ const AdminCompanyDetail = () => {
           <DialogHeader>
             <DialogTitle>Edit Company</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 mt-2">
+          <div className="space-y-4 mt-2 pb-20">
             <div>
               <Label>Company Name *</Label>
               <Input value={editName} onChange={e => setEditName(e.target.value)} className="mt-1" />
@@ -375,7 +375,7 @@ const AdminCompanyDetail = () => {
             </div>
             <div><Label>Address</Label><Input value={editAddress} onChange={e => setEditAddress(e.target.value)} className="mt-1" /></div>
             <div><Label>Notes</Label><Textarea value={editNotes} onChange={e => setEditNotes(e.target.value)} className="mt-1" rows={3} /></div>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="sticky bottom-0 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 px-4 sm:px-6 py-3 bg-background/95 backdrop-blur-sm border-t border-border flex justify-end gap-2">
               <Button variant="outline" onClick={() => setEditing(false)}>Cancel</Button>
               <Button onClick={handleSave} disabled={saving} className="gap-2">
                 {saving && <Loader2 className="w-4 h-4 animate-spin" />}
