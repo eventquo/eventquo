@@ -377,6 +377,8 @@ const AdminClientDetail = () => {
       setRestartingEnrollment(null);
     }
   };
+
+  const fetchCardInfo = async (cId: string) => {
     setLoadingCard(true);
     try {
       const { data: keyData } = await supabase.from("org_stripe_keys").select("id").limit(1);
