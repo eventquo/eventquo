@@ -1944,9 +1944,11 @@ const AdminClientDetail = () => {
               </div>
             </div>
             <Textarea placeholder="Notes" value={editForm.notes} onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })} rows={3} />
-            <Button type="submit" disabled={saving} className="w-full">
-              {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Changes
-            </Button>
+            <div className="sticky bottom-0 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 px-4 sm:px-6 py-3 bg-background/95 backdrop-blur-sm border-t border-border">
+              <Button type="submit" disabled={saving} className="w-full">
+                {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Changes
+              </Button>
+            </div>
           </form>
         </DialogContent>
       </Dialog>
