@@ -242,8 +242,8 @@ const TableViewSettings = ({
       {/* Column Visibility */}
       <Popover>
         <PopoverTrigger asChild>
-          <Button size="sm" variant="outline" className="gap-1.5 text-xs">
-            <Columns3 className="w-3.5 h-3.5" /> Columns
+          <Button size="sm" variant="outline" className="gap-1.5 text-xs px-2.5 sm:px-3">
+            <Columns3 className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Columns</span>
           </Button>
         </PopoverTrigger>
         <PopoverContent className={`w-52 p-3 ${bg}`} align="start">
@@ -267,13 +267,13 @@ const TableViewSettings = ({
       {onSortChange && sortableColumns.length > 0 && (
         <Popover>
           <PopoverTrigger asChild>
-            <Button size="sm" variant="outline" className={`gap-1.5 text-xs ${sort ? "border-primary/40 text-primary" : ""}`}>
+            <Button size="sm" variant="outline" className={`gap-1.5 text-xs px-2.5 sm:px-3 ${sort ? "border-primary/40 text-primary" : ""}`}>
               {sort ? (
                 sort.direction === "asc" ? <ArrowUp className="w-3.5 h-3.5" /> : <ArrowDown className="w-3.5 h-3.5" />
               ) : (
                 <ArrowUpDown className="w-3.5 h-3.5" />
               )}
-              {sort ? `Sort: ${sortLabel}` : "Sort"}
+              <span className="hidden sm:inline">{sort ? `Sort: ${sortLabel}` : "Sort"}</span>
             </Button>
           </PopoverTrigger>
           <PopoverContent className={`w-52 p-3 ${bg}`} align="start">
@@ -311,8 +311,8 @@ const TableViewSettings = ({
       {groupByOptions.length > 0 && (
         <Popover>
           <PopoverTrigger asChild>
-            <Button size="sm" variant="outline" className="gap-1.5 text-xs">
-              <Group className="w-3.5 h-3.5" /> {groupBy ? `Grouped: ${groupByOptions.find(g => g.key === groupBy)?.label}` : "Group By"}
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs px-2.5 sm:px-3">
+              <Group className="w-3.5 h-3.5" /> <span className="hidden sm:inline">{groupBy ? `Grouped: ${groupByOptions.find(g => g.key === groupBy)?.label}` : "Group By"}</span>
             </Button>
           </PopoverTrigger>
           <PopoverContent className={`w-48 p-3 ${bg}`} align="start">
@@ -341,9 +341,10 @@ const TableViewSettings = ({
       {/* Saved Views */}
       <Popover>
         <PopoverTrigger asChild>
-          <Button size="sm" variant="outline" className={`gap-1.5 text-xs ${defaultView ? "border-accent/40 text-accent" : ""}`}>
+          <Button size="sm" variant="outline" className={`gap-1.5 text-xs px-2.5 sm:px-3 ${defaultView ? "border-accent/40 text-accent" : ""}`}>
             {defaultView ? <Star className="w-3.5 h-3.5 fill-accent text-accent" /> : <Bookmark className="w-3.5 h-3.5" />}
-            {defaultView ? defaultView.name : `Views${savedViews.length > 0 ? ` (${savedViews.length})` : ""}`}
+            <span className="hidden sm:inline">{defaultView ? defaultView.name : `Views${savedViews.length > 0 ? ` (${savedViews.length})` : ""}`}</span>
+            {savedViews.length > 0 && <span className="sm:hidden text-[10px] font-semibold">{savedViews.length}</span>}
           </Button>
         </PopoverTrigger>
         <PopoverContent className={`w-60 p-3 ${bg}`} align="start">
