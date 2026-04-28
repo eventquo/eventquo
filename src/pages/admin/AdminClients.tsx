@@ -84,26 +84,26 @@ const GROUP_BY_OPTIONS: GroupByOption[] = [
 const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key);
 
 const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
-  { key: "name", label: "Name", type: "text", placeholder: "Search by name…" },
-  { key: "email", label: "Email", type: "text", placeholder: "Search by email…" },
-  { key: "has_phone", label: "Has Phone Number", type: "boolean" },
-  { key: "area_code", label: "Area Code", type: "text", placeholder: "e.g. 416, 905…" },
-  { key: "has_portal_access", label: "Portal Access", type: "boolean" },
+  { key: "name", label: "Name", type: "text", placeholder: "Search by name…", group: "basics" },
+  { key: "email", label: "Email", type: "text", placeholder: "Search by email…", group: "basics" },
+  { key: "has_phone", label: "Has Phone Number", type: "boolean", group: "basics" },
+  { key: "area_code", label: "Area Code", type: "text", placeholder: "e.g. 416, 905…", group: "basics" },
+  { key: "has_portal_access", label: "Portal Access", type: "boolean", group: "status" },
   {
     key: "is_read",
     label: "Read Status",
     type: "select",
+    group: "status",
     options: [
       { value: "unread", label: "Unread" },
       { value: "read", label: "Read" },
     ],
   },
-  { key: "created_at", label: "Created Date", type: "dynamic-date" },
-  { key: "days_since_emailed", label: "Days Since Emailed", type: "text", placeholder: "Show contacts not emailed in X days…" },
   {
     key: "email_status",
     label: "Email Status",
     type: "select",
+    group: "status",
     options: [
       { value: "active", label: "Active" },
       { value: "verified", label: "Verified" },
@@ -113,6 +113,8 @@ const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
       { value: "unsubscribed", label: "Unsubscribed" },
     ],
   },
+  { key: "created_at", label: "Created Date", type: "dynamic-date", group: "engagement" },
+  { key: "days_since_emailed", label: "Days Since Emailed", type: "text", placeholder: "Show contacts not emailed in X days…", group: "engagement" },
 ];
 
 const AdminClients = () => {
