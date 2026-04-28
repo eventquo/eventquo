@@ -230,7 +230,7 @@ const AdminClients = () => {
       while (hasMore) {
         const { data, error } = await supabase
           .from("clients")
-          .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status, pipeline_stage_id")
+          .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status, pipeline_stage_id, pipeline_stage_dates")
           .eq("org_id", orgId)
           .order("created_at", { ascending: false })
           .range(from, from + clientPageSize - 1);
