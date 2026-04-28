@@ -274,32 +274,43 @@ const AdminClients = () => {
     return map;
   }, [clientTypes]);
 
-  const filterFields: FilterFieldConfig[] = useMemo(() => [
-    {
-      key: "client_type",
-      label: "Type",
-      type: "select" as const,
-      options: clientTypes.length > 0
-        ? clientTypes.map(t => ({ value: t.key, label: t.label }))
+  const leadTypeOptions = useMemo(
+    () =>
+      clientTypes.length > 0
+        ? clientTypes.map((t) => ({ value: t.key, label: t.label }))
         : Object.entries(FALLBACK_TYPE_LABELS).map(([value, label]) => ({ value, label })),
-    },
-    ...(pipelineStages.length > 0 ? [{
-      key: "pipeline_stage_id",
-      label: "Pipeline Stage",
-      type: "searchable-multi-select" as const,
-      placeholder: "Search stages…",
-      options: pipelineStages.map(s => ({ value: s.id, label: s.name })),
-    }] : []),
-    ...STATIC_FILTER_FIELDS,
-    ...(allTags.length > 0 ? [{
-      key: "tags",
-      label: "Tags",
-      type: "searchable-multi-select" as const,
-      placeholder: "Search tags…",
-      options: allTags.map(t => ({ value: t.id, label: t.name })),
-    }] : []),
-    ...cfFilterFields,
-  ], [allTags, clientTypes, pipelineStages, cfFilterFields]);
+    [clientTypes]
+  );
+
+  const filterFields: FilterFieldConfig[] = useMemo(
+    () => [
+      {
+        key: "pipeline_activity",
+        label: "Pipeline activity",
+        type: "pipeline-cascade" as const,
+        group: "pipeline",
+        cascade: {
+          leadTypes: leadTypeOptions,
+          stages: pipelineStages,
+        },
+      },
+      ...STATIC_FILTER_FIELDS,
+      ...(allTags.length > 0
+        ? [
+            {
+              key: "tags",
+              label: "Tags",
+              type: "searchable-multi-select" as const,
+              placeholder: "Search tags…",
+              group: "tags",
+              options: allTags.map((t) => ({ value: t.id, label: t.name })),
+            },
+          ]
+        : []),
+      ...cfFilterFields.map((f) => ({ ...f, group: "custom" as const })),
+    ],
+    [allTags, leadTypeOptions, pipelineStages, cfFilterFields]
+  );
 
   useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
 
