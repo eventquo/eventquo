@@ -804,7 +804,7 @@ const AdminClients = () => {
         </td>
         {isCol("name") && (
           <td className="px-4 py-3">
-            <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors flex items-center gap-2">
+            <Link to={`/admin/clients/${c.id}`} onClick={markEnteringDetail} className="font-sans font-medium text-foreground hover:text-accent transition-colors flex items-center gap-2">
               {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
               {c.first_name} {c.last_name || ''}
             </Link>
