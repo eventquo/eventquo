@@ -749,7 +749,7 @@ const AdminClients = () => {
             />
           </button>
         )}
-        <Link to={`/admin/clients/${c.id}`} className="flex-1 min-w-0">
+        <Link to={`/admin/clients/${c.id}`} onClick={markEnteringDetail} className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
             <span className="font-medium text-foreground truncate text-[15px]">
