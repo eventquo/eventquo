@@ -1471,7 +1471,7 @@ const AdminTripDetail = () => {
           <DialogHeader>
             <DialogTitle className="font-semibold">Edit Event Details</DialogTitle>
           </DialogHeader>
-          <form onSubmit={saveTrip} className="space-y-4">
+          <form onSubmit={saveTrip} className="space-y-4 pb-20">
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Contact</label>
               <select
