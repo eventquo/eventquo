@@ -1,69 +1,90 @@
-## Goal
+## Redesigned Contact Filter Sheet
 
-When you click into a contact and then come back (via the **Contacts** back button at the top of the detail page, or after **deleting** the contact), the contact list should look exactly the way you left it — same filters, same search, same section tab, same scroll position, same collapsed groups, same AI search results.
+The current filter sheet shows ~15 fields in a flat grid — overwhelming and hard to scan. This redesign groups fields into collapsible sections, simplifies the visuals, and adds a new **cascading pipeline filter** so you can ask things like *"cold leads that hit Website Submission in the last 7 days."*
 
-## What's persisted today vs. what's lost
+### 1. New cascading Pipeline filter (the headline feature)
 
-Already persisted in `localStorage` via `useCrmViewSettings("contacts", …)`:
-- Visible columns, group-by, sort direction, column widths ✅
-
-Lost every time you visit a contact and come back ❌:
-- Search box text
-- Active filters (status, tags, area code, date range, custom fields, etc.)
-- Section tab (Main / Companies / Pipeline)
-- AI search filter + summary
-- Collapsed group state
-- Scroll position in the list
-
-## Fix
-
-Persist the missing bits in `localStorage` under a single key (`eq-crm-list-state-contacts`), restore on mount, save on every change. This is the same pattern already used by `useCrmViewSettings`, just extended to the rest of the list state.
-
-### State to persist
+A single filter card with three dependent steps:
 
 ```text
-{
-  search: string,
-  filters: FilterValues,
-  sectionTab: "main" | "companies" | "pipeline",
-  collapsedGroups: string[],          // Set serialized as array
-  aiFilterIds: string[] | null,
-  aiSummary: string,
-  scrollY: number
+┌─ Pipeline activity ────────────────────────────────────┐
+│  Step 1  Lead Type   [ Cold ▾ ]                         │
+│  Step 2  Stage       [ Website Submission ▾ ]           │
+│  Step 3  Reached     [ Last 7 days ▾ ]  → Custom range  │
+└─────────────────────────────────────────────────────────┘
+```
+
+- **Step 1 — Lead Type**: pulls from your client types (Cold, Warm, Booked, etc.).
+- **Step 2 — Stage**: only shows pipeline stages tied to the chosen lead type (uses `pipeline_stages.client_type_key`). Multi-select allowed.
+- **Step 3 — Reached date**: same presets you have today (Today, Last 7 / 30 / 90 days, This month, Custom range, etc.). Defaults to "Any time" so you can also just filter by stage with no date.
+
+**How matching works**: each contact stores a JSON map of `stage_id → date_reached` in `clients.pipeline_stage_dates`. We match a contact when any of its `pipeline_stage_dates[selected_stage_id]` falls inside the selected date window. No DB schema changes needed — the data is already there.
+
+If you change the lead type, the stage selection clears so you don't end up with stale stages from the previous type.
+
+### 2. Cleaner overall layout
+
+The sheet becomes a small set of **collapsible sections** instead of one flat grid. Each section is collapsed by default unless it has an active filter (in which case it auto-expands and shows a dot).
+
+```text
+🔎 Filters · 3 active · 142 matching contacts        [Clear] [×]
+─────────────────────────────────────────────────────
+▾ Pipeline activity         ● 2 active
+   (the cascading filter above)
+
+▸ Basics                    Name · Email · Phone · Area code
+▸ Status                    Read · Portal access · Email status
+▸ Engagement                Created date · Days since emailed
+▸ Tags & Type               Tags · (Type moves into Pipeline section)
+▸ Custom fields             (only shown if you have any)
+
+─────────────────────────────────────────────────────
+🔖 Saved lists                              [Save current]
+   [ Cold last 7d ] [ VIPs ] [ Stale 30d+ ]
+```
+
+Other tightening:
+- "Type" moves out of the top of the grid and becomes Step 1 of the Pipeline section (no more duplicated type filter).
+- The standalone "Pipeline Stage" multi-select is replaced by the cascading version (no more selecting stages without knowing which lead type they belong to).
+- Boolean filters (Has Phone, Portal Access) get a single 3-state pill row (`Any · Yes · No`) sitting inline, not a full row each.
+- Section headers show a count of active filters inside them, so you can tell at a glance where the active filters live.
+- On mobile the sheet stays as the top-sliding sheet, but sections stack full-width and only one is open at a time (accordion behaviour) so you're not scrolling past empty fields.
+
+### 3. Saved lists stay, but smarter
+
+Saved filters keep working with no migration — the new pipeline filter is just another key in the same `filters` JSON. We add one default suggested list:
+- **"New cold leads · last 7 days"** — pre-builds the cascading filter for you so people see how it works.
+
+---
+
+### Technical details
+
+**Files changed**
+- `src/components/admin/FilterSidebar.tsx` — refactor into sectioned/accordion layout; add a new field type `pipeline-cascade`.
+- `src/pages/admin/AdminClients.tsx`
+  - Replace the separate `client_type` and `pipeline_stage_id` filter fields with a single `pipeline_activity` field config.
+  - Group `STATIC_FILTER_FIELDS` into named sections: `basics`, `status`, `engagement`, `tags`, `custom`.
+  - Update the filter-matching block (around lines 530–545) to read `pipeline_activity = { client_type, stage_ids[], date: { preset, from, to } }` and match against `clients.pipeline_stage_dates`.
+- No DB migration. No edge function changes. Custom field filters and tag filters keep their existing config.
+
+**New filter value shape**
+```ts
+filters.pipeline_activity = {
+  client_type: "cold",
+  stage_ids: ["<uuid>", "<uuid>"],
+  date: { preset: "last_7_days" }       // or { preset: "custom", from, to }
 }
 ```
 
-Scroll position is captured on the `Link` click that opens a contact (and on unmount as a safety net) so it's accurate even if the user scrolled far down a long list.
+**Matching logic (per contact)**
+1. If `client_type` set and `c.client_type !== client_type` → exclude.
+2. If `stage_ids` set, compute `hits = stage_ids.filter(id => c.pipeline_stage_dates?.[id])`. If empty → exclude.
+3. If `date` set, require at least one hit whose date falls in the resolved window. If `date` is "Any time" → step 2 alone is enough.
 
-### Restoration trigger
+**Backwards compatibility**
+- Old saved filters that used `client_type` or `pipeline_stage_id` keep working: on load we migrate them in-memory into the new `pipeline_activity` shape so the user sees them in the new UI.
+- `useCrmListState` already persists `filters` as JSON, so no hook changes needed.
 
-Restore once on mount of `AdminClients`. After the clients data finishes loading, if a saved `scrollY` exists, scroll back to it on the next paint and then clear just the scroll value (so a fresh navigation to `/admin/clients` from the sidebar doesn't unexpectedly jump down — only round-trips from a contact detail restore scroll).
-
-To distinguish "came back from a detail page" vs. "fresh visit from sidebar":
-- Save a `lastDetailVisitAt` timestamp when navigating into a contact.
-- On `AdminClients` mount, restore filters/search/section/AI/collapsed groups **always** (these are sticky like sort already is), but only restore **scroll** if `lastDetailVisitAt` is within the last 5 minutes, then clear it.
-
-This keeps filters sticky long-term (which matches the user's request — "I don't have to keep re-adding my filters") while keeping scroll restoration tied specifically to the back-from-detail flow.
-
-### Where the changes go
-
-1. **New hook** `src/hooks/useCrmListState.ts` — generic, takes a section key (`"contacts"`), returns `{ search, setSearch, filters, setFilters, sectionTab, setSectionTab, collapsedGroups, setCollapsedGroups, aiFilterIds, setAiFilterIds, aiSummary, setAiSummary, captureScroll, restoreScrollIfReturning, markEnteringDetail }`. Mirrors `useCrmViewSettings` storage pattern.
-
-2. **`src/pages/admin/AdminClients.tsx`** — replace the existing `useState` calls for `search`, `filters`, `sectionTab`, `collapsedGroups`, `aiFilterIds`, `aiSummary` with the values from `useCrmListState("contacts")`. Wrap the contact-row `Link` `onClick` to call `markEnteringDetail()` (records timestamp + current `window.scrollY`). After clients finish loading, call `restoreScrollIfReturning()`.
-
-3. **`src/pages/admin/AdminClientDetail.tsx`** — no changes needed; the existing `backTo="/admin/clients"` link and the post-delete `navigate("/admin/clients")` already land on the list, which will now self-restore.
-
-4. Built so the same hook can later be reused for Vendors/Events lists if desired (not in scope now).
-
-### Edge cases handled
-
-- "Clear filters" / X chips still work — they update state, which writes through to storage immediately.
-- Switching section tabs (Main → Companies) is preserved.
-- A "Reset view" affordance isn't needed; clearing search + filters from the UI already empties stored values.
-- If localStorage is unavailable (private mode), falls back to in-memory state, same as `useCrmViewSettings`.
-- Saved-filter URL param (`?filter=…`) still overrides on load (existing behavior preserved).
-
-## Out of scope
-
-- Persisting state for Vendors, Events, or other lists (can be added later by reusing the new hook).
-- Cross-device sync (localStorage is per-browser, matching the existing CRM view settings pattern).
+**Out of scope** (call out if you want them next)
+- Filtering on "time *spent in* a stage" (would need stage-history rows, which we don't store).
+- Filtering on stages across multiple lead types in one query (current scope is one lead type at a time, matching your example).
