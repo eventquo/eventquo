@@ -339,9 +339,10 @@ const AdminClientDetail = () => {
     if (!clientId) return;
     setRestartingEnrollment(enrollment.id);
     try {
-      // 1. Mark current enrollment as exited (reason: restarted) and clear pending step runs
-      await supabase.from("flow_enrollments").update({ status: "exited" as any, exit_reason: "restarted" }).eq("id", enrollment.id);
-      await supabase.from("flow_step_runs").delete().eq("enrollment_id", enrollment.id).in("status", ["scheduled", "processing"]);
+      // 1. Delete ALL existing step runs for this enrollment (a unique constraint
+      // prevents creating a second enrollment row for the same flow+entity, so we
+      // reuse the existing row and just reset it).
+      await supabase.from("flow_step_runs").delete().eq("enrollment_id", enrollment.id);
 
       // 2. Fetch live steps for the flow
       const { data: steps } = await (supabase.from("flow_steps") as any)
@@ -350,21 +351,25 @@ const AdminClientDetail = () => {
         .eq("status", "live")
         .order("sort_order");
 
-      // 3. Create a fresh active enrollment
-      const { data: newEnrollment, error } = await (supabase.from("flow_enrollments") as any)
-        .insert({ flow_id: enrollment.flow_id, entity_id: clientId, entity_type: "contact", status: "active", triggered_at: new Date().toISOString() })
-        .select()
-        .single();
-      if (error) throw error;
+      // 3. Reset the existing enrollment back to active with a fresh trigger time
+      const { error: updErr } = await (supabase.from("flow_enrollments") as any)
+        .update({
+          status: "active",
+          exit_reason: null,
+          triggered_at: new Date().toISOString(),
+          completed_at: null,
+        })
+        .eq("id", enrollment.id);
+      if (updErr) throw updErr;
 
       // 4. Schedule step runs
-      if (steps && steps.length > 0 && newEnrollment) {
+      if (steps && steps.length > 0) {
         const now = new Date();
         const stepRuns = steps.map((step: any) => {
           const scheduled = new Date(now);
           scheduled.setDate(scheduled.getDate() + (step.delay_days || 0));
           if (step.delay_time) { const [h, m] = step.delay_time.split(":"); scheduled.setHours(parseInt(h), parseInt(m), 0, 0); }
-          return { enrollment_id: newEnrollment.id, step_id: step.id, scheduled_at: scheduled.toISOString(), status: "scheduled" };
+          return { enrollment_id: enrollment.id, step_id: step.id, scheduled_at: scheduled.toISOString(), status: "scheduled" };
         });
         await (supabase.from("flow_step_runs") as any).insert(stepRuns);
       }
