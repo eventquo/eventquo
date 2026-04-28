@@ -311,8 +311,8 @@ const TableViewSettings = ({
       {groupByOptions.length > 0 && (
         <Popover>
           <PopoverTrigger asChild>
-            <Button size="sm" variant="outline" className="gap-1.5 text-xs">
-              <Group className="w-3.5 h-3.5" /> {groupBy ? `Grouped: ${groupByOptions.find(g => g.key === groupBy)?.label}` : "Group By"}
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs px-2.5 sm:px-3">
+              <Group className="w-3.5 h-3.5" /> <span className="hidden sm:inline">{groupBy ? `Grouped: ${groupByOptions.find(g => g.key === groupBy)?.label}` : "Group By"}</span>
             </Button>
           </PopoverTrigger>
           <PopoverContent className={`w-48 p-3 ${bg}`} align="start">
