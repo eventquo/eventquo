@@ -104,27 +104,36 @@ export function buildProfileSignature(profile: ProfileSignatureInput | null | un
   // Accent divider
   rows.push(`<div style="width:28px;height:2px;background:${ACCENT};margin:10px 0;font-size:0;line-height:0;">&nbsp;</div>`);
 
+  // Lucide-style inline SVG icons (stroke-based, modern, currentColor-driven via accent)
+  const svgIcon = (path: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${ACCENT}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;">${path}</svg>`;
+
+  const ICON_MAIL = svgIcon('<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>');
+  const ICON_PHONE = svgIcon('<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>');
+  const ICON_SMARTPHONE = svgIcon('<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>');
+  const ICON_GLOBE = svgIcon('<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>');
+
   // Contact lines
   const contactLine = (icon: string, text: string, href?: string) => {
     const label = href
       ? `<a href="${escape(href)}" style="color:${MUTED};text-decoration:none;">${escape(text)}</a>`
       : escape(text);
-    return `<div style="font-family:Arial,sans-serif;font-size:12px;color:${MUTED};line-height:1.6;margin:0;"><span style="display:inline-block;width:14px;color:${ACCENT};">${icon}</span> ${label}</div>`;
+    return `<div style="font-family:Arial,sans-serif;font-size:12px;color:${MUTED};line-height:1.6;margin:0;"><span style="display:inline-block;width:18px;">${icon}</span> ${label}</div>`;
   };
 
   if (email) {
-    rows.push(contactLine("✉", email, `mailto:${email}`));
+    rows.push(contactLine(ICON_MAIL, email, `mailto:${email}`));
   }
   if (phone) {
     const phoneText = ext ? `${phone} ext. ${ext}` : phone;
-    rows.push(contactLine("☎", phoneText, `tel:${phone.replace(/[^+\d]/g, "")}`));
+    rows.push(contactLine(ICON_PHONE, phoneText, `tel:${phone.replace(/[^+\d]/g, "")}`));
   }
   if (mobile) {
-    rows.push(contactLine("📱", `${mobile} (mobile)`, `tel:${mobile.replace(/[^+\d]/g, "")}`));
+    rows.push(contactLine(ICON_SMARTPHONE, `${mobile} (mobile)`, `tel:${mobile.replace(/[^+\d]/g, "")}`));
   }
   if (website) {
     const href = website.startsWith("http") ? website : `https://${website}`;
-    rows.push(contactLine("🌐", website.replace(/^https?:\/\//, ""), href));
+    rows.push(contactLine(ICON_GLOBE, website.replace(/^https?:\/\//, ""), href));
   }
 
   return `<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;font-family:Arial,sans-serif;margin:0;padding:0;">
