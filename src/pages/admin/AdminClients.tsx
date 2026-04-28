@@ -1017,7 +1017,7 @@ const AdminClients = () => {
       )}
       <AdminPageHeader
         title={viewingOrgName ? `${viewingOrgName} — Contacts` : "Contacts"}
-        tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Contacts" mainIcon={Users} />}
+        tabs={<SectionTabBar activeTab={sectionTab as SectionTab} onTabChange={(t) => setSectionTab(t as SectionTab)} mainLabel="Contacts" mainIcon={Users} />}
       >
         {sectionTab === "main" && <>
           <Button 
