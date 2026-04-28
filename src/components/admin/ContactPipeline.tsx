@@ -158,27 +158,70 @@ const SortableStageItem = ({
           <span className="text-xs font-medium text-foreground truncate">{stage.name}</span>
         </button>
       </div>
-      {stageDate && (
-        <Popover>
-          <PopoverTrigger asChild>
-            <button className="ml-6 flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors px-1.5 py-0.5 rounded hover:bg-muted/50">
-              <Calendar className="w-3 h-3" />
-              {format(new Date(stageDate), "MMM d, yyyy")}
-              <Pencil className="w-2.5 h-2.5 ml-0.5 opacity-50" />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
-            <CalendarPicker
-              mode="single"
-              selected={new Date(stageDate)}
-              onSelect={(date) => onDateChange(stage.id, date)}
-              initialFocus
-              className={cn("p-3 pointer-events-auto")}
-            />
-          </PopoverContent>
-        </Popover>
-      )}
+      <StageDatePopover
+        stageId={stage.id}
+        stageDate={stageDate}
+        onDateChange={onDateChange}
+      />
     </div>
+  );
+};
+
+const StageDatePopover = ({
+  stageId,
+  stageDate,
+  onDateChange,
+}: {
+  stageId: string;
+  stageDate?: string;
+  onDateChange: (stageId: string, date: Date | undefined) => void;
+}) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        {stageDate ? (
+          <button className="ml-6 flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors px-1.5 py-0.5 rounded hover:bg-muted/50">
+            <Calendar className="w-3 h-3" />
+            {format(new Date(stageDate), "MMM d, yyyy")}
+            <Pencil className="w-2.5 h-2.5 ml-0.5 opacity-50" />
+          </button>
+        ) : (
+          <button className="ml-6 flex items-center gap-1 text-[10px] text-muted-foreground/70 hover:text-foreground transition-colors px-1.5 py-0.5 rounded hover:bg-muted/50 border border-dashed border-border/60">
+            <Calendar className="w-3 h-3" />
+            Add date
+          </button>
+        )}
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0" align="start">
+        <CalendarPicker
+          mode="single"
+          selected={stageDate ? new Date(stageDate) : undefined}
+          onSelect={(date) => {
+            onDateChange(stageId, date);
+            setOpen(false);
+          }}
+          initialFocus
+          className={cn("p-3 pointer-events-auto")}
+        />
+        {stageDate && (
+          <div className="border-t border-border p-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full h-8 text-xs text-muted-foreground hover:text-destructive"
+              onClick={() => {
+                onDateChange(stageId, undefined);
+                setOpen(false);
+              }}
+            >
+              <X className="w-3.5 h-3.5 mr-1.5" />
+              Clear date
+            </Button>
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 };
 
@@ -362,6 +405,10 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
                     onDateChange={(stageId, date) => {
                       if (date) {
                         updateStageDates({ ...stageDates, [stageId]: date.toISOString() });
+                      } else {
+                        const next = { ...stageDates };
+                        delete next[stageId];
+                        updateStageDates(next);
                       }
                     }}
                   />
