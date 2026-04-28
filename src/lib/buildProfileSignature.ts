@@ -77,9 +77,10 @@ export function buildProfileSignature(profile: ProfileSignatureInput | null | un
   const initials = getInitials(profile.first_name || "", profile.last_name || "", email);
 
   // Left column: avatar image OR initials chip
+  // Wrap image in a fixed-size table cell so Gmail/Outlook can't squish it into an oval.
   const avatarCell = avatar
-    ? `<img src="${escape(avatar)}" alt="${escape(name || "Profile")}" width="72" height="72" style="display:block;width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid ${BORDER};" />`
-    : `<div style="width:72px;height:72px;border-radius:50%;background:${ACCENT}1a;color:${ACCENT};font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:600;line-height:72px;text-align:center;border:2px solid ${ACCENT}33;">${escape(initials)}</div>`;
+    ? `<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;width:72px;height:72px;"><tr><td width="72" height="72" style="width:72px;height:72px;padding:0;line-height:0;font-size:0;"><img src="${escape(avatar)}" alt="${escape(name || "Profile")}" width="72" height="72" style="display:block;width:72px !important;height:72px !important;max-width:72px;max-height:72px;min-width:72px;min-height:72px;border-radius:36px;object-fit:cover;border:2px solid ${BORDER};outline:none;text-decoration:none;-ms-interpolation-mode:bicubic;" /></td></tr></table>`
+    : `<div style="width:72px;height:72px;border-radius:36px;background:${ACCENT}1a;color:${ACCENT};font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:600;line-height:72px;text-align:center;border:2px solid ${ACCENT}33;">${escape(initials)}</div>`;
 
   // Right column rows
   const rows: string[] = [];
