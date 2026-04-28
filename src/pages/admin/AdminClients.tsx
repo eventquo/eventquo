@@ -125,13 +125,22 @@ const AdminClients = () => {
   const orgId = overrideOrgId || myOrgId;
   const [viewingOrgName, setViewingOrgName] = useState<string | null>(null);
   
-  const [sectionTab, setSectionTab] = useState<SectionTab>("main");
+  // Persisted list state (search, filters, section, AI search, collapsed groups, scroll)
+  const {
+    search, setSearch,
+    filters, setFilters,
+    sectionTab, setSectionTab,
+    collapsedGroups, setCollapsedGroups,
+    aiFilterIds, setAiFilterIds,
+    aiSummary, setAiSummary,
+    markEnteringDetail,
+    restoreScrollIfReturning,
+  } = useCrmListState<FilterValues>("contacts", { sectionTab: "main", filters: {} });
+
   const [clients, setClients] = useState<Client[]>([]);
-  const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
-  const [filters, setFilters] = useState<FilterValues>({});
   const [loading, setLoading] = useState(true);
   const [allTags, setAllTags] = useState<{ id: string; name: string; color: string }[]>([]);
   const [contactTagMap, setContactTagMap] = useState<Record<string, string[]>>({});
@@ -141,10 +150,7 @@ const AdminClients = () => {
   const [pipelineStages, setPipelineStages] = useState<{ id: string; name: string; client_type_key: string }[]>([]);
   const [deleteProgress, setDeleteProgress] = useState<{ current: number; total: number } | null>(null);
   const [singleDelete, setSingleDelete] = useState<{ current: number; total: number; label: string } | null>(null);
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [showAiSearch, setShowAiSearch] = useState(false);
-  const [aiFilterIds, setAiFilterIds] = useState<string[] | null>(null);
-  const [aiSummary, setAiSummary] = useState("");
 
   // View settings (auto-persisted to localStorage)
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("contacts", DEFAULT_VISIBLE);
