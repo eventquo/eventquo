@@ -1237,9 +1237,19 @@ const AdminClientDetail = () => {
                                 <Zap className="w-3 h-3 text-muted-foreground shrink-0" />
                                 <Link to={`/admin/flows/${enrollment.flow_id}`} className="text-sm text-muted-foreground hover:underline truncate">{enrollment.flow_name}</Link>
                                 <Badge variant="outline" className="text-[10px] shrink-0">
-                                  {enrollment.status === "exited" ? (enrollment.exit_reason === "manually_removed" ? "Removed" : "Exited") : "Completed"}
+                                  {enrollment.status === "exited" ? (enrollment.exit_reason === "manually_removed" ? "Removed" : enrollment.exit_reason === "restarted" ? "Restarted" : "Exited") : "Completed"}
                                 </Badge>
                               </div>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 w-7 p-0 text-muted-foreground hover:text-primary shrink-0"
+                                disabled={restartingEnrollment === enrollment.id}
+                                title="Restart this flow"
+                                onClick={() => restartFlowEnrollment(enrollment)}
+                              >
+                                {restartingEnrollment === enrollment.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
+                              </Button>
                             </div>
                           ))}
                         </div>
