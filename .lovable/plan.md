@@ -1,45 +1,69 @@
-## The Issue
+## Goal
 
-Your auth email domain is currently registered as **`notify.notify.eventquo.com`** (a typo / double prefix) and is stuck in `Pending` — DNS will never verify because that hostname doesn't exist in your Cloudflare zone. Meanwhile, default Lovable auth emails are still going out (which is why some emails work), but your custom branded `notifications@eventquo.com` flow is broken.
+When you click into a contact and then come back (via the **Contacts** back button at the top of the detail page, or after **deleting** the contact), the contact list should look exactly the way you left it — same filters, same search, same section tab, same scroll position, same collapsed groups, same AI search results.
 
-Your `leads.eventquo.com` (Cloudflare-managed) is unrelated and fine. Auth emails should NOT go through Cloudflare — they need to go through Lovable's nameservers on a delegated subdomain.
+## What's persisted today vs. what's lost
 
-## The Plan
+Already persisted in `localStorage` via `useCrmViewSettings("contacts", …)`:
+- Visible columns, group-by, sort direction, column widths ✅
 
-### 1. Remove the broken domain
-Delete `notify.notify.eventquo.com` from Cloud → Emails → Manage Domains.
+Lost every time you visit a contact and come back ❌:
+- Search box text
+- Active filters (status, tags, area code, date range, custom fields, etc.)
+- Section tab (Main / Companies / Pipeline)
+- AI search filter + summary
+- Collapsed group state
+- Scroll position in the list
 
-### 2. Re-add the correct domain
-Re-run the email setup with `notify.eventquo.com` (single `notify.`). This generates fresh NS records (e.g. `ns3.lovable.cloud` / `ns4.lovable.cloud`).
+## Fix
 
-### 3. Clean Cloudflare DNS for `notify.eventquo.com`
-In your Cloudflare DNS for `eventquo.com`, you confirmed there are existing records for `notify`. **Remove all of them** — any `A`, `CNAME`, `MX`, `TXT`, or old `NS` records on `notify.eventquo.com`. They will conflict with the NS delegation.
+Persist the missing bits in `localStorage` under a single key (`eq-crm-list-state-contacts`), restore on mount, save on every change. This is the same pattern already used by `useCrmViewSettings`, just extended to the rest of the list state.
 
-### 4. Add the new NS records in Cloudflare
-Add the two NS records Lovable provides for `notify`:
-- Type: `NS`, Name: `notify`, Content: `ns3.lovable.cloud`
-- Type: `NS`, Name: `notify`, Content: `ns4.lovable.cloud`
+### State to persist
 
-**Critical Cloudflare gotcha:** NS records cannot be proxied. Cloudflare automatically forces them to "DNS only" — confirm the cloud icon stays grey, never orange. Don't add any other records on `notify` after this — Lovable's nameservers handle everything for that subdomain.
+```text
+{
+  search: string,
+  filters: FilterValues,
+  sectionTab: "main" | "companies" | "pipeline",
+  collapsedGroups: string[],          // Set serialized as array
+  aiFilterIds: string[] | null,
+  aiSummary: string,
+  scrollY: number
+}
+```
 
-### 5. Wait for DNS verification
-Cloudflare propagates fast (usually minutes). Lovable auto-detects and flips the domain to Active, then your custom branded auth emails (`EventQuo <notifications@eventquo.com>`) resume sending. Default Lovable auth emails continue in the meantime — there's no downtime.
+Scroll position is captured on the `Link` click that opens a contact (and on unmount as a safety net) so it's accurate even if the user scrolled far down a long list.
 
-### 6. Verify `leads.eventquo.com` is untouched
-Different subdomain, different DNS records, no conflict. Stays exactly as-is.
+### Restoration trigger
 
-## What I'll Do When You Approve
+Restore once on mount of `AdminClients`. After the clients data finishes loading, if a saved `scrollY` exists, scroll back to it on the next paint and then clear just the scroll value (so a fresh navigation to `/admin/clients` from the sidebar doesn't unexpectedly jump down — only round-trips from a contact detail restore scroll).
 
-1. Trigger the email domain setup dialog so you can re-add `notify.eventquo.com` correctly.
-2. Surface the exact NS records you need to paste into Cloudflare.
-3. Once you've cleaned the old `notify` records and added the NS records, monitor Cloud → Emails for verification to flip to Active.
+To distinguish "came back from a detail page" vs. "fresh visit from sidebar":
+- Save a `lastDetailVisitAt` timestamp when navigating into a contact.
+- On `AdminClients` mount, restore filters/search/section/AI/collapsed groups **always** (these are sticky like sort already is), but only restore **scroll** if `lastDetailVisitAt` is within the last 5 minutes, then clear it.
 
-## What You'll Need to Do in Cloudflare
+This keeps filters sticky long-term (which matches the user's request — "I don't have to keep re-adding my filters") while keeping scroll restoration tied specifically to the back-from-detail flow.
 
-- Delete every existing record on `notify.eventquo.com`
-- Add the two `NS` records Lovable provides (DNS only / grey cloud)
-- That's it — no SPF/DKIM/MX needed, Lovable's nameservers handle them
+### Where the changes go
 
-## Why This Won't Break `leads.eventquo.com`
+1. **New hook** `src/hooks/useCrmListState.ts` — generic, takes a section key (`"contacts"`), returns `{ search, setSearch, filters, setFilters, sectionTab, setSectionTab, collapsedGroups, setCollapsedGroups, aiFilterIds, setAiFilterIds, aiSummary, setAiSummary, captureScroll, restoreScrollIfReturning, markEnteringDetail }`. Mirrors `useCrmViewSettings` storage pattern.
 
-Cloudflare DNS works subdomain-by-subdomain. Delegating `notify.eventquo.com` to Lovable's nameservers only affects queries for `notify.*` — `leads.eventquo.com`, `eventquo.com`, `www.eventquo.com`, and every other subdomain stay fully under Cloudflare's control.
+2. **`src/pages/admin/AdminClients.tsx`** — replace the existing `useState` calls for `search`, `filters`, `sectionTab`, `collapsedGroups`, `aiFilterIds`, `aiSummary` with the values from `useCrmListState("contacts")`. Wrap the contact-row `Link` `onClick` to call `markEnteringDetail()` (records timestamp + current `window.scrollY`). After clients finish loading, call `restoreScrollIfReturning()`.
+
+3. **`src/pages/admin/AdminClientDetail.tsx`** — no changes needed; the existing `backTo="/admin/clients"` link and the post-delete `navigate("/admin/clients")` already land on the list, which will now self-restore.
+
+4. Built so the same hook can later be reused for Vendors/Events lists if desired (not in scope now).
+
+### Edge cases handled
+
+- "Clear filters" / X chips still work — they update state, which writes through to storage immediately.
+- Switching section tabs (Main → Companies) is preserved.
+- A "Reset view" affordance isn't needed; clearing search + filters from the UI already empties stored values.
+- If localStorage is unavailable (private mode), falls back to in-memory state, same as `useCrmViewSettings`.
+- Saved-filter URL param (`?filter=…`) still overrides on load (existing behavior preserved).
+
+## Out of scope
+
+- Persisting state for Vendors, Events, or other lists (can be added later by reusing the new hook).
+- Cross-device sync (localStorage is per-browser, matching the existing CRM view settings pattern).

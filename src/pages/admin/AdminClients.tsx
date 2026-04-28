@@ -27,6 +27,7 @@ import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/adm
 import BulkActionBar from "@/components/admin/BulkActionBar";
 import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths } from "@/components/admin/TableViewSettings";
 import { useCrmViewSettings } from "@/hooks/useCrmViewSettings";
+import { useCrmListState } from "@/hooks/useCrmListState";
 import { cn } from "@/lib/utils";
 import { useCustomFieldFilters } from "@/hooks/useCustomFieldFilters";
 import DeletingContactOverlay from "@/components/admin/DeletingContactOverlay";
@@ -124,13 +125,22 @@ const AdminClients = () => {
   const orgId = overrideOrgId || myOrgId;
   const [viewingOrgName, setViewingOrgName] = useState<string | null>(null);
   
-  const [sectionTab, setSectionTab] = useState<SectionTab>("main");
+  // Persisted list state (search, filters, section, AI search, collapsed groups, scroll)
+  const {
+    search, setSearch,
+    filters, setFilters,
+    sectionTab, setSectionTab,
+    collapsedGroups, setCollapsedGroups,
+    aiFilterIds, setAiFilterIds,
+    aiSummary, setAiSummary,
+    markEnteringDetail,
+    restoreScrollIfReturning,
+  } = useCrmListState<FilterValues>("contacts", { sectionTab: "main", filters: {} });
+
   const [clients, setClients] = useState<Client[]>([]);
-  const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
-  const [filters, setFilters] = useState<FilterValues>({});
   const [loading, setLoading] = useState(true);
   const [allTags, setAllTags] = useState<{ id: string; name: string; color: string }[]>([]);
   const [contactTagMap, setContactTagMap] = useState<Record<string, string[]>>({});
@@ -140,10 +150,7 @@ const AdminClients = () => {
   const [pipelineStages, setPipelineStages] = useState<{ id: string; name: string; client_type_key: string }[]>([]);
   const [deleteProgress, setDeleteProgress] = useState<{ current: number; total: number } | null>(null);
   const [singleDelete, setSingleDelete] = useState<{ current: number; total: number; label: string } | null>(null);
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [showAiSearch, setShowAiSearch] = useState(false);
-  const [aiFilterIds, setAiFilterIds] = useState<string[] | null>(null);
-  const [aiSummary, setAiSummary] = useState("");
 
   // View settings (auto-persisted to localStorage)
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("contacts", DEFAULT_VISIBLE);
@@ -356,6 +363,11 @@ const AdminClients = () => {
       setTimeout(() => setSingleDelete(null), 250);
     }
   };
+
+  // Restore scroll position after the list finishes loading (only when returning from detail)
+  useEffect(() => {
+    if (!loading) restoreScrollIfReturning();
+  }, [loading, restoreScrollIfReturning]);
 
 
   const bulkDelete = async () => {
@@ -742,7 +754,7 @@ const AdminClients = () => {
             />
           </button>
         )}
-        <Link to={`/admin/clients/${c.id}`} className="flex-1 min-w-0">
+        <Link to={`/admin/clients/${c.id}`} onClick={markEnteringDetail} className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
             <span className="font-medium text-foreground truncate text-[15px]">
@@ -797,7 +809,7 @@ const AdminClients = () => {
         </td>
         {isCol("name") && (
           <td className="px-4 py-3">
-            <Link to={`/admin/clients/${c.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors flex items-center gap-2">
+            <Link to={`/admin/clients/${c.id}`} onClick={markEnteringDetail} className="font-sans font-medium text-foreground hover:text-accent transition-colors flex items-center gap-2">
               {!c.is_read && <span className="w-2 h-2 rounded-full bg-accent shrink-0" />}
               {c.first_name} {c.last_name || ''}
             </Link>
@@ -1010,7 +1022,7 @@ const AdminClients = () => {
       )}
       <AdminPageHeader
         title={viewingOrgName ? `${viewingOrgName} — Contacts` : "Contacts"}
-        tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Contacts" mainIcon={Users} />}
+        tabs={<SectionTabBar activeTab={sectionTab as SectionTab} onTabChange={(t) => setSectionTab(t as SectionTab)} mainLabel="Contacts" mainIcon={Users} />}
       >
         {sectionTab === "main" && <>
           <Button 
