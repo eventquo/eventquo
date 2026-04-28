@@ -1875,7 +1875,7 @@ const AdminClientDetail = () => {
           <DialogHeader>
             <DialogTitle className="font-serif">Edit Contact</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSave} className="space-y-4">
+          <form onSubmit={handleSave} className="space-y-4 pb-20">
             {/* Lead Type buttons */}
             <div className="flex flex-wrap gap-1.5">
               {clientTypes.map((t) => (
