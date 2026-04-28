@@ -225,6 +225,7 @@ const AdminClientDetail = () => {
   const [flowEnrollments, setFlowEnrollments] = useState<FlowEnrollment[]>([]);
   const [pastFlowEnrollments, setPastFlowEnrollments] = useState<FlowEnrollment[]>([]);
   const [removingEnrollment, setRemovingEnrollment] = useState<string | null>(null);
+  const [restartingEnrollment, setRestartingEnrollment] = useState<string | null>(null);
   const [availableFlows, setAvailableFlows] = useState<{ id: string; name: string }[]>([]);
   const [showEnrollPopover, setShowEnrollPopover] = useState(false);
   const [enrollingFlowId, setEnrollingFlowId] = useState<string | null>(null);
