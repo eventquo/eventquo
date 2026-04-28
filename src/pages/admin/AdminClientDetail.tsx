@@ -1198,18 +1198,31 @@ const AdminClientDetail = () => {
                                 <Link to={`/admin/flows/${enrollment.flow_id}`} className="text-sm font-medium text-foreground hover:underline truncate">{enrollment.flow_name}</Link>
                                 <Badge variant={enrollment.status === "active" ? "default" : "secondary"} className="text-[10px] shrink-0">{enrollment.status}</Badge>
                               </div>
-                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive shrink-0" disabled={removingEnrollment === enrollment.id}
-                                onClick={async () => {
-                                  setRemovingEnrollment(enrollment.id);
-                                  // First update enrollment status to prevent new step runs from being picked up
-                                  const { error } = await supabase.from("flow_enrollments").update({ status: "exited" as any, exit_reason: "manually_removed" }).eq("id", enrollment.id);
-                                  // Then delete ALL pending step runs (scheduled AND processing) to prevent any from executing
-                                  await supabase.from("flow_step_runs").delete().eq("enrollment_id", enrollment.id).in("status", ["scheduled", "processing"]);
-                                  setRemovingEnrollment(null);
-                                  if (error) { toast.error("Failed to remove from flow"); } else { toast.success("Removed from flow"); fetchData(); }
-                                }}>
-                                {removingEnrollment === enrollment.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
-                              </Button>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 w-7 p-0 text-muted-foreground hover:text-primary"
+                                  disabled={restartingEnrollment === enrollment.id || removingEnrollment === enrollment.id}
+                                  title="Restart flow from the beginning"
+                                  onClick={() => restartFlowEnrollment(enrollment)}
+                                >
+                                  {restartingEnrollment === enrollment.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
+                                </Button>
+                                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive" disabled={removingEnrollment === enrollment.id || restartingEnrollment === enrollment.id}
+                                  title="Remove from flow"
+                                  onClick={async () => {
+                                    setRemovingEnrollment(enrollment.id);
+                                    // First update enrollment status to prevent new step runs from being picked up
+                                    const { error } = await supabase.from("flow_enrollments").update({ status: "exited" as any, exit_reason: "manually_removed" }).eq("id", enrollment.id);
+                                    // Then delete ALL pending step runs (scheduled AND processing) to prevent any from executing
+                                    await supabase.from("flow_step_runs").delete().eq("enrollment_id", enrollment.id).in("status", ["scheduled", "processing"]);
+                                    setRemovingEnrollment(null);
+                                    if (error) { toast.error("Failed to remove from flow"); } else { toast.success("Removed from flow"); fetchData(); }
+                                  }}>
+                                  {removingEnrollment === enrollment.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
+                                </Button>
+                              </div>
                             </div>
                           ))}
                         </div>
