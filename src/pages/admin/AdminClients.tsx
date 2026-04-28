@@ -49,6 +49,7 @@ interface Client {
   source: string | null;
   email_status: string;
   pipeline_stage_id: string | null;
+  pipeline_stage_dates: Record<string, string> | null;
 }
 
 const FALLBACK_TYPE_LABELS: Record<string, string> = {
