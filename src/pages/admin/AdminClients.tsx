@@ -30,6 +30,7 @@ import { useCrmViewSettings } from "@/hooks/useCrmViewSettings";
 import { useCrmListState } from "@/hooks/useCrmListState";
 import { cn } from "@/lib/utils";
 import { useCustomFieldFilters } from "@/hooks/useCustomFieldFilters";
+import { resolveDateRange } from "@/lib/dateRangePresets";
 import DeletingContactOverlay from "@/components/admin/DeletingContactOverlay";
 
 interface Client {
