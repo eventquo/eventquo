@@ -1471,7 +1471,7 @@ const AdminTripDetail = () => {
           <DialogHeader>
             <DialogTitle className="font-semibold">Edit Event Details</DialogTitle>
           </DialogHeader>
-          <form onSubmit={saveTrip} className="space-y-4">
+          <form onSubmit={saveTrip} className="space-y-4 pb-20">
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Contact</label>
               <select
@@ -1543,9 +1543,11 @@ const AdminTripDetail = () => {
                 <Input type="number" step="0.01" placeholder="e.g. 5000" value={tripForm.budget} onChange={(e) => setTripForm({ ...tripForm, budget: e.target.value })} />
               </div>
             )}
-            <Button type="submit" disabled={saving} className="w-full">
-              {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Event
-            </Button>
+            <div className="sticky bottom-0 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 px-4 sm:px-6 py-3 bg-background/95 backdrop-blur-sm border-t border-border">
+              <Button type="submit" disabled={saving} className="w-full">
+                {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Save Event
+              </Button>
+            </div>
           </form>
         </DialogContent>
       </Dialog>
