@@ -341,9 +341,10 @@ const TableViewSettings = ({
       {/* Saved Views */}
       <Popover>
         <PopoverTrigger asChild>
-          <Button size="sm" variant="outline" className={`gap-1.5 text-xs ${defaultView ? "border-accent/40 text-accent" : ""}`}>
+          <Button size="sm" variant="outline" className={`gap-1.5 text-xs px-2.5 sm:px-3 ${defaultView ? "border-accent/40 text-accent" : ""}`}>
             {defaultView ? <Star className="w-3.5 h-3.5 fill-accent text-accent" /> : <Bookmark className="w-3.5 h-3.5" />}
-            {defaultView ? defaultView.name : `Views${savedViews.length > 0 ? ` (${savedViews.length})` : ""}`}
+            <span className="hidden sm:inline">{defaultView ? defaultView.name : `Views${savedViews.length > 0 ? ` (${savedViews.length})` : ""}`}</span>
+            {savedViews.length > 0 && <span className="sm:hidden text-[10px] font-semibold">{savedViews.length}</span>}
           </Button>
         </PopoverTrigger>
         <PopoverContent className={`w-60 p-3 ${bg}`} align="start">
