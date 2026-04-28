@@ -682,42 +682,46 @@ const AdminTrips = () => {
 
       {visibleSections.map((sectionKey) => {
         if (sectionKey === "search_bar") return (
-          <div key="search_bar" className="flex flex-col sm:flex-row gap-3 mb-4">
-            <div className="relative max-w-sm flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input placeholder="Quick search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+          <div key="search_bar" className="flex flex-col gap-2 mb-4">
+            <div className="flex gap-2">
+              <div className="relative flex-1 min-w-0">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10 text-base sm:text-sm" />
+              </div>
+              {eventTypes.length > 0 && (
+                <Select value={typeFilter} onValueChange={setTypeFilter}>
+                  <SelectTrigger className="w-32 sm:w-48 shrink-0">
+                    <SelectValue placeholder="All Types" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Types</SelectItem>
+                    {eventTypes.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>
+                        <span className="flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
+                          {t.name}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
             </div>
-            {eventTypes.length > 0 && (
-              <Select value={typeFilter} onValueChange={setTypeFilter}>
-                <SelectTrigger className="w-full sm:w-48">
-                  <SelectValue placeholder="All Types" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Types</SelectItem>
-                  {eventTypes.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>
-                      <span className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
-                        {t.name}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            <TableViewSettings
-              columns={ALL_COLUMNS}
-              visibleColumns={visibleColumns}
-              onVisibleColumnsChange={setVisibleColumns}
-              groupByOptions={GROUP_BY_OPTIONS}
-              groupBy={groupBy}
-              onGroupByChange={setGroupBy}
-              sort={sort}
-              onSortChange={setSort}
-              columnWidths={columnWidths}
-              onColumnWidthsChange={setColumnWidths}
-              section="events"
-            />
+            <div className="flex">
+              <TableViewSettings
+                columns={ALL_COLUMNS}
+                visibleColumns={visibleColumns}
+                onVisibleColumnsChange={setVisibleColumns}
+                groupByOptions={GROUP_BY_OPTIONS}
+                groupBy={groupBy}
+                onGroupByChange={setGroupBy}
+                sort={sort}
+                onSortChange={setSort}
+                columnWidths={columnWidths}
+                onColumnWidthsChange={setColumnWidths}
+                section="events"
+              />
+            </div>
           </div>
         );
 
