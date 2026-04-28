@@ -532,8 +532,35 @@ const AdminClients = () => {
         }
       }
       if (filters.email_status && (c as any).email_status !== filters.email_status) return false;
-      const selectedStages: string[] = Array.isArray(filters.pipeline_stage_id) ? filters.pipeline_stage_id : [];
-      if (selectedStages.length > 0 && !selectedStages.includes(c.pipeline_stage_id || "")) return false;
+
+      // Legacy pipeline_stage_id filter (older saved filters)
+      const legacyStages: string[] = Array.isArray(filters.pipeline_stage_id) ? filters.pipeline_stage_id : [];
+      if (legacyStages.length > 0 && !legacyStages.includes(c.pipeline_stage_id || "")) return false;
+
+      // New cascading "pipeline activity" filter: lead type → stages → date reached
+      const pa = filters.pipeline_activity;
+      if (pa && (pa.client_type || (pa.stage_ids && pa.stage_ids.length > 0))) {
+        if (pa.client_type && c.client_type !== pa.client_type) return false;
+        const stageIds: string[] = Array.isArray(pa.stage_ids) ? pa.stage_ids : [];
+        if (stageIds.length > 0) {
+          const reachedMap = c.pipeline_stage_dates || {};
+          const hits = stageIds.filter((id) => reachedMap[id]);
+          if (hits.length === 0) return false;
+
+          if (pa.date?.preset) {
+            const { from, to } = resolveDateRange(pa.date);
+            if (from || to) {
+              const inWindow = hits.some((id) => {
+                const d = new Date(reachedMap[id]);
+                if (from && d < from) return false;
+                if (to && d > to) return false;
+                return true;
+              });
+              if (!inWindow) return false;
+            }
+          }
+        }
+      }
       if (!matchesCustomFilters(c.id, filters)) return false;
       return true;
     });
