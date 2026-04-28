@@ -267,13 +267,13 @@ const TableViewSettings = ({
       {onSortChange && sortableColumns.length > 0 && (
         <Popover>
           <PopoverTrigger asChild>
-            <Button size="sm" variant="outline" className={`gap-1.5 text-xs ${sort ? "border-primary/40 text-primary" : ""}`}>
+            <Button size="sm" variant="outline" className={`gap-1.5 text-xs px-2.5 sm:px-3 ${sort ? "border-primary/40 text-primary" : ""}`}>
               {sort ? (
                 sort.direction === "asc" ? <ArrowUp className="w-3.5 h-3.5" /> : <ArrowDown className="w-3.5 h-3.5" />
               ) : (
                 <ArrowUpDown className="w-3.5 h-3.5" />
               )}
-              {sort ? `Sort: ${sortLabel}` : "Sort"}
+              <span className="hidden sm:inline">{sort ? `Sort: ${sortLabel}` : "Sort"}</span>
             </Button>
           </PopoverTrigger>
           <PopoverContent className={`w-52 p-3 ${bg}`} align="start">
