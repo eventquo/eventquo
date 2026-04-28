@@ -242,8 +242,8 @@ const TableViewSettings = ({
       {/* Column Visibility */}
       <Popover>
         <PopoverTrigger asChild>
-          <Button size="sm" variant="outline" className="gap-1.5 text-xs">
-            <Columns3 className="w-3.5 h-3.5" /> Columns
+          <Button size="sm" variant="outline" className="gap-1.5 text-xs px-2.5 sm:px-3">
+            <Columns3 className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Columns</span>
           </Button>
         </PopoverTrigger>
         <PopoverContent className={`w-52 p-3 ${bg}`} align="start">
