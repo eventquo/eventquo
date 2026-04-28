@@ -753,7 +753,7 @@ const AdminVendorDetail = () => {
       <Dialog open={showEdit} onOpenChange={setShowEdit}>
         <DialogContent>
           <DialogHeader><DialogTitle className="font-serif">Edit Vendor</DialogTitle></DialogHeader>
-          <form onSubmit={handleSave} className="space-y-3">
+          <form onSubmit={handleSave} className="space-y-3 pb-20">
             <Input placeholder="Name *" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <Input placeholder="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             <div className="grid grid-cols-2 gap-3">
