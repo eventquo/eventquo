@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent as AlertContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle as AlertTitle } from "@/components/ui/alert-dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle, MousePointerClick, AlertTriangle, Voicemail, Instagram, Facebook, ExternalLink, Linkedin, Globe, FolderOpen, Sparkles, Wand2, PenLine } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle, MousePointerClick, AlertTriangle, Voicemail, Instagram, Facebook, ExternalLink, Linkedin, Globe, FolderOpen, Sparkles, Wand2, PenLine, RotateCcw } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -225,6 +225,7 @@ const AdminClientDetail = () => {
   const [flowEnrollments, setFlowEnrollments] = useState<FlowEnrollment[]>([]);
   const [pastFlowEnrollments, setPastFlowEnrollments] = useState<FlowEnrollment[]>([]);
   const [removingEnrollment, setRemovingEnrollment] = useState<string | null>(null);
+  const [restartingEnrollment, setRestartingEnrollment] = useState<string | null>(null);
   const [availableFlows, setAvailableFlows] = useState<{ id: string; name: string }[]>([]);
   const [showEnrollPopover, setShowEnrollPopover] = useState(false);
   const [enrollingFlowId, setEnrollingFlowId] = useState<string | null>(null);
@@ -332,6 +333,49 @@ const AdminClientDetail = () => {
       .eq("client_id", clientId)
       .order("created_at", { ascending: false });
     setChatMessages((chatData as ChatMsg[]) || []);
+  };
+
+  const restartFlowEnrollment = async (enrollment: { id: string; flow_id: string; flow_name: string }) => {
+    if (!clientId) return;
+    setRestartingEnrollment(enrollment.id);
+    try {
+      // 1. Mark current enrollment as exited (reason: restarted) and clear pending step runs
+      await supabase.from("flow_enrollments").update({ status: "exited" as any, exit_reason: "restarted" }).eq("id", enrollment.id);
+      await supabase.from("flow_step_runs").delete().eq("enrollment_id", enrollment.id).in("status", ["scheduled", "processing"]);
+
+      // 2. Fetch live steps for the flow
+      const { data: steps } = await (supabase.from("flow_steps") as any)
+        .select("id, delay_days, delay_time, sort_order")
+        .eq("flow_id", enrollment.flow_id)
+        .eq("status", "live")
+        .order("sort_order");
+
+      // 3. Create a fresh active enrollment
+      const { data: newEnrollment, error } = await (supabase.from("flow_enrollments") as any)
+        .insert({ flow_id: enrollment.flow_id, entity_id: clientId, entity_type: "contact", status: "active", triggered_at: new Date().toISOString() })
+        .select()
+        .single();
+      if (error) throw error;
+
+      // 4. Schedule step runs
+      if (steps && steps.length > 0 && newEnrollment) {
+        const now = new Date();
+        const stepRuns = steps.map((step: any) => {
+          const scheduled = new Date(now);
+          scheduled.setDate(scheduled.getDate() + (step.delay_days || 0));
+          if (step.delay_time) { const [h, m] = step.delay_time.split(":"); scheduled.setHours(parseInt(h), parseInt(m), 0, 0); }
+          return { enrollment_id: newEnrollment.id, step_id: step.id, scheduled_at: scheduled.toISOString(), status: "scheduled" };
+        });
+        await (supabase.from("flow_step_runs") as any).insert(stepRuns);
+      }
+
+      toast.success(`Restarted "${enrollment.flow_name}"`);
+      fetchData();
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to restart flow");
+    } finally {
+      setRestartingEnrollment(null);
+    }
   };
 
   const fetchCardInfo = async (cId: string) => {
@@ -1154,18 +1198,31 @@ const AdminClientDetail = () => {
                                 <Link to={`/admin/flows/${enrollment.flow_id}`} className="text-sm font-medium text-foreground hover:underline truncate">{enrollment.flow_name}</Link>
                                 <Badge variant={enrollment.status === "active" ? "default" : "secondary"} className="text-[10px] shrink-0">{enrollment.status}</Badge>
                               </div>
-                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive shrink-0" disabled={removingEnrollment === enrollment.id}
-                                onClick={async () => {
-                                  setRemovingEnrollment(enrollment.id);
-                                  // First update enrollment status to prevent new step runs from being picked up
-                                  const { error } = await supabase.from("flow_enrollments").update({ status: "exited" as any, exit_reason: "manually_removed" }).eq("id", enrollment.id);
-                                  // Then delete ALL pending step runs (scheduled AND processing) to prevent any from executing
-                                  await supabase.from("flow_step_runs").delete().eq("enrollment_id", enrollment.id).in("status", ["scheduled", "processing"]);
-                                  setRemovingEnrollment(null);
-                                  if (error) { toast.error("Failed to remove from flow"); } else { toast.success("Removed from flow"); fetchData(); }
-                                }}>
-                                {removingEnrollment === enrollment.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
-                              </Button>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 w-7 p-0 text-muted-foreground hover:text-primary"
+                                  disabled={restartingEnrollment === enrollment.id || removingEnrollment === enrollment.id}
+                                  title="Restart flow from the beginning"
+                                  onClick={() => restartFlowEnrollment(enrollment)}
+                                >
+                                  {restartingEnrollment === enrollment.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
+                                </Button>
+                                <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive" disabled={removingEnrollment === enrollment.id || restartingEnrollment === enrollment.id}
+                                  title="Remove from flow"
+                                  onClick={async () => {
+                                    setRemovingEnrollment(enrollment.id);
+                                    // First update enrollment status to prevent new step runs from being picked up
+                                    const { error } = await supabase.from("flow_enrollments").update({ status: "exited" as any, exit_reason: "manually_removed" }).eq("id", enrollment.id);
+                                    // Then delete ALL pending step runs (scheduled AND processing) to prevent any from executing
+                                    await supabase.from("flow_step_runs").delete().eq("enrollment_id", enrollment.id).in("status", ["scheduled", "processing"]);
+                                    setRemovingEnrollment(null);
+                                    if (error) { toast.error("Failed to remove from flow"); } else { toast.success("Removed from flow"); fetchData(); }
+                                  }}>
+                                  {removingEnrollment === enrollment.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <XCircle className="w-3.5 h-3.5" />}
+                                </Button>
+                              </div>
                             </div>
                           ))}
                         </div>
@@ -1180,9 +1237,19 @@ const AdminClientDetail = () => {
                                 <Zap className="w-3 h-3 text-muted-foreground shrink-0" />
                                 <Link to={`/admin/flows/${enrollment.flow_id}`} className="text-sm text-muted-foreground hover:underline truncate">{enrollment.flow_name}</Link>
                                 <Badge variant="outline" className="text-[10px] shrink-0">
-                                  {enrollment.status === "exited" ? (enrollment.exit_reason === "manually_removed" ? "Removed" : "Exited") : "Completed"}
+                                  {enrollment.status === "exited" ? (enrollment.exit_reason === "manually_removed" ? "Removed" : enrollment.exit_reason === "restarted" ? "Restarted" : "Exited") : "Completed"}
                                 </Badge>
                               </div>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 w-7 p-0 text-muted-foreground hover:text-primary shrink-0"
+                                disabled={restartingEnrollment === enrollment.id}
+                                title="Restart this flow"
+                                onClick={() => restartFlowEnrollment(enrollment)}
+                              >
+                                {restartingEnrollment === enrollment.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
+                              </Button>
                             </div>
                           ))}
                         </div>
