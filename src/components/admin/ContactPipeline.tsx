@@ -362,6 +362,10 @@ const ContactPipeline = ({ clientId, clientType, currentStageId, orgId, onStageC
                     onDateChange={(stageId, date) => {
                       if (date) {
                         updateStageDates({ ...stageDates, [stageId]: date.toISOString() });
+                      } else {
+                        const next = { ...stageDates };
+                        delete next[stageId];
+                        updateStageDates(next);
                       }
                     }}
                   />
