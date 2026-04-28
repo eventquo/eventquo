@@ -335,7 +335,48 @@ const AdminClientDetail = () => {
     setChatMessages((chatData as ChatMsg[]) || []);
   };
 
-  const fetchCardInfo = async (cId: string) => {
+  const restartFlowEnrollment = async (enrollment: { id: string; flow_id: string; flow_name: string }) => {
+    if (!clientId) return;
+    setRestartingEnrollment(enrollment.id);
+    try {
+      // 1. Mark current enrollment as exited (reason: restarted) and clear pending step runs
+      await supabase.from("flow_enrollments").update({ status: "exited" as any, exit_reason: "restarted" }).eq("id", enrollment.id);
+      await supabase.from("flow_step_runs").delete().eq("enrollment_id", enrollment.id).in("status", ["scheduled", "processing"]);
+
+      // 2. Fetch live steps for the flow
+      const { data: steps } = await (supabase.from("flow_steps") as any)
+        .select("id, delay_days, delay_time, sort_order")
+        .eq("flow_id", enrollment.flow_id)
+        .eq("status", "live")
+        .order("sort_order");
+
+      // 3. Create a fresh active enrollment
+      const { data: newEnrollment, error } = await (supabase.from("flow_enrollments") as any)
+        .insert({ flow_id: enrollment.flow_id, entity_id: clientId, entity_type: "contact", status: "active", triggered_at: new Date().toISOString() })
+        .select()
+        .single();
+      if (error) throw error;
+
+      // 4. Schedule step runs
+      if (steps && steps.length > 0 && newEnrollment) {
+        const now = new Date();
+        const stepRuns = steps.map((step: any) => {
+          const scheduled = new Date(now);
+          scheduled.setDate(scheduled.getDate() + (step.delay_days || 0));
+          if (step.delay_time) { const [h, m] = step.delay_time.split(":"); scheduled.setHours(parseInt(h), parseInt(m), 0, 0); }
+          return { enrollment_id: newEnrollment.id, step_id: step.id, scheduled_at: scheduled.toISOString(), status: "scheduled" };
+        });
+        await (supabase.from("flow_step_runs") as any).insert(stepRuns);
+      }
+
+      toast.success(`Restarted "${enrollment.flow_name}"`);
+      fetchData();
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to restart flow");
+    } finally {
+      setRestartingEnrollment(null);
+    }
+  };
     setLoadingCard(true);
     try {
       const { data: keyData } = await supabase.from("org_stripe_keys").select("id").limit(1);
