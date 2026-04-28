@@ -148,7 +148,8 @@ serve(async (req) => {
   <Say>No message was recorded. Goodbye.</Say>
   <Hangup/>
 </Response>`;
-      await supabaseAdmin.from("call_log").update({ status: "voicemail" }).eq("twilio_sid", callSid);
+      // Mark as no-answer initially; will be upgraded to "voicemail" only if a recording is actually left.
+      await supabaseAdmin.from("call_log").update({ status: "no-answer" }).eq("twilio_sid", callSid);
       return new Response(twiml, { headers: { "Content-Type": "text/xml" } });
     }
 
