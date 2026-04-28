@@ -364,6 +364,11 @@ const AdminClients = () => {
     }
   };
 
+  // Restore scroll position after the list finishes loading (only when returning from detail)
+  useEffect(() => {
+    if (!loading) restoreScrollIfReturning();
+  }, [loading, restoreScrollIfReturning]);
+
 
   const bulkDelete = async () => {
     const count = selectedIds.size;
