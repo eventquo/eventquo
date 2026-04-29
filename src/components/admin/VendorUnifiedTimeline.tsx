@@ -62,21 +62,21 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
       .order("comm_date", { ascending: false })
       .limit(100) : { data: [] };
 
-    // Fetch appointments
-    const { data: appts } = await supabase
+    // Fetch appointments for linked contacts
+    const { data: appts } = contactIds.length > 0 ? await supabase
       .from("appointments")
       .select("id, start_time, guest_name, guest_email, status, client_id")
       .in("client_id", contactIds)
       .order("start_time", { ascending: false })
-      .limit(50);
+      .limit(50) : { data: [] };
 
-    // Fetch payments
-    const { data: payments } = await (supabase
+    // Fetch payments for linked contacts
+    const { data: payments } = contactIds.length > 0 ? await (supabase
       .from("payments" as any)
       .select("id, amount, created_at, status, client_id")
       .in("client_id", contactIds)
       .order("created_at", { ascending: false })
-      .limit(50) as any);
+      .limit(50) as any) : { data: [] };
 
     const timeline: TimelineEntry[] = [];
 
@@ -89,6 +89,19 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
         title: c.subject || (commTypeLabel[c.comm_type] || "Note"),
         subtitle: c.content?.substring(0, 120) || null,
         date: c.created_at,
+        icon_type: c.comm_type,
+      });
+    });
+
+    (vendorComms || []).forEach((c: any) => {
+      timeline.push({
+        id: `vcomm-${c.id}`,
+        type: "note",
+        contact_name: vendorName || "Vendor",
+        client_id: vendorId || "",
+        title: c.subject || (commTypeLabel[c.comm_type] || "Note"),
+        subtitle: c.notes?.substring(0, 120) || null,
+        date: c.comm_date,
         icon_type: c.comm_type,
       });
     });
@@ -122,7 +135,7 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
     timeline.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     setEntries(timeline.slice(0, 100));
     setLoading(false);
-  }, [contactIds, contactNameMap]);
+  }, [contactIds, contactNameMap, vendorId, vendorName]);
 
   useEffect(() => { fetchTimeline(); }, [fetchTimeline]);
 
