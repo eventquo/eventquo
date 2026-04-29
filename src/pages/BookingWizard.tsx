@@ -929,6 +929,56 @@ const BookingWizard = () => {
                         </motion.div>
                       )}
                     </AnimatePresence>
+
+                    <AnimatePresence>
+                      {paymentMethod === "credit_card" && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          exit={{ opacity: 0, height: 0 }}
+                          className="overflow-hidden"
+                        >
+                          {depositPaid ? (
+                            <div className="p-5 border-2 border-green-500/40 rounded-xl bg-green-50 dark:bg-green-950/30 flex items-center gap-3">
+                              <Check className="w-6 h-6 text-green-600 shrink-0" />
+                              <div>
+                                <p className="text-sm font-semibold text-green-700 dark:text-green-400">Deposit paid successfully</p>
+                                <p className="text-xs text-green-700/80 dark:text-green-400/80">A receipt was emailed to you. You can continue.</p>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="p-5 border border-border rounded-xl bg-muted/30 space-y-3">
+                              <div>
+                                <p className="text-sm font-semibold text-foreground">Pay your deposit now</p>
+                                <p className="text-xs text-muted-foreground mt-1">
+                                  You'll be redirected to a secure checkout to enter your card details.
+                                  {paymentTerm && (
+                                    <> Amount due now: <span className="font-semibold text-foreground">${(invoiceTotal * paymentTerm.deposit_percent / 100).toFixed(2)}</span></>
+                                  )}
+                                </p>
+                              </div>
+                              <Button
+                                type="button"
+                                onClick={handlePayWithCard}
+                                disabled={processingPayment}
+                                className="w-full gap-2"
+                                size="lg"
+                              >
+                                {processingPayment ? (
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                  <CreditCard className="w-4 h-4" />
+                                )}
+                                Pay Deposit Securely
+                              </Button>
+                              <p className="text-[10px] text-muted-foreground text-center">
+                                Payments are processed securely by Stripe. We never see your card details.
+                              </p>
+                            </div>
+                          )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
 
                   <label className="flex items-start gap-3 text-sm cursor-pointer p-4 rounded-xl border border-border hover:bg-muted/30 transition-colors">
