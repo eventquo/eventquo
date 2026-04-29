@@ -1,14 +1,11 @@
 import { useRef, useState, useEffect, useCallback } from "react";
-import { Button } from "@/components/ui/button";
 import { RotateCcw, Check } from "lucide-react";
 
 interface SignaturePadProps {
-  /** Called with a PNG data URL when the signer clicks Adopt, or null when cleared. */
+  /** Called with a PNG data URL whenever the drawing changes (auto-emits on stroke end), or null when cleared. */
   onChange: (dataUrl: string | null) => void;
   /** Optional pre-filled signature (data URL) — read-only display. */
   value?: string | null;
-  /** Show the "Adopt and Sign" button, otherwise auto-emit on every stroke change. */
-  showAdoptButton?: boolean;
   /** Height of the pad in px (width is responsive). */
   height?: number;
   /** Disable drawing. */
@@ -17,12 +14,12 @@ interface SignaturePadProps {
 
 /**
  * Canvas-based drawn signature pad. Supports mouse, touch, and pen via
- * Pointer Events. Exports the result as a base64 PNG via canvas.toDataURL.
+ * Pointer Events. Auto-emits a base64 PNG on every stroke completion — no
+ * manual "adopt" step required.
  */
 const SignaturePad = ({
   onChange,
   value,
-  showAdoptButton = true,
   height = 180,
   disabled = false,
 }: SignaturePadProps) => {
@@ -30,8 +27,7 @@ const SignaturePad = ({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const drawingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
-  const [isEmpty, setIsEmpty] = useState(true);
-  const [adopted, setAdopted] = useState(!!value);
+  const [isEmpty, setIsEmpty] = useState(!value);
 
   // Resize canvas to match its container, preserving DPR for crisp lines
   const resizeCanvas = useCallback(() => {
@@ -70,7 +66,7 @@ const SignaturePad = ({
   };
 
   const start = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (disabled || adopted) return;
+    if (disabled) return;
     e.preventDefault();
     canvasRef.current?.setPointerCapture(e.pointerId);
     drawingRef.current = true;
@@ -78,7 +74,7 @@ const SignaturePad = ({
   };
 
   const move = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!drawingRef.current || disabled || adopted) return;
+    if (!drawingRef.current || disabled) return;
     e.preventDefault();
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx || !lastPointRef.current) return;
@@ -96,10 +92,9 @@ const SignaturePad = ({
     drawingRef.current = false;
     lastPointRef.current = null;
     canvasRef.current?.releasePointerCapture(e.pointerId);
-    if (!showAdoptButton) {
-      const dataUrl = canvasRef.current?.toDataURL("image/png") || null;
-      onChange(dataUrl);
-    }
+    // Auto-adopt: emit the latest signature whenever a stroke completes.
+    const dataUrl = canvasRef.current?.toDataURL("image/png") || null;
+    onChange(dataUrl);
   };
 
   const clear = () => {
@@ -110,52 +105,8 @@ const SignaturePad = ({
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     setIsEmpty(true);
-    setAdopted(false);
     onChange(null);
   };
-
-  const adopt = () => {
-    if (isEmpty) return;
-    const dataUrl = canvasRef.current?.toDataURL("image/png") || null;
-    if (dataUrl) {
-      setAdopted(true);
-      onChange(dataUrl);
-    }
-  };
-
-  // If a value is pre-filled, render it instead of the canvas
-  if (value && adopted) {
-    return (
-      <div className="space-y-2">
-        <div
-          ref={wrapperRef}
-          className="rounded-lg border-2 border-green-500/60 bg-white p-3"
-          style={{ minHeight: height }}
-        >
-          <img
-            src={value}
-            alt="Adopted signature"
-            className="max-h-full mx-auto"
-            style={{ maxHeight: height - 24 }}
-          />
-        </div>
-        {!disabled && (
-          <div className="flex justify-between items-center text-xs">
-            <span className="text-green-600 dark:text-green-400 font-semibold flex items-center gap-1">
-              <Check className="w-3.5 h-3.5" /> Signature adopted
-            </span>
-            <button
-              type="button"
-              onClick={clear}
-              className="text-muted-foreground hover:text-foreground underline"
-            >
-              Re-draw
-            </button>
-          </div>
-        )}
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-2">
@@ -179,26 +130,22 @@ const SignaturePad = ({
           </div>
         )}
       </div>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        {isEmpty ? (
+          <span className="text-muted-foreground">Use your finger, stylus, or mouse.</span>
+        ) : (
+          <span className="text-green-600 dark:text-green-400 font-semibold flex items-center gap-1">
+            <Check className="w-3.5 h-3.5" /> Signature captured
+          </span>
+        )}
         <button
           type="button"
           onClick={clear}
           disabled={isEmpty || disabled}
-          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-40"
+          className="flex items-center gap-1 text-muted-foreground hover:text-foreground disabled:opacity-40"
         >
           <RotateCcw className="w-3.5 h-3.5" /> Clear
         </button>
-        {showAdoptButton && (
-          <Button
-            type="button"
-            onClick={adopt}
-            disabled={isEmpty || disabled}
-            size="sm"
-            className="gap-1.5"
-          >
-            <Check className="w-4 h-4" /> Adopt and Sign
-          </Button>
-        )}
       </div>
     </div>
   );
