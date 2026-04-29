@@ -201,9 +201,31 @@ const AdminLayout = () => {
         .eq("org_id", adminOrgId);
       setUnreadSupportCount(count ?? 0);
     };
+    const checkPendingAgreements = async () => {
+      const { count } = await (supabase.from("agreements" as any) as any)
+        .select("id", { count: "exact", head: true })
+        .eq("org_id", adminOrgId)
+        .eq("status", "signed")
+        .eq("is_planner_approved", false);
+      setPendingAgreementsCount(count ?? 0);
+    };
+    const checkUpcomingAppointments = async () => {
+      const nowIso = new Date().toISOString();
+      const in24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      const { count } = await supabase
+        .from("appointments")
+        .select("id", { count: "exact", head: true })
+        .eq("org_id", adminOrgId)
+        .neq("status", "cancelled")
+        .gte("start_time", nowIso)
+        .lte("start_time", in24h);
+      setUpcomingAppointmentsCount(count ?? 0);
+    };
     checkUnreadClients();
     checkUnreadMessages();
     checkUnreadSupport();
+    checkPendingAgreements();
+    checkUpcomingAppointments();
     const clientsChannel = supabase
       .channel("clients-unread")
       .on("postgres_changes", { event: "*", schema: "public", table: "clients" }, (payload) => {
@@ -224,10 +246,22 @@ const AdminLayout = () => {
       .channel("support-unread")
       .on("postgres_changes", { event: "*", schema: "public", table: "support_messages" }, checkUnreadSupport)
       .subscribe();
+    const agreementsChannel = supabase
+      .channel("agreements-pending")
+      .on("postgres_changes", { event: "*", schema: "public", table: "agreements" }, checkPendingAgreements)
+      .subscribe();
+    const appointmentsChannel = supabase
+      .channel("appointments-upcoming")
+      .on("postgres_changes", { event: "*", schema: "public", table: "appointments" }, checkUpcomingAppointments)
+      .subscribe();
+    const appointmentsTick = setInterval(checkUpcomingAppointments, 5 * 60 * 1000);
     return () => {
       supabase.removeChannel(clientsChannel);
       supabase.removeChannel(messagesChannel);
       supabase.removeChannel(supportChannel);
+      supabase.removeChannel(agreementsChannel);
+      supabase.removeChannel(appointmentsChannel);
+      clearInterval(appointmentsTick);
     };
   }, [adminOrgId]);
 
