@@ -196,6 +196,8 @@ const BookingWizard = () => {
   const [paymentMethod, setPaymentMethod] = useState<"credit_card" | "etransfer" | null>(null);
   const [etransferDate, setEtransferDate] = useState("");
   const [paymentAcknowledged, setPaymentAcknowledged] = useState(false);
+  const [depositPaid, setDepositPaid] = useState(searchParams.get("deposit_paid") === "1");
+  const [processingPayment, setProcessingPayment] = useState(false);
 
   const [saving, setSaving] = useState(false);
 
