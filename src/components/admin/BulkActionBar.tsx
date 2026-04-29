@@ -158,7 +158,7 @@ const BulkActionBar = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 sm:flex-wrap">
+        <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 sm:flex-nowrap">
           <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={() => setEmailOpen(true)}>
             <Mail className="w-3.5 h-3.5" /> Email All
           </Button>
