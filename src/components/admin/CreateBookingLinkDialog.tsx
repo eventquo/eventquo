@@ -462,9 +462,35 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
               </div>
             )}
 
-            {/* Step: Invoice */}
+            {/* Step: Invoice (with embedded Payment Terms) */}
             {currentStepKey === "invoice" && (
-              <div className="space-y-3">
+              <div className="space-y-5">
+                {/* Payment Terms picker — first so deposit/balance reflect the invoice total */}
+                <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+                  <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <CreditCard className="w-3.5 h-3.5" /> Payment Terms <span className="text-destructive">*</span>
+                  </label>
+                  {paymentTerms.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No payment terms configured. Create one in Settings → Payment Terms.</p>
+                  ) : (
+                    <Select value={selectedTermId} onValueChange={setSelectedTermId}>
+                      <SelectTrigger className="bg-background"><SelectValue placeholder="Choose payment terms…" /></SelectTrigger>
+                      <SelectContent>
+                        {paymentTerms.map((t) => (
+                          <SelectItem key={t.id} value={t.id}>
+                            {t.label} ({t.deposit_percent}% deposit)
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                  {selectedTerm && (
+                    <p className="text-xs text-muted-foreground">
+                      <span className="font-medium text-foreground">{selectedTerm.deposit_percent}%</span> deposit upfront · balance due <span className="font-medium text-foreground">{selectedTerm.balance_due_days} days</span> before event
+                    </p>
+                  )}
+                </div>
+
                 <label className="text-xs font-sans text-muted-foreground block">Invoice Line Items</label>
                 <div className="space-y-2">
                   {selectedInvoiceItems.map((si, idx) => (
