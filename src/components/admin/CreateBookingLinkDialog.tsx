@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Link as LinkIcon, FileText, ScrollText, ClipboardList, CreditCard, ChevronRight, ChevronLeft, Check, Copy, Send, DollarSign, Plus, Trash2, Users, Eye } from "lucide-react";
+import { Loader2, Link as LinkIcon, FileText, ScrollText, ClipboardList, CreditCard, ChevronRight, ChevronLeft, ChevronUp, ChevronDown, Check, Copy, Send, DollarSign, Plus, Trash2, Users, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
@@ -47,11 +47,10 @@ interface SelectedLineItem { line_item_id: string; label: string; price: number;
 interface ContactOption { id: string; first_name: string; last_name: string; email: string | null; }
 
 const STEPS = [
-  { key: "payment", label: "Payment Terms", icon: CreditCard },
+  { key: "invoice", label: "Invoice & Terms", icon: DollarSign },
   { key: "form", label: "Intake Form", icon: ClipboardList },
-  { key: "invoice", label: "Invoice", icon: DollarSign },
-  { key: "signers", label: "Signers", icon: Users },
   { key: "agreement", label: "Agreement", icon: ScrollText },
+  { key: "signers", label: "Signers", icon: Users },
   { key: "review", label: "Review & Send", icon: Send },
 ];
 
@@ -284,11 +283,26 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
     if (!user) return;
     setSaving(true);
 
-    const signerData = contacts.filter(c => selectedSigners.includes(c.id)).map(c => ({
-      id: c.id,
-      name: `${c.first_name} ${c.last_name || ""}`.trim(),
-      email: c.email,
-    }));
+    // Build ordered signer list with per-signer tokens for sequential signing
+    const signerData = selectedSigners
+      .map((id, idx) => {
+        const c = contacts.find((cc) => cc.id === id);
+        if (!c) return null;
+        const existing = (editingLink?.signers as any[] | null)?.find((s) => s.id === id);
+        return {
+          id: c.id,
+          name: `${c.first_name} ${c.last_name || ""}`.trim(),
+          email: c.email,
+          order: idx + 1,
+          status: existing?.status || "pending",
+          signer_token:
+            existing?.signer_token ||
+            (typeof crypto !== "undefined" && crypto.randomUUID
+              ? crypto.randomUUID().replace(/-/g, "")
+              : Math.random().toString(36).slice(2) + Date.now().toString(36)),
+        };
+      })
+      .filter(Boolean);
 
     const payload: Record<string, any> = {
       trip_id: tripId,
@@ -340,16 +354,17 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
     toast.success("Link copied to clipboard");
   };
 
-  // Visible steps: skip signers if no agreement
+  // Visible steps: skip form if none selected, skip signers if no agreement
   const visibleSteps = STEPS.filter(s => {
     if (s.key === "signers" && !selectedAgreementId) return false;
+    if (s.key === "form" && !selectedFormId && !forms.length) return false;
     return true;
   });
 
   const currentStepKey = visibleSteps[step]?.key;
 
   const canProceed = () => {
-    if (currentStepKey === "payment") return !!selectedTermId;
+    if (currentStepKey === "invoice") return !!selectedTermId;
     if (currentStepKey === "agreement") return allManualFilled;
     return true;
   };
@@ -427,36 +442,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
           </div>
         ) : (
           <>
-            {/* Step: Payment Terms */}
-            {currentStepKey === "payment" && (
-              <div className="space-y-3">
-                <label className="text-xs font-sans text-muted-foreground block">Select Payment Terms <span className="text-destructive">*</span></label>
-                {paymentTerms.length === 0 ? (
-                  <div className="text-center py-6 border border-dashed border-border rounded-sm">
-                    <p className="text-sm text-muted-foreground mb-2">No payment terms configured.</p>
-                    <p className="text-xs text-muted-foreground">Go to Settings → Payment Terms to create one.</p>
-                  </div>
-                ) : (
-                  <Select value={selectedTermId} onValueChange={setSelectedTermId}>
-                    <SelectTrigger><SelectValue placeholder="Choose payment terms…" /></SelectTrigger>
-                    <SelectContent>
-                      {paymentTerms.map((t) => (
-                        <SelectItem key={t.id} value={t.id}>
-                          {t.label} ({t.deposit_percent}% deposit)
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-                {selectedTerm && (
-                  <div className="p-3 bg-muted/50 rounded-sm text-xs text-muted-foreground">
-                    <p><span className="font-medium text-foreground">{selectedTerm.deposit_percent}%</span> deposit required upfront</p>
-                    <p>Balance due <span className="font-medium text-foreground">{selectedTerm.balance_due_days} days</span> before event</p>
-                  </div>
-                )}
-              </div>
-            )}
-
+            {/* (Payment Terms now embedded inside the Invoice step) */}
             {/* Step: Form */}
             {currentStepKey === "form" && (
               <div className="space-y-3">
@@ -476,9 +462,35 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
               </div>
             )}
 
-            {/* Step: Invoice */}
+            {/* Step: Invoice (with embedded Payment Terms) */}
             {currentStepKey === "invoice" && (
-              <div className="space-y-3">
+              <div className="space-y-5">
+                {/* Payment Terms picker — first so deposit/balance reflect the invoice total */}
+                <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+                  <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <CreditCard className="w-3.5 h-3.5" /> Payment Terms <span className="text-destructive">*</span>
+                  </label>
+                  {paymentTerms.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No payment terms configured. Create one in Settings → Payment Terms.</p>
+                  ) : (
+                    <Select value={selectedTermId} onValueChange={setSelectedTermId}>
+                      <SelectTrigger className="bg-background"><SelectValue placeholder="Choose payment terms…" /></SelectTrigger>
+                      <SelectContent>
+                        {paymentTerms.map((t) => (
+                          <SelectItem key={t.id} value={t.id}>
+                            {t.label} ({t.deposit_percent}% deposit)
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                  {selectedTerm && (
+                    <p className="text-xs text-muted-foreground">
+                      <span className="font-medium text-foreground">{selectedTerm.deposit_percent}%</span> deposit upfront · balance due <span className="font-medium text-foreground">{selectedTerm.balance_due_days} days</span> before event
+                    </p>
+                  )}
+                </div>
+
                 <label className="text-xs font-sans text-muted-foreground block">Invoice Line Items</label>
                 <div className="space-y-2">
                   {selectedInvoiceItems.map((si, idx) => (
@@ -554,33 +566,113 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
 
             {/* Step: Signers */}
             {currentStepKey === "signers" && (
-              <div className="space-y-3">
-                <label className="text-xs font-sans text-muted-foreground block">Who will sign this agreement?</label>
-                <p className="text-xs text-muted-foreground">Select the contacts who need to sign. Their names will appear at the top of the agreement.</p>
+              <div className="space-y-4">
+                <div>
+                  <label className="text-xs font-sans text-muted-foreground block mb-1">Who will sign — and in what order?</label>
+                  <p className="text-xs text-muted-foreground">
+                    <strong>Signer 1</strong> fills out the entire booking (invoice review, intake form, payment, agreement).
+                    Each subsequent signer is notified <strong>only after</strong> the previous one signs, and only sees the agreement to sign.
+                  </p>
+                </div>
+
                 {contacts.length === 0 ? (
                   <p className="text-sm text-muted-foreground py-4 text-center">No contacts associated with this event.</p>
                 ) : (
-                  <div className="space-y-2 mt-2">
-                    {contacts.map((c) => (
-                      <label key={c.id} className="flex items-center gap-3 p-3 rounded-md border border-border hover:bg-muted/50 cursor-pointer transition-colors">
-                        <Checkbox
-                          checked={selectedSigners.includes(c.id)}
-                          onCheckedChange={(checked) => {
-                            setSelectedSigners(prev =>
-                              checked ? [...prev, c.id] : prev.filter(id => id !== c.id)
-                            );
-                          }}
-                        />
-                        <div>
-                          <p className="text-sm font-medium text-foreground">{c.first_name} {c.last_name || ""}</p>
-                          {c.email && <p className="text-xs text-muted-foreground">{c.email}</p>}
-                        </div>
-                      </label>
-                    ))}
-                  </div>
+                  <>
+                    {/* Ordered selected signers */}
+                    {selectedSigners.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Signing order</p>
+                        {selectedSigners.map((id, idx) => {
+                          const c = contacts.find((cc) => cc.id === id);
+                          if (!c) return null;
+                          return (
+                            <div key={id} className="flex items-center gap-2 p-2.5 rounded-md border border-border bg-muted/30">
+                              <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shrink-0">
+                                {idx + 1}
+                              </span>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-foreground truncate">
+                                  {c.first_name} {c.last_name || ""}
+                                  {idx === 0 && <span className="ml-2 text-[10px] font-semibold text-primary uppercase">Fills everything</span>}
+                                  {idx > 0 && <span className="ml-2 text-[10px] font-semibold text-muted-foreground uppercase">Signs only</span>}
+                                </p>
+                                {c.email && <p className="text-xs text-muted-foreground truncate">{c.email}</p>}
+                              </div>
+                              <div className="flex flex-col gap-0.5 shrink-0">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => {
+                                    setSelectedSigners((prev) => {
+                                      const next = [...prev];
+                                      [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                      return next;
+                                    });
+                                  }}
+                                  className="p-0.5 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
+                                  title="Move up"
+                                >
+                                  <ChevronUp className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === selectedSigners.length - 1}
+                                  onClick={() => {
+                                    setSelectedSigners((prev) => {
+                                      const next = [...prev];
+                                      [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
+                                      return next;
+                                    });
+                                  }}
+                                  className="p-0.5 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
+                                  title="Move down"
+                                >
+                                  <ChevronDown className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 shrink-0"
+                                onClick={() => setSelectedSigners((prev) => prev.filter((sid) => sid !== id))}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Available contacts to add */}
+                    {contacts.some((c) => !selectedSigners.includes(c.id)) && (
+                      <div className="space-y-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Add a signer</p>
+                        {contacts
+                          .filter((c) => !selectedSigners.includes(c.id))
+                          .map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => setSelectedSigners((prev) => [...prev, c.id])}
+                              className="w-full flex items-center gap-2 p-2.5 rounded-md border border-dashed border-border hover:bg-muted/50 transition-colors text-left"
+                            >
+                              <Plus className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-foreground truncate">{c.first_name} {c.last_name || ""}</p>
+                                {c.email && <p className="text-xs text-muted-foreground truncate">{c.email}</p>}
+                              </div>
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             )}
+
 
             {/* Step: Agreement (now after invoice so dynamic tokens work) */}
             {currentStepKey === "agreement" && (

@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useState, useMemo } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, CalendarDays, MapPin, ScrollText, ClipboardList, CreditCard, Check, ChevronRight, ChevronLeft, Banknote, Shield, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import SignaturePad from "@/components/SignaturePad";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
@@ -155,8 +157,13 @@ const replaceAllTokens = (
 };
 
 /* ---------- component ---------- */
+const LEGAL_CONSENT_TEXT =
+  "By drawing my signature and clicking Adopt and Sign, I agree that this electronic signature is the legal equivalent of my handwritten signature on this agreement, in accordance with the U.S. ESIGN Act and Canada's PIPEDA. I am the named signer and I intend to be bound by this agreement.";
+
 const BookingWizard = () => {
   const { token } = useParams<{ token: string }>();
+  const [searchParams] = useSearchParams();
+  const signerToken = searchParams.get("signer");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -173,8 +180,9 @@ const BookingWizard = () => {
   const [step, setStep] = useState(0);
   const [completed, setCompleted] = useState(false);
 
-  // Agreement state
+  // Agreement state — drawn PNG signatures keyed by signer.id
   const [signerSignatures, setSignerSignatures] = useState<Record<string, string>>({});
+  const [legalConsent, setLegalConsent] = useState(false);
   const [agreementSigned, setAgreementSigned] = useState(false);
 
   // Form state
@@ -191,13 +199,29 @@ const BookingWizard = () => {
 
   const [saving, setSaving] = useState(false);
 
-  // Steps
+  // Identify which signer (if any) this URL belongs to
+  const signers = (bookingLink?.signers as any[]) || [];
+  const orderedSigners = useMemo(
+    () => [...signers].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+    [signers],
+  );
+  const activeSigner = signerToken
+    ? orderedSigners.find((s) => s.signer_token === signerToken) || null
+    : orderedSigners[0] || null;
+  const isSecondarySignerMode = !!signerToken && !!activeSigner && (activeSigner.order ?? 1) > 1;
+
+  // Steps — order: Event Details → Invoice → Form → Agreement → Pay → Confirm
+  // Secondary signers see only Event Details → Agreement → Confirm
   const steps: { key: string; label: string; icon: any }[] = [];
   steps.push({ key: "overview", label: "Event Details", icon: CalendarDays });
+  if (!isSecondarySignerMode) {
+    if (bookingLink?.invoice_items && bookingLink.invoice_items.length > 0) steps.push({ key: "invoice", label: "Invoice", icon: FileText });
+    if (bookingLink?.form_id) steps.push({ key: "form", label: "Intake Form", icon: ClipboardList });
+  }
   if (bookingLink?.agreement_template_id) steps.push({ key: "agreement", label: "Agreement", icon: ScrollText });
-  if (bookingLink?.form_id) steps.push({ key: "form", label: "Intake Form", icon: ClipboardList });
-  if (bookingLink?.invoice_items && bookingLink.invoice_items.length > 0) steps.push({ key: "invoice", label: "Invoice", icon: FileText });
-  if (bookingLink?.payment_term_id) steps.push({ key: "payment", label: "Payment", icon: CreditCard });
+  if (!isSecondarySignerMode) {
+    if (bookingLink?.payment_term_id) steps.push({ key: "payment", label: "Payment", icon: CreditCard });
+  }
   steps.push({ key: "confirm", label: "Confirm", icon: Check });
 
   useEffect(() => {
@@ -232,30 +256,30 @@ const BookingWizard = () => {
   }, [token]);
 
   const currentStepKey = steps[step]?.key;
-  const signers = (bookingLink?.signers as any[]) || [];
-  const allSignersSigned = signers.length === 0 || signers.every(s => signerSignatures[s.id]?.trim());
+
+  // In secondary-signer mode, only THIS signer needs to sign now.
+  // In primary mode, the primary signer (signer 1) signs here; others get notified after.
+  const signerToSignNow = activeSigner;
+  const allSignersSigned =
+    !signerToSignNow || !!signerSignatures[signerToSignNow.id]?.trim();
 
   const handleSignAgreement = async () => {
-    if (!allSignersSigned || !bookingLink || !trip) return;
+    if (!allSignersSigned || !legalConsent || !bookingLink || !trip || !signerToSignNow) return;
     setSaving(true);
 
     const resolvedBody = agreementTemplate
       ? replaceAllTokens(agreementTemplate.body, trip, org, paymentTerm, bookingLink?.invoice_items || [], bookingLink?.tax_rate || 0, manualValues, client)
       : "";
-    const body = resolvedBody;
-    let fullBody = body;
+    let fullBody = resolvedBody;
 
-    if (signers.length > 0) {
-      const signerBlock = `<div style="margin-bottom:1.5rem;padding:1rem;border:1px solid #e5e7eb;border-radius:0.5rem;background:#f9fafb"><p style="font-weight:600;margin-bottom:0.5rem">Signers</p>${signers.map(s => `<p>${s.name}${s.email ? ` (${s.email})` : ""}</p>`).join("")}</div>`;
+    if (orderedSigners.length > 0) {
+      const signerBlock = `<div style="margin-bottom:1.5rem;padding:1rem;border:1px solid #e5e7eb;border-radius:0.5rem;background:#f9fafb"><p style="font-weight:600;margin-bottom:0.5rem">Signers</p>${orderedSigners.map(s => `<p>${s.order ?? ""}. ${s.name}${s.email ? ` (${s.email})` : ""}</p>`).join("")}</div>`;
       fullBody = signerBlock + fullBody;
     }
 
     if (bookingLink.appendix_enabled && bookingLink.appendix_title) {
       fullBody += `\n\n---\n\n<h2>${bookingLink.appendix_title}</h2>\n\n${bookingLink.appendix_body || ""}`;
     }
-
-    const signedNames = signers.map(s => `${s.name}: ${signerSignatures[s.id]}`).join("; ");
-    const primarySignerName = signers.length > 0 ? signerSignatures[signers[0].id] : "";
 
     const { data, error } = await supabase.functions.invoke("lookup-booking", {
       body: {
@@ -265,8 +289,11 @@ const BookingWizard = () => {
         org_id: bookingLink.org_id,
         agreement_title: agreementTemplate?.name || "Booking Agreement",
         agreement_body: fullBody,
-        signed_by_name: signers.length > 1 ? signedNames : primarySignerName,
-        signature_data: signers.length > 1 ? signedNames : primarySignerName,
+        signer_id: signerToSignNow.id,
+        signer_name: signerToSignNow.name,
+        signature_data: signerSignatures[signerToSignNow.id],
+        signature_method: "drawn",
+        consent_text: LEGAL_CONSENT_TEXT,
       },
     });
 

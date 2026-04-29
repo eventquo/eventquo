@@ -89,10 +89,15 @@ export type Database = {
       }
       agreements: {
         Row: {
+          audit_trail: Json
           body: string
           created_at: string
           id: string
+          is_planner_approved: boolean
           org_id: string | null
+          planner_signature_data: string | null
+          planner_signed_at: string | null
+          planner_signer_id: string | null
           signature_data: string | null
           signature_method: string | null
           signed_at: string | null
@@ -104,10 +109,15 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          audit_trail?: Json
           body?: string
           created_at?: string
           id?: string
+          is_planner_approved?: boolean
           org_id?: string | null
+          planner_signature_data?: string | null
+          planner_signed_at?: string | null
+          planner_signer_id?: string | null
           signature_data?: string | null
           signature_method?: string | null
           signed_at?: string | null
@@ -119,10 +129,15 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          audit_trail?: Json
           body?: string
           created_at?: string
           id?: string
+          is_planner_approved?: boolean
           org_id?: string | null
+          planner_signature_data?: string | null
+          planner_signed_at?: string | null
+          planner_signer_id?: string | null
           signature_data?: string | null
           signature_method?: string | null
           signed_at?: string | null
@@ -767,6 +782,7 @@ export type Database = {
           payment_method: string | null
           payment_term_id: string | null
           signers: Json | null
+          signing_state: string
           started_at: string | null
           status: string
           tax_rate: number | null
@@ -792,6 +808,7 @@ export type Database = {
           payment_method?: string | null
           payment_term_id?: string | null
           signers?: Json | null
+          signing_state?: string
           started_at?: string | null
           status?: string
           tax_rate?: number | null
@@ -817,6 +834,7 @@ export type Database = {
           payment_method?: string | null
           payment_term_id?: string | null
           signers?: Json | null
+          signing_state?: string
           started_at?: string | null
           status?: string
           tax_rate?: number | null
