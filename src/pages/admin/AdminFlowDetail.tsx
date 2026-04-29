@@ -965,7 +965,7 @@ const AdminFlowDetail = () => {
     }, 2000);
 
     return () => clearTimeout(restoreTimer);
-  }, [flow?.id, tags, handleExpandFolder]);
+  }, [flow?.id, tags, tagGroups, orgClientTypes, handleExpandFolder]);
 
   const handleFolderActionsChange = useCallback((folderId: string, actions: FolderAction[]) => {
     setFolderActions(prev => ({ ...prev, [folderId]: actions }));
