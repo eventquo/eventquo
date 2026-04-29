@@ -7,6 +7,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, ExternalLink } from "lucide-react";
 import BulkActionBar from "@/components/admin/BulkActionBar";
+import MergeContactsDialog from "@/components/admin/MergeContactsDialog";
+import CreateVendorFromContactsDialog from "@/components/admin/CreateVendorFromContactsDialog";
 import { useOrgId } from "@/hooks/useOrgId";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -40,6 +42,8 @@ const FlowContactsDrilldown = ({ open, onOpenChange, title, contactIds }: FlowCo
   const [loading, setLoading] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [tags, setTags] = useState<{ id: string; name: string; color: string }[]>([]);
+  const [mergeIds, setMergeIds] = useState<string[] | null>(null);
+  const [vendorIds, setVendorIds] = useState<string[] | null>(null);
 
   useEffect(() => {
     if (!open || contactIds.length === 0) return;
@@ -131,6 +135,8 @@ const FlowContactsDrilldown = ({ open, onOpenChange, title, contactIds }: FlowCo
                   onTagsAdded={fetchContacts}
                   userId={user?.id || ""}
                   onEmailSent={fetchContacts}
+                  onMergeContacts={(ids) => setMergeIds(ids)}
+                  onCreateVendor={(ids) => setVendorIds(ids)}
                 />
               </div>
             )}
