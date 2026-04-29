@@ -653,6 +653,8 @@ const AdminVendorDetail = () => {
             <VendorUnifiedTimeline
               contactIds={linkedContactIds}
               contactNameMap={linkedContactNameMap}
+              vendorId={vendorId}
+              vendorName={vendor?.name}
             />
           )}
 
