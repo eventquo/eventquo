@@ -517,10 +517,10 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
     .eq("id", flow.id);
 }
 
-function getConnectedStartTriggerTagConfig(conditions: any): { tagIds: string[]; tagGroupId: string | null } {
+function getConnectedStartTriggerTagConfig(conditions: any): { tagIds: string[]; tagGroupIds: string[]; tagGroupId: string | null } {
   const canvasTriggers = conditions?.canvas_triggers || {};
   const customEdges = Array.isArray(conditions?.custom_edges) ? conditions.custom_edges : [];
-  const triggerEntries = Object.entries(canvasTriggers) as [string, { tagId?: string; tagIds?: string[]; behavior?: string }][];
+  const triggerEntries = Object.entries(canvasTriggers) as [string, { tagId?: string; tagIds?: string[]; tagGroupId?: string; behavior?: string; triggerValue?: string }][];
 
   if (triggerEntries.length > 0) {
     const connectedSourceIds = new Set(
@@ -529,29 +529,59 @@ function getConnectedStartTriggerTagConfig(conditions: any): { tagIds: string[];
         .filter(Boolean)
     );
     const connectedStartTagIds = new Set<string>();
+    const connectedStartTagGroupIds = new Set<string>();
 
     for (const [nodeId, trigger] of triggerEntries) {
       if ((trigger?.behavior || "start") !== "start") continue;
       if (!connectedSourceIds.has(nodeId)) continue;
+      // Only consider tag-added triggers for tag enrollment logic
+      if (trigger?.triggerValue && trigger.triggerValue !== "tag_added") continue;
+      if (trigger?.tagGroupId) {
+        connectedStartTagGroupIds.add(trigger.tagGroupId);
+        continue;
+      }
       const ids = trigger?.tagIds?.length ? trigger.tagIds : (trigger?.tagId ? [trigger.tagId] : []);
       ids.filter(Boolean).forEach((id) => connectedStartTagIds.add(id));
     }
 
-    return { tagIds: [...connectedStartTagIds], tagGroupId: null };
+    return {
+      tagIds: [...connectedStartTagIds],
+      tagGroupIds: [...connectedStartTagGroupIds],
+      tagGroupId: connectedStartTagGroupIds.size > 0 ? [...connectedStartTagGroupIds][0] : null,
+    };
   }
 
   const legacyTagId = conditions?.trigger_tag_id || null;
-  if (!legacyTagId) return { tagIds: [], tagGroupId: null };
+  if (!legacyTagId) return { tagIds: [], tagGroupIds: [], tagGroupId: null };
 
   if ((conditions?.trigger_tag_type || "tag") === "tag_group") {
-    return { tagIds: [], tagGroupId: legacyTagId };
+    return { tagIds: [], tagGroupIds: [legacyTagId], tagGroupId: legacyTagId };
   }
 
   const legacyTagIds = conditions?.trigger_tag_ids?.length
     ? conditions.trigger_tag_ids
     : [legacyTagId];
 
-  return { tagIds: legacyTagIds.filter(Boolean), tagGroupId: null };
+  return { tagIds: legacyTagIds.filter(Boolean), tagGroupIds: [], tagGroupId: null };
+}
+
+/** Returns the set of connected Start trigger lead-type filters keyed by triggerValue.
+ *  An empty string means "any change". */
+function getConnectedStartTriggerLeadTypes(conditions: any): { anyChange: boolean; specific: Set<string> } {
+  const canvasTriggers = conditions?.canvas_triggers || {};
+  const customEdges = Array.isArray(conditions?.custom_edges) ? conditions.custom_edges : [];
+  const connectedSourceIds = new Set(
+    (Array.isArray(customEdges) ? customEdges : []).map((e: any) => e?.source).filter(Boolean)
+  );
+  const result = { anyChange: false, specific: new Set<string>() };
+  for (const [nodeId, t] of Object.entries(canvasTriggers) as [string, any][]) {
+    if ((t?.behavior || "start") !== "start") continue;
+    if (t?.triggerValue !== "contact_type_changed") continue;
+    if (!connectedSourceIds.has(nodeId)) continue;
+    if (!t?.leadType) result.anyChange = true;
+    else result.specific.add(t.leadType);
+  }
+  return result;
 }
 
 /**
