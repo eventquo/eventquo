@@ -8,6 +8,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pi
 import UsageLimits from "@/components/admin/UsageLimits";
 import OnboardingChecklist from "@/components/admin/OnboardingChecklist";
 import SystemMemoBanner from "@/components/admin/SystemMemoBanner";
+import PendingAgreementsBanner from "@/components/admin/PendingAgreementsBanner";
 import TodosWidget from "@/components/admin/TodosWidget";
 import EmailActivityWidget from "@/components/admin/EmailActivityWidget";
 import AiRecapWidget from "@/components/admin/AiRecapWidget";
@@ -472,6 +473,7 @@ const AdminDashboard = () => {
       )}
 
       <SystemMemoBanner />
+      <PendingAgreementsBanner />
       <OnboardingChecklist />
       <AiRecapWidget />
 

@@ -766,6 +766,7 @@ export type Database = {
       }
       booking_links: {
         Row: {
+          agreement_id: string | null
           agreement_template_id: string | null
           appendix_body: string | null
           appendix_enabled: boolean
@@ -792,6 +793,7 @@ export type Database = {
           viewed_at: string | null
         }
         Insert: {
+          agreement_id?: string | null
           agreement_template_id?: string | null
           appendix_body?: string | null
           appendix_enabled?: boolean
@@ -818,6 +820,7 @@ export type Database = {
           viewed_at?: string | null
         }
         Update: {
+          agreement_id?: string | null
           agreement_template_id?: string | null
           appendix_body?: string | null
           appendix_enabled?: boolean
@@ -844,6 +847,13 @@ export type Database = {
           viewed_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "booking_links_agreement_id_fkey"
+            columns: ["agreement_id"]
+            isOneToOne: false
+            referencedRelation: "agreements"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "booking_links_agreement_template_id_fkey"
             columns: ["agreement_template_id"]
