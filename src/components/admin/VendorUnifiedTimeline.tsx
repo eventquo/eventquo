@@ -39,20 +39,28 @@ const commTypeLabel: Record<string, string> = {
   linkedin: "💼 LinkedIn",
 };
 
-const VendorUnifiedTimeline = ({ contactIds, contactNameMap }: VendorUnifiedTimelineProps) => {
+const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorName }: VendorUnifiedTimelineProps) => {
   const [entries, setEntries] = useState<TimelineEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchTimeline = useCallback(async () => {
-    if (contactIds.length === 0) { setEntries([]); setLoading(false); return; }
+    if (contactIds.length === 0 && !vendorId) { setEntries([]); setLoading(false); return; }
 
-    // Fetch communications/notes
-    const { data: comms } = await supabase
+    // Fetch communications/notes for linked contacts
+    const { data: comms } = contactIds.length > 0 ? await supabase
       .from("client_comments")
       .select("id, content, created_at, comm_type, subject, client_id")
       .in("client_id", contactIds)
       .order("created_at", { ascending: false })
-      .limit(100);
+      .limit(100) : { data: [] };
+
+    // Fetch vendor's own communications
+    const { data: vendorComms } = vendorId ? await supabase
+      .from("vendor_communications")
+      .select("id, notes, comm_date, comm_type, subject")
+      .eq("vendor_id", vendorId)
+      .order("comm_date", { ascending: false })
+      .limit(100) : { data: [] };
 
     // Fetch appointments
     const { data: appts } = await supabase
