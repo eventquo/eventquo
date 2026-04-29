@@ -153,19 +153,19 @@ const BulkActionBar = ({
         </div>
 
         <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 sm:flex-wrap">
-          <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={() => setEmailOpen(true)}>
+          <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={() => setEmailOpen(true)}>
             <Mail className="w-3.5 h-3.5" /> Email All
           </Button>
 
           {hasSms && selectedPhones.length > 0 && (
-            <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={() => setSmsOpen(true)}>
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={() => setSmsOpen(true)}>
               <MessageSquare className="w-3.5 h-3.5" /> SMS All
             </Button>
           )}
 
           <Popover open={tagOpen} onOpenChange={setTagOpen}>
             <PopoverTrigger asChild>
-              <Button size="sm" variant="outline" className="gap-1.5 text-xs">
+              <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center">
                 <Tag className="w-3.5 h-3.5" /> Add Tag
               </Button>
             </PopoverTrigger>
@@ -196,18 +196,18 @@ const BulkActionBar = ({
             </PopoverContent>
           </Popover>
 
-          <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handleExportCsv}>
+          <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={handleExportCsv}>
             <Download className="w-3.5 h-3.5" /> Export CSV
           </Button>
 
           {onMarkAsRead && (
-            <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={onMarkAsRead}>
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={onMarkAsRead}>
               <Eye className="w-3.5 h-3.5" /> Mark Read
             </Button>
           )}
 
           {onDeleteSelected && (
-            <Button size="sm" variant="outline" className="gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10" onClick={onDeleteSelected}>
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center text-destructive hover:text-destructive hover:bg-destructive/10" onClick={onDeleteSelected}>
               <Trash2 className="w-3.5 h-3.5" /> Delete
             </Button>
           )}
