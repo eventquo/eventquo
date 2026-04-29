@@ -442,36 +442,7 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
           </div>
         ) : (
           <>
-            {/* Step: Payment Terms */}
-            {currentStepKey === "payment" && (
-              <div className="space-y-3">
-                <label className="text-xs font-sans text-muted-foreground block">Select Payment Terms <span className="text-destructive">*</span></label>
-                {paymentTerms.length === 0 ? (
-                  <div className="text-center py-6 border border-dashed border-border rounded-sm">
-                    <p className="text-sm text-muted-foreground mb-2">No payment terms configured.</p>
-                    <p className="text-xs text-muted-foreground">Go to Settings → Payment Terms to create one.</p>
-                  </div>
-                ) : (
-                  <Select value={selectedTermId} onValueChange={setSelectedTermId}>
-                    <SelectTrigger><SelectValue placeholder="Choose payment terms…" /></SelectTrigger>
-                    <SelectContent>
-                      {paymentTerms.map((t) => (
-                        <SelectItem key={t.id} value={t.id}>
-                          {t.label} ({t.deposit_percent}% deposit)
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-                {selectedTerm && (
-                  <div className="p-3 bg-muted/50 rounded-sm text-xs text-muted-foreground">
-                    <p><span className="font-medium text-foreground">{selectedTerm.deposit_percent}%</span> deposit required upfront</p>
-                    <p>Balance due <span className="font-medium text-foreground">{selectedTerm.balance_due_days} days</span> before event</p>
-                  </div>
-                )}
-              </div>
-            )}
-
+            {/* (Payment Terms now embedded inside the Invoice step) */}
             {/* Step: Form */}
             {currentStepKey === "form" && (
               <div className="space-y-3">
