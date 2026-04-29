@@ -11,7 +11,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Badge } from "@/components/ui/badge";
 import SignaturePad from "@/components/SignaturePad";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, ScrollText, ShieldCheck, Clock, Check, FileText, MoreVertical, Trash2, XCircle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { Loader2, ScrollText, ShieldCheck, Clock, Check, FileText, MoreVertical, Trash2, XCircle, Search, FileSignature } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
@@ -47,6 +49,7 @@ const AdminAgreements = () => {
   const [plannerConsent, setPlannerConsent] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{ type: "delete" | "decline"; agreement: AgreementRow } | null>(null);
+  const [search, setSearch] = useState("");
 
   const load = async () => {
     if (!orgId) return;
@@ -63,16 +66,37 @@ const AdminAgreements = () => {
   useEffect(() => { load(); }, [orgId]);
 
   const filtered = useMemo(() => {
-    if (tab === "pending") return agreements.filter((a) => a.status === "signed" && !a.is_planner_approved);
-    if (tab === "executed") return agreements.filter((a) => a.is_planner_approved);
-    if (tab === "declined") return agreements.filter((a) => a.status === "declined");
-    return agreements;
-  }, [agreements, tab]);
+    let list = agreements;
+    if (tab === "pending") list = list.filter((a) => a.status === "signed" && !a.is_planner_approved);
+    else if (tab === "executed") list = list.filter((a) => a.is_planner_approved);
+    else if (tab === "declined") list = list.filter((a) => a.status === "declined");
+    const q = search.trim().toLowerCase();
+    if (q) {
+      list = list.filter((a) => {
+        const c = a.trips?.clients;
+        const haystack = [
+          a.title,
+          a.trips?.name,
+          c?.first_name,
+          c?.last_name,
+          c?.email,
+          a.signed_by_name,
+          a.status,
+        ].filter(Boolean).join(" ").toLowerCase();
+        return haystack.includes(q);
+      });
+    }
+    return list;
+  }, [agreements, tab, search]);
 
-  const pendingCount = useMemo(
-    () => agreements.filter((a) => a.status === "signed" && !a.is_planner_approved).length,
-    [agreements]
-  );
+  const stats = useMemo(() => {
+    const pending = agreements.filter((a) => a.status === "signed" && !a.is_planner_approved).length;
+    const executed = agreements.filter((a) => a.is_planner_approved).length;
+    const declined = agreements.filter((a) => a.status === "declined").length;
+    return { total: agreements.length, pending, executed, declined };
+  }, [agreements]);
+
+  const pendingCount = stats.pending;
 
   const handleApprove = async () => {
     if (!reviewing || !plannerSig || !plannerConsent || !user) return;
@@ -135,31 +159,78 @@ const AdminAgreements = () => {
     load();
   };
 
+  const statCards = [
+    { key: "all" as const, label: "Total", value: stats.total, icon: FileText, iconBg: "bg-icon-sky", iconColor: "text-primary" },
+    { key: "pending" as const, label: "Pending Signature", value: stats.pending, icon: Clock, iconBg: "bg-icon-rose", iconColor: "text-primary" },
+    { key: "executed" as const, label: "Fully Executed", value: stats.executed, icon: ShieldCheck, iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+    { key: "declined" as const, label: "Declined", value: stats.declined, icon: XCircle, iconBg: "bg-icon-rose", iconColor: "text-primary" },
+  ];
+
   return (
     <div>
       <AdminPageHeader
         title="Agreements"
-        subtitle="Review and counter-sign agreements once all clients have signed."
+        tabs={
+          <Tabs value={tab} onValueChange={(v) => setTab(v as any)}>
+            <TabsList>
+              <TabsTrigger value="pending" className="gap-2">
+                <Clock className="w-4 h-4" /> Pending
+                {pendingCount > 0 && (
+                  <Badge variant="destructive" className="ml-1">{pendingCount}</Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="executed" className="gap-2">
+                <ShieldCheck className="w-4 h-4" /> Executed
+              </TabsTrigger>
+              <TabsTrigger value="declined" className="gap-2">
+                <XCircle className="w-4 h-4" /> Declined
+              </TabsTrigger>
+              <TabsTrigger value="all">All</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        }
       />
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as any)} className="w-full">
-        <TabsList>
-          <TabsTrigger value="pending" className="gap-2">
-            <Clock className="w-4 h-4" /> Pending Your Signature
-            {pendingCount > 0 && (
-              <Badge variant="destructive" className="ml-1">{pendingCount}</Badge>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="executed" className="gap-2">
-            <ShieldCheck className="w-4 h-4" /> Fully Executed
-          </TabsTrigger>
-          <TabsTrigger value="declined" className="gap-2">
-            <XCircle className="w-4 h-4" /> Declined
-          </TabsTrigger>
-          <TabsTrigger value="all">All Agreements</TabsTrigger>
-        </TabsList>
+      {/* Stat cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+        {statCards.map((stat) => {
+          const isActive = tab === stat.key;
+          return (
+            <button
+              key={stat.key}
+              onClick={() => setTab(stat.key)}
+              className={cn(
+                "rounded-xl border bg-card p-5 text-left transition-all hover:shadow-md",
+                isActive && "border-primary/40 bg-primary/5"
+              )}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <div className={`w-10 h-10 rounded-xl ${stat.iconBg} flex items-center justify-center`}>
+                  <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
+                </div>
+              </div>
+              <p className="text-2xl font-semibold text-foreground">{stat.value}</p>
+              <p className="text-xs tracking-widest uppercase text-muted-foreground mt-1">{stat.label}</p>
+            </button>
+          );
+        })}
+      </div>
 
-        <TabsContent value={tab} className="mt-6">
+      {/* Search */}
+      <div className="flex flex-col sm:flex-row gap-3 mb-4">
+        <div className="relative max-w-sm flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Search agreements, events, clients…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-10"
+            style={{ fontSize: 16 }}
+          />
+        </div>
+      </div>
+
+      <div>
           {loading ? (
             <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
           ) : filtered.length === 0 ? (
@@ -233,8 +304,7 @@ const AdminAgreements = () => {
               ))}
             </div>
           )}
-        </TabsContent>
-      </Tabs>
+      </div>
 
       <Dialog open={!!reviewing} onOpenChange={(o) => !o && setReviewing(null)}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
