@@ -849,6 +849,27 @@ const AdminClientDetail = () => {
           {/* Contact Identity Card — always visible above tabs */}
           {isVisible("contact_info") && (
           <div className="rounded-xl border bg-card p-6 space-y-5 mt-6">
+            {vendorGroups.length > 0 && (
+              <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 flex items-start gap-3">
+                <Building2 className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
+                    This Contact is Part of a Vendor Group
+                  </p>
+                  <p className="text-xs text-amber-800 dark:text-amber-200 mt-0.5">
+                    Linked to:{" "}
+                    {vendorGroups.map((v, i) => (
+                      <span key={v.id}>
+                        <Link to={`/admin/vendors/${v.id}`} className="font-medium underline hover:no-underline">
+                          {v.name}
+                        </Link>
+                        {i < vendorGroups.length - 1 ? ", " : ""}
+                      </span>
+                    ))}
+                  </p>
+                </div>
+              </div>
+            )}
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 space-y-3">
                 <div className="flex items-center gap-3">
