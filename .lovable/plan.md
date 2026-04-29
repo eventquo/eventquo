@@ -1,95 +1,94 @@
-# Bulk Merge Contacts + Create Vendor from Contacts
+# Tag-Group support on Tag Trigger + new Lead-Type Changed trigger
 
-Add two multi-select actions to the contacts BulkActionBar (used in `AdminClients`, `FlowContactsDrilldown`, etc.) and surface a vendor-link notice on contact details.
+The Flow editor uses two trigger catalogs: `flow-triggers.ts` (legacy detail panel — already supports tag-group selection and a `lead_type` trigger) and `flow-triggers-v2.ts` (the **canvas Trigger** node — does NOT support tag groups, has no lead-type trigger). All real flow editing today goes through the canvas, so we extend v2 + the canvas config panel + the engine.
 
-## 1. Bulk action: Merge Contacts
+## 1. Tag Group selection on the Tag-Added trigger (canvas)
 
-Add a "Merge" button to `BulkActionBar.tsx` (visible only when `selectedIds.length >= 2` and `tagConfig.fkColumn === "client_id"`). Clicking opens a new `MergeContactsDialog`.
+**`src/lib/flow-triggers-v2.ts`** — broaden `dynamicParam` from `"tag_select"` to `"tag_select" | "tag_or_group_select"` and update the `tag_added` trigger to use the new value.
 
-**Dialog UX**
-- Lists all selected contacts as radio cards. User picks the **Primary**.
-- Shows a per-field preview of the merged result. For "winner-takes" fields the primary wins unless empty (then first non-empty from others, in selection order).
-- "Append" fields are concatenated with a separator and source label.
-- Confirm button → "Merge N contacts into [Name]" (destructive accent). Show progress + final toast.
+**`src/components/admin/flow-canvas/TriggerConfigPanel.tsx`** — when `dynamicParam === "tag_or_group_select"`:
+- Add a small mode toggle at the top of the picker: **Specific Tag(s)** ↔ **Tag Group**.
+- "Specific Tag(s)" mode keeps today's multi-tag chip picker.
+- "Tag Group" mode shows a `Select` listing org `tag_groups` with the count of tags it contains (`Layers` icon, same styling as legacy picker).
+- Selecting a group writes `{ tagGroupId: <id>, tagIds: [], tagId: "" }`; selecting tags writes `{ tagGroupId: null, tagIds: [...] }` so existing extraction logic still works.
+- Helper text: "Any tag in this group will trigger the flow."
 
-**Field merge rules** (single source of truth — used in dialog preview AND server merge):
+**`src/pages/admin/AdminFlowDetail.tsx`**
+- Pass new `tagGroups` prop and an `onTagGroupChange(nodeId, groupId)` handler down to `TriggerConfigPanel`.
+- `handleTriggerTagGroupChange` updates `canvasTriggers[nodeId]` with `{ tagGroupId, tagId: "", tagIds: [] }`.
+- Update `extractTriggerTagIds` and `getConnectedStartTriggerConfig` to also surface a `tagGroupId` (already partially handled via legacy `trigger_tag_type === "tag_group"` — extend so canvas triggers themselves can carry `tagGroupId`).
+- Persist in `conditions.canvas_triggers[nodeId].tagGroupId`. The flow `conditions` already round-trips arbitrary fields, so no schema change.
 
-| Field | Rule |
-|---|---|
-| `first_name`, `last_name`, `email`, `phone`, `phone_ext`, `client_type`, `company_name`, `company_id`, `website`, `address`, `location`, `source`, `instagram`, `facebook`, `x_handle`, `linkedin`, `tiktok`, `pipeline_stage_id`, `owner_user_id`, `card_brand`, `card_last4`, `stripe_customer_id`, `user_id`, `has_portal_access` | Primary wins; if primary empty/null, take first non-empty from others |
-| `notes` | Append all (primary first), separated by `\n\n--- Merged from {Name} ({date}) ---\n` |
-| `is_read` | OR (true if any true) |
-| `is_unsubscribed`, `email_status`, `email_bounced_at` | Most restrictive wins (unsubscribed/bounced trumps active) |
-| `pipeline_stage_dates` (jsonb) | Shallow merge, primary keys win |
-| `created_at` | Earliest |
-| `updated_at` | now() |
+**`supabase/functions/process-flows/index.ts`**
+- `getConnectedStartTriggerTagConfig` already supports `tagGroupId` for legacy single-tag conditions. Extend it to also read `tagGroupId` from each connected canvas Start trigger node and union the resulting tag IDs (via `tags.group_id`) with explicit `tagIds`.
+- Reactive enrollment (when a tag is added) — check existing handler in `process-flows`/the tag-added DB trigger so a new contact tag whose tag belongs to the group enrolls the contact. Backfill (`getEligibleContacts` line ~635) already converts `tagGroupId → tag_ids`; add the same logic to the reactive path.
 
-**Related-row reassignment** (re-point all FKs from duplicate IDs → primary, then delete duplicates). Tables to update via a single edge function `merge-contacts`:
-- `appointments`, `call_log`, `chat_messages`, `client_comments` (notes), `client_file_folders`, `contact_tags` (dedupe on `tag_id`), `email_batch_recipients`, `emails`, `event_todos.assigned_client_id`, `form_submissions`, `payments`, `rental_orders`, `trip_clients`, `trips.client_id`, `vendor_contacts` (dedupe on `vendor_id`), `flow_enrollments` where `entity_type='contact'`, `client_notes` / `contact_notes` (whichever exists), `tasks`, `pipeline_stage_dates` activity rows.
-- For each table: `UPDATE ... SET client_id = primary WHERE client_id = ANY(duplicates)` then resolve unique-constraint conflicts (delete dupes after merge).
-- Append duplicate notes into primary's `notes` field per the rule above before deleting.
-- Finally `DELETE FROM clients WHERE id = ANY(duplicates)` (cascades clean up leftovers).
-- Wrap in a transaction; org-scoped (verify all ids belong to caller's org).
+## 2. New Lead-Type Changed trigger (canvas)
 
-**New files**
-- `src/components/admin/MergeContactsDialog.tsx` — selection UI + preview + invokes the edge function.
-- `supabase/functions/merge-contacts/index.ts` — RBAC (admin), org check, transactional merge using the rules above, returns merged contact id.
-
-## 2. Bulk action: Create Vendor From Contacts
-
-Add a "Create Vendor" button (same visibility rule as Merge). Opens `CreateVendorFromContactsDialog`.
-
-**Dialog UX**
-- Vendor `name` field (default = primary contact's `company_name` or "{Last Name} Group").
-- Optional `category` and `vendor_type` (default `service`).
-- "Primary contact" radio (same selection as Merge primary).
-- Pre-fills `email`, `phone`, `website`, `address`, `instagram`, `facebook`, `x_handle`, `linkedin`, `tiktok` from the primary contact (editable).
-- Submit → insert into `vendors`, then insert one `vendor_contacts` row per selected contact (`is_primary=true` for chosen primary). All scoped to `org_id` (trigger sets it).
-- Toast + offer "View Vendor" link to `/admin/vendors/:id`.
-
-Implemented client-side (no edge function needed — RLS already permits admin inserts).
-
-**New file**
-- `src/components/admin/CreateVendorFromContactsDialog.tsx`
-
-## 3. Contact Detail vendor-link notice
-
-In `src/pages/admin/AdminClientDetail.tsx`, query `vendor_contacts` for the current `client_id`, joining vendor name. If any rows exist, render a prominent banner inside the main contact info Card (top of card, below the avatar/name block):
-
+**`src/lib/flow-triggers-v2.ts`** — add:
 ```
-┌─────────────────────────────────────────────┐
-│ ⚠ This Contact is Part of a Vendor Group   │
-│ Linked to: Acme Co., Beta Co. → View vendor │
-└─────────────────────────────────────────────┘
+{
+  value: "contact_type_changed",
+  label: "Lead Type Changed",
+  entity: "contact",
+  dbEvent: "type_changed",
+  color: "amber",
+  dynamicParam: "lead_type_select",
+  dynamicLabel: "Trigger when changed to",
+}
 ```
+Plus a `TRIGGER_COLORS.contact_type_changed` entry.
 
-- Style: amber/gold left-border + soft amber bg (`bg-amber-50 dark:bg-amber-950/30 border-l-4 border-amber-500`), `Building2` icon, vendor names as inline links navigating to `/admin/vendors/{id}`.
-- Refetch when component mounts; lightweight single query.
+**`TriggerConfigPanel.tsx`** — render `lead_type_select` as a `Select` populated from the org's `client_types` (lead types). Stores the chosen key on `canvasTriggers[nodeId].leadType`. Helper text: "Fires when a contact's lead type is changed to this value." Allow an "Any change" option that stores `leadType: ""` (fires on any type change).
 
-## 4. Wiring in BulkActionBar
+**`AdminFlowDetail.tsx`**
+- Load `client_types` for the org (already loaded for the legacy ConfigPanel as `orgClientTypes`); pass into `TriggerConfigPanel` as `leadTypes`.
+- Add `handleTriggerLeadTypeChange(nodeId, leadType)` updating `canvasTriggers[nodeId].leadType`.
 
-Extend `BulkActionBarProps` with two optional callbacks: `onMergeContacts?(ids: string[])` and `onCreateVendor?(ids: string[])`. Render the buttons only when handlers exist (so vendor list and other consumers aren't affected). Buttons show inline on desktop and as grid cells on mobile (matches existing pattern). Merge requires `selectedCount >= 2`; Create Vendor requires `>= 1`.
+**Trigger node visuals** — `TriggerNodeV2.tsx` should render the chosen lead-type label as the sub-line (mirrors how it currently shows tag chips).
 
-Wire callbacks in `AdminClients.tsx` and `FlowContactsDrilldown.tsx` to open the new dialogs and refresh the list on success.
+**Engine — `supabase/functions/process-flows/index.ts`**
+The DB trigger `on_client_type_changed_trigger_flows` already invokes `process-flows` on every `client_type` change. Today the eligibility branch only runs during backfill. Two changes:
+1. **Reactive enrollment**: When `process-flows` is invoked with `body = { event: "type_changed", client_id, new_type, old_type, org_id }` (we'll have the DB trigger pass these via the existing `invoke_edge_function` payload), enroll that single contact into any live flow whose connected Start trigger uses `type_changed` AND whose `leadType` filter is empty OR equals `new_type`.
+2. **Filtering** in non-reactive paths: in `enrollNewEntities` / `getEligibleContacts` for the `type_changed` event, filter eligible contacts by `client_type === leadType` if a `leadType` is set on the canvas trigger.
+
+**DB trigger update (migration)** — replace the body of `trigger_flow_processing` (or add a dedicated `trigger_flow_processing_type_changed`) so the type-change trigger calls `process-flows` with a JSON body:
+```sql
+PERFORM net.http_post(
+  url := supabase_url || '/functions/v1/process-flows',
+  headers := jsonb_build_object(...),
+  body := jsonb_build_object(
+    'event', 'type_changed',
+    'client_id', NEW.id,
+    'org_id', NEW.org_id,
+    'new_type', NEW.client_type,
+    'old_type', OLD.client_type
+  )
+);
+```
+`process-flows` reads these fields, scopes to `org_id`, and only enrolls the single named contact.
+
+## 3. UI surfacing in the Trigger sidebar
+
+**`src/components/admin/flow-canvas/TriggerSidebar.tsx`** — make sure the new `contact_type_changed` trigger appears in the picker list (it iterates `FLOW_TRIGGERS_V2`, so adding it there is enough).
 
 ## Technical Details
 
-- Edge function `merge-contacts` deployed with `verify_jwt = false`; validates JWT in code, checks `is_admin()` and that all client ids share the caller's `org_id`.
-- Use Zod for body validation: `{ primary_id: uuid, duplicate_ids: uuid[] (1..20) }`.
-- Single Postgres transaction via service-role client; on conflict during FK reassign, delete the conflicting duplicate row first (e.g., a duplicate `contact_tags` with same `(client_id, tag_id)`).
-- No schema migration required — `vendor_contacts` and all FKs already exist.
-- Bulk action visibility keyed off `tagConfig.fkColumn === "client_id"` so vendor-list bulk bar (`vendor_tags`) stays unchanged.
-- Cache invalidation: after merge/create, dialogs call `onTagsAdded?.()` / a new `onComplete?.()` to refetch the parent list.
+- All persistence uses the existing `flows.conditions` JSONB — no schema change needed beyond the optional DB-trigger payload tweak.
+- Reactive `type_changed` reuses the existing `on_client_type_changed_trigger_flows` AFTER UPDATE trigger; only its body is altered to forward the contact + org context.
+- Backfill semantics: when a flow with a `type_changed` Start trigger goes live, only contacts whose `client_type` already matches the configured `leadType` are backfilled (skip if `leadType` is empty → backfill nothing, since "changed to" implies a transition; a small "Backfill matching contacts" toggle stays out of scope).
+- Tag-group reactive: the existing `tag_added` DB trigger already invokes `process-flows`; engine resolves `tagGroupId → tag_ids` once per request.
+- Visual styling for the new trigger uses the existing amber/orange palette so it's distinguishable from the violet `contact_created` and teal `tag_added`.
 
 ## Files
 
-**New**
-- `src/components/admin/MergeContactsDialog.tsx`
-- `src/components/admin/CreateVendorFromContactsDialog.tsx`
-- `supabase/functions/merge-contacts/index.ts`
-
 **Edited**
-- `src/components/admin/BulkActionBar.tsx` — add Merge + Create Vendor buttons and props
-- `src/pages/admin/AdminClients.tsx` — wire dialogs
-- `src/components/admin/FlowContactsDrilldown.tsx` — wire dialogs
-- `src/pages/admin/AdminClientDetail.tsx` — vendor-group banner
+- `src/lib/flow-triggers-v2.ts` — extend `dynamicParam` union, add `contact_type_changed` trigger + color
+- `src/components/admin/flow-canvas/TriggerConfigPanel.tsx` — Tag/Tag-Group toggle, lead-type select, new props
+- `src/components/admin/flow-canvas/TriggerNodeV2.tsx` — show selected tag-group / lead-type label on the node
+- `src/pages/admin/AdminFlowDetail.tsx` — pass `tagGroups` + `leadTypes`, new handlers, persist `tagGroupId` / `leadType` in canvas triggers, extend `extractTriggerTagIds` / `getConnectedStartTriggerConfig`
+- `supabase/functions/process-flows/index.ts` — resolve `tagGroupId` from canvas triggers; reactive `type_changed` enrollment with `leadType` filter
+- `src/components/admin/flow-canvas/TriggerSidebar.tsx` — verify new trigger renders (no change if it already iterates the catalog)
+
+**New migration**
+- Update `trigger_flow_processing` (or add a sibling function) so the `client_type` AFTER UPDATE trigger forwards `{ event, client_id, org_id, new_type, old_type }` to `process-flows`.
