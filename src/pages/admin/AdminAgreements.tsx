@@ -65,6 +65,7 @@ const AdminAgreements = () => {
   const filtered = useMemo(() => {
     if (tab === "pending") return agreements.filter((a) => a.status === "signed" && !a.is_planner_approved);
     if (tab === "executed") return agreements.filter((a) => a.is_planner_approved);
+    if (tab === "declined") return agreements.filter((a) => a.status === "declined");
     return agreements;
   }, [agreements, tab]);
 
