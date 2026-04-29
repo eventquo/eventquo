@@ -173,19 +173,25 @@ const AdminAgreements = () => {
         tabs={
           <Tabs value={tab} onValueChange={(v) => setTab(v as any)}>
             <TabsList>
-              <TabsTrigger value="pending" className="gap-2">
-                <Clock className="w-4 h-4" /> Pending
+              <TabsTrigger value="pending" className="gap-2" aria-label="Pending">
+                <Clock className="w-4 h-4" />
+                <span className="hidden sm:inline">Pending</span>
                 {pendingCount > 0 && (
                   <Badge variant="destructive" className="ml-1">{pendingCount}</Badge>
                 )}
               </TabsTrigger>
-              <TabsTrigger value="executed" className="gap-2">
-                <ShieldCheck className="w-4 h-4" /> Executed
+              <TabsTrigger value="executed" className="gap-2" aria-label="Executed">
+                <ShieldCheck className="w-4 h-4" />
+                <span className="hidden sm:inline">Executed</span>
               </TabsTrigger>
-              <TabsTrigger value="declined" className="gap-2">
-                <XCircle className="w-4 h-4" /> Declined
+              <TabsTrigger value="declined" className="gap-2" aria-label="Declined">
+                <XCircle className="w-4 h-4" />
+                <span className="hidden sm:inline">Declined</span>
               </TabsTrigger>
-              <TabsTrigger value="all">All</TabsTrigger>
+              <TabsTrigger value="all" className="gap-2" aria-label="All">
+                <FileText className="w-4 h-4" />
+                <span className="hidden sm:inline">All</span>
+              </TabsTrigger>
             </TabsList>
           </Tabs>
         }
