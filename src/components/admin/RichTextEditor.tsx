@@ -70,6 +70,61 @@ const ToolbarButton = ({
 
 const Divider = () => <div className="w-px h-5 bg-border mx-1" />;
 
+/**
+ * TipTap extension that decorates `{{token}}` and `[[manual_input]]` placeholders
+ * inside the editor with high-contrast pills so admins can clearly see what they
+ * have inserted (the raw text was nearly invisible against the page background).
+ */
+const PlaceholderHighlighter = Extension.create({
+  name: "placeholderHighlighter",
+  addProseMirrorPlugins() {
+    const TOKEN_RE = /\{\{[\w.-]+\}\}/g;
+    const MANUAL_RE = /\[\[[^\]]+\]\]/g;
+
+    const buildDecorations = (doc: any) => {
+      const decorations: Decoration[] = [];
+      doc.descendants((node: any, pos: number) => {
+        if (!node.isText || !node.text) return;
+        const text: string = node.text;
+        let m: RegExpExecArray | null;
+        TOKEN_RE.lastIndex = 0;
+        while ((m = TOKEN_RE.exec(text)) !== null) {
+          const from = pos + m.index;
+          const to = from + m[0].length;
+          decorations.push(
+            Decoration.inline(from, to, { class: "rte-token-pill" })
+          );
+        }
+        MANUAL_RE.lastIndex = 0;
+        while ((m = MANUAL_RE.exec(text)) !== null) {
+          const from = pos + m.index;
+          const to = from + m[0].length;
+          decorations.push(
+            Decoration.inline(from, to, { class: "rte-manual-pill" })
+          );
+        }
+      });
+      return DecorationSet.create(doc, decorations);
+    };
+
+    return [
+      new Plugin({
+        key: new PluginKey("placeholderHighlighter"),
+        state: {
+          init: (_: any, { doc }: any) => buildDecorations(doc),
+          apply: (tr: any, old: DecorationSet) =>
+            tr.docChanged ? buildDecorations(tr.doc) : old,
+        },
+        props: {
+          decorations(state) {
+            return this.getState(state);
+          },
+        },
+      }),
+    ];
+  },
+});
+
 const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken, compact, showManualInput }: RichTextEditorProps) => {
   const editor = useEditor({
     extensions: [
