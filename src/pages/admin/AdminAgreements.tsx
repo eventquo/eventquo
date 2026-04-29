@@ -176,6 +176,8 @@ const AdminAgreements = () => {
                       <h3 className="font-semibold text-foreground truncate">{a.title}</h3>
                       {a.is_planner_approved ? (
                         <Badge className="bg-green-500/15 text-green-600 hover:bg-green-500/20 border-0">Fully Executed</Badge>
+                      ) : a.status === "declined" ? (
+                        <Badge variant="destructive" className="bg-destructive/15 text-destructive hover:bg-destructive/20 border-0">Declined</Badge>
                       ) : a.status === "signed" ? (
                         <Badge variant="destructive">Awaiting Counter-Signature</Badge>
                       ) : (
