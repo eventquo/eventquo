@@ -567,12 +567,25 @@ const BookingWizard = () => {
                     <p className="text-sm text-muted-foreground">Please review and sign below.</p>
                   </div>
 
-                  {signers.length > 0 && (
+                  {orderedSigners.length > 0 && (
                     <div className="p-4 rounded-xl bg-muted/50 border border-border">
-                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Signers</p>
-                      {signers.map((s: any) => (
-                        <p key={s.id} className="text-sm text-foreground">{s.name}{s.email ? ` (${s.email})` : ""}</p>
-                      ))}
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Signing Order</p>
+                      <div className="space-y-1">
+                        {orderedSigners.map((s: any) => {
+                          const isActive = activeSigner?.id === s.id;
+                          const isDone = s.status === "signed";
+                          return (
+                            <div key={s.id} className="flex items-center gap-2 text-sm">
+                              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${isDone ? "bg-green-500 text-white" : isActive ? "bg-accent text-accent-foreground" : "bg-muted-foreground/20 text-muted-foreground"}`}>
+                                {isDone ? <Check className="w-3 h-3" /> : (s.order ?? "")}
+                              </span>
+                              <span className={`${isActive ? "font-semibold text-foreground" : isDone ? "text-muted-foreground line-through" : "text-foreground"}`}>{s.name}</span>
+                              {isActive && <span className="text-[10px] uppercase tracking-wider text-accent font-bold ml-auto">Your turn</span>}
+                              {isDone && <span className="text-[10px] uppercase tracking-wider text-green-600 ml-auto">Signed</span>}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
 
@@ -587,47 +600,75 @@ const BookingWizard = () => {
                     </div>
                   )}
                   {!agreementSigned ? (
-                    <div className="space-y-4 border-t border-border pt-6">
-                      {signers.length > 0 ? (
-                        <>
-                          <p className="text-sm text-muted-foreground">Each signer must type their full name below.</p>
-                          {signers.map((s: any) => (
-                            <div key={s.id} className="space-y-1.5">
-                              <label className="text-xs font-semibold text-foreground block">{s.name}</label>
-                              <Input
-                                placeholder={`${s.name}'s full legal name`}
-                                value={signerSignatures[s.id] || ""}
-                                onChange={(e) => setSignerSignatures(prev => ({ ...prev, [s.id]: e.target.value }))}
-                                className="text-base"
-                              />
-                            </div>
-                          ))}
-                        </>
-                      ) : (
-                        <>
-                          <label className="text-sm text-muted-foreground block">Type your full name to sign this agreement</label>
-                          <Input
-                            placeholder="Your full legal name"
-                            value={signerSignatures["__single"] || ""}
-                            onChange={(e) => setSignerSignatures(prev => ({ ...prev, __single: e.target.value }))}
-                            className="text-base"
+                    <div className="space-y-5 border-t border-border pt-6">
+                      {signerToSignNow ? (
+                        <div className="space-y-3">
+                          <div>
+                            <label className="text-sm font-semibold text-foreground block mb-1">
+                              Draw your signature below — {signerToSignNow.name}
+                            </label>
+                            <p className="text-xs text-muted-foreground mb-3">
+                              Use your finger, stylus, or mouse to draw your signature.
+                            </p>
+                          </div>
+                          <SignaturePad
+                            value={signerSignatures[signerToSignNow.id] || null}
+                            onChange={(dataUrl) =>
+                              setSignerSignatures((prev) => ({ ...prev, [signerToSignNow.id]: dataUrl || "" }))
+                            }
+                            height={200}
                           />
-                        </>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          <label className="text-sm font-semibold text-foreground block">Draw your signature</label>
+                          <SignaturePad
+                            value={signerSignatures["__single"] || null}
+                            onChange={(dataUrl) =>
+                              setSignerSignatures((prev) => ({ ...prev, __single: dataUrl || "" }))
+                            }
+                            height={200}
+                          />
+                        </div>
                       )}
+
+                      {/* Legal consent — required for ESIGN / PIPEDA enforceability */}
+                      <label className="flex items-start gap-3 text-sm cursor-pointer p-4 rounded-xl border border-border bg-muted/20 hover:bg-muted/40 transition-colors">
+                        <Checkbox
+                          checked={legalConsent}
+                          onCheckedChange={(c) => setLegalConsent(!!c)}
+                          className="mt-0.5"
+                        />
+                        <span className="text-xs text-muted-foreground leading-relaxed">
+                          {LEGAL_CONSENT_TEXT}
+                        </span>
+                      </label>
+
                       <Button
                         onClick={handleSignAgreement}
-                        disabled={!allSignersSigned || saving}
+                        disabled={!allSignersSigned || !legalConsent || saving}
                         size="lg"
                         className="gap-2 w-full sm:w-auto"
                       >
                         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <ScrollText className="w-4 h-4" />}
-                        Sign Agreement
+                        Adopt &amp; Sign Agreement
                       </Button>
+                      {isSecondarySignerMode && (
+                        <p className="text-xs text-muted-foreground text-center">
+                          You only need to sign — the previous signer already completed all other booking details.
+                        </p>
+                      )}
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2 text-sm font-semibold p-4 rounded-xl bg-green-50 dark:bg-green-950/30 text-green-600 dark:text-green-400">
-                      <Check className="w-5 h-5" /> Agreement signed
-                      {signers.length > 0 && ` by ${signers.map((s: any) => s.name).join(", ")}`}
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-sm font-semibold p-4 rounded-xl bg-green-50 dark:bg-green-950/30 text-green-600 dark:text-green-400">
+                        <Check className="w-5 h-5" /> Agreement signed by {signerToSignNow?.name || "you"}
+                      </div>
+                      {orderedSigners.length > 1 && !isSecondarySignerMode && (
+                        <p className="text-xs text-muted-foreground">
+                          The next signer will receive an email to sign once you complete this booking.
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>
