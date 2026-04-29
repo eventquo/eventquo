@@ -161,6 +161,7 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
         allowBase64: false,
         HTMLAttributes: { class: "max-w-full h-auto rounded-md my-2" },
       }),
+      PlaceholderHighlighter,
     ],
     content,
     onUpdate: ({ editor }) => {
