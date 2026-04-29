@@ -738,6 +738,8 @@ const AdminFlowDetail = () => {
     subOption?: string;
     tagId?: string;
     tagIds?: string[];
+    tagGroupId?: string;
+    leadType?: string;
     label?: string;
   }>>({});
   const [canvasFolders, setCanvasFolders] = useState<Record<string, {
