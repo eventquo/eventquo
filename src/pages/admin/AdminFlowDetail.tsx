@@ -579,23 +579,32 @@ const AdminFlowDetail = () => {
       setFlow(updatedFlow);
 
       if (withBackfill) {
-        // Trigger the process-flows function to run immediately for backfill
+        // Trigger the process-flows function in the background. Backfill for
+        // large flows (1000+ contacts) can take longer than the browser/edge
+        // request timeout. Fire-and-forget with `keepalive` so the dialog
+        // doesn't sit spinning waiting for a response that may never come back
+        // in time. Errors are logged server-side; the cron-driven step runner
+        // will continue processing whatever the function enqueues.
         const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
         const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-        await fetch(`https://${projectId}.supabase.co/functions/v1/process-flows`, {
+        fetch(`https://${projectId}.supabase.co/functions/v1/process-flows`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${anonKey}`,
           },
           body: JSON.stringify({ backfill_flow_id: flow.id }),
+          keepalive: true,
+        }).catch((err) => {
+          console.error("[backfill] request failed to dispatch", err);
         });
-        toast.success("Flow is live — backfill enrollment started!");
+        toast.success("Flow is live — backfill enrollment started in the background. Existing contacts will be enrolled over the next few minutes.");
       } else {
         toast.success("Flow is now live. New contacts will be enrolled going forward.");
       }
-    } catch (e) {
-      toast.error("Something went wrong.");
+    } catch (e: any) {
+      console.error("[go-live] error", e);
+      toast.error(e?.message || "Something went wrong.");
     } finally {
       setBackfillLoading(false);
       setShowBackfillDialog(false);
