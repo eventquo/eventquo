@@ -63,6 +63,8 @@ const BulkActionBar = ({
   onDeleteSelected,
   onMarkAsRead,
   hasSms = false,
+  onMergeContacts,
+  onCreateVendor,
 }: BulkActionBarProps) => {
   const [tagSearch, setTagSearch] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
