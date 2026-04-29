@@ -25,6 +25,10 @@ Deno.serve(async (req) => {
   const filterOrgId: string | null = body?.org_id || null;
   const backfillStepId: string | null = body?.backfill_step_id || null;
   const backfillForFlowId: string | null = body?.flow_id || null;
+  // Reactive single-contact event payload (e.g. from on_client_type_changed_trigger_flows)
+  const reactiveEvent: string | null = body?.event || null;
+  const reactiveClientId: string | null = body?.client_id || null;
+  const reactiveNewType: string | null = body?.new_type || null;
 
   const results = { enrolled: 0, stepsRun: 0, errors: [] as string[] };
 
