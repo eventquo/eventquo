@@ -47,6 +47,13 @@ interface OrgInfo {
   brand_color: string | null;
 }
 
+interface ClientInfo {
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  phone: string | null;
+}
+
 interface PaymentTerm {
   id: string;
   label: string;
