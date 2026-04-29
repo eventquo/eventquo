@@ -41,11 +41,12 @@ const AdminAgreements = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [agreements, setAgreements] = useState<AgreementRow[]>([]);
-  const [tab, setTab] = useState<"pending" | "executed" | "all">("pending");
+  const [tab, setTab] = useState<"pending" | "executed" | "declined" | "all">("pending");
   const [reviewing, setReviewing] = useState<AgreementRow | null>(null);
   const [plannerSig, setPlannerSig] = useState<string | null>(null);
   const [plannerConsent, setPlannerConsent] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<{ type: "delete" | "decline"; agreement: AgreementRow } | null>(null);
 
   const load = async () => {
     if (!orgId) return;
