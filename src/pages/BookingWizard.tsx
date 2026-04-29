@@ -196,6 +196,8 @@ const BookingWizard = () => {
   const [paymentMethod, setPaymentMethod] = useState<"credit_card" | "etransfer" | null>(null);
   const [etransferDate, setEtransferDate] = useState("");
   const [paymentAcknowledged, setPaymentAcknowledged] = useState(false);
+  const [depositPaid, setDepositPaid] = useState(searchParams.get("deposit_paid") === "1");
+  const [processingPayment, setProcessingPayment] = useState(false);
 
   const [saving, setSaving] = useState(false);
 
@@ -254,6 +256,28 @@ const BookingWizard = () => {
     };
     load();
   }, [token]);
+
+  // Handle return from Stripe Checkout
+  useEffect(() => {
+    if (searchParams.get("deposit_paid") === "1") {
+      setPaymentMethod("credit_card");
+      setPaymentAcknowledged(true);
+      setDepositPaid(true);
+      toast.success("Deposit payment received!");
+    } else if (searchParams.get("deposit_canceled") === "1") {
+      toast.error("Payment canceled. You can try again.");
+    }
+  }, [searchParams]);
+
+  // Jump to the payment step automatically when returning from Stripe
+  useEffect(() => {
+    if (depositPaid && steps.length) {
+      const idx = steps.findIndex((s) => s.key === "payment");
+      if (idx >= 0 && step < idx) setStep(idx);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [depositPaid, bookingLink]);
+
 
   const currentStepKey = steps[step]?.key;
 
@@ -351,11 +375,34 @@ const BookingWizard = () => {
 
   // No manual tag editing needed — values come pre-filled from admin
 
+  const handlePayWithCard = async () => {
+    if (!bookingLink || !token) return;
+    setProcessingPayment(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("booking-checkout", {
+        body: { token, booking_id: bookingLink.id },
+      });
+      if (error || data?.error || !data?.url) {
+        toast.error(data?.error || "Could not start checkout");
+        setProcessingPayment(false);
+        return;
+      }
+      window.location.href = data.url;
+    } catch (e: any) {
+      toast.error(e?.message || "Could not start checkout");
+      setProcessingPayment(false);
+    }
+  };
+
   const canProceed = () => {
     if (currentStepKey === "agreement") return agreementSigned;
     if (currentStepKey === "form") return true;
     if (currentStepKey === "invoice") return true;
-    if (currentStepKey === "payment") return paymentAcknowledged && !!paymentMethod && (paymentMethod !== "etransfer" || !!etransferDate);
+    if (currentStepKey === "payment") {
+      if (!paymentMethod || !paymentAcknowledged) return false;
+      if (paymentMethod === "etransfer") return !!etransferDate;
+      if (paymentMethod === "credit_card") return depositPaid;
+    }
     return true;
   };
 
@@ -879,6 +926,56 @@ const BookingWizard = () => {
                               <p className="text-xs text-muted-foreground mt-1.5">When do you plan to send the eTransfer?</p>
                             </div>
                           </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    <AnimatePresence>
+                      {paymentMethod === "credit_card" && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          exit={{ opacity: 0, height: 0 }}
+                          className="overflow-hidden"
+                        >
+                          {depositPaid ? (
+                            <div className="p-5 border-2 border-green-500/40 rounded-xl bg-green-50 dark:bg-green-950/30 flex items-center gap-3">
+                              <Check className="w-6 h-6 text-green-600 shrink-0" />
+                              <div>
+                                <p className="text-sm font-semibold text-green-700 dark:text-green-400">Deposit paid successfully</p>
+                                <p className="text-xs text-green-700/80 dark:text-green-400/80">A receipt was emailed to you. You can continue.</p>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="p-5 border border-border rounded-xl bg-muted/30 space-y-3">
+                              <div>
+                                <p className="text-sm font-semibold text-foreground">Pay your deposit now</p>
+                                <p className="text-xs text-muted-foreground mt-1">
+                                  You'll be redirected to a secure checkout to enter your card details.
+                                  {paymentTerm && (
+                                    <> Amount due now: <span className="font-semibold text-foreground">${(invoiceTotal * paymentTerm.deposit_percent / 100).toFixed(2)}</span></>
+                                  )}
+                                </p>
+                              </div>
+                              <Button
+                                type="button"
+                                onClick={handlePayWithCard}
+                                disabled={processingPayment}
+                                className="w-full gap-2"
+                                size="lg"
+                              >
+                                {processingPayment ? (
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                  <CreditCard className="w-4 h-4" />
+                                )}
+                                Pay Deposit Securely
+                              </Button>
+                              <p className="text-[10px] text-muted-foreground text-center">
+                                Payments are processed securely by Stripe. We never see your card details.
+                              </p>
+                            </div>
+                          )}
                         </motion.div>
                       )}
                     </AnimatePresence>
