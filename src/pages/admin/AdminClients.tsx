@@ -32,6 +32,8 @@ import { cn } from "@/lib/utils";
 import { useCustomFieldFilters } from "@/hooks/useCustomFieldFilters";
 import { resolveDateRange } from "@/lib/dateRangePresets";
 import DeletingContactOverlay from "@/components/admin/DeletingContactOverlay";
+import MergeContactsDialog from "@/components/admin/MergeContactsDialog";
+import CreateVendorFromContactsDialog from "@/components/admin/CreateVendorFromContactsDialog";
 
 interface Client {
   id: string;
