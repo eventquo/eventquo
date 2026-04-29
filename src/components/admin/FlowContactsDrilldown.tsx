@@ -195,6 +195,20 @@ const FlowContactsDrilldown = ({ open, onOpenChange, title, contactIds }: FlowCo
           </>
         )}
       </DialogContent>
+
+      <MergeContactsDialog
+        open={!!mergeIds}
+        onOpenChange={(o) => { if (!o) setMergeIds(null); }}
+        contactIds={mergeIds || []}
+        onMerged={() => { setSelectedIds(new Set()); fetchContacts(); }}
+      />
+
+      <CreateVendorFromContactsDialog
+        open={!!vendorIds}
+        onOpenChange={(o) => { if (!o) setVendorIds(null); }}
+        contactIds={vendorIds || []}
+        onCreated={() => { setSelectedIds(new Set()); fetchContacts(); }}
+      />
     </Dialog>
   );
 };
