@@ -256,30 +256,30 @@ const BookingWizard = () => {
   }, [token]);
 
   const currentStepKey = steps[step]?.key;
-  const signers = (bookingLink?.signers as any[]) || [];
-  const allSignersSigned = signers.length === 0 || signers.every(s => signerSignatures[s.id]?.trim());
+
+  // In secondary-signer mode, only THIS signer needs to sign now.
+  // In primary mode, the primary signer (signer 1) signs here; others get notified after.
+  const signerToSignNow = activeSigner;
+  const allSignersSigned =
+    !signerToSignNow || !!signerSignatures[signerToSignNow.id]?.trim();
 
   const handleSignAgreement = async () => {
-    if (!allSignersSigned || !bookingLink || !trip) return;
+    if (!allSignersSigned || !legalConsent || !bookingLink || !trip || !signerToSignNow) return;
     setSaving(true);
 
     const resolvedBody = agreementTemplate
       ? replaceAllTokens(agreementTemplate.body, trip, org, paymentTerm, bookingLink?.invoice_items || [], bookingLink?.tax_rate || 0, manualValues, client)
       : "";
-    const body = resolvedBody;
-    let fullBody = body;
+    let fullBody = resolvedBody;
 
-    if (signers.length > 0) {
-      const signerBlock = `<div style="margin-bottom:1.5rem;padding:1rem;border:1px solid #e5e7eb;border-radius:0.5rem;background:#f9fafb"><p style="font-weight:600;margin-bottom:0.5rem">Signers</p>${signers.map(s => `<p>${s.name}${s.email ? ` (${s.email})` : ""}</p>`).join("")}</div>`;
+    if (orderedSigners.length > 0) {
+      const signerBlock = `<div style="margin-bottom:1.5rem;padding:1rem;border:1px solid #e5e7eb;border-radius:0.5rem;background:#f9fafb"><p style="font-weight:600;margin-bottom:0.5rem">Signers</p>${orderedSigners.map(s => `<p>${s.order ?? ""}. ${s.name}${s.email ? ` (${s.email})` : ""}</p>`).join("")}</div>`;
       fullBody = signerBlock + fullBody;
     }
 
     if (bookingLink.appendix_enabled && bookingLink.appendix_title) {
       fullBody += `\n\n---\n\n<h2>${bookingLink.appendix_title}</h2>\n\n${bookingLink.appendix_body || ""}`;
     }
-
-    const signedNames = signers.map(s => `${s.name}: ${signerSignatures[s.id]}`).join("; ");
-    const primarySignerName = signers.length > 0 ? signerSignatures[signers[0].id] : "";
 
     const { data, error } = await supabase.functions.invoke("lookup-booking", {
       body: {
@@ -289,8 +289,11 @@ const BookingWizard = () => {
         org_id: bookingLink.org_id,
         agreement_title: agreementTemplate?.name || "Booking Agreement",
         agreement_body: fullBody,
-        signed_by_name: signers.length > 1 ? signedNames : primarySignerName,
-        signature_data: signers.length > 1 ? signedNames : primarySignerName,
+        signer_id: signerToSignNow.id,
+        signer_name: signerToSignNow.name,
+        signature_data: signerSignatures[signerToSignNow.id],
+        signature_method: "drawn",
+        consent_text: LEGAL_CONSENT_TEXT,
       },
     });
 
