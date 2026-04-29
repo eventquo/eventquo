@@ -260,11 +260,11 @@ const BookingWizard = () => {
   // In secondary-signer mode, only THIS signer needs to sign now.
   // In primary mode, the primary signer (signer 1) signs here; others get notified after.
   const signerToSignNow = activeSigner;
-  const allSignersSigned =
-    !signerToSignNow || !!signerSignatures[signerToSignNow.id]?.trim();
+  const signatureKey = signerToSignNow ? signerToSignNow.id : "__single";
+  const allSignersSigned = !!signerSignatures[signatureKey]?.trim();
 
   const handleSignAgreement = async () => {
-    if (!allSignersSigned || !legalConsent || !bookingLink || !trip || !signerToSignNow) return;
+    if (!allSignersSigned || !legalConsent || !bookingLink || !trip) return;
     setSaving(true);
 
     const resolvedBody = agreementTemplate
