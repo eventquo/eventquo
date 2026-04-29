@@ -2493,10 +2493,22 @@ async function scheduleNextStep(
       .limit(1);
 
     if (!allSteps || allSteps.length === 0) {
-      await supabase
-        .from("flow_enrollments")
-        .update({ status: "completed" })
-        .eq("id", enrollment.id);
+      // Belt-and-braces: only mark the enrollment as completed if there are
+      // genuinely no more pending step runs. The upfront backfill can pre-create
+      // runs for sibling steps in the same folder; if any are still scheduled
+      // or processing, we must not close the enrollment yet.
+      const { count: pendingCount } = await supabase
+        .from("flow_step_runs")
+        .select("id", { count: "exact", head: true })
+        .eq("enrollment_id", enrollment.id)
+        .in("status", ["scheduled", "processing"]);
+
+      if ((pendingCount || 0) === 0) {
+        await supabase
+          .from("flow_enrollments")
+          .update({ status: "completed" })
+          .eq("id", enrollment.id);
+      }
       return;
     }
 
