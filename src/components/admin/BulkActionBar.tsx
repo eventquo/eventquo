@@ -134,33 +134,38 @@ const BulkActionBar = ({
 
   return (
     <>
-      <div className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-5xl rounded-xl border ${bg} shadow-lg px-4 py-3 flex items-center gap-3`}>
-        <div className="flex items-center gap-2 mr-auto">
-          <CheckSquare className={`w-4 h-4 ${dark ? "text-[hsl(210,100%,55%)]" : "text-primary"}`} />
-          <span className={`text-sm font-medium ${text}`}>
-            {selectedCount} selected
-          </span>
-          {selectedCount < totalCount && (
-            <button onClick={onSelectAll} className={`text-xs underline ${mutedText} hover:${text} transition-colors`}>
-              Select all {totalCount}
-            </button>
-          )}
+      <div className={`fixed bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] sm:bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1rem)] sm:w-[calc(100%-2rem)] max-w-5xl rounded-xl border ${bg} shadow-lg px-3 sm:px-4 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3`}>
+        <div className="flex items-center justify-between sm:justify-start gap-2 sm:mr-auto">
+          <div className="flex items-center gap-2 min-w-0">
+            <CheckSquare className={`w-4 h-4 shrink-0 ${dark ? "text-[hsl(210,100%,55%)]" : "text-primary"}`} />
+            <span className={`text-sm font-medium ${text} whitespace-nowrap`}>
+              {selectedCount} selected
+            </span>
+            {selectedCount < totalCount && (
+              <button onClick={onSelectAll} className={`text-xs underline ${mutedText} hover:${text} transition-colors whitespace-nowrap`}>
+                Select all {totalCount}
+              </button>
+            )}
+          </div>
+          <button onClick={onClearSelection} className={`sm:hidden p-1.5 rounded-md ${mutedText} hover:${text} transition-colors shrink-0`}>
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={() => setEmailOpen(true)}>
+        <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 sm:flex-wrap">
+          <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={() => setEmailOpen(true)}>
             <Mail className="w-3.5 h-3.5" /> Email All
           </Button>
 
           {hasSms && selectedPhones.length > 0 && (
-            <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={() => setSmsOpen(true)}>
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={() => setSmsOpen(true)}>
               <MessageSquare className="w-3.5 h-3.5" /> SMS All
             </Button>
           )}
 
           <Popover open={tagOpen} onOpenChange={setTagOpen}>
             <PopoverTrigger asChild>
-              <Button size="sm" variant="outline" className="gap-1.5 text-xs">
+              <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center">
                 <Tag className="w-3.5 h-3.5" /> Add Tag
               </Button>
             </PopoverTrigger>
@@ -191,23 +196,23 @@ const BulkActionBar = ({
             </PopoverContent>
           </Popover>
 
-          <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handleExportCsv}>
+          <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={handleExportCsv}>
             <Download className="w-3.5 h-3.5" /> Export CSV
           </Button>
 
           {onMarkAsRead && (
-            <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={onMarkAsRead}>
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={onMarkAsRead}>
               <Eye className="w-3.5 h-3.5" /> Mark Read
             </Button>
           )}
 
           {onDeleteSelected && (
-            <Button size="sm" variant="outline" className="gap-1.5 text-xs text-destructive hover:text-destructive hover:bg-destructive/10" onClick={onDeleteSelected}>
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center text-destructive hover:text-destructive hover:bg-destructive/10" onClick={onDeleteSelected}>
               <Trash2 className="w-3.5 h-3.5" /> Delete
             </Button>
           )}
 
-          <button onClick={onClearSelection} className={`p-1.5 rounded-md ${mutedText} hover:${text} transition-colors`}>
+          <button onClick={onClearSelection} className={`hidden sm:block p-1.5 rounded-md ${mutedText} hover:${text} transition-colors`}>
             <X className="w-4 h-4" />
           </button>
         </div>
