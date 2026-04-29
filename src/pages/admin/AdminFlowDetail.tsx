@@ -1735,11 +1735,17 @@ const AdminFlowDetail = () => {
               subOption={canvasTriggers[selectedNodeId].subOption}
               selectedTagId={canvasTriggers[selectedNodeId].tagId}
               selectedTagIds={canvasTriggers[selectedNodeId].tagIds}
+              selectedTagGroupId={canvasTriggers[selectedNodeId].tagGroupId}
+              selectedLeadType={canvasTriggers[selectedNodeId].leadType}
               tags={tags}
+              tagGroups={tagGroups}
+              leadTypes={orgClientTypes}
               onBehaviorChange={handleTriggerBehaviorChange}
               onSubOptionChange={handleTriggerSubOptionChange}
               onTagChange={handleTriggerTagChange}
               onTagsChange={handleTriggerTagsChange}
+              onTagGroupChange={handleTriggerTagGroupChange}
+              onLeadTypeChange={handleTriggerLeadTypeChange}
               onLabelChange={handleTriggerLabelChange}
               onDelete={handleDeleteCanvasNode}
               onClose={() => { setSelectedNodeId(null); setSelectedEdgeId(null); }}
