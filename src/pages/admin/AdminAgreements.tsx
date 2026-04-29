@@ -6,10 +6,12 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import SignaturePad from "@/components/SignaturePad";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, ScrollText, ShieldCheck, Clock, Check, FileText } from "lucide-react";
+import { Loader2, ScrollText, ShieldCheck, Clock, Check, FileText, MoreVertical, Trash2, XCircle } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
@@ -39,11 +41,12 @@ const AdminAgreements = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [agreements, setAgreements] = useState<AgreementRow[]>([]);
-  const [tab, setTab] = useState<"pending" | "executed" | "all">("pending");
+  const [tab, setTab] = useState<"pending" | "executed" | "declined" | "all">("pending");
   const [reviewing, setReviewing] = useState<AgreementRow | null>(null);
   const [plannerSig, setPlannerSig] = useState<string | null>(null);
   const [plannerConsent, setPlannerConsent] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<{ type: "delete" | "decline"; agreement: AgreementRow } | null>(null);
 
   const load = async () => {
     if (!orgId) return;
@@ -62,6 +65,7 @@ const AdminAgreements = () => {
   const filtered = useMemo(() => {
     if (tab === "pending") return agreements.filter((a) => a.status === "signed" && !a.is_planner_approved);
     if (tab === "executed") return agreements.filter((a) => a.is_planner_approved);
+    if (tab === "declined") return agreements.filter((a) => a.status === "declined");
     return agreements;
   }, [agreements, tab]);
 
@@ -102,6 +106,35 @@ const AdminAgreements = () => {
     load();
   };
 
+  const handleDelete = async (a: AgreementRow) => {
+    const { error } = await (supabase.from("agreements" as any) as any).delete().eq("id", a.id);
+    if (error) { toast.error("Failed to delete agreement"); return; }
+    toast.success("Agreement deleted");
+    setConfirmAction(null);
+    setReviewing(null);
+    load();
+  };
+
+  const handleDecline = async (a: AgreementRow) => {
+    if (!user) return;
+    const newAuditEntry = {
+      event: "planner_declined",
+      planner_id: user.id,
+      signed_at: new Date().toISOString(),
+    };
+    const { error } = await (supabase.from("agreements" as any) as any)
+      .update({
+        status: "declined",
+        audit_trail: [...(a.audit_trail || []), newAuditEntry],
+      })
+      .eq("id", a.id);
+    if (error) { toast.error("Failed to decline agreement"); return; }
+    toast.success("Agreement declined");
+    setConfirmAction(null);
+    setReviewing(null);
+    load();
+  };
+
   return (
     <div>
       <AdminPageHeader
@@ -119,6 +152,9 @@ const AdminAgreements = () => {
           </TabsTrigger>
           <TabsTrigger value="executed" className="gap-2">
             <ShieldCheck className="w-4 h-4" /> Fully Executed
+          </TabsTrigger>
+          <TabsTrigger value="declined" className="gap-2">
+            <XCircle className="w-4 h-4" /> Declined
           </TabsTrigger>
           <TabsTrigger value="all">All Agreements</TabsTrigger>
         </TabsList>
@@ -140,6 +176,8 @@ const AdminAgreements = () => {
                       <h3 className="font-semibold text-foreground truncate">{a.title}</h3>
                       {a.is_planner_approved ? (
                         <Badge className="bg-green-500/15 text-green-600 hover:bg-green-500/20 border-0">Fully Executed</Badge>
+                      ) : a.status === "declined" ? (
+                        <Badge variant="destructive" className="bg-destructive/15 text-destructive hover:bg-destructive/20 border-0">Declined</Badge>
                       ) : a.status === "signed" ? (
                         <Badge variant="destructive">Awaiting Counter-Signature</Badge>
                       ) : (
@@ -160,14 +198,37 @@ const AdminAgreements = () => {
                       </p>
                     )}
                   </div>
-                  <Button
-                    variant={a.is_planner_approved ? "outline" : "default"}
-                    onClick={() => { setReviewing(a); setPlannerSig(null); setPlannerConsent(false); }}
-                    className="gap-2 shrink-0"
-                  >
-                    <ScrollText className="w-4 h-4" />
-                    {a.is_planner_approved ? "View" : "Review & Sign"}
-                  </Button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      variant={a.is_planner_approved ? "outline" : "default"}
+                      onClick={() => { setReviewing(a); setPlannerSig(null); setPlannerConsent(false); }}
+                      className="gap-2"
+                    >
+                      <ScrollText className="w-4 h-4" />
+                      {a.is_planner_approved || a.status === "declined" ? "View" : "Review & Sign"}
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" aria-label="More actions">
+                          <MoreVertical className="w-4 h-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {!a.is_planner_approved && a.status !== "declined" && (
+                          <DropdownMenuItem onClick={() => setConfirmAction({ type: "decline", agreement: a })}>
+                            <XCircle className="w-4 h-4 mr-2" /> Decline
+                          </DropdownMenuItem>
+                        )}
+                        {!a.is_planner_approved && a.status !== "declined" && <DropdownMenuSeparator />}
+                        <DropdownMenuItem
+                          onClick={() => setConfirmAction({ type: "delete", agreement: a })}
+                          className="text-destructive focus:text-destructive"
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" /> Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
                 </div>
               ))}
             </div>
@@ -250,6 +311,34 @@ const AdminAgreements = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!confirmAction} onOpenChange={(o) => !o && setConfirmAction(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmAction?.type === "delete" ? "Delete agreement?" : "Decline agreement?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmAction?.type === "delete"
+                ? "This permanently removes the agreement and its audit trail. This cannot be undone."
+                : "Marks the agreement as declined. The signing link will no longer be valid and signers will not be able to sign."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (!confirmAction) return;
+                if (confirmAction.type === "delete") handleDelete(confirmAction.agreement);
+                else handleDecline(confirmAction.agreement);
+              }}
+              className={confirmAction?.type === "delete" ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : ""}
+            >
+              {confirmAction?.type === "delete" ? "Delete" : "Decline"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
