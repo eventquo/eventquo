@@ -69,7 +69,12 @@ Deno.serve(async (req) => {
 
     for (const flow of flows || []) {
       try {
-        await enrollNewEntities(supabase, flow, results, !!backfillFlowId);
+        // Reactive single-contact path: client_type just changed → enroll only that contact
+        if (reactiveEvent === "type_changed" && reactiveClientId) {
+          await enrollReactiveTypeChanged(supabase, flow, reactiveClientId, reactiveNewType, results);
+        } else {
+          await enrollNewEntities(supabase, flow, results, !!backfillFlowId);
+        }
       } catch (e: any) {
         results.errors.push(`Enrollment error flow ${flow.id}: ${e.message}`);
       }
