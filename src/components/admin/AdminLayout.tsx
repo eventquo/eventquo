@@ -38,12 +38,12 @@ const allNavItems = [
   { to: "/admin/companies", icon: Landmark, label: "Companies", sidebarKey: "companies" },
   { to: "/admin/vendors", icon: Building2, label: "Vendors", moduleKey: "vendors" as ModuleKey, sidebarKey: "vendors" },
   { to: "/admin/events", icon: CalendarCheck, label: "Events", moduleKey: "events" as ModuleKey, sidebarKey: "events" },
-  { to: "/admin/appointments", icon: Clock, label: "Appointments", moduleKey: "appointments" as ModuleKey, sidebarKey: "appointments" },
+  { to: "/admin/appointments", icon: Clock, label: "Appointments", notifyKey: "appointments" as const, moduleKey: "appointments" as ModuleKey, sidebarKey: "appointments" },
   { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two", hideOnMobile: true, moduleKey: "task_flows" as ModuleKey, sidebarKey: "task_flows" },
   { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three", moduleKey: "staff" as ModuleKey, sidebarKey: "staff" },
   { to: "/admin/rentals", icon: Package, label: "Rentals", moduleKey: "rentals" as ModuleKey, sidebarKey: "rentals" },
   { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two", hideOnMobile: true, sidebarKey: "forms" },
-  { to: "/admin/agreements", icon: ScrollText, label: "Agreements", alwaysVisible: true },
+  { to: "/admin/agreements", icon: ScrollText, label: "Agreements", notifyKey: "agreements" as const, alwaysVisible: true },
   { to: "/admin/payments", icon: CreditCard, label: "Accounting", minTier: "package_two", sidebarKey: "payments" },
 ];
 
@@ -67,6 +67,8 @@ const AdminLayout = () => {
   const [unreadClientsCount, setUnreadClientsCount] = useState(0);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [unreadSupportCount, setUnreadSupportCount] = useState(0);
+  const [pendingAgreementsCount, setPendingAgreementsCount] = useState(0);
+  const [upcomingAppointmentsCount, setUpcomingAppointmentsCount] = useState(0);
   const [profileName, setProfileName] = useState<string | null>(null);
   const [profileInitials, setProfileInitials] = useState("?");
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
@@ -199,9 +201,31 @@ const AdminLayout = () => {
         .eq("org_id", adminOrgId);
       setUnreadSupportCount(count ?? 0);
     };
+    const checkPendingAgreements = async () => {
+      const { count } = await (supabase.from("agreements" as any) as any)
+        .select("id", { count: "exact", head: true })
+        .eq("org_id", adminOrgId)
+        .eq("status", "signed")
+        .eq("is_planner_approved", false);
+      setPendingAgreementsCount(count ?? 0);
+    };
+    const checkUpcomingAppointments = async () => {
+      const nowIso = new Date().toISOString();
+      const in24h = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      const { count } = await supabase
+        .from("appointments")
+        .select("id", { count: "exact", head: true })
+        .eq("org_id", adminOrgId)
+        .neq("status", "cancelled")
+        .gte("start_time", nowIso)
+        .lte("start_time", in24h);
+      setUpcomingAppointmentsCount(count ?? 0);
+    };
     checkUnreadClients();
     checkUnreadMessages();
     checkUnreadSupport();
+    checkPendingAgreements();
+    checkUpcomingAppointments();
     const clientsChannel = supabase
       .channel("clients-unread")
       .on("postgres_changes", { event: "*", schema: "public", table: "clients" }, (payload) => {
@@ -222,10 +246,22 @@ const AdminLayout = () => {
       .channel("support-unread")
       .on("postgres_changes", { event: "*", schema: "public", table: "support_messages" }, checkUnreadSupport)
       .subscribe();
+    const agreementsChannel = supabase
+      .channel("agreements-pending")
+      .on("postgres_changes", { event: "*", schema: "public", table: "agreements" }, checkPendingAgreements)
+      .subscribe();
+    const appointmentsChannel = supabase
+      .channel("appointments-upcoming")
+      .on("postgres_changes", { event: "*", schema: "public", table: "appointments" }, checkUpcomingAppointments)
+      .subscribe();
+    const appointmentsTick = setInterval(checkUpcomingAppointments, 5 * 60 * 1000);
     return () => {
       supabase.removeChannel(clientsChannel);
       supabase.removeChannel(messagesChannel);
       supabase.removeChannel(supportChannel);
+      supabase.removeChannel(agreementsChannel);
+      supabase.removeChannel(appointmentsChannel);
+      clearInterval(appointmentsTick);
     };
   }, [adminOrgId]);
 
@@ -256,7 +292,10 @@ const AdminLayout = () => {
       : location.pathname.startsWith(item.to);
 
     const notifyCount = "notifyKey" in item
-      ? item.notifyKey === "clients" ? unreadClientsCount : (unreadMessagesCount + unreadSupportCount)
+      ? item.notifyKey === "clients" ? unreadClientsCount
+      : item.notifyKey === "agreements" ? pendingAgreementsCount
+      : item.notifyKey === "appointments" ? upcomingAppointmentsCount
+      : (unreadMessagesCount + unreadSupportCount)
       : 0;
 
     const isLocked = shouldEnforceTiers && !subscription.loading && item.minTier
@@ -586,7 +625,10 @@ const AdminLayout = () => {
                     ? location.pathname === item.to
                     : location.pathname.startsWith(item.to);
                   const notifyCount = "notifyKey" in item
-                    ? item.notifyKey === "clients" ? unreadClientsCount : (unreadMessagesCount + unreadSupportCount)
+                    ? item.notifyKey === "clients" ? unreadClientsCount
+                    : item.notifyKey === "agreements" ? pendingAgreementsCount
+                    : item.notifyKey === "appointments" ? upcomingAppointmentsCount
+                    : (unreadMessagesCount + unreadSupportCount)
                     : 0;
                   const isLocked = shouldEnforceTiers && !subscription.loading && item.minTier
                     ? currentTierLevel < (TIER_LEVEL[item.minTier] ?? 0)
