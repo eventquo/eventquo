@@ -283,11 +283,26 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
     if (!user) return;
     setSaving(true);
 
-    const signerData = contacts.filter(c => selectedSigners.includes(c.id)).map(c => ({
-      id: c.id,
-      name: `${c.first_name} ${c.last_name || ""}`.trim(),
-      email: c.email,
-    }));
+    // Build ordered signer list with per-signer tokens for sequential signing
+    const signerData = selectedSigners
+      .map((id, idx) => {
+        const c = contacts.find((cc) => cc.id === id);
+        if (!c) return null;
+        const existing = (editingLink?.signers as any[] | null)?.find((s) => s.id === id);
+        return {
+          id: c.id,
+          name: `${c.first_name} ${c.last_name || ""}`.trim(),
+          email: c.email,
+          order: idx + 1,
+          status: existing?.status || "pending",
+          signer_token:
+            existing?.signer_token ||
+            (typeof crypto !== "undefined" && crypto.randomUUID
+              ? crypto.randomUUID().replace(/-/g, "")
+              : Math.random().toString(36).slice(2) + Date.now().toString(36)),
+        };
+      })
+      .filter(Boolean);
 
     const payload: Record<string, any> = {
       trip_id: tripId,
@@ -339,16 +354,17 @@ const CreateBookingLinkDialog = ({ open, onOpenChange, tripId, tripName, clientE
     toast.success("Link copied to clipboard");
   };
 
-  // Visible steps: skip signers if no agreement
+  // Visible steps: skip form if none selected, skip signers if no agreement
   const visibleSteps = STEPS.filter(s => {
     if (s.key === "signers" && !selectedAgreementId) return false;
+    if (s.key === "form" && !selectedFormId && !forms.length) return false;
     return true;
   });
 
   const currentStepKey = visibleSteps[step]?.key;
 
   const canProceed = () => {
-    if (currentStepKey === "payment") return !!selectedTermId;
+    if (currentStepKey === "invoice") return !!selectedTermId;
     if (currentStepKey === "agreement") return allManualFilled;
     return true;
   };
