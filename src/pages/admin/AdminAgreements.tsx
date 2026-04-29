@@ -198,14 +198,37 @@ const AdminAgreements = () => {
                       </p>
                     )}
                   </div>
-                  <Button
-                    variant={a.is_planner_approved ? "outline" : "default"}
-                    onClick={() => { setReviewing(a); setPlannerSig(null); setPlannerConsent(false); }}
-                    className="gap-2 shrink-0"
-                  >
-                    <ScrollText className="w-4 h-4" />
-                    {a.is_planner_approved ? "View" : "Review & Sign"}
-                  </Button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      variant={a.is_planner_approved ? "outline" : "default"}
+                      onClick={() => { setReviewing(a); setPlannerSig(null); setPlannerConsent(false); }}
+                      className="gap-2"
+                    >
+                      <ScrollText className="w-4 h-4" />
+                      {a.is_planner_approved || a.status === "declined" ? "View" : "Review & Sign"}
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" aria-label="More actions">
+                          <MoreVertical className="w-4 h-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {!a.is_planner_approved && a.status !== "declined" && (
+                          <DropdownMenuItem onClick={() => setConfirmAction({ type: "decline", agreement: a })}>
+                            <XCircle className="w-4 h-4 mr-2" /> Decline
+                          </DropdownMenuItem>
+                        )}
+                        {!a.is_planner_approved && a.status !== "declined" && <DropdownMenuSeparator />}
+                        <DropdownMenuItem
+                          onClick={() => setConfirmAction({ type: "delete", agreement: a })}
+                          className="text-destructive focus:text-destructive"
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" /> Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
                 </div>
               ))}
             </div>
