@@ -153,6 +153,9 @@ const AdminAgreements = () => {
           <TabsTrigger value="executed" className="gap-2">
             <ShieldCheck className="w-4 h-4" /> Fully Executed
           </TabsTrigger>
+          <TabsTrigger value="declined" className="gap-2">
+            <XCircle className="w-4 h-4" /> Declined
+          </TabsTrigger>
           <TabsTrigger value="all">All Agreements</TabsTrigger>
         </TabsList>
 
