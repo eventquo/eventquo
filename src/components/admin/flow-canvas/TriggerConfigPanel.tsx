@@ -202,60 +202,160 @@ const TriggerConfigPanel = ({
           </div>
         )}
 
-        {/* Tag selector — now supports multiple */}
-        {triggerDef.dynamicParam === "tag_select" && (
+        {/* Tag selector — supports specific tags OR a tag group */}
+        {(triggerDef.dynamicParam === "tag_select" || triggerDef.dynamicParam === "tag_or_group_select") && (
           <div className="space-y-2">
             <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               {triggerDef.dynamicLabel || "Select Tags"}
             </p>
-            {activeTagIds.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-lg bg-muted/50 border border-border">
-                {activeTagIds.map(tid => {
-                  const tag = tags.find(t => t.id === tid);
-                  if (!tag) return null;
-                  return (
-                    <Badge key={tid} variant="secondary" className="gap-1.5 pr-1 text-xs">
-                      <div className="w-2 h-2 rounded-full" style={{ background: tag.color }} />
-                      {tag.name}
-                      <button onClick={() => handleRemoveTag(tid)} className="hover:text-destructive ml-1">
-                        <X className="w-3 h-3" />
-                      </button>
-                    </Badge>
-                  );
-                })}
+
+            {triggerDef.dynamicParam === "tag_or_group_select" && (
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  onClick={() => {
+                    setTagPickerMode("tags");
+                    if (selectedTagGroupId && onTagGroupChange) onTagGroupChange(nodeId, "");
+                  }}
+                  className={cn(
+                    "py-1.5 px-2 rounded-lg border-2 text-[11px] font-semibold transition-all flex items-center justify-center gap-1.5",
+                    tagPickerMode === "tags"
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border hover:border-primary/30 text-muted-foreground"
+                  )}
+                >
+                  <Plus className="w-3 h-3" /> Specific Tag(s)
+                </button>
+                <button
+                  onClick={() => {
+                    setTagPickerMode("group");
+                    if (activeTagIds.length > 0) {
+                      if (onTagsChange) onTagsChange(nodeId, []);
+                      else onTagChange(nodeId, "");
+                    }
+                  }}
+                  className={cn(
+                    "py-1.5 px-2 rounded-lg border-2 text-[11px] font-semibold transition-all flex items-center justify-center gap-1.5",
+                    tagPickerMode === "group"
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border hover:border-primary/30 text-muted-foreground"
+                  )}
+                >
+                  <Layers className="w-3 h-3" /> Tag Group
+                </button>
               </div>
             )}
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-              <Input
-                placeholder="Search tags…"
-                value={tagSearch}
-                onChange={(e) => setTagSearch(e.target.value)}
-                className="h-8 pl-8 text-xs"
-              />
-            </div>
-            {(tagSearch.trim() || activeTagIds.length === 0) && (
-              <div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto p-2 rounded-lg border border-border bg-background">
-                {tags
-                  .filter(t => !activeTagIds.includes(t.id) && (!tagSearch.trim() || t.name.toLowerCase().includes(tagSearch.toLowerCase())))
-                  .slice(0, 20)
-                  .map(tag => (
-                    <button
-                      key={tag.id}
-                      onClick={() => handleAddTag(tag.id)}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border border-border bg-background hover:border-primary/60 hover:bg-primary/5 transition-all"
-                    >
-                      <div className="w-1.5 h-1.5 rounded-full" style={{ background: tag.color }} />
-                      {tag.name}
-                      <Plus className="w-2.5 h-2.5 text-muted-foreground" />
-                    </button>
-                  ))}
-                {tags.filter(t => !activeTagIds.includes(t.id) && (!tagSearch.trim() || t.name.toLowerCase().includes(tagSearch.toLowerCase()))).length === 0 && (
-                  <span className="text-xs text-muted-foreground px-1 py-0.5">No matching tags</span>
+
+            {triggerDef.dynamicParam === "tag_or_group_select" && tagPickerMode === "group" ? (
+              <>
+                <Select
+                  value={selectedTagGroupId || ""}
+                  onValueChange={(v) => onTagGroupChange?.(nodeId, v)}
+                >
+                  <SelectTrigger className="h-9 text-sm">
+                    <SelectValue placeholder="Select a tag group…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {tagGroups.length === 0 && (
+                      <div className="px-2 py-1.5 text-xs text-muted-foreground">No tag groups yet</div>
+                    )}
+                    {tagGroups.map((g) => {
+                      const count = tags.filter(t => t.group_id === g.id).length;
+                      return (
+                        <SelectItem key={g.id} value={g.id}>
+                          <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 rounded-full" style={{ background: g.color }} />
+                            {g.name}
+                            <span className="text-[10px] text-muted-foreground ml-1">({count} tags)</span>
+                          </div>
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+                <p className="text-[10px] text-muted-foreground">
+                  Any tag in this group will trigger the flow.
+                </p>
+              </>
+            ) : (
+              <>
+                {activeTagIds.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-lg bg-muted/50 border border-border">
+                    {activeTagIds.map(tid => {
+                      const tag = tags.find(t => t.id === tid);
+                      if (!tag) return null;
+                      return (
+                        <Badge key={tid} variant="secondary" className="gap-1.5 pr-1 text-xs">
+                          <div className="w-2 h-2 rounded-full" style={{ background: tag.color }} />
+                          {tag.name}
+                          <button onClick={() => handleRemoveTag(tid)} className="hover:text-destructive ml-1">
+                            <X className="w-3 h-3" />
+                          </button>
+                        </Badge>
+                      );
+                    })}
+                  </div>
                 )}
-              </div>
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                  <Input
+                    placeholder="Search tags…"
+                    value={tagSearch}
+                    onChange={(e) => setTagSearch(e.target.value)}
+                    className="h-8 pl-8 text-xs"
+                  />
+                </div>
+                {(tagSearch.trim() || activeTagIds.length === 0) && (
+                  <div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto p-2 rounded-lg border border-border bg-background">
+                    {tags
+                      .filter(t => !activeTagIds.includes(t.id) && (!tagSearch.trim() || t.name.toLowerCase().includes(tagSearch.toLowerCase())))
+                      .slice(0, 20)
+                      .map(tag => (
+                        <button
+                          key={tag.id}
+                          onClick={() => handleAddTag(tag.id)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border border-border bg-background hover:border-primary/60 hover:bg-primary/5 transition-all"
+                        >
+                          <div className="w-1.5 h-1.5 rounded-full" style={{ background: tag.color }} />
+                          {tag.name}
+                          <Plus className="w-2.5 h-2.5 text-muted-foreground" />
+                        </button>
+                      ))}
+                    {tags.filter(t => !activeTagIds.includes(t.id) && (!tagSearch.trim() || t.name.toLowerCase().includes(tagSearch.toLowerCase()))).length === 0 && (
+                      <span className="text-xs text-muted-foreground px-1 py-0.5">No matching tags</span>
+                    )}
+                  </div>
+                )}
+                <p className="text-[10px] text-muted-foreground">Contacts with <strong>any</strong> of the selected tags will trigger this flow.</p>
+              </>
             )}
-            <p className="text-[10px] text-muted-foreground">Contacts with <strong>any</strong> of the selected tags will trigger this flow.</p>
+          </div>
+        )}
+
+        {/* Lead Type selector */}
+        {triggerDef.dynamicParam === "lead_type_select" && (
+          <div className="space-y-2">
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+              {triggerDef.dynamicLabel || "Select Lead Type"}
+            </p>
+            <Select
+              value={selectedLeadType ?? "__any__"}
+              onValueChange={(v) => onLeadTypeChange?.(nodeId, v === "__any__" ? "" : v)}
+            >
+              <SelectTrigger className="h-9 text-sm">
+                <SelectValue placeholder="Any lead type change" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__any__">Any change</SelectItem>
+                {leadTypes.map((lt) => (
+                  <SelectItem key={lt.value} value={lt.value}>{lt.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-[10px] text-muted-foreground">
+              {selectedLeadType
+                ? "Fires when a contact's lead type changes to the selected value."
+                : "Fires whenever a contact's lead type changes."}
+            </p>
           </div>
         )}
 
