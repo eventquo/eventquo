@@ -423,6 +423,21 @@ const AdminClientDetail = () => {
   useEffect(() => { fetchData(); }, [clientId, orgId]);
   useEffect(() => { if (clientId) fetchCardInfo(clientId); }, [clientId]);
 
+  // Vendor group memberships for this contact
+  useEffect(() => {
+    if (!clientId) return;
+    (async () => {
+      const { data } = await (supabase.from("vendor_contacts" as any)
+        .select("vendor_id, vendors:vendor_id (id, name)")
+        .eq("client_id", clientId) as any);
+      const groups = (data || [])
+        .map((r: any) => r.vendors)
+        .filter((v: any) => v && v.id)
+        .map((v: any) => ({ id: v.id, name: v.name }));
+      setVendorGroups(groups);
+    })();
+  }, [clientId]);
+
   const addNote = async () => {
     if (!noteForm.content.trim() || !clientId || !user) return;
     setPostingNote(true);
