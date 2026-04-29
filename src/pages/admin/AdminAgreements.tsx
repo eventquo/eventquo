@@ -304,8 +304,7 @@ const AdminAgreements = () => {
               ))}
             </div>
           )}
-        </TabsContent>
-      </Tabs>
+      </div>
 
       <Dialog open={!!reviewing} onOpenChange={(o) => !o && setReviewing(null)}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
