@@ -82,6 +82,7 @@ const AdminMigrationDashboard = lazy(() => import("./pages/admin/AdminMigrationD
 const MigrationTestFixtures = lazy(() => import("./pages/admin/MigrationTestFixtures"));
 const AdminLearn = lazy(() => import("./pages/admin/AdminLearn"));
 const AdminBatchReport = lazy(() => import("./pages/admin/AdminBatchReport"));
+const AdminAgreements = lazy(() => import("./pages/admin/AdminAgreements"));
 const SuperAdminLayout = lazy(() => import("./components/super-admin/SuperAdminLayout"));
 const SuperAdminOverview = lazy(() => import("./pages/super-admin/SuperAdminOverview"));
 const SuperAdminPlannerDetail = lazy(() => import("./pages/super-admin/SuperAdminPlannerDetail"));
