@@ -257,6 +257,28 @@ const BookingWizard = () => {
     load();
   }, [token]);
 
+  // Handle return from Stripe Checkout
+  useEffect(() => {
+    if (searchParams.get("deposit_paid") === "1") {
+      setPaymentMethod("credit_card");
+      setPaymentAcknowledged(true);
+      setDepositPaid(true);
+      toast.success("Deposit payment received!");
+    } else if (searchParams.get("deposit_canceled") === "1") {
+      toast.error("Payment canceled. You can try again.");
+    }
+  }, [searchParams]);
+
+  // Jump to the payment step automatically when returning from Stripe
+  useEffect(() => {
+    if (depositPaid && steps.length) {
+      const idx = steps.findIndex((s) => s.key === "payment");
+      if (idx >= 0 && step < idx) setStep(idx);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [depositPaid, bookingLink]);
+
+
   const currentStepKey = steps[step]?.key;
 
   // In secondary-signer mode, only THIS signer needs to sign now.
