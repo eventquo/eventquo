@@ -1069,6 +1069,51 @@ const AdminFlowDetail = () => {
     setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, label } } : n));
   }, [setNodes]);
 
+  const handleTriggerTagGroupChange = useCallback((nodeId: string, tagGroupId: string) => {
+    const group = tagGroups.find(g => g.id === tagGroupId);
+    const groupName = group?.name || "";
+    const label = tagGroupId ? `Group: ${groupName}` : "";
+    setCanvasTriggers(prev => ({
+      ...prev,
+      [nodeId]: {
+        ...prev[nodeId],
+        tagGroupId: tagGroupId || undefined,
+        tagId: tagGroupId ? "" : prev[nodeId]?.tagId,
+        tagIds: tagGroupId ? [] : prev[nodeId]?.tagIds,
+        label: label || prev[nodeId]?.label,
+      },
+    }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? {
+      ...n,
+      data: {
+        ...n.data,
+        selectedTagGroupId: tagGroupId || undefined,
+        tagGroupName: groupName,
+        selectedTagId: tagGroupId ? "" : (n.data as any).selectedTagId,
+        selectedTagIds: tagGroupId ? [] : (n.data as any).selectedTagIds,
+        tagName: tagGroupId ? "" : (n.data as any).tagName,
+        tagNames: tagGroupId ? [] : (n.data as any).tagNames,
+      },
+    } : n));
+  }, [setNodes, tagGroups]);
+
+  const handleTriggerLeadTypeChange = useCallback((nodeId: string, leadType: string) => {
+    const lt = orgClientTypes.find(t => t.value === leadType);
+    const label = leadType ? `→ ${lt?.label || leadType}` : "Any change";
+    setCanvasTriggers(prev => ({
+      ...prev,
+      [nodeId]: {
+        ...prev[nodeId],
+        leadType: leadType || undefined,
+        label,
+      },
+    }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? {
+      ...n,
+      data: { ...n.data, selectedLeadType: leadType || undefined, leadTypeLabel: lt?.label || (leadType ? leadType : "Any") },
+    } : n));
+  }, [setNodes, orgClientTypes]);
+
   const handleFolderNameChange = useCallback((nodeId: string, name: string) => {
     setCanvasFolders(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], name } }));
     setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, folderName: name } } : n));
