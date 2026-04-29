@@ -1,94 +1,54 @@
-# Tag-Group support on Tag Trigger + new Lead-Type Changed trigger
+## What's broken
 
-The Flow editor uses two trigger catalogs: `flow-triggers.ts` (legacy detail panel — already supports tag-group selection and a `lead_type` trigger) and `flow-triggers-v2.ts` (the **canvas Trigger** node — does NOT support tag groups, has no lead-type trigger). All real flow editing today goes through the canvas, so we extend v2 + the canvas config panel + the engine.
+I traced the problem on a real flow in your account ("Untitled Flow", folder with two actions: Change Lead Type → Change Pipeline Stage). For the affected enrollment:
 
-## 1. Tag Group selection on the Tag-Added trigger (canvas)
+- The contact's `client_type` is still `lead` (should have become `cold_lead`)
+- The contact's `pipeline_stage_id` is still null (no pipeline stage applied)
+- One step run was marked `completed`, the other `skipped`
+- Edge function log: `Enrollment 5a218f4e... is no longer active (status: completed), skipping run...`
 
-**`src/lib/flow-triggers-v2.ts`** — broaden `dynamicParam` from `"tag_select"` to `"tag_select" | "tag_or_group_select"` and update the `tag_added` trigger to use the new value.
+There are two separate bugs causing this:
 
-**`src/components/admin/flow-canvas/TriggerConfigPanel.tsx`** — when `dynamicParam === "tag_or_group_select"`:
-- Add a small mode toggle at the top of the picker: **Specific Tag(s)** ↔ **Tag Group**.
-- "Specific Tag(s)" mode keeps today's multi-tag chip picker.
-- "Tag Group" mode shows a `Select` listing org `tag_groups` with the count of tags it contains (`Layers` icon, same styling as legacy picker).
-- Selecting a group writes `{ tagGroupId: <id>, tagIds: [], tagId: "" }`; selecting tags writes `{ tagGroupId: null, tagIds: [...] }` so existing extraction logic still works.
-- Helper text: "Any tag in this group will trigger the flow."
+### Bug 1 — Steps run out of order, then enrollment is closed prematurely
 
-**`src/pages/admin/AdminFlowDetail.tsx`**
-- Pass new `tagGroups` prop and an `onTagGroupChange(nodeId, groupId)` handler down to `TriggerConfigPanel`.
-- `handleTriggerTagGroupChange` updates `canvasTriggers[nodeId]` with `{ tagGroupId, tagId: "", tagIds: [] }`.
-- Update `extractTriggerTagIds` and `getConnectedStartTriggerConfig` to also surface a `tagGroupId` (already partially handled via legacy `trigger_tag_type === "tag_group"` — extend so canvas triggers themselves can carry `tagGroupId`).
-- Persist in `conditions.canvas_triggers[nodeId].tagGroupId`. The flow `conditions` already round-trips arbitrary fields, so no schema change.
+In `supabase/functions/process-flows/index.ts`, the runner queries due step runs without an `ORDER BY sort_order`. When a folder produces multiple steps that all become due at the same `scheduled_at` (which is exactly what happens for instant actions like Change Lead Type / Change Pipeline Stage with `delayDays: 0`), Postgres returns them in arbitrary order.
 
-**`supabase/functions/process-flows/index.ts`**
-- `getConnectedStartTriggerTagConfig` already supports `tagGroupId` for legacy single-tag conditions. Extend it to also read `tagGroupId` from each connected canvas Start trigger node and union the resulting tag IDs (via `tags.group_id`) with explicit `tagIds`.
-- Reactive enrollment (when a tag is added) — check existing handler in `process-flows`/the tag-added DB trigger so a new contact tag whose tag belongs to the group enrolls the contact. Backfill (`getEligibleContacts` line ~635) already converts `tagGroupId → tag_ids`; add the same logic to the reactive path.
+In your case the engine processed the second action first. After it finished, `scheduleNextStep` looked for any step with a higher `sort_order`, found none, and marked the enrollment `completed`. When the loop got to the first action, the `freshEnrollment.status !== "active"` check fired and the run was skipped — so Change Lead Type never executed.
 
-## 2. New Lead-Type Changed trigger (canvas)
+This affects any flow with two or more "instant" actions in the same folder (change lead type, change pipeline stage, add tag, remove tag, assign member, add note, webhook, send push, update contact).
 
-**`src/lib/flow-triggers-v2.ts`** — add:
-```
-{
-  value: "contact_type_changed",
-  label: "Lead Type Changed",
-  entity: "contact",
-  dbEvent: "type_changed",
-  color: "amber",
-  dynamicParam: "lead_type_select",
-  dynamicLabel: "Trigger when changed to",
-}
-```
-Plus a `TRIGGER_COLORS.contact_type_changed` entry.
+### Bug 2 — Change Pipeline Stage was saved with an empty `stageId`
 
-**`TriggerConfigPanel.tsx`** — render `lead_type_select` as a `Select` populated from the org's `client_types` (lead types). Stores the chosen key on `canvasTriggers[nodeId].leadType`. Helper text: "Fires when a contact's lead type is changed to this value." Allow an "Any change" option that stores `leadType: ""` (fires on any type change).
+The stored config is `{ clientType: "cold_lead", stageId: "" }`. The handler returns early when `stageId` is empty, so even when this step did run it did nothing. The UI lets you save the action without picking a stage, so users get a silent no-op.
 
-**`AdminFlowDetail.tsx`**
-- Load `client_types` for the org (already loaded for the legacy ConfigPanel as `orgClientTypes`); pass into `TriggerConfigPanel` as `leadTypes`.
-- Add `handleTriggerLeadTypeChange(nodeId, leadType)` updating `canvasTriggers[nodeId].leadType`.
+## Fix
 
-**Trigger node visuals** — `TriggerNodeV2.tsx` should render the chosen lead-type label as the sub-line (mirrors how it currently shows tag chips).
+### 1. Order due step runs by `sort_order`
 
-**Engine — `supabase/functions/process-flows/index.ts`**
-The DB trigger `on_client_type_changed_trigger_flows` already invokes `process-flows` on every `client_type` change. Today the eligibility branch only runs during backfill. Two changes:
-1. **Reactive enrollment**: When `process-flows` is invoked with `body = { event: "type_changed", client_id, new_type, old_type, org_id }` (we'll have the DB trigger pass these via the existing `invoke_edge_function` payload), enroll that single contact into any live flow whose connected Start trigger uses `type_changed` AND whose `leadType` filter is empty OR equals `new_type`.
-2. **Filtering** in non-reactive paths: in `enrollNewEntities` / `getEligibleContacts` for the `type_changed` event, filter eligible contacts by `client_type === leadType` if a `leadType` is set on the canvas trigger.
+In `runScheduledSteps` (around line 1347), add `.order("flow_steps(sort_order)", { ascending: true })` to the query and also order by `scheduled_at` to keep deterministic execution. This guarantees that within an enrollment, steps execute in the canvas order.
 
-**DB trigger update (migration)** — replace the body of `trigger_flow_processing` (or add a dedicated `trigger_flow_processing_type_changed`) so the type-change trigger calls `process-flows` with a JSON body:
-```sql
-PERFORM net.http_post(
-  url := supabase_url || '/functions/v1/process-flows',
-  headers := jsonb_build_object(...),
-  body := jsonb_build_object(
-    'event', 'type_changed',
-    'client_id', NEW.id,
-    'org_id', NEW.org_id,
-    'new_type', NEW.client_type,
-    'old_type', OLD.client_type
-  )
-);
-```
-`process-flows` reads these fields, scopes to `org_id`, and only enrolls the single named contact.
+### 2. Don't close an enrollment if earlier steps are still pending
 
-## 3. UI surfacing in the Trigger sidebar
+In `scheduleNextStep` (around line 2483), before marking the enrollment `completed`, check whether the enrollment has any `scheduled` or `processing` step runs left. Only mark `completed` when there are truly no more pending runs. This is a belt-and-braces guard so the same race can't reappear from another path (e.g. the upfront backfill that pre-creates runs for all steps in a folder).
 
-**`src/components/admin/flow-canvas/TriggerSidebar.tsx`** — make sure the new `contact_type_changed` trigger appears in the picker list (it iterates `FLOW_TRIGGERS_V2`, so adding it there is enough).
+### 3. Validate the Change Pipeline Stage config
 
-## Technical Details
+Two changes in `src/components/admin/flow-canvas/ActionConfigSidebar.tsx` (`ChangePipelineConfig`):
+- Show an inline warning when `stageId` is empty: "Pick a stage — the action will be skipped without one."
+- Mark the action as "incomplete" so it visually flags on the canvas.
 
-- All persistence uses the existing `flows.conditions` JSONB — no schema change needed beyond the optional DB-trigger payload tweak.
-- Reactive `type_changed` reuses the existing `on_client_type_changed_trigger_flows` AFTER UPDATE trigger; only its body is altered to forward the contact + org context.
-- Backfill semantics: when a flow with a `type_changed` Start trigger goes live, only contacts whose `client_type` already matches the configured `leadType` are backfilled (skip if `leadType` is empty → backfill nothing, since "changed to" implies a transition; a small "Backfill matching contacts" toggle stays out of scope).
-- Tag-group reactive: the existing `tag_added` DB trigger already invokes `process-flows`; engine resolves `tagGroupId → tag_ids` once per request.
-- Visual styling for the new trigger uses the existing amber/orange palette so it's distinguishable from the violet `contact_created` and teal `tag_added`.
+Plus a small server-side log in `executeChangePipelineStage` so a missing `stageId` is visible in edge logs instead of silently returning.
 
-## Files
+### 4. One-time data fix for the existing broken enrollment
 
-**Edited**
-- `src/lib/flow-triggers-v2.ts` — extend `dynamicParam` union, add `contact_type_changed` trigger + color
-- `src/components/admin/flow-canvas/TriggerConfigPanel.tsx` — Tag/Tag-Group toggle, lead-type select, new props
-- `src/components/admin/flow-canvas/TriggerNodeV2.tsx` — show selected tag-group / lead-type label on the node
-- `src/pages/admin/AdminFlowDetail.tsx` — pass `tagGroups` + `leadTypes`, new handlers, persist `tagGroupId` / `leadType` in canvas triggers, extend `extractTriggerTagIds` / `getConnectedStartTriggerConfig`
-- `supabase/functions/process-flows/index.ts` — resolve `tagGroupId` from canvas triggers; reactive `type_changed` enrollment with `leadType` filter
-- `src/components/admin/flow-canvas/TriggerSidebar.tsx` — verify new trigger renders (no change if it already iterates the catalog)
+Mark the existing skipped/stuck enrollment back to `active` and re-queue the missed Change Lead Type run, so your test contact actually flips to `cold_lead` once you pick a pipeline stage. This is a small SQL update via the insert tool.
 
-**New migration**
-- Update `trigger_flow_processing` (or add a sibling function) so the `client_type` AFTER UPDATE trigger forwards `{ event, client_id, org_id, new_type, old_type }` to `process-flows`.
+## Files touched
+
+- `supabase/functions/process-flows/index.ts` — order-by fix + pending-runs guard + missing-stageId log
+- `src/components/admin/flow-canvas/ActionConfigSidebar.tsx` — inline validation for Change Pipeline Stage
+- One-time data correction for the affected enrollment
+
+## What you should do after the fix
+
+Open the Change Pipeline Stage action in the canvas and pick a stage from the dropdown. The action will then actually move the contact into that stage, and Change Lead Type will run before it as intended.

@@ -872,11 +872,16 @@ function ChangePipelineConfig({ cfg, setCfg, clientTypes, pipelineStages }: {
       <div>
         <label className="text-xs font-medium text-muted-foreground mb-1 block">Pipeline Stage</label>
         <Select value={cfg.stageId || ""} onValueChange={(v) => setCfg({ stageId: v })} disabled={!cfg.clientType}>
-          <SelectTrigger className="h-9 text-sm"><SelectValue placeholder={cfg.clientType ? "Select a stage…" : "Pick a lead type first"} /></SelectTrigger>
+          <SelectTrigger className={cn("h-9 text-sm", cfg.clientType && !cfg.stageId && "border-amber-500 focus:ring-amber-500")}>
+            <SelectValue placeholder={cfg.clientType ? "Select a stage…" : "Pick a lead type first"} />
+          </SelectTrigger>
           <SelectContent>
             {stagesForType.map(s => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
           </SelectContent>
         </Select>
+        {cfg.clientType && !cfg.stageId && (
+          <p className="text-[10px] text-amber-600 mt-1 font-medium">Pick a stage — the action will be skipped without one.</p>
+        )}
       </div>
       <div>
         <label className="text-xs font-medium text-muted-foreground mb-1 block">Stage Date</label>

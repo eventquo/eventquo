@@ -1363,7 +1363,19 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
     query = query.eq("flow_enrollments.flow_id", flowIdFilter);
   }
 
-  const { data: dueRuns, error } = await query;
+  const { data: dueRunsRaw, error } = await query;
+
+  // Sort due runs deterministically: oldest scheduled first, then by sort_order
+  // within an enrollment. This prevents a higher-sort-order step from running
+  // before a lower one and prematurely closing the enrollment.
+  const dueRuns = (dueRunsRaw || []).slice().sort((a: any, b: any) => {
+    const sa = a.scheduled_at || "";
+    const sb = b.scheduled_at || "";
+    if (sa !== sb) return sa < sb ? -1 : 1;
+    const oa = a.flow_steps?.sort_order ?? 0;
+    const ob = b.flow_steps?.sort_order ?? 0;
+    return oa - ob;
+  });
 
   if (error) {
     results.errors.push(`Step runner query error: ${error.message}`);
@@ -2372,7 +2384,10 @@ async function executeChangePipelineStage(supabase: any, step: any, enrollment: 
   const cfg = step?.conditions?.action_config || {};
   const requiredType = cfg.clientType;
   const stageId = cfg.stageId;
-  if (!stageId) return;
+  if (!stageId) {
+    console.warn("[process-flows] change_pipeline_stage: missing stageId, skipping action", { stepId: step?.id, enrollmentId: enrollment?.id });
+    return;
+  }
 
   const { data: client } = await supabase
     .from("clients").select("client_type, pipeline_stage_dates").eq("id", enrollment.entity_id).single();
@@ -2481,10 +2496,22 @@ async function scheduleNextStep(
       .limit(1);
 
     if (!allSteps || allSteps.length === 0) {
-      await supabase
-        .from("flow_enrollments")
-        .update({ status: "completed" })
-        .eq("id", enrollment.id);
+      // Belt-and-braces: only mark the enrollment as completed if there are
+      // genuinely no more pending step runs. The upfront backfill can pre-create
+      // runs for sibling steps in the same folder; if any are still scheduled
+      // or processing, we must not close the enrollment yet.
+      const { count: pendingCount } = await supabase
+        .from("flow_step_runs")
+        .select("id", { count: "exact", head: true })
+        .eq("enrollment_id", enrollment.id)
+        .in("status", ["scheduled", "processing"]);
+
+      if ((pendingCount || 0) === 0) {
+        await supabase
+          .from("flow_enrollments")
+          .update({ status: "completed" })
+          .eq("id", enrollment.id);
+      }
       return;
     }
 
