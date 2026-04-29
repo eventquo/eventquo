@@ -154,6 +154,9 @@ const AdminClientDetail = () => {
   // Connected inbox state
   const [hasConnectedInbox, setHasConnectedInbox] = useState(false);
 
+  // Vendor groups this contact belongs to
+  const [vendorGroups, setVendorGroups] = useState<{ id: string; name: string }[]>([]);
+
   // Synced emails for this client (merged into notes timeline)
   interface SyncedEmail {
     id: string;
