@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Link as LinkIcon, FileText, ScrollText, ClipboardList, CreditCard, ChevronRight, ChevronLeft, Check, Copy, Send, DollarSign, Plus, Trash2, Users, Eye } from "lucide-react";
+import { Loader2, Link as LinkIcon, FileText, ScrollText, ClipboardList, CreditCard, ChevronRight, ChevronLeft, ChevronUp, ChevronDown, Check, Copy, Send, DollarSign, Plus, Trash2, Users, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
@@ -47,11 +47,10 @@ interface SelectedLineItem { line_item_id: string; label: string; price: number;
 interface ContactOption { id: string; first_name: string; last_name: string; email: string | null; }
 
 const STEPS = [
-  { key: "payment", label: "Payment Terms", icon: CreditCard },
+  { key: "invoice", label: "Invoice & Terms", icon: DollarSign },
   { key: "form", label: "Intake Form", icon: ClipboardList },
-  { key: "invoice", label: "Invoice", icon: DollarSign },
-  { key: "signers", label: "Signers", icon: Users },
   { key: "agreement", label: "Agreement", icon: ScrollText },
+  { key: "signers", label: "Signers", icon: Users },
   { key: "review", label: "Review & Send", icon: Send },
 ];
 
