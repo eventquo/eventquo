@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, Search, Plus } from "lucide-react";
+import { X, Search, Plus, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -14,11 +14,17 @@ interface TriggerConfigPanelProps {
   subOption?: string;
   selectedTagId?: string;
   selectedTagIds?: string[];
-  tags: { id: string; name: string; color: string }[];
+  selectedTagGroupId?: string;
+  selectedLeadType?: string;
+  tags: { id: string; name: string; color: string; group_id?: string | null }[];
+  tagGroups?: { id: string; name: string; color: string }[];
+  leadTypes?: { value: string; label: string }[];
   onBehaviorChange: (nodeId: string, behavior: TriggerBehavior) => void;
   onSubOptionChange: (nodeId: string, subOption: string) => void;
   onTagChange: (nodeId: string, tagId: string) => void;
   onTagsChange?: (nodeId: string, tagIds: string[]) => void;
+  onTagGroupChange?: (nodeId: string, tagGroupId: string) => void;
+  onLeadTypeChange?: (nodeId: string, leadType: string) => void;
   onLabelChange: (nodeId: string, label: string) => void;
   onDelete: (nodeId: string) => void;
   onClose: () => void;
@@ -26,9 +32,16 @@ interface TriggerConfigPanelProps {
 
 const TriggerConfigPanel = ({
   nodeId, triggerValue, behavior, subOption, selectedTagId, selectedTagIds,
-  tags, onBehaviorChange, onSubOptionChange, onTagChange, onTagsChange, onLabelChange, onDelete, onClose,
+  selectedTagGroupId, selectedLeadType,
+  tags, tagGroups = [], leadTypes = [],
+  onBehaviorChange, onSubOptionChange, onTagChange, onTagsChange,
+  onTagGroupChange, onLeadTypeChange,
+  onLabelChange, onDelete, onClose,
 }: TriggerConfigPanelProps) => {
   const [tagSearch, setTagSearch] = useState("");
+  const [tagPickerMode, setTagPickerMode] = useState<"tags" | "group">(
+    selectedTagGroupId ? "group" : "tags"
+  );
   const triggerDef = getTriggerDefV2(triggerValue);
 
   if (!triggerDef) return null;
