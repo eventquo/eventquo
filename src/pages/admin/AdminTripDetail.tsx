@@ -1219,8 +1219,8 @@ const AdminTripDetail = () => {
         </div>
         )}
 
-        {/* Event Files */}
-        {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_files") && (
+        {/* Event Files — hidden when a cloud storage provider (Google Drive/Dropbox) is connected */}
+        {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_files") && !hasStorageConnection && (
         <div className="rounded-xl border bg-card p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
