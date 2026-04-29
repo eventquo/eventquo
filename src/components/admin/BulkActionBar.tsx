@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Mail, MessageSquare, Tag, Download, X, CheckSquare, Trash2, Eye } from "lucide-react";
+import { Mail, MessageSquare, Tag, Download, X, CheckSquare, Trash2, Eye, GitMerge, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
@@ -38,6 +38,10 @@ interface BulkActionBarProps {
   onMarkAsRead?: () => void;
   /** Whether Twilio SMS is available */
   hasSms?: boolean;
+  /** Open Merge Contacts dialog (only enabled when 2+ selected) */
+  onMergeContacts?: (ids: string[]) => void;
+  /** Open Create Vendor From Contacts dialog */
+  onCreateVendor?: (ids: string[]) => void;
 }
 
 const BulkActionBar = ({
@@ -59,6 +63,8 @@ const BulkActionBar = ({
   onDeleteSelected,
   onMarkAsRead,
   hasSms = false,
+  onMergeContacts,
+  onCreateVendor,
 }: BulkActionBarProps) => {
   const [tagSearch, setTagSearch] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
@@ -203,6 +209,25 @@ const BulkActionBar = ({
           {onMarkAsRead && (
             <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={onMarkAsRead}>
               <Eye className="w-3.5 h-3.5" /> Mark Read
+            </Button>
+          )}
+
+          {onCreateVendor && (
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={() => onCreateVendor(selectedIds)}>
+              <Building2 className="w-3.5 h-3.5" /> Create Vendor
+            </Button>
+          )}
+
+          {onMergeContacts && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={selectedCount < 2}
+              className="gap-1.5 text-xs w-full sm:w-auto justify-center"
+              onClick={() => onMergeContacts(selectedIds)}
+              title={selectedCount < 2 ? "Select 2 or more to merge" : "Merge selected contacts"}
+            >
+              <GitMerge className="w-3.5 h-3.5" /> Merge
             </Button>
           )}
 

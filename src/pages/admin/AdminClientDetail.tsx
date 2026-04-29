@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent as AlertContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle as AlertTitle } from "@/components/ui/alert-dialog";
-import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle, MousePointerClick, AlertTriangle, Voicemail, Instagram, Facebook, ExternalLink, Linkedin, Globe, FolderOpen, Sparkles, Wand2, PenLine, RotateCcw } from "lucide-react";
+import { Plus, ArrowLeft, MapPin, Calendar, Pencil, Loader2, Send, Phone, Mail, MessageSquare, FileText, Trash2, CreditCard, Eye, ShieldCheck, Search, Paperclip, X, Braces, Save, User, Users, Zap, XCircle, MousePointerClick, AlertTriangle, Voicemail, Instagram, Facebook, ExternalLink, Linkedin, Globe, FolderOpen, Sparkles, Wand2, PenLine, RotateCcw, Building2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -153,6 +153,9 @@ const AdminClientDetail = () => {
 
   // Connected inbox state
   const [hasConnectedInbox, setHasConnectedInbox] = useState(false);
+
+  // Vendor groups this contact belongs to
+  const [vendorGroups, setVendorGroups] = useState<{ id: string; name: string }[]>([]);
 
   // Synced emails for this client (merged into notes timeline)
   interface SyncedEmail {
@@ -419,6 +422,21 @@ const AdminClientDetail = () => {
 
   useEffect(() => { fetchData(); }, [clientId, orgId]);
   useEffect(() => { if (clientId) fetchCardInfo(clientId); }, [clientId]);
+
+  // Vendor group memberships for this contact
+  useEffect(() => {
+    if (!clientId) return;
+    (async () => {
+      const { data } = await (supabase.from("vendor_contacts" as any)
+        .select("vendor_id, vendors:vendor_id (id, name)")
+        .eq("client_id", clientId) as any);
+      const groups = (data || [])
+        .map((r: any) => r.vendors)
+        .filter((v: any) => v && v.id)
+        .map((v: any) => ({ id: v.id, name: v.name }));
+      setVendorGroups(groups);
+    })();
+  }, [clientId]);
 
   const addNote = async () => {
     if (!noteForm.content.trim() || !clientId || !user) return;
@@ -831,6 +849,27 @@ const AdminClientDetail = () => {
           {/* Contact Identity Card — always visible above tabs */}
           {isVisible("contact_info") && (
           <div className="rounded-xl border bg-card p-6 space-y-5 mt-6">
+            {vendorGroups.length > 0 && (
+              <div className="rounded-lg border-l-4 border-amber-500 bg-amber-50 dark:bg-amber-950/30 px-4 py-3 flex items-start gap-3">
+                <Building2 className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
+                    This Contact is Part of a Vendor Group
+                  </p>
+                  <p className="text-xs text-amber-800 dark:text-amber-200 mt-0.5">
+                    Linked to:{" "}
+                    {vendorGroups.map((v, i) => (
+                      <span key={v.id}>
+                        <Link to={`/admin/vendors/${v.id}`} className="font-medium underline hover:no-underline">
+                          {v.name}
+                        </Link>
+                        {i < vendorGroups.length - 1 ? ", " : ""}
+                      </span>
+                    ))}
+                  </p>
+                </div>
+              </div>
+            )}
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 space-y-3">
                 <div className="flex items-center gap-3">

@@ -32,6 +32,8 @@ import { cn } from "@/lib/utils";
 import { useCustomFieldFilters } from "@/hooks/useCustomFieldFilters";
 import { resolveDateRange } from "@/lib/dateRangePresets";
 import DeletingContactOverlay from "@/components/admin/DeletingContactOverlay";
+import MergeContactsDialog from "@/components/admin/MergeContactsDialog";
+import CreateVendorFromContactsDialog from "@/components/admin/CreateVendorFromContactsDialog";
 
 interface Client {
   id: string;
@@ -144,6 +146,8 @@ const AdminClients = () => {
   const [clients, setClients] = useState<Client[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [mergeIds, setMergeIds] = useState<string[] | null>(null);
+  const [vendorIds, setVendorIds] = useState<string[] | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [loading, setLoading] = useState(true);
   const [allTags, setAllTags] = useState<{ id: string; name: string; color: string }[]>([]);
@@ -1331,6 +1335,8 @@ const AdminClients = () => {
         onDeleteSelected={bulkDelete}
         onMarkAsRead={bulkMarkAsRead}
         hasSms={addons.communication_hub}
+        onMergeContacts={(ids) => setMergeIds(ids)}
+        onCreateVendor={(ids) => setVendorIds(ids)}
       />
 
       <DeletingContactOverlay
@@ -1349,6 +1355,20 @@ const AdminClients = () => {
       />
 
       <AddClientDialog open={showAdd} onOpenChange={setShowAdd} onCreated={fetchClients} />
+
+      <MergeContactsDialog
+        open={!!mergeIds}
+        onOpenChange={(o) => { if (!o) setMergeIds(null); }}
+        contactIds={mergeIds || []}
+        onMerged={() => { setSelectedIds(new Set()); fetchClients(); }}
+      />
+
+      <CreateVendorFromContactsDialog
+        open={!!vendorIds}
+        onOpenChange={(o) => { if (!o) setVendorIds(null); }}
+        contactIds={vendorIds || []}
+        onCreated={() => { setSelectedIds(new Set()); fetchClients(); }}
+      />
       <CsvImportDialog
         open={showImport}
         onOpenChange={setShowImport}
