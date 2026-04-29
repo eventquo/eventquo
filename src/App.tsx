@@ -308,6 +308,7 @@ const App = () => (
                   <Route path="stripe" element={<AdminStripeIntegration />} />
                   <Route path="appointments" element={<AdminAppointments />} />
                   <Route path="migration-dashboard" element={<AdminMigrationDashboard />} />
+                  <Route path="agreements" element={<AdminAgreements />} />
                 </Route>
 
                 {/* Super Admin Platform */}
