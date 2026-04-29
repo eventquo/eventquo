@@ -1363,7 +1363,19 @@ async function runScheduledSteps(supabase: any, results: any, flowIdFilter: stri
     query = query.eq("flow_enrollments.flow_id", flowIdFilter);
   }
 
-  const { data: dueRuns, error } = await query;
+  const { data: dueRunsRaw, error } = await query;
+
+  // Sort due runs deterministically: oldest scheduled first, then by sort_order
+  // within an enrollment. This prevents a higher-sort-order step from running
+  // before a lower one and prematurely closing the enrollment.
+  const dueRuns = (dueRunsRaw || []).slice().sort((a: any, b: any) => {
+    const sa = a.scheduled_at || "";
+    const sb = b.scheduled_at || "";
+    if (sa !== sb) return sa < sb ? -1 : 1;
+    const oa = a.flow_steps?.sort_order ?? 0;
+    const ob = b.flow_steps?.sort_order ?? 0;
+    return oa - ob;
+  });
 
   if (error) {
     results.errors.push(`Step runner query error: ${error.message}`);
