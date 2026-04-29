@@ -180,10 +180,12 @@ const BookingWizard = () => {
   const [step, setStep] = useState(0);
   const [completed, setCompleted] = useState(false);
 
-  // Agreement state — drawn PNG signatures keyed by signer.id
+  // Agreement state — drawn / typed PNG signatures keyed by signer.id
   const [signerSignatures, setSignerSignatures] = useState<Record<string, string>>({});
+  const [signerMethods, setSignerMethods] = useState<Record<string, SignatureMethod>>({});
   const [legalConsent, setLegalConsent] = useState(false);
   const [agreementSigned, setAgreementSigned] = useState(false);
+  const [signAttempted, setSignAttempted] = useState(false);
 
   // Form state
   const [formValues, setFormValues] = useState<Record<string, string>>({});
