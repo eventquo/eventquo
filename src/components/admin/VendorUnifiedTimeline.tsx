@@ -152,7 +152,7 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
     return "bg-purple-500/10";
   };
 
-  if (contactIds.length === 0) {
+  if (contactIds.length === 0 && entries.length === 0 && !loading) {
     return (
       <div className="rounded-xl border bg-card p-5">
         <div className="flex items-center gap-2 mb-3">
@@ -162,7 +162,7 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
           <p className="text-sm font-medium">Unified Timeline</p>
         </div>
         <div className="rounded-lg border-2 border-dashed p-6 text-center">
-          <p className="text-sm text-muted-foreground">Link contacts to see a combined timeline of all activity.</p>
+          <p className="text-sm text-muted-foreground">No activity yet. Link contacts or log communications to populate.</p>
         </div>
       </div>
     );
