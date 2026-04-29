@@ -353,11 +353,34 @@ const BookingWizard = () => {
 
   // No manual tag editing needed — values come pre-filled from admin
 
+  const handlePayWithCard = async () => {
+    if (!bookingLink || !token) return;
+    setProcessingPayment(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("booking-checkout", {
+        body: { token, booking_id: bookingLink.id },
+      });
+      if (error || data?.error || !data?.url) {
+        toast.error(data?.error || "Could not start checkout");
+        setProcessingPayment(false);
+        return;
+      }
+      window.location.href = data.url;
+    } catch (e: any) {
+      toast.error(e?.message || "Could not start checkout");
+      setProcessingPayment(false);
+    }
+  };
+
   const canProceed = () => {
     if (currentStepKey === "agreement") return agreementSigned;
     if (currentStepKey === "form") return true;
     if (currentStepKey === "invoice") return true;
-    if (currentStepKey === "payment") return paymentAcknowledged && !!paymentMethod && (paymentMethod !== "etransfer" || !!etransferDate);
+    if (currentStepKey === "payment") {
+      if (!paymentMethod || !paymentAcknowledged) return false;
+      if (paymentMethod === "etransfer") return !!etransferDate;
+      if (paymentMethod === "credit_card") return depositPaid;
+    }
     return true;
   };
 
