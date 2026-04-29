@@ -303,6 +303,66 @@ async function backfillEnrollments(supabase: any, enrollments: any[], newStep: a
 }
 
 // ───────────────────────────────────────────────
+// REACTIVE: Enroll a single contact whose client_type just changed
+// ───────────────────────────────────────────────
+async function enrollReactiveTypeChanged(
+  supabase: any,
+  flow: any,
+  clientId: string,
+  newType: string | null,
+  results: any,
+) {
+  const steps = (flow.flow_steps || []).sort((a: any, b: any) => a.sort_order - b.sort_order);
+  if (steps.length === 0) return;
+
+  // Only fire if this flow has a connected Start trigger for type_changed
+  const startEvents = getConnectedStartTriggerEvents(flow);
+  if (!startEvents.includes("type_changed")) return;
+
+  // Verify contact belongs to this org
+  const { data: client } = await supabase
+    .from("clients")
+    .select("id, org_id, client_type, created_at")
+    .eq("id", clientId)
+    .maybeSingle();
+  if (!client || client.org_id !== flow.org_id) return;
+
+  // Lead-type filter
+  const leadCfg = getConnectedStartTriggerLeadTypes(flow.conditions || {});
+  const effectiveType = newType ?? client.client_type;
+  if (!leadCfg.anyChange) {
+    if (leadCfg.specific.size === 0) return;
+    if (!effectiveType || !leadCfg.specific.has(effectiveType)) return;
+  }
+
+  // Skip if already enrolled (any status)
+  const { data: existing } = await supabase
+    .from("flow_enrollments")
+    .select("id")
+    .eq("flow_id", flow.id)
+    .eq("entity_id", clientId)
+    .limit(1)
+    .maybeSingle();
+  if (existing) return;
+
+  // Enroll via the standard path: just call enrollNewEntities-style insertion
+  // Reuse the existing enrollment insert logic by calling enrollNewEntities scoped
+  // to this single contact via a temporary override would be invasive — so insert
+  // directly here.
+  const { error: enrollErr } = await supabase.from("flow_enrollments").insert({
+    flow_id: flow.id,
+    entity_type: "contact",
+    entity_id: clientId,
+    status: "active",
+  });
+  if (enrollErr) {
+    results.errors.push(`Reactive enroll error flow ${flow.id}: ${enrollErr.message}`);
+    return;
+  }
+  results.enrolled += 1;
+}
+
+// ───────────────────────────────────────────────
 // ENROLLMENT: find new matching entities & enroll
 // ───────────────────────────────────────────────
 async function enrollNewEntities(supabase: any, flow: any, results: any, isBackfill: boolean = false) {
