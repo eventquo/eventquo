@@ -49,6 +49,7 @@ const AdminAgreements = () => {
   const [plannerConsent, setPlannerConsent] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{ type: "delete" | "decline"; agreement: AgreementRow } | null>(null);
+  const [search, setSearch] = useState("");
 
   const load = async () => {
     if (!orgId) return;
