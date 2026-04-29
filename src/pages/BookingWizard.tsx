@@ -157,8 +157,13 @@ const replaceAllTokens = (
 };
 
 /* ---------- component ---------- */
+const LEGAL_CONSENT_TEXT =
+  "By drawing my signature and clicking Adopt and Sign, I agree that this electronic signature is the legal equivalent of my handwritten signature on this agreement, in accordance with the U.S. ESIGN Act and Canada's PIPEDA. I am the named signer and I intend to be bound by this agreement.";
+
 const BookingWizard = () => {
   const { token } = useParams<{ token: string }>();
+  const [searchParams] = useSearchParams();
+  const signerToken = searchParams.get("signer");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -175,8 +180,9 @@ const BookingWizard = () => {
   const [step, setStep] = useState(0);
   const [completed, setCompleted] = useState(false);
 
-  // Agreement state
+  // Agreement state — drawn PNG signatures keyed by signer.id
   const [signerSignatures, setSignerSignatures] = useState<Record<string, string>>({});
+  const [legalConsent, setLegalConsent] = useState(false);
   const [agreementSigned, setAgreementSigned] = useState(false);
 
   // Form state
@@ -193,13 +199,29 @@ const BookingWizard = () => {
 
   const [saving, setSaving] = useState(false);
 
-  // Steps
+  // Identify which signer (if any) this URL belongs to
+  const signers = (bookingLink?.signers as any[]) || [];
+  const orderedSigners = useMemo(
+    () => [...signers].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+    [signers],
+  );
+  const activeSigner = signerToken
+    ? orderedSigners.find((s) => s.signer_token === signerToken) || null
+    : orderedSigners[0] || null;
+  const isSecondarySignerMode = !!signerToken && !!activeSigner && (activeSigner.order ?? 1) > 1;
+
+  // Steps — order: Event Details → Invoice → Form → Agreement → Pay → Confirm
+  // Secondary signers see only Event Details → Agreement → Confirm
   const steps: { key: string; label: string; icon: any }[] = [];
   steps.push({ key: "overview", label: "Event Details", icon: CalendarDays });
+  if (!isSecondarySignerMode) {
+    if (bookingLink?.invoice_items && bookingLink.invoice_items.length > 0) steps.push({ key: "invoice", label: "Invoice", icon: FileText });
+    if (bookingLink?.form_id) steps.push({ key: "form", label: "Intake Form", icon: ClipboardList });
+  }
   if (bookingLink?.agreement_template_id) steps.push({ key: "agreement", label: "Agreement", icon: ScrollText });
-  if (bookingLink?.form_id) steps.push({ key: "form", label: "Intake Form", icon: ClipboardList });
-  if (bookingLink?.invoice_items && bookingLink.invoice_items.length > 0) steps.push({ key: "invoice", label: "Invoice", icon: FileText });
-  if (bookingLink?.payment_term_id) steps.push({ key: "payment", label: "Payment", icon: CreditCard });
+  if (!isSecondarySignerMode) {
+    if (bookingLink?.payment_term_id) steps.push({ key: "payment", label: "Payment", icon: CreditCard });
+  }
   steps.push({ key: "confirm", label: "Confirm", icon: Check });
 
   useEffect(() => {
