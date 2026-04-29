@@ -654,28 +654,35 @@ const BookingWizard = () => {
                         <div className="space-y-3">
                           <div>
                             <label className="text-sm font-semibold text-foreground block mb-1">
-                              Draw your signature below — {signerToSignNow.name}
+                              Sign below — {signerToSignNow.name}
                             </label>
                             <p className="text-xs text-muted-foreground mb-3">
-                              Use your finger, stylus, or mouse to draw your signature.
+                              Choose <span className="font-medium text-foreground">Draw</span> to sign with your finger, stylus, or mouse — or <span className="font-medium text-foreground">Type</span> to sign with your name.
                             </p>
                           </div>
-                          <SignaturePad
+                          <SignatureInput
                             value={signerSignatures[signerToSignNow.id] || null}
-                            onChange={(dataUrl) =>
-                              setSignerSignatures((prev) => ({ ...prev, [signerToSignNow.id]: dataUrl || "" }))
-                            }
+                            defaultName={signerToSignNow.name || ""}
+                            onChange={(dataUrl, method) => {
+                              setSignerSignatures((prev) => ({ ...prev, [signerToSignNow.id]: dataUrl || "" }));
+                              setSignerMethods((prev) => ({ ...prev, [signerToSignNow.id]: method }));
+                            }}
                             height={200}
                           />
                         </div>
                       ) : (
                         <div className="space-y-3">
-                          <label className="text-sm font-semibold text-foreground block">Draw your signature</label>
-                          <SignaturePad
+                          <label className="text-sm font-semibold text-foreground block">Sign below</label>
+                          <p className="text-xs text-muted-foreground">
+                            Choose <span className="font-medium text-foreground">Draw</span> to sign with your finger, stylus, or mouse — or <span className="font-medium text-foreground">Type</span> to sign with your name.
+                          </p>
+                          <SignatureInput
                             value={signerSignatures["__single"] || null}
-                            onChange={(dataUrl) =>
-                              setSignerSignatures((prev) => ({ ...prev, __single: dataUrl || "" }))
-                            }
+                            defaultName={`${client?.first_name || ""} ${client?.last_name || ""}`.trim()}
+                            onChange={(dataUrl, method) => {
+                              setSignerSignatures((prev) => ({ ...prev, __single: dataUrl || "" }));
+                              setSignerMethods((prev) => ({ ...prev, __single: method }));
+                            }}
                             height={200}
                           />
                         </div>
@@ -693,15 +700,29 @@ const BookingWizard = () => {
                         </span>
                       </label>
 
-                      <Button
-                        onClick={handleSignAgreement}
-                        disabled={!allSignersSigned || !legalConsent || saving}
-                        size="lg"
-                        className="gap-2 w-full sm:w-auto"
-                      >
-                        {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <ScrollText className="w-4 h-4" />}
-                        Adopt &amp; Sign Agreement
-                      </Button>
+                      <div className="space-y-2">
+                        <Button
+                          onClick={() => {
+                            setSignAttempted(true);
+                            if (allSignersSigned && legalConsent && !saving) {
+                              handleSignAgreement();
+                            }
+                          }}
+                          disabled={saving}
+                          size="lg"
+                          className="gap-2 w-full sm:w-auto"
+                        >
+                          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <ScrollText className="w-4 h-4" />}
+                          Adopt &amp; Sign Agreement
+                        </Button>
+                        {signAttempted && (!allSignersSigned || !legalConsent) && (
+                          <p className="text-xs text-destructive font-medium">
+                            {!allSignersSigned
+                              ? "Please draw or type your signature above to continue."
+                              : "Please check the consent box to continue."}
+                          </p>
+                        )}
+                      </div>
                       {isSecondarySignerMode && (
                         <p className="text-xs text-muted-foreground text-center">
                           You only need to sign — the previous signer already completed all other booking details.
