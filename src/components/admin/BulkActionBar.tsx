@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Mail, MessageSquare, Tag, Download, X, CheckSquare, Trash2, Eye } from "lucide-react";
+import { Mail, MessageSquare, Tag, Download, X, CheckSquare, Trash2, Eye, GitMerge, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
@@ -38,6 +38,10 @@ interface BulkActionBarProps {
   onMarkAsRead?: () => void;
   /** Whether Twilio SMS is available */
   hasSms?: boolean;
+  /** Open Merge Contacts dialog (only enabled when 2+ selected) */
+  onMergeContacts?: (ids: string[]) => void;
+  /** Open Create Vendor From Contacts dialog */
+  onCreateVendor?: (ids: string[]) => void;
 }
 
 const BulkActionBar = ({
