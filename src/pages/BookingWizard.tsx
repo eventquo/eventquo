@@ -158,7 +158,7 @@ const replaceAllTokens = (
 
 /* ---------- component ---------- */
 const LEGAL_CONSENT_TEXT =
-  "By drawing my signature and clicking Adopt and Sign, I agree that this electronic signature is the legal equivalent of my handwritten signature on this agreement, in accordance with the U.S. ESIGN Act and Canada's PIPEDA. I am the named signer and I intend to be bound by this agreement.";
+  "By signing above (drawn or typed) and clicking Adopt & Sign Agreement, I agree that this electronic signature is the legal equivalent of my handwritten signature on this agreement, in accordance with the U.S. ESIGN Act and Canada's PIPEDA. I am the named signer and I intend to be bound by this agreement.";
 
 const BookingWizard = () => {
   const { token } = useParams<{ token: string }>();
