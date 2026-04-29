@@ -249,6 +249,15 @@ Deno.serve(async (req) => {
 
     results.trip = trip || null;
 
+    if (trip?.client_id) {
+      const { data: client } = await supabase
+        .from("clients")
+        .select("first_name, last_name, email, phone")
+        .eq("id", trip.client_id)
+        .single();
+      results.client = client || null;
+    }
+
     if (trip?.org_id) {
       const { data: org } = await supabase
         .from("organizations")
