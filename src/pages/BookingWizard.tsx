@@ -47,6 +47,13 @@ interface OrgInfo {
   brand_color: string | null;
 }
 
+interface ClientInfo {
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+  phone: string | null;
+}
+
 interface PaymentTerm {
   id: string;
   label: string;
@@ -98,6 +105,7 @@ const replaceAllTokens = (
   invoiceItems: any[],
   taxRate: number,
   manualValues: Record<string, string>,
+  client: ClientInfo | null,
 ) => {
   if (!body) return body;
   let result = body;
@@ -112,6 +120,14 @@ const replaceAllTokens = (
   }
   if (org) {
     result = result.replace(/\{\{company_name\}\}/g, org.name || "");
+  }
+  if (client) {
+    result = result.replace(/\{\{client_first_name\}\}/g, client.first_name || "");
+    result = result.replace(/\{\{client_last_name\}\}/g, client.last_name || "");
+    result = result.replace(/\{\{client_full_name\}\}/g, `${client.first_name || ""} ${client.last_name || ""}`.trim());
+    result = result.replace(/\{\{client_name\}\}/g, `${client.first_name || ""} ${client.last_name || ""}`.trim());
+    result = result.replace(/\{\{client_email\}\}/g, client.email || "");
+    result = result.replace(/\{\{client_phone\}\}/g, client.phone || "");
   }
   result = result.replace(/\{\{today_date\}\}/g, format(new Date(), "MMMM d, yyyy"));
 
@@ -147,6 +163,7 @@ const BookingWizard = () => {
   const [bookingLink, setBookingLink] = useState<BookingLink | null>(null);
   const [trip, setTrip] = useState<TripInfo | null>(null);
   const [org, setOrg] = useState<OrgInfo | null>(null);
+  const [client, setClient] = useState<ClientInfo | null>(null);
   const [paymentTerm, setPaymentTerm] = useState<PaymentTerm | null>(null);
   const [agreementTemplate, setAgreementTemplate] = useState<AgreementTemplate | null>(null);
   const [formTemplate, setFormTemplate] = useState<FormData | null>(null);
@@ -201,6 +218,7 @@ const BookingWizard = () => {
         setBookingLink(data.bookingLink as BookingLink);
         if (data.trip) setTrip(data.trip as TripInfo);
         if (data.org) setOrg(data.org as OrgInfo);
+        if (data.client) setClient(data.client as ClientInfo);
         if (data.paymentTerm) setPaymentTerm(data.paymentTerm as PaymentTerm);
         if (data.agreementTemplate) setAgreementTemplate(data.agreementTemplate as AgreementTemplate);
         if (data.formTemplate) setFormTemplate(data.formTemplate as FormData);
@@ -222,7 +240,7 @@ const BookingWizard = () => {
     setSaving(true);
 
     const resolvedBody = agreementTemplate
-      ? replaceAllTokens(agreementTemplate.body, trip, org, paymentTerm, bookingLink?.invoice_items || [], bookingLink?.tax_rate || 0, manualValues)
+      ? replaceAllTokens(agreementTemplate.body, trip, org, paymentTerm, bookingLink?.invoice_items || [], bookingLink?.tax_rate || 0, manualValues, client)
       : "";
     const body = resolvedBody;
     let fullBody = body;
@@ -533,7 +551,7 @@ const BookingWizard = () => {
 
                   <div
                     className="prose prose-sm max-w-none text-foreground rounded-xl border border-border p-5 sm:p-6 max-h-[50vh] overflow-y-auto bg-muted/20"
-                    dangerouslySetInnerHTML={{ __html: replaceAllTokens(agreementTemplate.body, trip, org, paymentTerm, bookingLink?.invoice_items || [], bookingLink?.tax_rate || 0, manualValues) }}
+                    dangerouslySetInnerHTML={{ __html: replaceAllTokens(agreementTemplate.body, trip, org, paymentTerm, bookingLink?.invoice_items || [], bookingLink?.tax_rate || 0, manualValues, client) }}
                   />
                   {bookingLink?.appendix_enabled && bookingLink.appendix_title && (
                     <div className="rounded-xl border border-border p-5 bg-muted/20">

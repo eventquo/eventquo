@@ -1,4 +1,6 @@
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEditor, EditorContent, Extension } from "@tiptap/react";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import TextAlign from "@tiptap/extension-text-align";
@@ -68,6 +70,61 @@ const ToolbarButton = ({
 
 const Divider = () => <div className="w-px h-5 bg-border mx-1" />;
 
+/**
+ * TipTap extension that decorates `{{token}}` and `[[manual_input]]` placeholders
+ * inside the editor with high-contrast pills so admins can clearly see what they
+ * have inserted (the raw text was nearly invisible against the page background).
+ */
+const PlaceholderHighlighter = Extension.create({
+  name: "placeholderHighlighter",
+  addProseMirrorPlugins() {
+    const TOKEN_RE = /\{\{[\w.-]+\}\}/g;
+    const MANUAL_RE = /\[\[[^\]]+\]\]/g;
+
+    const buildDecorations = (doc: any) => {
+      const decorations: Decoration[] = [];
+      doc.descendants((node: any, pos: number) => {
+        if (!node.isText || !node.text) return;
+        const text: string = node.text;
+        let m: RegExpExecArray | null;
+        TOKEN_RE.lastIndex = 0;
+        while ((m = TOKEN_RE.exec(text)) !== null) {
+          const from = pos + m.index;
+          const to = from + m[0].length;
+          decorations.push(
+            Decoration.inline(from, to, { class: "rte-token-pill" })
+          );
+        }
+        MANUAL_RE.lastIndex = 0;
+        while ((m = MANUAL_RE.exec(text)) !== null) {
+          const from = pos + m.index;
+          const to = from + m[0].length;
+          decorations.push(
+            Decoration.inline(from, to, { class: "rte-manual-pill" })
+          );
+        }
+      });
+      return DecorationSet.create(doc, decorations);
+    };
+
+    return [
+      new Plugin({
+        key: new PluginKey("placeholderHighlighter"),
+        state: {
+          init: (_: any, { doc }: any) => buildDecorations(doc),
+          apply: (tr: any, old: DecorationSet) =>
+            tr.docChanged ? buildDecorations(tr.doc) : old,
+        },
+        props: {
+          decorations(state) {
+            return this.getState(state);
+          },
+        },
+      }),
+    ];
+  },
+});
+
 const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken, compact, showManualInput }: RichTextEditorProps) => {
   const editor = useEditor({
     extensions: [
@@ -104,6 +161,7 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
         allowBase64: false,
         HTMLAttributes: { class: "max-w-full h-auto rounded-md my-2" },
       }),
+      PlaceholderHighlighter,
     ],
     content,
     onUpdate: ({ editor }) => {
@@ -618,11 +676,32 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
           outline-offset: 2px;
         }
       `}</style>
-      {/* Highlight [[manual_input]] tags with yellow */}
+      {/* Highlight {{tokens}} and [[manual_input]] tags so they're clearly visible in the editor */}
       <style>{`
-        .tiptap.ProseMirror {
-          /* We handle this via a JS decoration or simple CSS won't work for inline text.
-             Instead we rely on the rendered HTML preview styling below. */
+        .tiptap.ProseMirror .rte-token-pill {
+          display: inline;
+          background-color: #eef2ff;
+          color: #4338ca;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 0.85em;
+          font-weight: 600;
+          padding: 2px 6px;
+          border-radius: 4px;
+          border: 1px solid #c7d2fe;
+          white-space: nowrap;
+        }
+        .tiptap.ProseMirror .rte-manual-pill {
+          display: inline;
+          background-color: #fef3c7;
+          color: #92400e;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 0.85em;
+          font-weight: 600;
+          font-style: italic;
+          padding: 2px 6px;
+          border-radius: 4px;
+          border: 1px dashed #f59e0b;
+          white-space: nowrap;
         }
       `}</style>
       <LinkTagDialog
