@@ -146,6 +146,8 @@ const AdminClients = () => {
   const [clients, setClients] = useState<Client[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [mergeIds, setMergeIds] = useState<string[] | null>(null);
+  const [vendorIds, setVendorIds] = useState<string[] | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [loading, setLoading] = useState(true);
   const [allTags, setAllTags] = useState<{ id: string; name: string; color: string }[]>([]);
@@ -1333,6 +1335,8 @@ const AdminClients = () => {
         onDeleteSelected={bulkDelete}
         onMarkAsRead={bulkMarkAsRead}
         hasSms={addons.communication_hub}
+        onMergeContacts={(ids) => setMergeIds(ids)}
+        onCreateVendor={(ids) => setVendorIds(ids)}
       />
 
       <DeletingContactOverlay
