@@ -21,7 +21,7 @@ const Footer = () => {
             <Link to="/auth" className="text-gold-light/70 font-sans text-xs tracking-widest uppercase hover:text-accent transition-colors">Sign In</Link>
           </div>
           <div className="w-16 h-px bg-accent/20 mb-8" />
-          <p className="text-gold-light/40 font-sans text-xs tracking-wider">
+          <p className="text-gold-light/70 font-sans text-xs tracking-wider">
             © {new Date().getFullYear()} EventQuo. All rights reserved.
           </p>
         </div>
