@@ -66,16 +66,37 @@ const AdminAgreements = () => {
   useEffect(() => { load(); }, [orgId]);
 
   const filtered = useMemo(() => {
-    if (tab === "pending") return agreements.filter((a) => a.status === "signed" && !a.is_planner_approved);
-    if (tab === "executed") return agreements.filter((a) => a.is_planner_approved);
-    if (tab === "declined") return agreements.filter((a) => a.status === "declined");
-    return agreements;
-  }, [agreements, tab]);
+    let list = agreements;
+    if (tab === "pending") list = list.filter((a) => a.status === "signed" && !a.is_planner_approved);
+    else if (tab === "executed") list = list.filter((a) => a.is_planner_approved);
+    else if (tab === "declined") list = list.filter((a) => a.status === "declined");
+    const q = search.trim().toLowerCase();
+    if (q) {
+      list = list.filter((a) => {
+        const c = a.trips?.clients;
+        const haystack = [
+          a.title,
+          a.trips?.name,
+          c?.first_name,
+          c?.last_name,
+          c?.email,
+          a.signed_by_name,
+          a.status,
+        ].filter(Boolean).join(" ").toLowerCase();
+        return haystack.includes(q);
+      });
+    }
+    return list;
+  }, [agreements, tab, search]);
 
-  const pendingCount = useMemo(
-    () => agreements.filter((a) => a.status === "signed" && !a.is_planner_approved).length,
-    [agreements]
-  );
+  const stats = useMemo(() => {
+    const pending = agreements.filter((a) => a.status === "signed" && !a.is_planner_approved).length;
+    const executed = agreements.filter((a) => a.is_planner_approved).length;
+    const declined = agreements.filter((a) => a.status === "declined").length;
+    return { total: agreements.length, pending, executed, declined };
+  }, [agreements]);
+
+  const pendingCount = stats.pending;
 
   const handleApprove = async () => {
     if (!reviewing || !plannerSig || !plannerConsent || !user) return;
