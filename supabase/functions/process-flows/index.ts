@@ -2384,7 +2384,10 @@ async function executeChangePipelineStage(supabase: any, step: any, enrollment: 
   const cfg = step?.conditions?.action_config || {};
   const requiredType = cfg.clientType;
   const stageId = cfg.stageId;
-  if (!stageId) return;
+  if (!stageId) {
+    console.warn("[process-flows] change_pipeline_stage: missing stageId, skipping action", { stepId: step?.id, enrollmentId: enrollment?.id });
+    return;
+  }
 
   const { data: client } = await supabase
     .from("clients").select("client_type, pipeline_stage_dates").eq("id", enrollment.entity_id).single();
