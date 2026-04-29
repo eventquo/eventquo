@@ -914,21 +914,29 @@ const AdminFlowDetail = () => {
     // Use savedPositionsRef for latest positions (survives re-renders before auto-save)
     const posMap = savedPositionsRef.current || conds.node_positions || {};
 
-    const triggerNodes: Node[] = Object.entries(restoredTriggers).map(([id, t]: [string, any]) => ({
-      id,
-      type: "triggerNodeV2",
-      position: posMap[id] || { x: 100, y: 100 },
-      data: {
-        triggerValue: t.triggerValue,
-        behavior: t.behavior,
-        label: t.label,
-        subOption: t.subOption,
-        tagName: t.tagId ? tags.find((tg: any) => tg.id === t.tagId)?.name : undefined,
-        tagNames: t.tagIds?.map((tid: string) => tags.find((tg: any) => tg.id === tid)?.name).filter(Boolean),
-        selectedTagIds: t.tagIds,
-      },
-      draggable: true,
-    }));
+    const triggerNodes: Node[] = Object.entries(restoredTriggers).map(([id, t]: [string, any]) => {
+      const groupName = t.tagGroupId ? tagGroups.find((g: any) => g.id === t.tagGroupId)?.name : undefined;
+      const leadTypeLabel = t.leadType ? orgClientTypes.find((lt: any) => lt.value === t.leadType)?.label : undefined;
+      return {
+        id,
+        type: "triggerNodeV2",
+        position: posMap[id] || { x: 100, y: 100 },
+        data: {
+          triggerValue: t.triggerValue,
+          behavior: t.behavior,
+          label: t.label,
+          subOption: t.subOption,
+          tagName: t.tagId ? tags.find((tg: any) => tg.id === t.tagId)?.name : undefined,
+          tagNames: t.tagIds?.map((tid: string) => tags.find((tg: any) => tg.id === tid)?.name).filter(Boolean),
+          selectedTagIds: t.tagIds,
+          selectedTagGroupId: t.tagGroupId,
+          tagGroupName: groupName,
+          selectedLeadType: t.leadType,
+          leadTypeLabel,
+        },
+        draggable: true,
+      };
+    });
 
     const folderStepIdsMap: Record<string, string[]> = conds.materialization?.folderStepIds || {};
 
