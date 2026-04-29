@@ -11,7 +11,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Badge } from "@/components/ui/badge";
 import SignaturePad from "@/components/SignaturePad";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, ScrollText, ShieldCheck, Clock, Check, FileText, MoreVertical, Trash2, XCircle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { Loader2, ScrollText, ShieldCheck, Clock, Check, FileText, MoreVertical, Trash2, XCircle, Search, FileSignature } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
