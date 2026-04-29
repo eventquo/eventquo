@@ -1355,6 +1355,20 @@ const AdminClients = () => {
       />
 
       <AddClientDialog open={showAdd} onOpenChange={setShowAdd} onCreated={fetchClients} />
+
+      <MergeContactsDialog
+        open={!!mergeIds}
+        onOpenChange={(o) => { if (!o) setMergeIds(null); }}
+        contactIds={mergeIds || []}
+        onMerged={() => { setSelectedIds(new Set()); fetchClients(); }}
+      />
+
+      <CreateVendorFromContactsDialog
+        open={!!vendorIds}
+        onOpenChange={(o) => { if (!o) setVendorIds(null); }}
+        contactIds={vendorIds || []}
+        onCreated={() => { setSelectedIds(new Set()); fetchClients(); }}
+      />
       <CsvImportDialog
         open={showImport}
         onOpenChange={setShowImport}
