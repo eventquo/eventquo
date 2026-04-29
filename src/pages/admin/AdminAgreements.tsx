@@ -106,6 +106,35 @@ const AdminAgreements = () => {
     load();
   };
 
+  const handleDelete = async (a: AgreementRow) => {
+    const { error } = await (supabase.from("agreements" as any) as any).delete().eq("id", a.id);
+    if (error) { toast.error("Failed to delete agreement"); return; }
+    toast.success("Agreement deleted");
+    setConfirmAction(null);
+    setReviewing(null);
+    load();
+  };
+
+  const handleDecline = async (a: AgreementRow) => {
+    if (!user) return;
+    const newAuditEntry = {
+      event: "planner_declined",
+      planner_id: user.id,
+      signed_at: new Date().toISOString(),
+    };
+    const { error } = await (supabase.from("agreements" as any) as any)
+      .update({
+        status: "declined",
+        audit_trail: [...(a.audit_trail || []), newAuditEntry],
+      })
+      .eq("id", a.id);
+    if (error) { toast.error("Failed to decline agreement"); return; }
+    toast.success("Agreement declined");
+    setConfirmAction(null);
+    setReviewing(null);
+    load();
+  };
+
   return (
     <div>
       <AdminPageHeader
