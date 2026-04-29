@@ -676,11 +676,32 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
           outline-offset: 2px;
         }
       `}</style>
-      {/* Highlight [[manual_input]] tags with yellow */}
+      {/* Highlight {{tokens}} and [[manual_input]] tags so they're clearly visible in the editor */}
       <style>{`
-        .tiptap.ProseMirror {
-          /* We handle this via a JS decoration or simple CSS won't work for inline text.
-             Instead we rely on the rendered HTML preview styling below. */
+        .tiptap.ProseMirror .rte-token-pill {
+          display: inline;
+          background-color: #eef2ff;
+          color: #4338ca;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 0.85em;
+          font-weight: 600;
+          padding: 2px 6px;
+          border-radius: 4px;
+          border: 1px solid #c7d2fe;
+          white-space: nowrap;
+        }
+        .tiptap.ProseMirror .rte-manual-pill {
+          display: inline;
+          background-color: #fef3c7;
+          color: #92400e;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 0.85em;
+          font-weight: 600;
+          font-style: italic;
+          padding: 2px 6px;
+          border-radius: 4px;
+          border: 1px dashed #f59e0b;
+          white-space: nowrap;
         }
       `}</style>
       <LinkTagDialog
