@@ -292,7 +292,10 @@ const AdminLayout = () => {
       : location.pathname.startsWith(item.to);
 
     const notifyCount = "notifyKey" in item
-      ? item.notifyKey === "clients" ? unreadClientsCount : (unreadMessagesCount + unreadSupportCount)
+      ? item.notifyKey === "clients" ? unreadClientsCount
+      : item.notifyKey === "agreements" ? pendingAgreementsCount
+      : item.notifyKey === "appointments" ? upcomingAppointmentsCount
+      : (unreadMessagesCount + unreadSupportCount)
       : 0;
 
     const isLocked = shouldEnforceTiers && !subscription.loading && item.minTier
