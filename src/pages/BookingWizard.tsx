@@ -318,7 +318,7 @@ const BookingWizard = () => {
         signer_id: signerToSignNow?.id || "__single",
         signer_name: signerToSignNow?.name || `${client?.first_name || ""} ${client?.last_name || ""}`.trim() || "Client",
         signature_data: signerSignatures[signatureKey],
-        signature_method: "drawn",
+        signature_method: signerMethods[signatureKey] || "drawn",
         consent_text: LEGAL_CONSENT_TEXT,
       },
     });
