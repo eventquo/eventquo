@@ -212,6 +212,25 @@ const BulkActionBar = ({
             </Button>
           )}
 
+          {onCreateVendor && (
+            <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={() => onCreateVendor(selectedIds)}>
+              <Building2 className="w-3.5 h-3.5" /> Create Vendor
+            </Button>
+          )}
+
+          {onMergeContacts && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={selectedCount < 2}
+              className="gap-1.5 text-xs w-full sm:w-auto justify-center"
+              onClick={() => onMergeContacts(selectedIds)}
+              title={selectedCount < 2 ? "Select 2 or more to merge" : "Merge selected contacts"}
+            >
+              <GitMerge className="w-3.5 h-3.5" /> Merge
+            </Button>
+          )}
+
           {onDeleteSelected && (
             <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center text-destructive hover:text-destructive hover:bg-destructive/10" onClick={onDeleteSelected}>
               <Trash2 className="w-3.5 h-3.5" /> Delete
