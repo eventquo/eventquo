@@ -105,6 +105,7 @@ const replaceAllTokens = (
   invoiceItems: any[],
   taxRate: number,
   manualValues: Record<string, string>,
+  client: ClientInfo | null,
 ) => {
   if (!body) return body;
   let result = body;
@@ -119,6 +120,14 @@ const replaceAllTokens = (
   }
   if (org) {
     result = result.replace(/\{\{company_name\}\}/g, org.name || "");
+  }
+  if (client) {
+    result = result.replace(/\{\{client_first_name\}\}/g, client.first_name || "");
+    result = result.replace(/\{\{client_last_name\}\}/g, client.last_name || "");
+    result = result.replace(/\{\{client_full_name\}\}/g, `${client.first_name || ""} ${client.last_name || ""}`.trim());
+    result = result.replace(/\{\{client_name\}\}/g, `${client.first_name || ""} ${client.last_name || ""}`.trim());
+    result = result.replace(/\{\{client_email\}\}/g, client.email || "");
+    result = result.replace(/\{\{client_phone\}\}/g, client.phone || "");
   }
   result = result.replace(/\{\{today_date\}\}/g, format(new Date(), "MMMM d, yyyy"));
 
