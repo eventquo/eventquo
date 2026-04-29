@@ -656,50 +656,6 @@ const AdminVendorDetail = () => {
             />
           )}
 
-          {/* Communications */}
-          {isVisible("communications") && (
-          <div className="rounded-xl border bg-card p-4 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-purple-500/10 flex items-center justify-center">
-                  <MessageSquare className="w-3.5 h-3.5 text-purple-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Communications</p>
-                  <p className="text-xs text-muted-foreground">{comms.length} logged</p>
-                </div>
-              </div>
-              <Button size="sm" onClick={() => setShowAddComm(true)} variant="outline" className="gap-1.5">
-                <Plus className="w-3.5 h-3.5" /> Log Communication
-              </Button>
-            </div>
-            {comms.length === 0 ? (
-              <div className="rounded-lg border-2 border-dashed p-8 text-center">
-                <p className="text-sm text-muted-foreground">No communications logged.</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {comms.map((c) => (
-                  <div key={c.id} className="rounded-lg bg-muted/50 px-4 py-3 group hover:bg-muted transition-colors">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                          <span className="font-semibold uppercase tracking-widest">{c.comm_type}</span>
-                          <span>{new Date(c.comm_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
-                        </div>
-                        {c.subject && <p className="font-medium text-sm text-foreground">{c.subject}</p>}
-                        {c.notes && <p className="text-sm text-muted-foreground mt-1 whitespace-pre-wrap">{c.notes}</p>}
-                      </div>
-                      <button onClick={() => deleteComm(c.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-          )}
         </div>
 
         {/* Right Sidebar — Stats (sticky) */}
