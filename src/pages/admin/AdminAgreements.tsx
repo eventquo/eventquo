@@ -1,0 +1,257 @@
+import { useEffect, useState, useMemo } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useOrgId } from "@/hooks/useOrgId";
+import { useAuth } from "@/hooks/useAuth";
+import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import SignaturePad from "@/components/SignaturePad";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Loader2, ScrollText, ShieldCheck, Clock, Check, FileText } from "lucide-react";
+import { format } from "date-fns";
+import { toast } from "sonner";
+
+interface AgreementRow {
+  id: string;
+  trip_id: string;
+  title: string;
+  body: string;
+  status: string;
+  signed_at: string | null;
+  signed_by_name: string | null;
+  signature_data: string | null;
+  signer_ip: string | null;
+  audit_trail: any[];
+  is_planner_approved: boolean;
+  planner_signed_at: string | null;
+  planner_signature_data: string | null;
+  created_at: string;
+  trips?: { name: string; clients?: { first_name: string; last_name: string; email: string } | null } | null;
+}
+
+const PLANNER_CONSENT =
+  "By drawing my signature, I (the planner) am counter-signing this agreement on behalf of my organization and intend it to be legally binding under the U.S. ESIGN Act and Canada's PIPEDA.";
+
+const AdminAgreements = () => {
+  const { orgId } = useOrgId();
+  const { user } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [agreements, setAgreements] = useState<AgreementRow[]>([]);
+  const [tab, setTab] = useState<"pending" | "executed" | "all">("pending");
+  const [reviewing, setReviewing] = useState<AgreementRow | null>(null);
+  const [plannerSig, setPlannerSig] = useState<string | null>(null);
+  const [plannerConsent, setPlannerConsent] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const load = async () => {
+    if (!orgId) return;
+    setLoading(true);
+    const { data } = await (supabase.from("agreements" as any) as any)
+      .select("*, trips(name, clients(first_name, last_name, email))")
+      .eq("org_id", orgId)
+      .order("created_at", { ascending: false })
+      .limit(200);
+    setAgreements((data as AgreementRow[]) || []);
+    setLoading(false);
+  };
+
+  useEffect(() => { load(); }, [orgId]);
+
+  const filtered = useMemo(() => {
+    if (tab === "pending") return agreements.filter((a) => a.status === "signed" && !a.is_planner_approved);
+    if (tab === "executed") return agreements.filter((a) => a.is_planner_approved);
+    return agreements;
+  }, [agreements, tab]);
+
+  const pendingCount = useMemo(
+    () => agreements.filter((a) => a.status === "signed" && !a.is_planner_approved).length,
+    [agreements]
+  );
+
+  const handleApprove = async () => {
+    if (!reviewing || !plannerSig || !plannerConsent || !user) return;
+    setSaving(true);
+    const now = new Date().toISOString();
+    const newAuditEntry = {
+      event: "planner_counter_signed",
+      planner_id: user.id,
+      signed_at: now,
+      method: "drawn",
+      consent: PLANNER_CONSENT,
+    };
+    const { error } = await (supabase.from("agreements" as any) as any)
+      .update({
+        is_planner_approved: true,
+        planner_signed_at: now,
+        planner_signature_data: plannerSig,
+        planner_signer_id: user.id,
+        audit_trail: [...(reviewing.audit_trail || []), newAuditEntry],
+      })
+      .eq("id", reviewing.id);
+    setSaving(false);
+    if (error) {
+      toast.error("Failed to counter-sign");
+      return;
+    }
+    toast.success("Agreement fully executed");
+    setReviewing(null);
+    setPlannerSig(null);
+    setPlannerConsent(false);
+    load();
+  };
+
+  return (
+    <div>
+      <AdminPageHeader
+        title="Agreements"
+        subtitle="Review and counter-sign agreements once all clients have signed."
+      />
+
+      <Tabs value={tab} onValueChange={(v) => setTab(v as any)} className="w-full">
+        <TabsList>
+          <TabsTrigger value="pending" className="gap-2">
+            <Clock className="w-4 h-4" /> Pending Your Signature
+            {pendingCount > 0 && (
+              <Badge variant="destructive" className="ml-1">{pendingCount}</Badge>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="executed" className="gap-2">
+            <ShieldCheck className="w-4 h-4" /> Fully Executed
+          </TabsTrigger>
+          <TabsTrigger value="all">All Agreements</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value={tab} className="mt-6">
+          {loading ? (
+            <div className="flex justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+          ) : filtered.length === 0 ? (
+            <div className="text-center py-16 text-muted-foreground">
+              <FileText className="w-10 h-10 mx-auto mb-3 opacity-40" />
+              <p className="text-sm">No agreements in this view.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filtered.map((a) => (
+                <div key={a.id} className="rounded-xl border bg-card p-4 sm:p-5 flex flex-col sm:flex-row gap-4 sm:items-center">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1 flex-wrap">
+                      <h3 className="font-semibold text-foreground truncate">{a.title}</h3>
+                      {a.is_planner_approved ? (
+                        <Badge className="bg-green-500/15 text-green-600 hover:bg-green-500/20 border-0">Fully Executed</Badge>
+                      ) : a.status === "signed" ? (
+                        <Badge variant="destructive">Awaiting Counter-Signature</Badge>
+                      ) : (
+                        <Badge variant="secondary">{a.status}</Badge>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground truncate">
+                      {a.trips?.name || "—"}
+                      {a.trips?.clients && ` · ${a.trips.clients.first_name} ${a.trips.clients.last_name || ""}`}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Signed by clients: {a.signed_at ? format(new Date(a.signed_at), "MMM d, yyyy 'at' h:mm a") : "—"}
+                      {a.signer_ip && ` · IP ${a.signer_ip}`}
+                    </p>
+                    {a.is_planner_approved && a.planner_signed_at && (
+                      <p className="text-xs text-green-600 mt-0.5">
+                        Counter-signed {format(new Date(a.planner_signed_at), "MMM d, yyyy 'at' h:mm a")}
+                      </p>
+                    )}
+                  </div>
+                  <Button
+                    variant={a.is_planner_approved ? "outline" : "default"}
+                    onClick={() => { setReviewing(a); setPlannerSig(null); setPlannerConsent(false); }}
+                    className="gap-2 shrink-0"
+                  >
+                    <ScrollText className="w-4 h-4" />
+                    {a.is_planner_approved ? "View" : "Review & Sign"}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      <Dialog open={!!reviewing} onOpenChange={(o) => !o && setReviewing(null)}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{reviewing?.title}</DialogTitle>
+            <DialogDescription>
+              {reviewing?.trips?.name}
+              {reviewing?.trips?.clients && ` — ${reviewing.trips.clients.first_name} ${reviewing.trips.clients.last_name || ""}`}
+            </DialogDescription>
+          </DialogHeader>
+
+          {reviewing && (
+            <div className="space-y-5">
+              <div
+                className="prose prose-sm max-w-none text-foreground rounded-lg border p-4 bg-muted/20 max-h-[40vh] overflow-y-auto"
+                dangerouslySetInnerHTML={{ __html: reviewing.body }}
+              />
+
+              <div className="rounded-lg border bg-muted/30 p-4 space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Audit Trail</p>
+                {(reviewing.audit_trail || []).length === 0 ? (
+                  <p className="text-xs text-muted-foreground">No audit events recorded.</p>
+                ) : (
+                  <ul className="text-xs text-muted-foreground space-y-1">
+                    {reviewing.audit_trail.map((e: any, i: number) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <Check className="w-3.5 h-3.5 text-green-500 mt-0.5 shrink-0" />
+                        <span>
+                          <strong className="text-foreground">{e.event === "planner_counter_signed" ? "Planner counter-signed" : `${e.signer_name || "Signer"} signed`}</strong>
+                          {e.signed_at && ` on ${format(new Date(e.signed_at), "MMM d, yyyy 'at' h:mm a")}`}
+                          {e.ip && ` · IP ${e.ip}`}
+                          {e.method && ` · ${e.method}`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {reviewing.is_planner_approved ? (
+                <div className="rounded-lg border-2 border-green-500/30 bg-green-50/50 dark:bg-green-950/20 p-4 space-y-2">
+                  <p className="text-sm font-semibold text-green-700 dark:text-green-400 flex items-center gap-2">
+                    <ShieldCheck className="w-5 h-5" /> Fully Executed
+                  </p>
+                  {reviewing.planner_signature_data && (
+                    <img src={reviewing.planner_signature_data} alt="Planner signature" className="max-h-24 bg-white rounded p-2" />
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-4 border-t pt-5">
+                  <div>
+                    <p className="text-sm font-semibold text-foreground mb-1">Add your counter-signature</p>
+                    <p className="text-xs text-muted-foreground mb-3">All client signers have signed. Add your signature to fully execute this agreement.</p>
+                    <SignaturePad value={plannerSig} onChange={setPlannerSig} height={180} />
+                  </div>
+
+                  <label className="flex items-start gap-3 text-sm cursor-pointer p-3 rounded-lg border bg-muted/20">
+                    <Checkbox checked={plannerConsent} onCheckedChange={(c) => setPlannerConsent(!!c)} className="mt-0.5" />
+                    <span className="text-xs text-muted-foreground leading-relaxed">{PLANNER_CONSENT}</span>
+                  </label>
+
+                  <Button
+                    onClick={handleApprove}
+                    disabled={!plannerSig || !plannerConsent || saving}
+                    size="lg"
+                    className="w-full gap-2"
+                  >
+                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+                    Counter-Sign &amp; Fully Execute
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default AdminAgreements;
