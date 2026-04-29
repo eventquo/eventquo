@@ -17,6 +17,8 @@ interface TimelineEntry {
 interface VendorUnifiedTimelineProps {
   contactIds: string[];
   contactNameMap: Record<string, string>;
+  vendorId?: string;
+  vendorName?: string;
 }
 
 const commTypeIcon: Record<string, typeof Mail> = {
@@ -37,36 +39,44 @@ const commTypeLabel: Record<string, string> = {
   linkedin: "💼 LinkedIn",
 };
 
-const VendorUnifiedTimeline = ({ contactIds, contactNameMap }: VendorUnifiedTimelineProps) => {
+const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorName }: VendorUnifiedTimelineProps) => {
   const [entries, setEntries] = useState<TimelineEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchTimeline = useCallback(async () => {
-    if (contactIds.length === 0) { setEntries([]); setLoading(false); return; }
+    if (contactIds.length === 0 && !vendorId) { setEntries([]); setLoading(false); return; }
 
-    // Fetch communications/notes
-    const { data: comms } = await supabase
+    // Fetch communications/notes for linked contacts
+    const { data: comms } = contactIds.length > 0 ? await supabase
       .from("client_comments")
       .select("id, content, created_at, comm_type, subject, client_id")
       .in("client_id", contactIds)
       .order("created_at", { ascending: false })
-      .limit(100);
+      .limit(100) : { data: [] };
 
-    // Fetch appointments
-    const { data: appts } = await supabase
+    // Fetch vendor's own communications
+    const { data: vendorComms } = vendorId ? await supabase
+      .from("vendor_communications")
+      .select("id, notes, comm_date, comm_type, subject")
+      .eq("vendor_id", vendorId)
+      .order("comm_date", { ascending: false })
+      .limit(100) : { data: [] };
+
+    // Fetch appointments for linked contacts
+    const { data: appts } = contactIds.length > 0 ? await supabase
       .from("appointments")
       .select("id, start_time, guest_name, guest_email, status, client_id")
       .in("client_id", contactIds)
       .order("start_time", { ascending: false })
-      .limit(50);
+      .limit(50) : { data: [] };
 
-    // Fetch payments
-    const { data: payments } = await (supabase
+    // Fetch payments for linked contacts
+    const { data: payments } = contactIds.length > 0 ? await (supabase
       .from("payments" as any)
       .select("id, amount, created_at, status, client_id")
       .in("client_id", contactIds)
       .order("created_at", { ascending: false })
-      .limit(50) as any);
+      .limit(50) as any) : { data: [] };
 
     const timeline: TimelineEntry[] = [];
 
@@ -79,6 +89,19 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap }: VendorUnifiedTime
         title: c.subject || (commTypeLabel[c.comm_type] || "Note"),
         subtitle: c.content?.substring(0, 120) || null,
         date: c.created_at,
+        icon_type: c.comm_type,
+      });
+    });
+
+    (vendorComms || []).forEach((c: any) => {
+      timeline.push({
+        id: `vcomm-${c.id}`,
+        type: "note",
+        contact_name: vendorName || "Vendor",
+        client_id: vendorId || "",
+        title: c.subject || (commTypeLabel[c.comm_type] || "Note"),
+        subtitle: c.notes?.substring(0, 120) || null,
+        date: c.comm_date,
         icon_type: c.comm_type,
       });
     });
@@ -112,7 +135,7 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap }: VendorUnifiedTime
     timeline.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     setEntries(timeline.slice(0, 100));
     setLoading(false);
-  }, [contactIds, contactNameMap]);
+  }, [contactIds, contactNameMap, vendorId, vendorName]);
 
   useEffect(() => { fetchTimeline(); }, [fetchTimeline]);
 
@@ -129,7 +152,7 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap }: VendorUnifiedTime
     return "bg-purple-500/10";
   };
 
-  if (contactIds.length === 0) {
+  if (contactIds.length === 0 && entries.length === 0 && !loading) {
     return (
       <div className="rounded-xl border bg-card p-5">
         <div className="flex items-center gap-2 mb-3">
@@ -139,7 +162,7 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap }: VendorUnifiedTime
           <p className="text-sm font-medium">Unified Timeline</p>
         </div>
         <div className="rounded-lg border-2 border-dashed p-6 text-center">
-          <p className="text-sm text-muted-foreground">Link contacts to see a combined timeline of all activity.</p>
+          <p className="text-sm text-muted-foreground">No activity yet. Link contacts or log communications to populate.</p>
         </div>
       </div>
     );
