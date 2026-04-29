@@ -140,7 +140,7 @@ const BulkActionBar = ({
 
   return (
     <>
-      <div className={`fixed bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] sm:bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1rem)] sm:w-[calc(100%-2rem)] max-w-5xl rounded-xl border ${bg} shadow-lg px-3 sm:px-4 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3`}>
+      <div className={`fixed bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] sm:bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1rem)] sm:w-auto sm:max-w-[calc(100vw-2rem)] rounded-xl border ${bg} shadow-lg px-3 sm:px-4 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3`}>
         <div className="flex items-center justify-between sm:justify-start gap-2 sm:mr-auto">
           <div className="flex items-center gap-2 min-w-0">
             <CheckSquare className={`w-4 h-4 shrink-0 ${dark ? "text-[hsl(210,100%,55%)]" : "text-primary"}`} />
@@ -158,7 +158,7 @@ const BulkActionBar = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 sm:flex-wrap">
+        <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 sm:gap-2 sm:flex-nowrap">
           <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={() => setEmailOpen(true)}>
             <Mail className="w-3.5 h-3.5" /> Email All
           </Button>
