@@ -473,6 +473,7 @@ const AdminDashboard = () => {
       )}
 
       <SystemMemoBanner />
+      <PendingAgreementsBanner />
       <OnboardingChecklist />
       <AiRecapWidget />
 
