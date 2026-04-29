@@ -3,6 +3,7 @@ import { FLOW_TRIGGERS_V2, TRIGGER_COLORS, type TriggerDefV2 } from "@/lib/flow-
 
 const TRIGGER_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   contact_created: UserPlus,
+  contact_type_changed: UserPlus,
   tag_added: Tag,
   event_created_deleted: Calendar,
   booking_link_status: Link2,
