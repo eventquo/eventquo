@@ -738,6 +738,8 @@ const AdminFlowDetail = () => {
     subOption?: string;
     tagId?: string;
     tagIds?: string[];
+    tagGroupId?: string;
+    leadType?: string;
     label?: string;
   }>>({});
   const [canvasFolders, setCanvasFolders] = useState<Record<string, {
@@ -912,21 +914,29 @@ const AdminFlowDetail = () => {
     // Use savedPositionsRef for latest positions (survives re-renders before auto-save)
     const posMap = savedPositionsRef.current || conds.node_positions || {};
 
-    const triggerNodes: Node[] = Object.entries(restoredTriggers).map(([id, t]: [string, any]) => ({
-      id,
-      type: "triggerNodeV2",
-      position: posMap[id] || { x: 100, y: 100 },
-      data: {
-        triggerValue: t.triggerValue,
-        behavior: t.behavior,
-        label: t.label,
-        subOption: t.subOption,
-        tagName: t.tagId ? tags.find((tg: any) => tg.id === t.tagId)?.name : undefined,
-        tagNames: t.tagIds?.map((tid: string) => tags.find((tg: any) => tg.id === tid)?.name).filter(Boolean),
-        selectedTagIds: t.tagIds,
-      },
-      draggable: true,
-    }));
+    const triggerNodes: Node[] = Object.entries(restoredTriggers).map(([id, t]: [string, any]) => {
+      const groupName = t.tagGroupId ? tagGroups.find((g: any) => g.id === t.tagGroupId)?.name : undefined;
+      const leadTypeLabel = t.leadType ? orgClientTypes.find((lt: any) => lt.value === t.leadType)?.label : undefined;
+      return {
+        id,
+        type: "triggerNodeV2",
+        position: posMap[id] || { x: 100, y: 100 },
+        data: {
+          triggerValue: t.triggerValue,
+          behavior: t.behavior,
+          label: t.label,
+          subOption: t.subOption,
+          tagName: t.tagId ? tags.find((tg: any) => tg.id === t.tagId)?.name : undefined,
+          tagNames: t.tagIds?.map((tid: string) => tags.find((tg: any) => tg.id === tid)?.name).filter(Boolean),
+          selectedTagIds: t.tagIds,
+          selectedTagGroupId: t.tagGroupId,
+          tagGroupName: groupName,
+          selectedLeadType: t.leadType,
+          leadTypeLabel,
+        },
+        draggable: true,
+      };
+    });
 
     const folderStepIdsMap: Record<string, string[]> = conds.materialization?.folderStepIds || {};
 
@@ -955,7 +965,7 @@ const AdminFlowDetail = () => {
     }, 2000);
 
     return () => clearTimeout(restoreTimer);
-  }, [flow?.id, tags, handleExpandFolder]);
+  }, [flow?.id, tags, tagGroups, orgClientTypes, handleExpandFolder]);
 
   const handleFolderActionsChange = useCallback((folderId: string, actions: FolderAction[]) => {
     setFolderActions(prev => ({ ...prev, [folderId]: actions }));
@@ -1066,6 +1076,51 @@ const AdminFlowDetail = () => {
     setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], label } }));
     setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, label } } : n));
   }, [setNodes]);
+
+  const handleTriggerTagGroupChange = useCallback((nodeId: string, tagGroupId: string) => {
+    const group = tagGroups.find(g => g.id === tagGroupId);
+    const groupName = group?.name || "";
+    const label = tagGroupId ? `Group: ${groupName}` : "";
+    setCanvasTriggers(prev => ({
+      ...prev,
+      [nodeId]: {
+        ...prev[nodeId],
+        tagGroupId: tagGroupId || undefined,
+        tagId: tagGroupId ? "" : prev[nodeId]?.tagId,
+        tagIds: tagGroupId ? [] : prev[nodeId]?.tagIds,
+        label: label || prev[nodeId]?.label,
+      },
+    }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? {
+      ...n,
+      data: {
+        ...n.data,
+        selectedTagGroupId: tagGroupId || undefined,
+        tagGroupName: groupName,
+        selectedTagId: tagGroupId ? "" : (n.data as any).selectedTagId,
+        selectedTagIds: tagGroupId ? [] : (n.data as any).selectedTagIds,
+        tagName: tagGroupId ? "" : (n.data as any).tagName,
+        tagNames: tagGroupId ? [] : (n.data as any).tagNames,
+      },
+    } : n));
+  }, [setNodes, tagGroups]);
+
+  const handleTriggerLeadTypeChange = useCallback((nodeId: string, leadType: string) => {
+    const lt = orgClientTypes.find(t => t.value === leadType);
+    const label = leadType ? `→ ${lt?.label || leadType}` : "Any change";
+    setCanvasTriggers(prev => ({
+      ...prev,
+      [nodeId]: {
+        ...prev[nodeId],
+        leadType: leadType || undefined,
+        label,
+      },
+    }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? {
+      ...n,
+      data: { ...n.data, selectedLeadType: leadType || undefined, leadTypeLabel: lt?.label || (leadType ? leadType : "Any") },
+    } : n));
+  }, [setNodes, orgClientTypes]);
 
   const handleFolderNameChange = useCallback((nodeId: string, name: string) => {
     setCanvasFolders(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], name } }));
@@ -1680,11 +1735,17 @@ const AdminFlowDetail = () => {
               subOption={canvasTriggers[selectedNodeId].subOption}
               selectedTagId={canvasTriggers[selectedNodeId].tagId}
               selectedTagIds={canvasTriggers[selectedNodeId].tagIds}
+              selectedTagGroupId={canvasTriggers[selectedNodeId].tagGroupId}
+              selectedLeadType={canvasTriggers[selectedNodeId].leadType}
               tags={tags}
+              tagGroups={tagGroups}
+              leadTypes={orgClientTypes}
               onBehaviorChange={handleTriggerBehaviorChange}
               onSubOptionChange={handleTriggerSubOptionChange}
               onTagChange={handleTriggerTagChange}
               onTagsChange={handleTriggerTagsChange}
+              onTagGroupChange={handleTriggerTagGroupChange}
+              onLeadTypeChange={handleTriggerLeadTypeChange}
               onLabelChange={handleTriggerLabelChange}
               onDelete={handleDeleteCanvasNode}
               onClose={() => { setSelectedNodeId(null); setSelectedEdgeId(null); }}

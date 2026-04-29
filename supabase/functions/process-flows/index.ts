@@ -25,6 +25,10 @@ Deno.serve(async (req) => {
   const filterOrgId: string | null = body?.org_id || null;
   const backfillStepId: string | null = body?.backfill_step_id || null;
   const backfillForFlowId: string | null = body?.flow_id || null;
+  // Reactive single-contact event payload (e.g. from on_client_type_changed_trigger_flows)
+  const reactiveEvent: string | null = body?.event || null;
+  const reactiveClientId: string | null = body?.client_id || null;
+  const reactiveNewType: string | null = body?.new_type || null;
 
   const results = { enrolled: 0, stepsRun: 0, errors: [] as string[] };
 
@@ -65,7 +69,12 @@ Deno.serve(async (req) => {
 
     for (const flow of flows || []) {
       try {
-        await enrollNewEntities(supabase, flow, results, !!backfillFlowId);
+        // Reactive single-contact path: client_type just changed → enroll only that contact
+        if (reactiveEvent === "type_changed" && reactiveClientId) {
+          await enrollReactiveTypeChanged(supabase, flow, reactiveClientId, reactiveNewType, results);
+        } else {
+          await enrollNewEntities(supabase, flow, results, !!backfillFlowId);
+        }
       } catch (e: any) {
         results.errors.push(`Enrollment error flow ${flow.id}: ${e.message}`);
       }
@@ -294,6 +303,66 @@ async function backfillEnrollments(supabase: any, enrollments: any[], newStep: a
 }
 
 // ───────────────────────────────────────────────
+// REACTIVE: Enroll a single contact whose client_type just changed
+// ───────────────────────────────────────────────
+async function enrollReactiveTypeChanged(
+  supabase: any,
+  flow: any,
+  clientId: string,
+  newType: string | null,
+  results: any,
+) {
+  const steps = (flow.flow_steps || []).sort((a: any, b: any) => a.sort_order - b.sort_order);
+  if (steps.length === 0) return;
+
+  // Only fire if this flow has a connected Start trigger for type_changed
+  const startEvents = getConnectedStartTriggerEvents(flow);
+  if (!startEvents.includes("type_changed")) return;
+
+  // Verify contact belongs to this org
+  const { data: client } = await supabase
+    .from("clients")
+    .select("id, org_id, client_type, created_at")
+    .eq("id", clientId)
+    .maybeSingle();
+  if (!client || client.org_id !== flow.org_id) return;
+
+  // Lead-type filter
+  const leadCfg = getConnectedStartTriggerLeadTypes(flow.conditions || {});
+  const effectiveType = newType ?? client.client_type;
+  if (!leadCfg.anyChange) {
+    if (leadCfg.specific.size === 0) return;
+    if (!effectiveType || !leadCfg.specific.has(effectiveType)) return;
+  }
+
+  // Skip if already enrolled (any status)
+  const { data: existing } = await supabase
+    .from("flow_enrollments")
+    .select("id")
+    .eq("flow_id", flow.id)
+    .eq("entity_id", clientId)
+    .limit(1)
+    .maybeSingle();
+  if (existing) return;
+
+  // Enroll via the standard path: just call enrollNewEntities-style insertion
+  // Reuse the existing enrollment insert logic by calling enrollNewEntities scoped
+  // to this single contact via a temporary override would be invasive — so insert
+  // directly here.
+  const { error: enrollErr } = await supabase.from("flow_enrollments").insert({
+    flow_id: flow.id,
+    entity_type: "contact",
+    entity_id: clientId,
+    status: "active",
+  });
+  if (enrollErr) {
+    results.errors.push(`Reactive enroll error flow ${flow.id}: ${enrollErr.message}`);
+    return;
+  }
+  results.enrolled += 1;
+}
+
+// ───────────────────────────────────────────────
 // ENROLLMENT: find new matching entities & enroll
 // ───────────────────────────────────────────────
 async function enrollNewEntities(supabase: any, flow: any, results: any, isBackfill: boolean = false) {
@@ -517,10 +586,10 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
     .eq("id", flow.id);
 }
 
-function getConnectedStartTriggerTagConfig(conditions: any): { tagIds: string[]; tagGroupId: string | null } {
+function getConnectedStartTriggerTagConfig(conditions: any): { tagIds: string[]; tagGroupIds: string[]; tagGroupId: string | null } {
   const canvasTriggers = conditions?.canvas_triggers || {};
   const customEdges = Array.isArray(conditions?.custom_edges) ? conditions.custom_edges : [];
-  const triggerEntries = Object.entries(canvasTriggers) as [string, { tagId?: string; tagIds?: string[]; behavior?: string }][];
+  const triggerEntries = Object.entries(canvasTriggers) as [string, { tagId?: string; tagIds?: string[]; tagGroupId?: string; behavior?: string; triggerValue?: string }][];
 
   if (triggerEntries.length > 0) {
     const connectedSourceIds = new Set(
@@ -529,29 +598,59 @@ function getConnectedStartTriggerTagConfig(conditions: any): { tagIds: string[];
         .filter(Boolean)
     );
     const connectedStartTagIds = new Set<string>();
+    const connectedStartTagGroupIds = new Set<string>();
 
     for (const [nodeId, trigger] of triggerEntries) {
       if ((trigger?.behavior || "start") !== "start") continue;
       if (!connectedSourceIds.has(nodeId)) continue;
+      // Only consider tag-added triggers for tag enrollment logic
+      if (trigger?.triggerValue && trigger.triggerValue !== "tag_added") continue;
+      if (trigger?.tagGroupId) {
+        connectedStartTagGroupIds.add(trigger.tagGroupId);
+        continue;
+      }
       const ids = trigger?.tagIds?.length ? trigger.tagIds : (trigger?.tagId ? [trigger.tagId] : []);
       ids.filter(Boolean).forEach((id) => connectedStartTagIds.add(id));
     }
 
-    return { tagIds: [...connectedStartTagIds], tagGroupId: null };
+    return {
+      tagIds: [...connectedStartTagIds],
+      tagGroupIds: [...connectedStartTagGroupIds],
+      tagGroupId: connectedStartTagGroupIds.size > 0 ? [...connectedStartTagGroupIds][0] : null,
+    };
   }
 
   const legacyTagId = conditions?.trigger_tag_id || null;
-  if (!legacyTagId) return { tagIds: [], tagGroupId: null };
+  if (!legacyTagId) return { tagIds: [], tagGroupIds: [], tagGroupId: null };
 
   if ((conditions?.trigger_tag_type || "tag") === "tag_group") {
-    return { tagIds: [], tagGroupId: legacyTagId };
+    return { tagIds: [], tagGroupIds: [legacyTagId], tagGroupId: legacyTagId };
   }
 
   const legacyTagIds = conditions?.trigger_tag_ids?.length
     ? conditions.trigger_tag_ids
     : [legacyTagId];
 
-  return { tagIds: legacyTagIds.filter(Boolean), tagGroupId: null };
+  return { tagIds: legacyTagIds.filter(Boolean), tagGroupIds: [], tagGroupId: null };
+}
+
+/** Returns the set of connected Start trigger lead-type filters keyed by triggerValue.
+ *  An empty string means "any change". */
+function getConnectedStartTriggerLeadTypes(conditions: any): { anyChange: boolean; specific: Set<string> } {
+  const canvasTriggers = conditions?.canvas_triggers || {};
+  const customEdges = Array.isArray(conditions?.custom_edges) ? conditions.custom_edges : [];
+  const connectedSourceIds = new Set(
+    (Array.isArray(customEdges) ? customEdges : []).map((e: any) => e?.source).filter(Boolean)
+  );
+  const result = { anyChange: false, specific: new Set<string>() };
+  for (const [nodeId, t] of Object.entries(canvasTriggers) as [string, any][]) {
+    if ((t?.behavior || "start") !== "start") continue;
+    if (t?.triggerValue !== "contact_type_changed") continue;
+    if (!connectedSourceIds.has(nodeId)) continue;
+    if (!t?.leadType) result.anyChange = true;
+    else result.specific.add(t.leadType);
+  }
+  return result;
 }
 
 /**
@@ -634,29 +733,28 @@ async function getEligibleContacts(
 
   if (hasEvent("tag_added")) {
     const triggerConfig = getConnectedStartTriggerTagConfig(flow.conditions || {});
-    console.log("[process-flows] tag_added trigger. connected start tags:", triggerConfig.tagIds.length, "tagGroupId:", triggerConfig.tagGroupId, "orgId:", orgId, "isBackfill:", isBackfill);
-    if (triggerConfig.tagGroupId || triggerConfig.tagIds.length > 0) {
-      let tagIdsToMatch: string[] = [];
+    console.log("[process-flows] tag_added trigger. tagIds:", triggerConfig.tagIds.length, "tagGroupIds:", triggerConfig.tagGroupIds.length, "orgId:", orgId, "isBackfill:", isBackfill);
+    if (triggerConfig.tagGroupIds.length > 0 || triggerConfig.tagIds.length > 0) {
+      const tagIdsToMatch = new Set<string>(triggerConfig.tagIds);
 
-      if (triggerConfig.tagGroupId) {
+      if (triggerConfig.tagGroupIds.length > 0) {
         const groupTags = await fetchPaginatedRows<{ id: string }>((from, to) =>
           supabase
             .from("tags")
             .select("id")
-            .eq("group_id", triggerConfig.tagGroupId)
+            .in("group_id", triggerConfig.tagGroupIds)
             .range(from, to)
         );
-        tagIdsToMatch = (groupTags || []).map((t: any) => t.id);
-      } else {
-        tagIdsToMatch = triggerConfig.tagIds;
+        (groupTags || []).forEach((t: any) => tagIdsToMatch.add(t.id));
       }
 
-      if (tagIdsToMatch.length > 0) {
+      const tagIdArr = [...tagIdsToMatch];
+      if (tagIdArr.length > 0) {
         const data = await fetchPaginatedRows<{ client_id: string; created_at: string }>((from, to) => {
           let query = supabase
             .from("contact_tags")
             .select("client_id, created_at, clients!inner(org_id)")
-            .in("tag_id", tagIdsToMatch)
+            .in("tag_id", tagIdArr)
             .eq("clients.org_id", orgId)
             .range(from, to);
           if (!isBackfill && flowCreatedAt) {
@@ -678,18 +776,24 @@ async function getEligibleContacts(
   }
 
   if (hasEvent("type_changed")) {
-    // type_changed is reactive — only the DB trigger fires it when client_type changes
-    // For backfill, return all contacts; otherwise none (trigger handles it)
+    // type_changed is reactive — DB trigger fires when client_type changes.
+    // For backfill, return contacts whose current client_type matches a configured
+    // lead-type filter (or all contacts if any "Any change" trigger is connected).
     if (isBackfill) {
-      const rows = await fetchPaginatedRows<{ id: string; created_at: string }>((from, to) =>
-        supabase
+      const leadCfg = getConnectedStartTriggerLeadTypes(flow.conditions || {});
+      const rows = await fetchPaginatedRows<{ id: string; created_at: string; client_type: string | null }>((from, to) => {
+        let q = supabase
           .from("clients")
-          .select("id, created_at")
+          .select("id, created_at, client_type")
           .eq("org_id", orgId)
-          .range(from, to)
-      );
+          .range(from, to);
+        if (!leadCfg.anyChange && leadCfg.specific.size > 0) {
+          q = q.in("client_type", [...leadCfg.specific]);
+        }
+        return q;
+      });
       for (const r of rows) {
-        if (!seen.has(r.id)) { seen.add(r.id); results.push(r); }
+        if (!seen.has(r.id)) { seen.add(r.id); results.push({ id: r.id, created_at: r.created_at }); }
       }
     }
   }

@@ -6,6 +6,7 @@ import { getTriggerDefV2, TRIGGER_COLORS } from "@/lib/flow-triggers-v2";
 
 const TRIGGER_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   contact_created: UserPlus,
+  contact_type_changed: UserPlus,
   tag_added: Tag,
   event_created_deleted: Calendar,
   booking_link_status: Link2,
@@ -19,13 +20,15 @@ const TRIGGER_ICONS: Record<string, React.ComponentType<{ className?: string }>>
  * with trigger-type color accents.
  */
 const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
-  const { triggerValue, behavior, label, subOption, tagName, tagNames, isConnected } = data as {
+  const { triggerValue, behavior, label, subOption, tagName, tagNames, tagGroupName, leadTypeLabel, isConnected } = data as {
     triggerValue: string;
     behavior: TriggerBehavior;
     label: string;
     subOption?: string;
     tagName?: string;
     tagNames?: string[];
+    tagGroupName?: string;
+    leadTypeLabel?: string;
     isConnected?: boolean;
   };
 
@@ -44,7 +47,11 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
     </div>
   ) : null;
 
-  const tagDisplay = displayTags.length > 0 ? (
+  const tagDisplay = tagGroupName ? (
+    <p className={`text-[10px] ${colors.text} truncate`}>Group: {tagGroupName}</p>
+  ) : leadTypeLabel ? (
+    <p className={`text-[10px] ${colors.text} truncate`}>→ {leadTypeLabel}</p>
+  ) : displayTags.length > 0 ? (
     displayTags.length <= 2
       ? <p className={`text-[10px] ${colors.text} truncate`}>Tags: {displayTags.join(", ")}</p>
       : <p className={`text-[10px] ${colors.text} truncate`}>{displayTags.length} tags selected</p>

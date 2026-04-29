@@ -15,13 +15,14 @@ export interface TriggerDefV2 {
   subOptionType?: "toggle" | "dropdown";
   subOptionLabel?: string;
   /** Whether this trigger needs a dynamic picker (e.g. tag selector) */
-  dynamicParam?: "tag_select";
+  dynamicParam?: "tag_select" | "tag_or_group_select" | "lead_type_select";
   dynamicLabel?: string;
 }
 
 /** Tailwind color classes per trigger type */
 export const TRIGGER_COLORS: Record<string, { text: string; bg: string; border: string; icon: string }> = {
   contact_created: { text: "text-violet-600", bg: "bg-violet-500/10", border: "border-violet-400/40", icon: "text-violet-500" },
+  contact_type_changed: { text: "text-amber-600", bg: "bg-amber-500/10", border: "border-amber-400/40", icon: "text-amber-500" },
   tag_added:       { text: "text-teal-600",   bg: "bg-teal-500/10",   border: "border-teal-400/40",   icon: "text-teal-500" },
   event_created_deleted: { text: "text-pink-600", bg: "bg-pink-500/10", border: "border-pink-400/40", icon: "text-pink-500" },
   booking_link_status:   { text: "text-sky-600",  bg: "bg-sky-500/10",  border: "border-sky-400/40",  icon: "text-sky-500" },
@@ -44,8 +45,17 @@ export const FLOW_TRIGGERS_V2: TriggerDefV2[] = [
     entity: "contact",
     dbEvent: "tag_added",
     color: "teal",
-    dynamicParam: "tag_select",
-    dynamicLabel: "Select which tag",
+    dynamicParam: "tag_or_group_select",
+    dynamicLabel: "Select tags or a tag group",
+  },
+  {
+    value: "contact_type_changed",
+    label: "Lead Type Changed",
+    entity: "contact",
+    dbEvent: "type_changed",
+    color: "amber",
+    dynamicParam: "lead_type_select",
+    dynamicLabel: "Trigger when changed to",
   },
   {
     value: "event_created_deleted",
