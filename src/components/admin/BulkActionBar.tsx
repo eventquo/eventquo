@@ -212,7 +212,7 @@ const BulkActionBar = ({
             </Button>
           )}
 
-          <button onClick={onClearSelection} className={`p-1.5 rounded-md ${mutedText} hover:${text} transition-colors`}>
+          <button onClick={onClearSelection} className={`hidden sm:block p-1.5 rounded-md ${mutedText} hover:${text} transition-colors`}>
             <X className="w-4 h-4" />
           </button>
         </div>
