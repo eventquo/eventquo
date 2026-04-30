@@ -223,6 +223,7 @@ const App = () => (
                 <Route path={ROUTES.help} element={<HelpCenter />} />
                 <Route path={ROUTES.blog} element={<Blog />} />
                 <Route path="/blog/:slug" element={<BlogPost />} />
+                <Route path="/tv" element={<TVDashboard />} />
 
                 {/* Legacy redirects */}
                 {Object.keys(REDIRECTS).map((oldPath) => (
