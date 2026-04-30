@@ -8155,6 +8155,149 @@ export type Database = {
           },
         ]
       }
+      tv_devices: {
+        Row: {
+          board_id: string | null
+          created_at: string
+          device_token_hash: string | null
+          id: string
+          last_seen_at: string | null
+          name: string | null
+          org_id: string | null
+          paired_at: string | null
+          pairing_code: string | null
+          pairing_expires_at: string | null
+          revoked_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          board_id?: string | null
+          created_at?: string
+          device_token_hash?: string | null
+          id?: string
+          last_seen_at?: string | null
+          name?: string | null
+          org_id?: string | null
+          paired_at?: string | null
+          pairing_code?: string | null
+          pairing_expires_at?: string | null
+          revoked_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          board_id?: string | null
+          created_at?: string
+          device_token_hash?: string | null
+          id?: string
+          last_seen_at?: string | null
+          name?: string | null
+          org_id?: string | null
+          paired_at?: string | null
+          pairing_code?: string | null
+          pairing_expires_at?: string | null
+          revoked_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tv_devices_board_id_fkey"
+            columns: ["board_id"]
+            isOneToOne: false
+            referencedRelation: "tv_goal_boards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tv_goal_boards: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          org_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          org_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          org_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      tv_goals: {
+        Row: {
+          board_id: string
+          color_theme: string
+          created_at: string
+          custom_from: string | null
+          custom_to: string | null
+          id: string
+          name: string
+          org_id: string
+          period: string
+          saved_filter_id: string | null
+          sort_order: number
+          target: number
+          updated_at: string
+        }
+        Insert: {
+          board_id: string
+          color_theme?: string
+          created_at?: string
+          custom_from?: string | null
+          custom_to?: string | null
+          id?: string
+          name: string
+          org_id: string
+          period?: string
+          saved_filter_id?: string | null
+          sort_order?: number
+          target?: number
+          updated_at?: string
+        }
+        Update: {
+          board_id?: string
+          color_theme?: string
+          created_at?: string
+          custom_from?: string | null
+          custom_to?: string | null
+          id?: string
+          name?: string
+          org_id?: string
+          period?: string
+          saved_filter_id?: string | null
+          sort_order?: number
+          target?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tv_goals_board_id_fkey"
+            columns: ["board_id"]
+            isOneToOne: false
+            referencedRelation: "tv_goal_boards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tv_goals_saved_filter_id_fkey"
+            columns: ["saved_filter_id"]
+            isOneToOne: false
+            referencedRelation: "saved_filters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_card_preferences: {
         Row: {
           hidden_cards: Json

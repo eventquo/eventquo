@@ -7,7 +7,7 @@ import {
   UserCog, Key, FileText, Percent, Building2, Users, ScrollText,
   ChevronLeft, ChevronRight, Tag, Layers, Mail, Receipt,
   Puzzle, GraduationCap, Mails, SlidersHorizontal, Plug,
-  ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio, BellRing, ClipboardList
+  ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio, BellRing, ClipboardList, Tv
 } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,7 @@ import WidgetConfigurator from "@/components/admin/WidgetConfigurator";
 import AlertSettings from "@/components/admin/AlertSettings";
 import TaskTemplatesSettings from "@/components/admin/TaskTemplatesSettings";
 import PersonaSettings from "@/components/admin/PersonaSettings";
+import TVDashboardSettings from "@/components/admin/TVDashboardSettings";
 
 interface SettingsSection {
   id: string;
@@ -66,6 +67,7 @@ const sections: SettingsSection[] = [
   { id: "custom_fields", label: "Custom Fields", description: "Add custom data points to contacts, vendors & events", icon: SlidersHorizontal, component: CustomFieldsSettings, pillar: "workflow" },
   { id: "agreements", label: "Agreement Templates", description: "Reusable contract templates for booking flows", icon: ScrollText, component: AgreementTemplatesSettings, pillar: "workflow" },
   { id: "task_templates", label: "Task Templates", description: "Reusable event task checklists with role-based assignments", icon: ClipboardList, component: TaskTemplatesSettings, pillar: "workflow" },
+  { id: "tv_dashboard", label: "TV Dashboard", description: "Display goal progress on a TV using your saved filters", icon: Tv, component: TVDashboardSettings, pillar: "workflow" },
 
   // Communications
   { id: "email_templates", label: "Message Templates", description: "Design reusable email, SMS & Social templates.", icon: Mail, component: EmailTemplatesSettings, pillar: "communications" },
