@@ -1,54 +1,105 @@
-## What's broken
+## TV Goals Dashboard
 
-I traced the problem on a real flow in your account ("Untitled Flow", folder with two actions: Change Lead Type → Change Pipeline Stage). For the affected enrollment:
+A full-screen, kiosk-style dashboard that you display on a TV. It shows goals (e.g. "5 trials today", "25 bookings this week") with big numbers, progress bars, and celebration animations when you hit them. Goals are tied to your existing **Saved Filters** so you can target any segment (trials, new contacts, vendors signed, etc.). Each TV is paired once with a 6-digit code — no awkward TV logins.
 
-- The contact's `client_type` is still `lead` (should have become `cold_lead`)
-- The contact's `pipeline_stage_id` is still null (no pipeline stage applied)
-- One step run was marked `completed`, the other `skipped`
-- Edge function log: `Enrollment 5a218f4e... is no longer active (status: completed), skipping run...`
+---
 
-There are two separate bugs causing this:
+### 1. Goal management (admin side)
 
-### Bug 1 — Steps run out of order, then enrollment is closed prematurely
+New page: **Admin → Settings → TV Dashboard** (or top-level "TVs" — confirm placement).
 
-In `supabase/functions/process-flows/index.ts`, the runner queries due step runs without an `ORDER BY sort_order`. When a folder produces multiple steps that all become due at the same `scheduled_at` (which is exactly what happens for instant actions like Change Lead Type / Change Pipeline Stage with `delayDays: 0`), Postgres returns them in arbitrary order.
+For each goal you configure:
+- **Name** (e.g. "Trials This Week")
+- **Saved filter** (dropdown of your existing saved filters across contacts/events/vendors)
+- **Target number** (e.g. 25)
+- **Period**: Daily / Weekly (Mon–Sun) / Monthly / Custom range
+- **Color theme** (matches existing widget themes)
+- **Display order**
 
-In your case the engine processed the second action first. After it finished, `scheduleNextStep` looked for any step with a higher `sort_order`, found none, and marked the enrollment `completed`. When the loop got to the first action, the `freshEnrollment.status !== "active"` check fired and the run was skipped — so Change Lead Type never executed.
+The "current count" is computed exactly like the existing `CustomWidgetCard` does — runs the saved filter, scoped to `org_id`, with a date filter applied for the period (e.g. `created_at >= start_of_week`).
 
-This affects any flow with two or more "instant" actions in the same folder (change lead type, change pipeline stage, add tag, remove tag, assign member, add note, webhook, send push, update contact).
+You can also create multiple **boards** (e.g. "Sales TV", "Ops TV") so different TVs can show different goal sets.
 
-### Bug 2 — Change Pipeline Stage was saved with an empty `stageId`
+### 2. TV pairing (no TV login needed)
 
-The stored config is `{ clientType: "cold_lead", stageId: "" }`. The handler returns early when `stageId` is empty, so even when this step did run it did nothing. The UI lets you save the action without picking a stage, so users get a silent no-op.
+```text
+TV browser                 Phone/laptop (logged in admin)
+-----------                ------------------------------
+Open /tv         →
+Shows code:                 Go to Settings → TV Dashboard
+"  482-913  "              → Click "Pair a TV"
+                           → Enter 482-913
+                           → Pick which board to show
+                           ← TV unlocks, starts showing goals
+```
 
-## Fix
+- TV gets a long-lived signed device token saved in `localStorage`. Re-pairs automatically on next load.
+- You can rename, see "last seen", switch board, or revoke any TV from the admin page.
+- No password ever touches the TV.
 
-### 1. Order due step runs by `sort_order`
+### 3. The TV display
 
-In `runScheduledSteps` (around line 1347), add `.order("flow_steps(sort_order)", { ascending: true })` to the query and also order by `scheduled_at` to keep deterministic execution. This guarantees that within an enrollment, steps execute in the canvas order.
+Full-screen dark layout, optimized for viewing across a room. One goal at a time, auto-rotating every ~12 seconds. Shows:
 
-### 2. Don't close an enrollment if earlier steps are still pending
+- Huge count (e.g. **17**) with the target ("of 25")
+- Big horizontal progress bar with smooth fill animation
+- Goal name + period label ("This Week" / "Today")
+- Sparkline of progress through the period
+- Org name + logo in corner
 
-In `scheduleNextStep` (around line 2483), before marking the enrollment `completed`, check whether the enrollment has any `scheduled` or `processing` step runs left. Only mark `completed` when there are truly no more pending runs. This is a belt-and-braces guard so the same race can't reappear from another path (e.g. the upfront backfill that pre-creates runs for all steps in a folder).
+When a goal is **hit (≥100%)**:
+- Confetti burst
+- "GOAL HIT 🎉" overlay
+- Progress bar pulses gold
+- Plays sound (optional, off by default — TVs are usually muted)
 
-### 3. Validate the Change Pipeline Stage config
+Counts auto-refresh every 60s. Realtime tick on the clock. Survives reloads & network blips.
 
-Two changes in `src/components/admin/flow-canvas/ActionConfigSidebar.tsx` (`ChangePipelineConfig`):
-- Show an inline warning when `stageId` is empty: "Pick a stage — the action will be skipped without one."
-- Mark the action as "incomplete" so it visually flags on the canvas.
+---
 
-Plus a small server-side log in `executeChangePipelineStage` so a missing `stageId` is visible in edge logs instead of silently returning.
+### Technical details
 
-### 4. One-time data fix for the existing broken enrollment
+**New tables**
+- `tv_goal_boards` — `id, org_id, name, created_by, created_at` (a board = a set of goals shown on one TV)
+- `tv_goals` — `id, board_id, org_id, name, saved_filter_id, target, period (daily|weekly|monthly|custom), custom_from, custom_to, color_theme, sort_order`
+- `tv_devices` — `id, org_id, board_id, name, device_token (hashed), pairing_code, pairing_expires_at, last_seen_at, paired_at, revoked_at`
 
-Mark the existing skipped/stuck enrollment back to `active` and re-queue the missed Change Lead Type run, so your test contact actually flips to `cold_lead` once you pick a pipeline stage. This is a small SQL update via the insert tool.
+All tables have RLS scoped to `org_id` via `get_user_org_id()` (existing pattern).
 
-## Files touched
+**Edge functions**
+- `tv-pair-start` — TV calls anonymously, gets a 6-digit code + pending device row (10 min expiry). Returns code + temp poll token.
+- `tv-pair-complete` — Admin (auth required) submits code + board_id, marks device paired, returns nothing to admin.
+- `tv-poll-pairing` — TV polls with temp poll token until paired; on success returns long-lived `device_token`.
+- `tv-board-data` — TV calls with `device_token`; verifies device, looks up board, runs each goal's saved filter (reusing `CustomWidgetCard`'s query logic moved into a shared util), returns `{ goals: [{ name, count, target, period, color, progressPct }] }`. No JWT, custom auth via device token.
 
-- `supabase/functions/process-flows/index.ts` — order-by fix + pending-runs guard + missing-stageId log
-- `src/components/admin/flow-canvas/ActionConfigSidebar.tsx` — inline validation for Change Pipeline Stage
-- One-time data correction for the affected enrollment
+**New routes**
+- `/tv` — public, full-screen. Shows pairing code if unpaired, otherwise the rotating goal display.
+- `/admin/settings/tv-dashboard` — manage boards, goals, paired TVs.
 
-## What you should do after the fix
+**Reused logic**
+- Filter→count query logic is currently inline in `CustomWidgetCard.tsx`. Extract to `src/lib/savedFilterCount.ts` so the edge function and the existing dashboard widget share one implementation. Add a `dateRange` parameter to scope by period.
 
-Open the Change Pipeline Stage action in the canvas and pick a stage from the dropdown. The action will then actually move the contact into that stage, and Change Lead Type will run before it as intended.
+**Period date math**
+- Daily: today 00:00 → now (org timezone — pull from `organizations` if present, else UTC)
+- Weekly: Monday 00:00 → now
+- Monthly: 1st of month 00:00 → now
+- Custom: explicit from/to
+
+**Display**
+- New page `src/pages/TVDashboard.tsx` + components in `src/components/tv/` (`GoalSlide.tsx`, `ProgressBar.tsx`, `ConfettiBurst.tsx`, `PairingScreen.tsx`).
+- Use `canvas-confetti` (small dep) for celebrations.
+- Auto-rotate via `setInterval`; refresh data every 60s; reconnect with backoff on errors.
+- Memoize "already celebrated this period" per goal in `localStorage` so confetti doesn't replay every refresh.
+
+**Security notes**
+- Device token is opaque random (32 bytes), stored hashed in DB, only the TV holds the plaintext.
+- `tv-board-data` is the only function the TV hits regularly — it returns aggregate counts only, never raw rows. So a stolen TV token only leaks the same numbers shown on screen.
+- Admin can revoke any device instantly.
+
+---
+
+### Out of scope (ask if you want these)
+- Multiple goals visible on screen at once (grid layout) — current plan is one-at-a-time rotating.
+- Historical goal performance charts / "you hit goal 4 weeks in a row".
+- Per-user (instead of org-wide) goal attribution / leaderboards.
+- Slack/email alert when a goal is hit.
