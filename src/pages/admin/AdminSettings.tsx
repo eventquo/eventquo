@@ -7,7 +7,7 @@ import {
   UserCog, Key, FileText, Percent, Building2, Users, ScrollText,
   ChevronLeft, ChevronRight, Tag, Layers, Mail, Receipt,
   Puzzle, GraduationCap, Mails, SlidersHorizontal, Plug,
-  ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio, BellRing, ClipboardList
+  ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio, BellRing, ClipboardList, Tv
 } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Button } from "@/components/ui/button";
