@@ -34,6 +34,7 @@ import WidgetConfigurator from "@/components/admin/WidgetConfigurator";
 import AlertSettings from "@/components/admin/AlertSettings";
 import TaskTemplatesSettings from "@/components/admin/TaskTemplatesSettings";
 import PersonaSettings from "@/components/admin/PersonaSettings";
+import TVDashboardSettings from "@/components/admin/TVDashboardSettings";
 
 interface SettingsSection {
   id: string;
