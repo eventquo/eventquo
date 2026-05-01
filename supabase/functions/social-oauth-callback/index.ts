@@ -3,36 +3,69 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const appUrl = Deno.env.get("APP_URL") ?? "";
+
+// Normalize APP_URL: ensure it has a scheme and no trailing slash
+function getAppUrl(): string {
+  let raw = (Deno.env.get("APP_URL") ?? "").trim();
+  if (!raw) return "https://eventquo.com";
+  if (!/^https?:\/\//i.test(raw)) raw = `https://${raw}`;
+  return raw.replace(/\/+$/, "");
+}
+
+function safeRedirect(target: string): Response {
+  try {
+    // Validate URL before handing to Response.redirect
+    new URL(target);
+    return Response.redirect(target, 302);
+  } catch (e) {
+    console.error("[SOCIAL-OAUTH] Invalid redirect URL:", target, e);
+    return new Response(
+      `OAuth callback completed but redirect URL is invalid: ${target}`,
+      { status: 500, headers: { "Content-Type": "text/plain" } }
+    );
+  }
+}
 
 Deno.serve(async (req) => {
+  const appUrl = getAppUrl();
+  const settingsUrl = `${appUrl}/admin/settings?section=connections`;
+
   const url = new URL(req.url);
   const code = url.searchParams.get("code");
   const stateRaw = url.searchParams.get("state");
-  const error = url.searchParams.get("error");
-  const errorDescription = url.searchParams.get("error_description");
+  const oauthError = url.searchParams.get("error");
+  const oauthErrorReason = url.searchParams.get("error_reason");
+  const oauthErrorDescription = url.searchParams.get("error_description");
 
-  const settingsUrl = `${appUrl}/admin/settings?section=connections`;
-
-  if (error) {
-    console.error("[SOCIAL-OAUTH] OAuth error:", error, errorDescription);
-    return Response.redirect(`${settingsUrl}&social_error=${encodeURIComponent(errorDescription || error)}`, 302);
-  }
-
-  if (!code || !stateRaw) {
-    return Response.redirect(`${settingsUrl}&social_error=${encodeURIComponent("Missing authorization code")}`, 302);
-  }
-
-  let state: { platform: string; userId: string; token: string };
-  try {
-    state = JSON.parse(atob(stateRaw));
-  } catch {
-    return Response.redirect(`${settingsUrl}&social_error=${encodeURIComponent("Invalid state")}`, 302);
-  }
-
-  const { platform, userId, token } = state;
+  console.log("[SOCIAL-OAUTH] Callback hit. Query params:", {
+    has_code: !!code,
+    has_state: !!stateRaw,
+    error: oauthError,
+    error_reason: oauthErrorReason,
+    error_description: oauthErrorDescription,
+    full_query: url.search,
+  });
 
   try {
+    if (oauthError) {
+      const msg = oauthErrorDescription || oauthErrorReason || oauthError;
+      console.error("[SOCIAL-OAUTH] Meta returned OAuth error:", msg);
+      return safeRedirect(`${settingsUrl}&social_error=${encodeURIComponent(msg)}`);
+    }
+
+    if (!code || !stateRaw) {
+      return safeRedirect(`${settingsUrl}&social_error=${encodeURIComponent("Missing authorization code")}`);
+    }
+
+    let state: { platform: string; userId: string; token: string };
+    try {
+      state = JSON.parse(atob(stateRaw));
+    } catch {
+      return safeRedirect(`${settingsUrl}&social_error=${encodeURIComponent("Invalid state")}`);
+    }
+
+    const { platform, userId, token } = state;
+
     // Verify user
     const anonClient = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: `Bearer ${token}` } },
@@ -57,7 +90,7 @@ Deno.serve(async (req) => {
     if (!roleData?.org_id) throw new Error("Not an admin");
     const orgId = roleData.org_id;
 
-    // Get Meta app credentials from social_integrations or secrets
+    // Get Meta app credentials
     const metaAppId = Deno.env.get("META_APP_ID");
     const metaAppSecret = Deno.env.get("META_APP_SECRET");
 
@@ -65,7 +98,7 @@ Deno.serve(async (req) => {
       throw new Error("Meta App credentials not configured");
     }
 
-    // Build callback URL
+    // Build callback URL (must match the one used to start OAuth)
     const callbackUrl = `${supabaseUrl}/functions/v1/social-oauth-callback`;
 
     // Exchange code for short-lived user token
@@ -105,7 +138,6 @@ Deno.serve(async (req) => {
       const pages = pagesData.data || [];
       if (pages.length === 0) throw new Error("No Facebook Pages found. Make sure your account manages at least one Page.");
 
-      // Use first page (users can change later)
       const page = pages[0];
 
       if (platform === "facebook") {
@@ -125,7 +157,6 @@ Deno.serve(async (req) => {
       }
 
       if (platform === "instagram") {
-        // Find page with Instagram business account
         const igPage = pages.find((p: any) => p.instagram_business_account) || page;
         const igAccountId = igPage.instagram_business_account?.id;
 
@@ -133,7 +164,6 @@ Deno.serve(async (req) => {
           throw new Error("No Instagram Business Account linked to your Facebook Pages. Connect your Instagram account to a Facebook Page first.");
         }
 
-        // Get IG account info
         const igRes = await fetch(
           `https://graph.facebook.com/v21.0/${igAccountId}?fields=name,username&access_token=${igPage.access_token}`
         );
@@ -156,20 +186,17 @@ Deno.serve(async (req) => {
     }
 
     if (platform === "whatsapp") {
-      // For WhatsApp, get WABA info
       const wabaRes = await fetch(
         `https://graph.facebook.com/v21.0/me/businesses?access_token=${longLivedToken}`
       );
       const wabaData = await wabaRes.json();
 
-      // Get WhatsApp Business Accounts
       const businesses = wabaData.data || [];
       let whatsappPhoneId = null;
       let wabAccountId = null;
       let pageName = "WhatsApp Business";
 
       if (businesses.length > 0) {
-        // Try to find WABA under the first business
         const bizId = businesses[0].id;
         const waAccountsRes = await fetch(
           `https://graph.facebook.com/v21.0/${bizId}/owned_whatsapp_business_accounts?access_token=${longLivedToken}`
@@ -179,7 +206,6 @@ Deno.serve(async (req) => {
         if (waAccounts.data && waAccounts.data.length > 0) {
           wabAccountId = waAccounts.data[0].id;
 
-          // Get phone numbers
           const phonesRes = await fetch(
             `https://graph.facebook.com/v21.0/${wabAccountId}/phone_numbers?access_token=${longLivedToken}`
           );
@@ -207,9 +233,9 @@ Deno.serve(async (req) => {
         }, { onConflict: "org_id,platform" });
     }
 
-    return Response.redirect(`${settingsUrl}&social_connected=${platform}`, 302);
-  } catch (err) {
-    console.error("[SOCIAL-OAUTH] Error:", err.message);
-    return Response.redirect(`${settingsUrl}&social_error=${encodeURIComponent(err.message)}`, 302);
+    return safeRedirect(`${settingsUrl}&social_connected=${platform}`);
+  } catch (err: any) {
+    console.error("[SOCIAL-OAUTH] Error:", err?.message ?? err);
+    return safeRedirect(`${settingsUrl}&social_error=${encodeURIComponent(err?.message ?? "Unknown error")}`);
   }
 });
