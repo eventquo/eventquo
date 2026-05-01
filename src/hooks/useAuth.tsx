@@ -277,6 +277,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signOut = async () => {
     clearOrgIdCache();
+    try {
+      const { clearCrmListState } = await import("@/hooks/useCrmListState");
+      clearCrmListState();
+    } catch {}
     await supabase.auth.signOut();
     window.location.href = "/auth";
   };
