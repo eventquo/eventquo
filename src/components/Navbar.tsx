@@ -370,18 +370,37 @@ const Navbar = () => {
             </Link>
           ))}
           {isLoggedIn ? (
-            <div className="space-y-3 pt-2 border-t border-border">
+            <div className="space-y-3 pt-3 border-t border-border">
+              <div className="flex items-center gap-3 px-1">
+                <Avatar size={40} />
+                <div className="min-w-0">
+                  <div className="text-sm font-sans font-semibold text-foreground truncate">{displayName}</div>
+                  <div className="text-[11px] font-sans tracking-wider uppercase text-muted-foreground">{roleLabel}</div>
+                </div>
+              </div>
               <Link
                 to={getDashboardLink()}
                 onClick={() => setOpen(false)}
-                className="block text-center px-6 py-2.5 bg-accent text-accent-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm"
+                className="flex items-center justify-center gap-2 px-6 py-2.5 bg-accent text-accent-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm"
               >
-                Dashboard
+                <LayoutDashboard className="w-4 h-4" />
+                Go to Dashboard
               </Link>
+              {getProfileLink() && (
+                <Link
+                  to={getProfileLink()!}
+                  onClick={() => setOpen(false)}
+                  className="flex items-center justify-center gap-2 px-6 py-2.5 border border-border text-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm"
+                >
+                  <UserCog className="w-4 h-4" />
+                  Profile Settings
+                </Link>
+              )}
               <button
                 onClick={() => { signOut(); setOpen(false); }}
-                className="block w-full text-center px-6 py-2.5 bg-muted text-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm"
+                className="flex items-center justify-center gap-2 w-full px-6 py-2.5 bg-muted text-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm"
               >
+                <LogOut className="w-4 h-4" />
                 Sign Out
               </button>
             </div>
