@@ -1103,7 +1103,11 @@ const AdminClientDetail = () => {
                             onClick={() => handleAssign(m.user_id)}
                             className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-left text-sm hover:bg-muted ${ownerId === m.user_id ? "bg-muted/50" : ""}`}
                           >
-                            <GravatarAvatar email={m.email || null} name={m.full_name} size={28} className="rounded-full" />
+                            {m.avatar_url ? (
+                              <img src={m.avatar_url} alt={m.full_name} className="w-7 h-7 rounded-full object-cover shrink-0" />
+                            ) : (
+                              <GravatarAvatar email={m.email || null} name={m.full_name} size={28} className="rounded-full" />
+                            )}
                             <span className="truncate">{m.full_name}</span>
                           </button>
                         ))}
