@@ -1,7 +1,44 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 const STORAGE_KEY_PREFIX = "eq-crm-list-state-";
 const SCROLL_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+// Cache the current auth user id synchronously so the storage key is stable
+// across renders. Falls back to "anon" before auth resolves.
+let cachedUserId: string | null = null;
+try {
+  // Best-effort sync read from supabase auth localStorage token
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i) || "";
+    if (k.startsWith("sb-") && k.endsWith("-auth-token")) {
+      const raw = localStorage.getItem(k);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        cachedUserId = parsed?.user?.id || parsed?.currentSession?.user?.id || null;
+        if (cachedUserId) break;
+      }
+    }
+  }
+} catch {}
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  cachedUserId = session?.user?.id ?? null;
+});
+
+const getUserScope = () => cachedUserId || "anon";
+
+/** Purge all CRM list state for the current/previous user. Call on sign-out. */
+export const clearCrmListState = () => {
+  try {
+    const toRemove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) || "";
+      if (k.startsWith(STORAGE_KEY_PREFIX)) toRemove.push(k);
+    }
+    toRemove.forEach(k => localStorage.removeItem(k));
+  } catch {}
+};
 
 interface PersistedState<F = Record<string, any>> {
   search: string;
@@ -29,7 +66,7 @@ export function useCrmListState<F extends Record<string, any> = Record<string, a
   section: string,
   defaults: { sectionTab: string; filters: F }
 ) {
-  const storageKey = `${STORAGE_KEY_PREFIX}${section}`;
+  const storageKey = `${STORAGE_KEY_PREFIX}${getUserScope()}-${section}`;
 
   const initial = (() => {
     try {
