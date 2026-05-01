@@ -1047,25 +1047,65 @@ const AdminClientDetail = () => {
                 </div>
               </div>
 
-              {/* Owner badge — top right */}
+              {/* Owner badge — top right (click to change) */}
               {(() => {
-                const ownerId = (client as any).owner_user_id;
-                if (!ownerId) return null;
-                const owner = orgMembers.find(m => m.user_id === ownerId);
-                const name = owner?.full_name || "Unknown";
+                const ownerId = (client as any).owner_user_id as string | null | undefined;
+                const owner = ownerId ? orgMembers.find(m => m.user_id === ownerId) : null;
+                const name = owner?.full_name || (ownerId ? "Unknown" : "Unassigned");
+                const handleAssign = async (newOwnerId: string | null) => {
+                  const { error } = await (supabase.from("clients").update({ owner_user_id: newOwnerId } as any).eq("id", clientId!) as any);
+                  if (error) {
+                    toast.error(`Failed to update owner: ${error.message}`);
+                  } else {
+                    toast.success(newOwnerId ? "Owner updated" : "Owner removed");
+                    fetchData();
+                  }
+                };
                 return (
-                  <div className="flex items-center gap-2 shrink-0 rounded-full border border-border bg-muted/30 pl-1 pr-3 py-1" title={`Owner: ${name}`}>
-                    <GravatarAvatar
-                      email={owner?.email || null}
-                      name={name}
-                      size={28}
-                      className="rounded-full"
-                    />
-                    <div className="flex flex-col leading-tight">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Owner</span>
-                      <span className="text-xs font-medium text-foreground truncate max-w-[140px]">{name}</span>
-                    </div>
-                  </div>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        className="flex items-center gap-2 shrink-0 rounded-full border border-border bg-muted/30 pl-1 pr-3 py-1 hover:bg-muted/60 transition-colors cursor-pointer"
+                        title={`Owner: ${name} — click to change`}
+                      >
+                        <GravatarAvatar
+                          email={owner?.email || null}
+                          name={name}
+                          size={28}
+                          className="rounded-full"
+                        />
+                        <div className="flex flex-col leading-tight text-left">
+                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Owner</span>
+                          <span className="text-xs font-medium text-foreground truncate max-w-[140px]">{name}</span>
+                        </div>
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent align="end" className="w-64 p-1">
+                      <div className="px-2 py-1.5 text-[10px] uppercase tracking-wider text-muted-foreground">Assign owner</div>
+                      <div className="max-h-72 overflow-y-auto">
+                        <button
+                          type="button"
+                          onClick={() => handleAssign(null)}
+                          className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-left text-sm hover:bg-muted ${!ownerId ? "bg-muted/50" : ""}`}
+                        >
+                          <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center text-muted-foreground text-xs">—</div>
+                          <span>Unassigned</span>
+                        </button>
+                        {orgMembers.map((m) => (
+                          <button
+                            key={m.user_id}
+                            type="button"
+                            onClick={() => handleAssign(m.user_id)}
+                            className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-left text-sm hover:bg-muted ${ownerId === m.user_id ? "bg-muted/50" : ""}`}
+                          >
+                            <GravatarAvatar email={m.email || null} name={m.full_name} size={28} className="rounded-full" />
+                            <span className="truncate">{m.full_name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 );
               })()}
             </div>
