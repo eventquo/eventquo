@@ -221,6 +221,59 @@ const BulkActionBar = ({
             </Button>
           )}
 
+          {assignOwnerTable && (
+            <Popover open={ownerOpen} onOpenChange={setOwnerOpen}>
+              <PopoverTrigger asChild>
+                <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center">
+                  <UserCog className="w-3.5 h-3.5" /> Assign Owner
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-64 p-2" align="center" side="top">
+                <Input
+                  placeholder="Search users…"
+                  value={ownerSearch}
+                  onChange={(e) => setOwnerSearch(e.target.value)}
+                  className="h-8 text-xs mb-2"
+                />
+                <div className="max-h-56 overflow-y-auto space-y-0.5">
+                  <button
+                    onClick={() => handleAssignOwner(null)}
+                    disabled={assigningOwner}
+                    className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors text-left hover:bg-muted text-muted-foreground disabled:opacity-50"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span className="flex-1">No Owner</span>
+                  </button>
+                  {orgMembers
+                    .filter((m) => m.full_name.toLowerCase().includes(ownerSearch.toLowerCase()))
+                    .map((m) => {
+                      const initials = m.full_name.split(" ").map((n) => n[0]).filter(Boolean).join("").toUpperCase().slice(0, 2);
+                      return (
+                        <button
+                          key={m.user_id}
+                          onClick={() => handleAssignOwner(m.user_id)}
+                          disabled={assigningOwner}
+                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors text-left hover:bg-muted text-foreground disabled:opacity-50"
+                        >
+                          {m.avatar_url ? (
+                            <img src={m.avatar_url} alt={m.full_name} className="w-6 h-6 rounded-full object-cover shrink-0" />
+                          ) : (
+                            <span className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-semibold shrink-0">
+                              {initials || "?"}
+                            </span>
+                          )}
+                          <span className="truncate flex-1">{m.full_name}</span>
+                        </button>
+                      );
+                    })}
+                  {orgMembers.length === 0 && (
+                    <p className="text-xs text-muted-foreground text-center py-2">No team members found</p>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
+          )}
+
           <Popover open={tagOpen} onOpenChange={setTagOpen}>
             <PopoverTrigger asChild>
               <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center">
