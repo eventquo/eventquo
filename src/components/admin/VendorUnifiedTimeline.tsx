@@ -117,6 +117,22 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
       });
     });
 
+    (emails || []).forEach((e: any) => {
+      const isOutbound = e.direction === "outbound";
+      const dateStr = e.sent_at || e.received_at || e.created_at;
+      const stripped = (e.body || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+      timeline.push({
+        id: `email-${e.id}`,
+        type: "note",
+        contact_name: contactNameMap[e.client_id] || "Unknown",
+        client_id: e.client_id,
+        title: `${isOutbound ? "✉️ Sent Email" : "📥 Received Email"} — ${e.subject || "(no subject)"}`,
+        subtitle: stripped.substring(0, 120) || null,
+        date: dateStr,
+        icon_type: "email",
+      });
+    });
+
     (vendorComms || []).forEach((c: any) => {
       timeline.push({
         id: `vcomm-${c.id}`,
