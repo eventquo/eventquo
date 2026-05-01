@@ -69,12 +69,39 @@ const BulkActionBar = ({
   hasSms = false,
   onMergeContacts,
   onCreateVendor,
+  assignOwnerTable,
+  onOwnerAssigned,
 }: BulkActionBarProps) => {
   const [tagSearch, setTagSearch] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
   const [applying, setApplying] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
   const [smsOpen, setSmsOpen] = useState(false);
+  const [ownerOpen, setOwnerOpen] = useState(false);
+  const [ownerSearch, setOwnerSearch] = useState("");
+  const [assigningOwner, setAssigningOwner] = useState(false);
+  const [orgMembers, setOrgMembers] = useState<{ user_id: string; full_name: string; email: string | null; avatar_url: string | null }[]>([]);
+
+  useEffect(() => {
+    if (!assignOwnerTable) return;
+    let cancelled = false;
+    (async () => {
+      const { data: orgId } = await supabase.rpc("get_user_org_id");
+      if (!orgId) return;
+      const { data: roles } = await (supabase.from("user_roles" as any).select("user_id").eq("org_id", orgId).in("role", ["admin", "staff"]) as any);
+      const userIds = [...new Set((roles || []).map((r: any) => r.user_id))] as string[];
+      if (userIds.length === 0) return;
+      const { data: profiles } = await supabase.from("profiles").select("id, full_name, first_name, last_name, email, avatar_url").in("id", userIds);
+      if (cancelled) return;
+      setOrgMembers((profiles || []).map((p: any) => ({
+        user_id: p.id,
+        full_name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "Unknown",
+        email: p.email,
+        avatar_url: p.avatar_url,
+      })));
+    })();
+    return () => { cancelled = true; };
+  }, [assignOwnerTable]);
 
   if (selectedCount === 0) return null;
 
