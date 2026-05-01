@@ -45,9 +45,7 @@ export default function TVDashboard() {
   const [pairing, setPairing] = useState<{ code: string; expires_at: string } | null>(null);
   const [data, setData] = useState<BoardData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [activeIdx, setActiveIdx] = useState(0);
   const [now, setNow] = useState(new Date());
-  const rotateRef = useRef<number | null>(null);
   const refreshRef = useRef<number | null>(null);
   const pollRef = useRef<number | null>(null);
 
@@ -127,14 +125,7 @@ export default function TVDashboard() {
     };
   }, [token]);
 
-  // Auto-rotate
-  useEffect(() => {
-    if (!data || data.goals.length <= 1) return;
-    rotateRef.current = window.setInterval(() => {
-      setActiveIdx((i) => (i + 1) % data.goals.length);
-    }, 12000);
-    return () => { if (rotateRef.current) window.clearInterval(rotateRef.current); };
-  }, [data]);
+  // (Auto-rotate removed — all goals shown together)
 
   // Trigger confetti when a goal hits ≥100% (once per period)
   useEffect(() => {
@@ -212,10 +203,17 @@ export default function TVDashboard() {
     );
   }
 
-  const goal = data.goals[Math.min(activeIdx, data.goals.length - 1)];
-  const pct = Math.min(100, goal.target > 0 ? (goal.count / goal.target) * 100 : 0);
-  const hit = goal.count >= goal.target && goal.target > 0;
-  const color = COLOR_HEX[goal.color_theme] || "#e2dad4";
+  // Pick a grid that fits all goals nicely
+  const n = data.goals.length;
+  const cols = n === 1 ? 1 : n === 2 ? 2 : n <= 4 ? 2 : n <= 9 ? 3 : 4;
+  const gridCls =
+    cols === 1 ? "grid-cols-1" :
+    cols === 2 ? "grid-cols-1 md:grid-cols-2" :
+    cols === 3 ? "grid-cols-1 md:grid-cols-2 xl:grid-cols-3" :
+                 "grid-cols-1 md:grid-cols-2 xl:grid-cols-4";
+  // Scale text down as goal count grows
+  const sizeTier: "xl" | "lg" | "md" | "sm" =
+    n === 1 ? "xl" : n <= 2 ? "lg" : n <= 4 ? "md" : "sm";
 
   return (
     <>
@@ -243,62 +241,79 @@ export default function TVDashboard() {
           </div>
         </div>
 
-        {/* Goal display */}
-        <div key={goal.id} className="min-h-screen flex flex-col items-center justify-center px-12 animate-fade-in">
-          <p className="text-sm md:text-base uppercase tracking-[0.4em] text-white/50 mb-6">
-            {PERIOD_LABEL[goal.period] || goal.period}
-          </p>
-          <h1 className="text-4xl md:text-6xl font-serif text-center mb-12 max-w-4xl">{goal.name}</h1>
-
-          <div className="flex items-baseline gap-4 mb-2">
-            <span
-              className="text-[14rem] md:text-[20rem] leading-none font-bold tabular-nums transition-all"
-              style={{ color: hit ? color : "#ffffff", textShadow: hit ? `0 0 60px ${color}80` : "none" }}
-            >
-              {goal.count.toLocaleString()}
-            </span>
+        {/* All goals grid */}
+        <div className="min-h-screen flex items-center justify-center px-8 pt-32 pb-12">
+          <div className={`grid ${gridCls} gap-8 w-full max-w-[1800px]`}>
+            {data.goals.map((g) => (
+              <GoalCard key={g.id} goal={g} sizeTier={sizeTier} />
+            ))}
           </div>
-          <p className="text-2xl md:text-3xl text-white/50 mb-12">of {goal.target.toLocaleString()}</p>
-
-          {/* Progress bar */}
-          <div className="w-full max-w-4xl">
-            <div className="h-6 md:h-8 bg-white/5 rounded-full overflow-hidden border border-white/10">
-              <div
-                className={`h-full rounded-full transition-all duration-1000 ease-out ${hit ? "animate-pulse" : ""}`}
-                style={{ width: `${pct}%`, background: hit ? color : `linear-gradient(90deg, ${color}80, ${color})` }}
-              />
-            </div>
-            <div className="flex justify-between mt-3 text-sm text-white/40">
-              <span>{Math.round(pct)}%</span>
-              <span>{Math.max(0, goal.target - goal.count).toLocaleString()} to go</span>
-            </div>
-          </div>
-
-          {hit && (
-            <div className="mt-12 animate-scale-in">
-              <p
-                className="text-3xl md:text-5xl font-serif tracking-wide"
-                style={{ color, textShadow: `0 0 40px ${color}` }}
-              >
-                🎉 GOAL HIT
-              </p>
-            </div>
-          )}
-
-          {/* Pagination dots */}
-          {data.goals.length > 1 && (
-            <div className="absolute bottom-12 flex gap-2">
-              {data.goals.map((_, i) => (
-                <div
-                  key={i}
-                  className={`h-1.5 rounded-full transition-all ${i === activeIdx ? "w-8 bg-white" : "w-1.5 bg-white/20"}`}
-                />
-              ))}
-            </div>
-          )}
         </div>
       </div>
     </>
+  );
+}
+
+function GoalCard({ goal, sizeTier }: { goal: Goal; sizeTier: "xl" | "lg" | "md" | "sm" }) {
+  const pct = Math.min(100, goal.target > 0 ? (goal.count / goal.target) * 100 : 0);
+  const hit = goal.count >= goal.target && goal.target > 0;
+  const color = COLOR_HEX[goal.color_theme] || "#e2dad4";
+
+  const numberCls =
+    sizeTier === "xl" ? "text-[12rem] md:text-[18rem]" :
+    sizeTier === "lg" ? "text-[8rem] md:text-[12rem]" :
+    sizeTier === "md" ? "text-[6rem] md:text-[8rem]" :
+                        "text-[4rem] md:text-[6rem]";
+  const titleCls =
+    sizeTier === "xl" ? "text-3xl md:text-5xl" :
+    sizeTier === "lg" ? "text-2xl md:text-4xl" :
+    sizeTier === "md" ? "text-xl md:text-3xl" :
+                        "text-lg md:text-2xl";
+  const targetCls =
+    sizeTier === "xl" ? "text-2xl md:text-3xl" :
+    sizeTier === "lg" ? "text-xl md:text-2xl" :
+                        "text-base md:text-xl";
+  const barCls = sizeTier === "sm" ? "h-3" : sizeTier === "md" ? "h-4" : "h-5 md:h-6";
+
+  return (
+    <div className="rounded-3xl border border-white/10 bg-white/[0.02] p-8 flex flex-col items-center text-center">
+      <p className="text-xs md:text-sm uppercase tracking-[0.4em] text-white/50 mb-3">
+        {PERIOD_LABEL[goal.period] || goal.period}
+      </p>
+      <h2 className={`${titleCls} font-serif mb-6`}>{goal.name}</h2>
+
+      <div className="flex items-baseline gap-3 mb-1">
+        <span
+          className={`${numberCls} leading-none font-bold tabular-nums transition-all`}
+          style={{ color: hit ? color : "#ffffff", textShadow: hit ? `0 0 60px ${color}80` : "none" }}
+        >
+          {goal.count.toLocaleString()}
+        </span>
+      </div>
+      <p className={`${targetCls} text-white/50 mb-6`}>of {goal.target.toLocaleString()}</p>
+
+      <div className="w-full">
+        <div className={`${barCls} bg-white/5 rounded-full overflow-hidden border border-white/10`}>
+          <div
+            className={`h-full rounded-full transition-all duration-1000 ease-out ${hit ? "animate-pulse" : ""}`}
+            style={{ width: `${pct}%`, background: hit ? color : `linear-gradient(90deg, ${color}80, ${color})` }}
+          />
+        </div>
+        <div className="flex justify-between mt-2 text-xs md:text-sm text-white/40">
+          <span>{Math.round(pct)}%</span>
+          <span>{Math.max(0, goal.target - goal.count).toLocaleString()} to go</span>
+        </div>
+      </div>
+
+      {hit && (
+        <p
+          className="mt-6 text-2xl md:text-3xl font-serif tracking-wide animate-scale-in"
+          style={{ color, textShadow: `0 0 40px ${color}` }}
+        >
+          🎉 GOAL HIT
+        </p>
+      )}
+    </div>
   );
 }
 
