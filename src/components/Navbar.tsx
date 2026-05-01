@@ -248,20 +248,52 @@ const Navbar = () => {
           ))}
 
           {isLoggedIn ? (
-            <div className="flex items-center gap-4">
-              <Link
-                to={getDashboardLink()}
-                className="px-5 py-2 bg-accent text-accent-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
-              >
-                Dashboard
-              </Link>
+            <div ref={accountRef} className="relative">
               <button
-                onClick={signOut}
-                className="flex items-center gap-1.5 text-sm font-sans font-medium tracking-widest uppercase text-muted-foreground hover:text-accent transition-colors"
+                onClick={() => { setAccountOpen(!accountOpen); setFeaturesOpen(false); setModesOpen(false); }}
+                className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full border border-border hover:border-accent transition-colors"
+                aria-label="My account"
               >
-                <LogOut className="w-4 h-4" />
-                Sign Out
+                <Avatar size={30} />
+                <span className="hidden lg:inline text-xs font-sans font-semibold tracking-wider uppercase text-foreground">
+                  My Account
+                </span>
+                <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${accountOpen ? "rotate-180" : ""}`} />
               </button>
+              {accountOpen && (
+                <div className="absolute top-full right-0 mt-2 w-64 bg-background border border-border rounded-md shadow-lg py-2 z-50">
+                  <div className="px-4 py-2.5 border-b border-border">
+                    <div className="text-sm font-sans font-semibold text-foreground truncate">{displayName}</div>
+                    <div className="text-[11px] font-sans tracking-wider uppercase text-muted-foreground mt-0.5">{roleLabel}</div>
+                  </div>
+                  <Link
+                    to={getDashboardLink()}
+                    onClick={() => setAccountOpen(false)}
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-sans font-medium text-foreground hover:bg-muted transition-colors"
+                  >
+                    <LayoutDashboard className="w-4 h-4" />
+                    Go to Dashboard
+                  </Link>
+                  {getProfileLink() && (
+                    <Link
+                      to={getProfileLink()!}
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-sans font-medium text-foreground hover:bg-muted transition-colors"
+                    >
+                      <UserCog className="w-4 h-4" />
+                      Profile Settings
+                    </Link>
+                  )}
+                  <div className="border-t border-border my-1" />
+                  <button
+                    onClick={() => { setAccountOpen(false); signOut(); }}
+                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-sans font-medium text-destructive hover:bg-destructive/10 transition-colors"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Sign Out
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <>
