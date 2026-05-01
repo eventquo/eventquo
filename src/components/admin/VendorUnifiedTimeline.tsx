@@ -69,6 +69,15 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
       .order("created_at", { ascending: false })
       .range(from, to)) : [];
 
+    // Fetch sent/received emails for linked contacts (these power the
+    // "SENT EMAIL" entries shown on the contact detail page).
+    const emails = contactIds.length > 0 ? await fetchAll<any>((from, to) => supabase
+      .from("emails")
+      .select("id, subject, body, sent_at, received_at, created_at, direction, client_id")
+      .in("client_id", contactIds)
+      .order("created_at", { ascending: false })
+      .range(from, to)) : [];
+
     // Fetch vendor's own communications
     const vendorComms = vendorId ? await fetchAll<any>((from, to) => supabase
       .from("vendor_communications")
