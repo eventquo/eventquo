@@ -127,14 +127,7 @@ export default function TVDashboard() {
     };
   }, [token]);
 
-  // Auto-rotate
-  useEffect(() => {
-    if (!data || data.goals.length <= 1) return;
-    rotateRef.current = window.setInterval(() => {
-      setActiveIdx((i) => (i + 1) % data.goals.length);
-    }, 12000);
-    return () => { if (rotateRef.current) window.clearInterval(rotateRef.current); };
-  }, [data]);
+  // (Auto-rotate removed — all goals shown together)
 
   // Trigger confetti when a goal hits ≥100% (once per period)
   useEffect(() => {
