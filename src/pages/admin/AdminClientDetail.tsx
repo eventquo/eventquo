@@ -1046,6 +1046,28 @@ const AdminClientDetail = () => {
                   <TagPicker entityType="contact" entityId={clientId!} />
                 </div>
               </div>
+
+              {/* Owner badge — top right */}
+              {(() => {
+                const ownerId = (client as any).owner_user_id;
+                if (!ownerId) return null;
+                const owner = orgMembers.find(m => m.user_id === ownerId);
+                const name = owner?.full_name || "Unknown";
+                return (
+                  <div className="flex items-center gap-2 shrink-0 rounded-full border border-border bg-muted/30 pl-1 pr-3 py-1" title={`Owner: ${name}`}>
+                    <GravatarAvatar
+                      email={owner?.email || null}
+                      name={name}
+                      size={28}
+                      className="rounded-full"
+                    />
+                    <div className="flex flex-col leading-tight">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Owner</span>
+                      <span className="text-xs font-medium text-foreground truncate max-w-[140px]">{name}</span>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Action Buttons Row */}
