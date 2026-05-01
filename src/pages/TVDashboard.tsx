@@ -45,9 +45,7 @@ export default function TVDashboard() {
   const [pairing, setPairing] = useState<{ code: string; expires_at: string } | null>(null);
   const [data, setData] = useState<BoardData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [activeIdx, setActiveIdx] = useState(0);
   const [now, setNow] = useState(new Date());
-  const rotateRef = useRef<number | null>(null);
   const refreshRef = useRef<number | null>(null);
   const pollRef = useRef<number | null>(null);
 
