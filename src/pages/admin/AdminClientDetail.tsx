@@ -1069,12 +1069,16 @@ const AdminClientDetail = () => {
                         className="flex items-center gap-2 shrink-0 rounded-full border border-border bg-muted/30 pl-1 pr-3 py-1 hover:bg-muted/60 transition-colors cursor-pointer"
                         title={`Owner: ${name} — click to change`}
                       >
-                        <GravatarAvatar
-                          email={owner?.email || null}
-                          name={name}
-                          size={28}
-                          className="rounded-full"
-                        />
+                        {owner?.avatar_url ? (
+                          <img src={owner.avatar_url} alt={name} className="w-7 h-7 rounded-full object-cover shrink-0" />
+                        ) : (
+                          <GravatarAvatar
+                            email={owner?.email || null}
+                            name={name}
+                            size={28}
+                            className="rounded-full"
+                          />
+                        )}
                         <div className="flex flex-col leading-tight text-left">
                           <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Owner</span>
                           <span className="text-xs font-medium text-foreground truncate max-w-[140px]">{name}</span>
@@ -1099,7 +1103,11 @@ const AdminClientDetail = () => {
                             onClick={() => handleAssign(m.user_id)}
                             className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-left text-sm hover:bg-muted ${ownerId === m.user_id ? "bg-muted/50" : ""}`}
                           >
-                            <GravatarAvatar email={m.email || null} name={m.full_name} size={28} className="rounded-full" />
+                            {m.avatar_url ? (
+                              <img src={m.avatar_url} alt={m.full_name} className="w-7 h-7 rounded-full object-cover shrink-0" />
+                            ) : (
+                              <GravatarAvatar email={m.email || null} name={m.full_name} size={28} className="rounded-full" />
+                            )}
                             <span className="truncate">{m.full_name}</span>
                           </button>
                         ))}
