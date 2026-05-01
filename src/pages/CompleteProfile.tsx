@@ -36,9 +36,16 @@ const CompleteProfile = () => {
   const passwordValid = useMemo(() => PASSWORD_RULES.every((r) => r.test(password)), [password]);
   const passwordsMatch = password === confirmPassword && confirmPassword.length > 0;
 
-  // Pre-fill from existing profile data and determine if user already has a password
+  // Pre-fill from existing profile data and determine if user already has a password.
+  // IMPORTANT: only run this once per user id — after the user sets their password,
+  // Supabase fires USER_UPDATED which would otherwise reset us back to the password step
+  // (the client cannot see identity_data.hashed_password, so detection is unreliable).
+  
   useEffect(() => {
     if (!user) return;
+    if ((window as any).__completeProfileInitFor === user.id) return;
+    (window as any).__completeProfileInitFor = user.id;
+
     const load = async () => {
       const { data } = await supabase
         .from("profiles")
@@ -52,19 +59,16 @@ const CompleteProfile = () => {
         if (data.avatar_url) setAvatarPreview(data.avatar_url);
       }
 
-      // Check if user has identities with a password (email provider)
-      const identities = user.identities || [];
-      const hasPassword = identities.some(
-        (i: any) => i.provider === "email" && i.identity_data?.hashed_password
-      );
+      const meta: any = user.user_metadata || {};
 
-      // If user signed up via invite link, they may not have set a password yet
-      // Check if they have logged in before (last_sign_in_at indicates prior login)
+      // Treat as needing password only if explicitly invited AND password not yet set in this flow.
+      const needsPassword = meta.admin_invite === true && meta.password_set !== true;
+
+      // Has logged in before (sign-in well after creation) — established user
       const hasSignedInBefore = user.last_sign_in_at && user.created_at &&
         new Date(user.last_sign_in_at).getTime() > new Date(user.created_at).getTime() + 60000;
 
-      if (hasPassword || hasSignedInBefore) {
-        // Existing user — skip password, go to profile
+      if (!needsPassword || hasSignedInBefore) {
         setIsExistingUser(true);
         setStep("profile");
       } else {
@@ -72,7 +76,8 @@ const CompleteProfile = () => {
       }
     };
     load();
-  }, [user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   // If user already has a password set and profile filled, redirect to dashboard
   useEffect(() => {
@@ -113,8 +118,14 @@ const CompleteProfile = () => {
     if (!passwordValid || !passwordsMatch) return;
     setSubmitting(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const { error } = await supabase.auth.updateUser({
+        password,
+        data: { password_set: true },
+      });
       if (error) throw error;
+      // Clear form so the password field doesn't sit populated, and advance.
+      setPassword("");
+      setConfirmPassword("");
       setStep("profile");
     } catch (e: any) {
       toast.error(e.message || "Failed to set password");
