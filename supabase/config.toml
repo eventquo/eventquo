@@ -3,6 +3,8 @@ project_id = "wbidlizbdvoqneagxddb"
 [functions]
   [functions.auth-email-hook]
     verify_jwt = false
+  [functions.social-oauth-callback]
+    verify_jwt = false
   [functions.twilio-media-proxy]
     verify_jwt = false
   [functions.inbound-email]
