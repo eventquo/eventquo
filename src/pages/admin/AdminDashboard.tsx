@@ -155,7 +155,6 @@ const AdminDashboard = () => {
       }
 
       const clientList = clients || [];
-      void clientList;
       const tripList = trips || [];
       const paymentList = payments || [];
 
