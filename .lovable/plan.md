@@ -1,57 +1,41 @@
-## Goal
+# Fix Meta (Messenger / IG / WhatsApp) OAuth Connection
 
-Stop auto-redirecting logged-in users away from the public marketing site. Instead, show their account state in the navbar so they can navigate to their dashboard on demand — but they can also browse the marketing site freely.
+## What's actually broken
 
-## Changes
+The Meta dashboard config in your screenshot is correct. The failure is in our callback edge function `social-oauth-callback`. Edge function logs show:
 
-### 1. `src/pages/Index.tsx` — remove the forced redirect
-
-Delete this block at the top of the `Index` component:
-
-```tsx
-const { user, role, loading } = useAuth();
-if (!loading && user && role) {
-  if (role === "super_admin" || role === "admin") return <Navigate to="/admin" replace />;
-  if (role === "vendor") return <Navigate to="/vendor-portal" replace />;
-  if (role === "staff") return <Navigate to="/staff" replace />;
-  if (role === "client") return <Navigate to="/portal" replace />;
-}
+```
+TypeError: Invalid URL: 'www.eventquo.com/admin/settings?section=connections&social_error=Missing%20authorization%20code'
 ```
 
-Also remove the now-unused `Navigate` and `useAuth` imports. Logged-in users will land on the homepage like everyone else.
+Two problems:
+1. The `APP_URL` secret is stored as `www.eventquo.com` (no `https://` scheme), so `Response.redirect(...)` crashes — you never get bounced back to settings, and you never see the real Meta error.
+2. Because of the crash, the actual Meta failure reason (likely an app-mode / permission issue) is being masked.
 
-### 2. `src/components/Navbar.tsx` — replace inline Dashboard/Sign Out with a "My Account" dropdown
+## Fix
 
-**Desktop (when logged in):**
-- Replace the current `Dashboard` button + `Sign Out` text link with a single trigger that shows:
-  - User's avatar (small circle, ~32px) — fall back to initials in a circle when no avatar
-  - Label "My Account" + chevron
-- Click opens a dropdown menu styled like the existing Features/Modes dropdowns (white bg, border, shadow), containing:
-  - User name (or email) + role label (small, muted) — header row, not clickable
-  - "Go to Dashboard" → `getDashboardLink()`
-  - "Profile Settings" → `/admin/profile` for admins, `/portal/profile` for clients, `/vendor-portal` otherwise (skip if no obvious profile route for that role)
-  - Divider
-  - "Sign Out" (with `LogOut` icon, destructive-tinted text)
+### 1. Harden `supabase/functions/social-oauth-callback/index.ts`
+- Normalize `APP_URL` at the top of the function: if it doesn't start with `http://` or `https://`, prepend `https://`. Also strip any trailing slash.
+- Wrap the entire handler in a try/catch that always returns a valid redirect (or a plain text 400 if even `APP_URL` is unusable) so we never crash the function.
+- Log the full incoming query string at the start of the handler so we can see exactly what Meta is sending back (code, error, error_reason, error_description).
 
-**Desktop (logged out):** unchanged — existing Sign In + Start Free Trial buttons stay.
+### 2. Update the `APP_URL` secret
+Change `APP_URL` from `www.eventquo.com` to `https://www.eventquo.com` (no trailing slash). I'll do this via the secrets tool once you approve.
 
-**Mobile menu (when logged in):** replace the Dashboard + Sign Out stacked buttons with:
-- A small "My Account" header row showing avatar + name
-- "Go to Dashboard" link (accent button)
-- "Profile Settings" link (ghost)
-- "Sign Out" button (muted)
+### 3. Re-test and read the real error
+After the fix, click Connect again. One of two things happens:
+- It works — done.
+- It fails — but this time you'll be redirected back to settings with a toast showing Meta's actual error message (e.g. "App not active", "permission not approved", "user not a tester", etc.). I'll then read the edge function logs to see the full payload and tell you the exact next step in Meta.
 
-**Mobile (logged out):** unchanged.
+## Likely follow-up (after we can see the real error)
 
-**Logo link:** keep the existing behavior where `client`/`vendor` logos point to their portal — it doesn't force a redirect, just changes where the logo links to. The user can still click "Home" in the nav to reach `/`.
+Based on the scopes we're requesting (`pages_messaging`, `instagram_manage_messages`, `whatsapp_business_messaging`, etc.), Meta typically requires:
+- The Facebook account doing the connecting must be listed under **App roles → Roles** (Admin, Developer, or Tester) while the app is in Development mode, OR the app must be in Live mode with those permissions submitted for App Review.
+- For Instagram: the IG account must be a Business/Creator account linked to a Facebook Page.
+- For WhatsApp: a WhatsApp Business Account must be created in Meta Business Manager and linked to the app.
 
-### 3. Avatar source
+We'll know which of these applies as soon as the redirect stops crashing.
 
-Fetch `avatar_url` and `full_name` from the `profiles` table once on mount when `user` is set, in a small `useEffect` inside Navbar. Cache locally with `useState`. Fall back to `user.user_metadata?.avatar_url` and `user.email` initial.
-
-## Files
-
-- `src/pages/Index.tsx` — remove redirect block + unused imports.
-- `src/components/Navbar.tsx` — add `MyAccountMenu` (desktop dropdown + mobile section), fetch profile avatar, keep all existing public links and dropdowns intact.
-
-No DB, no edge function, no route changes. Existing protected routes (`/admin`, `/portal`, etc.) stay unchanged — guarded users hitting those still get the right behavior.
+## Files touched
+- `supabase/functions/social-oauth-callback/index.ts` — normalize `APP_URL`, add try/catch, log query params
+- `APP_URL` secret — update value to include `https://`
