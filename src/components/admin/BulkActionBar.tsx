@@ -159,6 +159,27 @@ const BulkActionBar = ({
     toast.success(`Exported ${csvData.length} contacts`);
   };
 
+  const handleAssignOwner = async (ownerUserId: string | null) => {
+    if (!assignOwnerTable || selectedIds.length === 0) return;
+    setAssigningOwner(true);
+    const { error } = await (supabase.from(assignOwnerTable as any) as any)
+      .update({ owner_user_id: ownerUserId })
+      .in("id", selectedIds);
+    setAssigningOwner(false);
+    if (error) {
+      toast.error("Failed to assign owner");
+      return;
+    }
+    toast.success(
+      ownerUserId
+        ? `Assigned owner to ${selectedIds.length} contact${selectedIds.length === 1 ? "" : "s"}`
+        : `Cleared owner on ${selectedIds.length} contact${selectedIds.length === 1 ? "" : "s"}`
+    );
+    setOwnerOpen(false);
+    setOwnerSearch("");
+    onOwnerAssigned?.();
+  };
+
   const filteredTags = tags.filter(t =>
     t.name.toLowerCase().includes(tagSearch.toLowerCase())
   );
