@@ -40,7 +40,7 @@ const CompleteProfile = () => {
   // IMPORTANT: only run this once per user id — after the user sets their password,
   // Supabase fires USER_UPDATED which would otherwise reset us back to the password step
   // (the client cannot see identity_data.hashed_password, so detection is unreliable).
-  const initializedForUserId = (window as any).__completeProfileInitFor as string | undefined;
+  
   useEffect(() => {
     if (!user) return;
     if ((window as any).__completeProfileInitFor === user.id) return;
