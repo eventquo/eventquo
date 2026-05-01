@@ -1066,7 +1066,7 @@ const AdminClientDetail = () => {
                     <PopoverTrigger asChild>
                       <button
                         type="button"
-                        className="flex items-center gap-2 shrink-0 rounded-full border border-border bg-muted/30 pl-1 pr-3 py-1 hover:bg-muted/60 transition-colors cursor-pointer"
+                        className="flex items-center gap-2 shrink-0 rounded-full border border-white/30 bg-white/20 backdrop-blur-md pl-1 pr-3 py-1 shadow-sm hover:bg-white/30 hover:border-white/40 transition-all cursor-pointer"
                         title={`Owner: ${name} — click to change`}
                       >
                         {owner?.avatar_url ? (
