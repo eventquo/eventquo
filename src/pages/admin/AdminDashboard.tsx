@@ -11,6 +11,7 @@ import SystemMemoBanner from "@/components/admin/SystemMemoBanner";
 import PendingAgreementsBanner from "@/components/admin/PendingAgreementsBanner";
 import TodosWidget from "@/components/admin/TodosWidget";
 import EmailActivityWidget from "@/components/admin/EmailActivityWidget";
+import ConversationsWidget from "@/components/admin/ConversationsWidget";
 import AiRecapWidget from "@/components/admin/AiRecapWidget";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import CustomWidgetCard from "@/components/admin/CustomWidgetCard";
@@ -421,6 +422,8 @@ const AdminDashboard = () => {
         );
       case "email_activity":
         return <EmailActivityWidget />;
+      case "conversations":
+        return <ConversationsWidget />;
       case "quick_links":
         return (
           <div>
