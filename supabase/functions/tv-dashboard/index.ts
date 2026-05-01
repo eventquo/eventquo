@@ -196,12 +196,10 @@ Deno.serve(async (req) => {
     if (action === "pair_complete") {
       const authHeader = req.headers.get("Authorization");
       if (!authHeader) return json({ error: "Unauthorized" }, 401);
-      const userClient = createClient(SUPABASE_URL, ANON_KEY, {
-        global: { headers: { Authorization: authHeader } },
-      });
-      const { data: claims } = await userClient.auth.getClaims(authHeader.replace("Bearer ", ""));
-      if (!claims?.claims) return json({ error: "Unauthorized" }, 401);
-      const userId = claims.claims.sub as string;
+      const token = authHeader.replace("Bearer ", "");
+      const { data: userData, error: userErr } = await admin.auth.getUser(token);
+      if (userErr || !userData?.user) return json({ error: "Unauthorized" }, 401);
+      const userId = userData.user.id;
 
       const { data: roleRow } = await admin
         .from("user_roles")
