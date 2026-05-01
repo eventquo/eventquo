@@ -118,8 +118,14 @@ const CompleteProfile = () => {
     if (!passwordValid || !passwordsMatch) return;
     setSubmitting(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const { error } = await supabase.auth.updateUser({
+        password,
+        data: { password_set: true },
+      });
       if (error) throw error;
+      // Clear form so the password field doesn't sit populated, and advance.
+      setPassword("");
+      setConfirmPassword("");
       setStep("profile");
     } catch (e: any) {
       toast.error(e.message || "Failed to set password");
