@@ -72,13 +72,25 @@ const VendorLinkedContacts = ({ vendorId, vendorName, onContactsChange }: Vendor
   const openLinkDialog = async () => {
     if (!orgId) return;
     const linkedIds = contacts.map(c => c.client_id);
-    const { data } = await supabase
-      .from("clients")
-      .select("id, first_name, last_name, email, phone, client_type, company_name")
-      .eq("org_id", orgId)
-      .order("first_name");
 
-    const all = ((data || []) as AvailableContact[]).filter(c => !linkedIds.includes(c.id));
+    // Paginate to bypass the 1000-row default limit so newly created
+    // and older contacts both appear in the link dialog.
+    const PAGE = 1000;
+    const allRows: AvailableContact[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await supabase
+        .from("clients")
+        .select("id, first_name, last_name, email, phone, client_type, company_name")
+        .eq("org_id", orgId)
+        .order("first_name")
+        .range(from, from + PAGE - 1);
+      if (error) break;
+      const batch = (data || []) as AvailableContact[];
+      allRows.push(...batch);
+      if (batch.length < PAGE) break;
+    }
+
+    const all = allRows.filter(c => !linkedIds.includes(c.id));
     setAvailable(all);
 
     // Auto-suggest contacts whose company_name matches vendor name
