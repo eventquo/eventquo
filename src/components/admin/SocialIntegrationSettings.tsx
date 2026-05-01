@@ -31,24 +31,31 @@ const SocialIntegrationSettings = ({
 
   useEffect(() => {
     checkStatus();
+  }, []);
 
-    // Handle OAuth redirect results
+  useEffect(() => {
     const socialConnected = searchParams.get("social_connected");
     const socialError = searchParams.get("social_error");
 
     if (socialConnected === platform) {
       toast.success(`${title} connected successfully!`);
-      // Clean URL params
-      searchParams.delete("social_connected");
-      setSearchParams(searchParams, { replace: true });
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete("social_connected");
+      nextParams.delete("social_error");
+      setSearchParams(nextParams, { replace: true });
+      setConnecting(false);
       checkStatus();
+      return;
     }
+
     if (socialError) {
       toast.error(socialError);
-      searchParams.delete("social_error");
-      setSearchParams(searchParams, { replace: true });
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete("social_error");
+      setSearchParams(nextParams, { replace: true });
+      setConnecting(false);
     }
-  }, []);
+  }, [platform, searchParams, setSearchParams, title]);
 
   const checkStatus = async () => {
     setLoading(true);
