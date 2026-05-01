@@ -1,57 +1,53 @@
-# Fix the Meta OAuth “No Authorization Code” loop
+# Conversations Widget for Admin Dashboard
 
-## What’s happening
-The latest backend logs show Meta is still redirecting back with:
+Add a new dashboard widget that surfaces the **5 most recent inbound communications** across all channels — email, SMS, and client portal chat — in a single unified list.
 
-```text
-error_code=1349048
-error_message=Can't load URL: The domain of this URL isn't included in the app's domains...
-```
+## What the user sees
 
-So the real problem is still **Meta rejecting the redirect URL before issuing an authorization code**. The “No Authorization Code” message is only a fallback from our callback handler.
+A new card on the Admin Dashboard titled **"Recent Conversations"** with:
+- A channel icon (envelope / message bubble / phone) per row, color-coded
+- Sender name or address
+- A short snippet of the message (subject for email, body for SMS/chat)
+- Relative timestamp (e.g. "2h ago")
+- An unread dot if the message hasn't been read
+- Click a row → jump to the right place (Inbox for email, Messages for SMS, client chat for portal)
+- "View All →" link in the header pointing to `/admin/inbox`
 
-## What I found
-- The callback source code already has the correct parsing for Meta-style `error_code` and `error_message` query params.
-- The newest backend logs do **not** include those new fields in the logged object, which means the deployed callback is still effectively behaving like the old version or the running version hasn’t been refreshed yet.
-- Your screenshot of **App Domains** looks correct for the domain-name format. Those entries should **not** include `https://`.
-- This is being triggered from the published/custom-domain flow (`eventquo.com` referers show up in auth logs), so this is no longer just a preview-only issue.
+Filter chips at the top: **All · Email · SMS · Chat** so the user can narrow the channel without leaving the dashboard.
 
-## Plan
-### 1. Deploy the updated callback function
-- Redeploy `social-oauth-callback` so the live backend uses the version that understands `error_code` and `error_message`.
-- Re-check the function logs immediately after deploy to confirm the new log shape is live.
+The widget appears in the same grid as Email Activity / Todos / AI Recap and is reorderable + removable through the existing Customize Dashboard flow.
 
-### 2. Re-test on the published site only
-- Trigger the Meta connection flow from `https://www.eventquo.com`.
-- Confirm whether the user now gets Meta’s exact message surfaced in-app instead of “No Authorization Code”.
+## Data sources (inbound only)
 
-### 3. Inspect the exact OAuth URL we are sending to Meta
-- Capture the generated OAuth URL from `manage-social-integration`.
-- Verify the exact `client_id`, `redirect_uri`, and host being sent.
-- Confirm the redirect URI is exactly the backend callback URL and that no alternate hostname is being introduced.
+| Channel | Table | Filter |
+|---|---|---|
+| Email | `emails` | `direction = 'inbound'`, scoped by `user_id` |
+| SMS | `sms_log` | `direction = 'inbound'`, scoped by `org_id` |
+| Chat | `chat_messages` | `sender_role = 'client'`, joined to `clients` of the org |
 
-### 4. Narrow the remaining Meta configuration issue
-If Meta still returns the same domain rejection after the redeploy, verify the app-side Meta config against the exact live URL being used:
-- **App Domains** should contain only hostnames:
-  - `eventquo.com`
-  - `www.eventquo.com`
-  - `wbidlizbdvoqneagxddb.supabase.co`
-  - optionally `eventquo.lovable.app` if any published flow uses it
-- **Valid OAuth Redirect URIs** must contain the full callback URL with `https://`:
-  - `https://wbidlizbdvoqneagxddb.supabase.co/functions/v1/social-oauth-callback`
-- Confirm there are no typos, whitespace issues, duplicate apps, or a different Meta app being used than the one tied to `META_APP_ID`.
+Each source is queried for the last ~10 rows, merged in memory, sorted by timestamp desc, and the top 5 are displayed.
 
-### 5. If needed, add clearer diagnostics
-If the rejection persists, improve the OAuth start/callback diagnostics so the app can display:
-- the exact redirect URI sent to Meta
-- the current Meta app ID in use (masked except last chars if needed)
-- the raw Meta error code/message returned
+## Technical details
 
-## Expected result
-After this, one of two things will happen:
-1. The flow works and Meta returns a real authorization code.
-2. The flow still fails, but we’ll see the precise Meta rejection in the UI and logs instead of the misleading fallback, which will let us fix the final dashboard setting quickly.
+**New component:** `src/components/admin/ConversationsWidget.tsx`
+- Mirrors the structure of `EmailActivityWidget.tsx` (card chrome, filter chips, realtime channel)
+- Fetches in parallel from the three tables, normalizes into a common `ConversationEntry` shape `{ id, channel, sender, snippet, timestamp, unread, link }`
+- Subscribes to realtime `postgres_changes` on `emails`, `sms_log`, and `chat_messages` so new inbound items appear live
+- Empty state: friendly "No recent conversations" message
+- Uses `useOrgId()` for SMS/chat scoping and `auth.uid()` for emails (matching existing patterns)
 
-## Files involved
-- `supabase/functions/social-oauth-callback/index.ts`
-- `supabase/functions/manage-social-integration/index.ts`
+**Dashboard integration:** `src/pages/admin/AdminDashboard.tsx`
+- Import `ConversationsWidget`
+- Add a new case `"conversations"` in the widget renderer switch (next to `email_activity` around line 422)
+- Add `{ key: "conversations", ... }` to the default layout in `useDashboardLayout` so it ships visible by default for new users; existing users can add it via the "Add Widget" sheet
+
+**Layout registry:** `src/hooks/useDashboardLayout.ts`
+- Register the new widget key in the default card list and in the list of built-in (non-custom) widget keys so the customize dialog recognizes it.
+
+No database changes, no edge functions, no migrations required — all three tables already have RLS scoping admins to their org.
+
+## Out of scope
+
+- Inline reply from the widget (click-through to existing inbox/messages instead)
+- Voicemails, social DMs (no dedicated table today — can add later if a separate source emerges)
+- Marking as read from the widget
