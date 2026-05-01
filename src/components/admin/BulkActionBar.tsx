@@ -42,6 +42,10 @@ interface BulkActionBarProps {
   onMergeContacts?: (ids: string[]) => void;
   /** Open Create Vendor From Contacts dialog */
   onCreateVendor?: (ids: string[]) => void;
+  /** Enable Assign Owner action — table to update (e.g. "clients") with column "owner_user_id" updated for selected ids */
+  assignOwnerTable?: string;
+  /** Callback after owner assignment */
+  onOwnerAssigned?: () => void;
 }
 
 const BulkActionBar = ({
