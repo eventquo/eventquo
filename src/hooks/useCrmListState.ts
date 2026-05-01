@@ -66,7 +66,7 @@ export function useCrmListState<F extends Record<string, any> = Record<string, a
   section: string,
   defaults: { sectionTab: string; filters: F }
 ) {
-  const storageKey = `${STORAGE_KEY_PREFIX}${section}`;
+  const storageKey = `${STORAGE_KEY_PREFIX}${getUserScope()}-${section}`;
 
   const initial = (() => {
     try {
