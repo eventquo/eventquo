@@ -95,6 +95,47 @@ const Navbar = () => {
     return "/auth";
   };
 
+  const getProfileLink = () => {
+    if (role === "super_admin" || role === "admin") return "/admin/profile";
+    if (role === "client") return "/portal";
+    if (role === "vendor") return "/vendor-portal";
+    return null;
+  };
+
+  const displayName = profile.full_name || user?.email || "Account";
+  const roleLabel =
+    role === "super_admin" ? "Super Admin" :
+    role === "admin" ? "Admin" :
+    role === "vendor" ? "Vendor" :
+    role === "client" ? "Client" :
+    role === "staff" ? "Staff" :
+    role === "referrer" ? "Referrer" : "Member";
+
+  const initials = (() => {
+    const src = (profile.full_name || user?.email || "?").trim();
+    const parts = src.split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return src.slice(0, 2).toUpperCase();
+  })();
+
+  const Avatar = ({ size = 32 }: { size?: number }) => (
+    profile.avatar_url ? (
+      <img
+        src={profile.avatar_url}
+        alt={displayName}
+        className="rounded-full object-cover border border-border"
+        style={{ width: size, height: size }}
+      />
+    ) : (
+      <div
+        className="rounded-full bg-accent/20 text-accent flex items-center justify-center font-sans font-semibold border border-accent/30"
+        style={{ width: size, height: size, fontSize: size * 0.35 }}
+      >
+        {initials}
+      </div>
+    )
+  );
+
   const isModesActive = location.pathname.startsWith("/modes") || location.pathname === ROUTES.modes;
 
   return (
