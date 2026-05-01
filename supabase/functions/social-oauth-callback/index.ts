@@ -34,6 +34,8 @@ Deno.serve(async (req) => {
   const code = url.searchParams.get("code");
   const stateRaw = url.searchParams.get("state");
   const oauthError = url.searchParams.get("error");
+  const oauthErrorCode = url.searchParams.get("error_code");
+  const oauthErrorMessage = url.searchParams.get("error_message");
   const oauthErrorReason = url.searchParams.get("error_reason");
   const oauthErrorDescription = url.searchParams.get("error_description");
 
@@ -41,14 +43,16 @@ Deno.serve(async (req) => {
     has_code: !!code,
     has_state: !!stateRaw,
     error: oauthError,
+    error_code: oauthErrorCode,
+    error_message: oauthErrorMessage,
     error_reason: oauthErrorReason,
     error_description: oauthErrorDescription,
     full_query: url.search,
   });
 
   try {
-    if (oauthError) {
-      const msg = oauthErrorDescription || oauthErrorReason || oauthError;
+    if (oauthError || oauthErrorCode || oauthErrorMessage) {
+      const msg = oauthErrorMessage || oauthErrorDescription || oauthErrorReason || oauthError || `OAuth error ${oauthErrorCode}`;
       console.error("[SOCIAL-OAUTH] Meta returned OAuth error:", msg);
       return safeRedirect(`${settingsUrl}&social_error=${encodeURIComponent(msg)}`);
     }
