@@ -46,37 +46,52 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
   const fetchTimeline = useCallback(async () => {
     if (contactIds.length === 0 && !vendorId) { setEntries([]); setLoading(false); return; }
 
+    // Paginate (.range loop) to bypass the 1000-row PostgREST cap so the
+    // unified timeline shows the full history across all linked contacts.
+    const PAGE = 1000;
+    const fetchAll = async <T,>(builder: (from: number, to: number) => any): Promise<T[]> => {
+      const out: T[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await builder(from, from + PAGE - 1);
+        if (error) break;
+        const batch = (data || []) as T[];
+        out.push(...batch);
+        if (batch.length < PAGE) break;
+      }
+      return out;
+    };
+
     // Fetch communications/notes for linked contacts
-    const { data: comms } = contactIds.length > 0 ? await supabase
+    const comms = contactIds.length > 0 ? await fetchAll<any>((from, to) => supabase
       .from("client_comments")
       .select("id, content, created_at, comm_type, subject, client_id")
       .in("client_id", contactIds)
       .order("created_at", { ascending: false })
-      .limit(100) : { data: [] };
+      .range(from, to)) : [];
 
     // Fetch vendor's own communications
-    const { data: vendorComms } = vendorId ? await supabase
+    const vendorComms = vendorId ? await fetchAll<any>((from, to) => supabase
       .from("vendor_communications")
       .select("id, notes, comm_date, comm_type, subject")
       .eq("vendor_id", vendorId)
       .order("comm_date", { ascending: false })
-      .limit(100) : { data: [] };
+      .range(from, to)) : [];
 
     // Fetch appointments for linked contacts
-    const { data: appts } = contactIds.length > 0 ? await supabase
+    const appts = contactIds.length > 0 ? await fetchAll<any>((from, to) => supabase
       .from("appointments")
       .select("id, start_time, guest_name, guest_email, status, client_id")
       .in("client_id", contactIds)
       .order("start_time", { ascending: false })
-      .limit(50) : { data: [] };
+      .range(from, to)) : [];
 
     // Fetch payments for linked contacts
-    const { data: payments } = contactIds.length > 0 ? await (supabase
+    const payments = contactIds.length > 0 ? await fetchAll<any>((from, to) => (supabase
       .from("payments" as any)
       .select("id, amount, created_at, status, client_id")
       .in("client_id", contactIds)
       .order("created_at", { ascending: false })
-      .limit(50) as any) : { data: [] };
+      .range(from, to) as any)) : [];
 
     const timeline: TimelineEntry[] = [];
 
