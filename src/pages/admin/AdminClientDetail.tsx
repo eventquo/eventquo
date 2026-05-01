@@ -254,8 +254,8 @@ const AdminClientDetail = () => {
       const { data: roles } = await (supabase.from("user_roles" as any).select("user_id").eq("org_id", orgId).in("role", ["admin", "staff"]) as any);
       const userIds = [...new Set((roles || []).map((r: any) => r.user_id))] as string[];
       if (userIds.length > 0) {
-        const { data: profiles } = await supabase.from("profiles").select("id, full_name, first_name, last_name").in("id", userIds);
-        setOrgMembers((profiles || []).map((p: any) => ({ user_id: p.id, full_name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "Unknown" })));
+        const { data: profiles } = await supabase.from("profiles").select("id, full_name, first_name, last_name, avatar_url, email").in("id", userIds);
+        setOrgMembers((profiles || []).map((p: any) => ({ user_id: p.id, full_name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "Unknown", avatar_url: p.avatar_url, email: p.email })));
       }
     }
     const { data: primaryTrips } = await supabase.from("trips").select("*").eq("client_id", clientId).eq("org_id", orgId).order("start_date", { ascending: false });
