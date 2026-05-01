@@ -29,6 +29,7 @@ import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { useOrgModules, ModuleKey } from "@/hooks/useOrgModules";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
+import { prefetchAdminRoutes } from "@/lib/prefetchAdminRoutes";
 
 const allNavItems = [
   { to: "/admin", icon: LayoutDashboard, label: "Dashboard", end: true, sidebarKey: "dashboard" },
@@ -266,6 +267,10 @@ const AdminLayout = () => {
   }, [adminOrgId]);
 
   useEffect(() => { registerPWAIfAdmin(); }, []);
+
+  // Warm up admin route chunks during idle time so navigating between
+  // pages doesn't trigger a slow on-demand chunk download each click.
+  useEffect(() => { prefetchAdminRoutes(); }, []);
 
   const isMobile = useIsMobile();
 
