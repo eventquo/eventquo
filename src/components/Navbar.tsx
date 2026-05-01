@@ -31,9 +31,12 @@ const Navbar = () => {
   const [open, setOpen] = useState(false);
   const [featuresOpen, setFeaturesOpen] = useState(false);
   const [modesOpen, setModesOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [mobileModesOpen, setMobileModesOpen] = useState(false);
+  const [profile, setProfile] = useState<{ avatar_url: string | null; full_name: string | null }>({ avatar_url: null, full_name: null });
   const featuresRef = useRef<HTMLDivElement>(null);
   const modesRef = useRef<HTMLDivElement>(null);
+  const accountRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const { user, role, signOut } = useAuth();
 
@@ -45,10 +48,34 @@ const Navbar = () => {
       if (modesRef.current && !modesRef.current.contains(e.target as Node)) {
         setModesOpen(false);
       }
+      if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
+        setAccountOpen(false);
+      }
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setProfile({ avatar_url: null, full_name: null });
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("avatar_url, full_name")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (cancelled) return;
+      setProfile({
+        avatar_url: (data as any)?.avatar_url ?? (user.user_metadata as any)?.avatar_url ?? null,
+        full_name: (data as any)?.full_name ?? (user.user_metadata as any)?.full_name ?? null,
+      });
+    })();
+    return () => { cancelled = true; };
+  }, [user]);
 
   const links = [
     { to: "/", label: "Home" },
