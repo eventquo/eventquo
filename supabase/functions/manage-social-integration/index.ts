@@ -6,6 +6,28 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+function toBase64Url(input: string | Uint8Array) {
+  const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function createSignedState(payload: Record<string, unknown>, secret: string) {
+  const payloadJson = JSON.stringify(payload);
+  const payloadB64 = toBase64Url(payloadJson);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payloadB64));
+  const sigB64 = toBase64Url(new Uint8Array(signature));
+  return `${payloadB64}.${sigB64}`;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -56,7 +78,14 @@ Deno.serve(async (req) => {
       if (!metaAppId) throw new Error("Meta App not configured. Contact support.");
 
       const callbackUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/social-oauth-callback`;
-      const state = btoa(JSON.stringify({ platform, userId, token }));
+      const signingSecret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+      if (!signingSecret) throw new Error("OAuth state signing secret missing");
+
+      const state = await createSignedState({
+        platform,
+        userId,
+        exp: Date.now() + 10 * 60 * 1000,
+      }, signingSecret);
 
       let scopes = "";
       if (platform === "facebook") {
@@ -70,8 +99,15 @@ Deno.serve(async (req) => {
       const oauthUrl = `https://www.facebook.com/v21.0/dialog/oauth?` +
         `client_id=${metaAppId}` +
         `&redirect_uri=${encodeURIComponent(callbackUrl)}` +
+        `&response_type=code` +
         `&scope=${scopes}` +
         `&state=${encodeURIComponent(state)}`;
+
+      console.log("[MANAGE-SOCIAL-INTEGRATION] Generated OAuth URL", {
+        platform,
+        callbackUrl,
+        stateLength: state.length,
+      });
 
       return new Response(JSON.stringify({ url: oauthUrl }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
