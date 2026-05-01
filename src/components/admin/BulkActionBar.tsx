@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Mail, MessageSquare, Tag, Download, X, CheckSquare, Trash2, Eye, GitMerge, Building2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Mail, MessageSquare, Tag, Download, X, CheckSquare, Trash2, Eye, GitMerge, Building2, UserCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
@@ -42,6 +42,10 @@ interface BulkActionBarProps {
   onMergeContacts?: (ids: string[]) => void;
   /** Open Create Vendor From Contacts dialog */
   onCreateVendor?: (ids: string[]) => void;
+  /** Enable Assign Owner action — table to update (e.g. "clients") with column "owner_user_id" updated for selected ids */
+  assignOwnerTable?: string;
+  /** Callback after owner assignment */
+  onOwnerAssigned?: () => void;
 }
 
 const BulkActionBar = ({
@@ -65,12 +69,39 @@ const BulkActionBar = ({
   hasSms = false,
   onMergeContacts,
   onCreateVendor,
+  assignOwnerTable,
+  onOwnerAssigned,
 }: BulkActionBarProps) => {
   const [tagSearch, setTagSearch] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
   const [applying, setApplying] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
   const [smsOpen, setSmsOpen] = useState(false);
+  const [ownerOpen, setOwnerOpen] = useState(false);
+  const [ownerSearch, setOwnerSearch] = useState("");
+  const [assigningOwner, setAssigningOwner] = useState(false);
+  const [orgMembers, setOrgMembers] = useState<{ user_id: string; full_name: string; email: string | null; avatar_url: string | null }[]>([]);
+
+  useEffect(() => {
+    if (!assignOwnerTable) return;
+    let cancelled = false;
+    (async () => {
+      const { data: orgId } = await supabase.rpc("get_user_org_id");
+      if (!orgId) return;
+      const { data: roles } = await (supabase.from("user_roles" as any).select("user_id").eq("org_id", orgId).in("role", ["admin", "staff"]) as any);
+      const userIds = [...new Set((roles || []).map((r: any) => r.user_id))] as string[];
+      if (userIds.length === 0) return;
+      const { data: profiles } = await supabase.from("profiles").select("id, full_name, first_name, last_name, email, avatar_url").in("id", userIds);
+      if (cancelled) return;
+      setOrgMembers((profiles || []).map((p: any) => ({
+        user_id: p.id,
+        full_name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "Unknown",
+        email: p.email,
+        avatar_url: p.avatar_url,
+      })));
+    })();
+    return () => { cancelled = true; };
+  }, [assignOwnerTable]);
 
   if (selectedCount === 0) return null;
 
@@ -128,6 +159,27 @@ const BulkActionBar = ({
     toast.success(`Exported ${csvData.length} contacts`);
   };
 
+  const handleAssignOwner = async (ownerUserId: string | null) => {
+    if (!assignOwnerTable || selectedIds.length === 0) return;
+    setAssigningOwner(true);
+    const { error } = await (supabase.from(assignOwnerTable as any) as any)
+      .update({ owner_user_id: ownerUserId })
+      .in("id", selectedIds);
+    setAssigningOwner(false);
+    if (error) {
+      toast.error("Failed to assign owner");
+      return;
+    }
+    toast.success(
+      ownerUserId
+        ? `Assigned owner to ${selectedIds.length} contact${selectedIds.length === 1 ? "" : "s"}`
+        : `Cleared owner on ${selectedIds.length} contact${selectedIds.length === 1 ? "" : "s"}`
+    );
+    setOwnerOpen(false);
+    setOwnerSearch("");
+    onOwnerAssigned?.();
+  };
+
   const filteredTags = tags.filter(t =>
     t.name.toLowerCase().includes(tagSearch.toLowerCase())
   );
@@ -167,6 +219,59 @@ const BulkActionBar = ({
             <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={() => setSmsOpen(true)}>
               <MessageSquare className="w-3.5 h-3.5" /> SMS All
             </Button>
+          )}
+
+          {assignOwnerTable && (
+            <Popover open={ownerOpen} onOpenChange={setOwnerOpen}>
+              <PopoverTrigger asChild>
+                <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center">
+                  <UserCog className="w-3.5 h-3.5" /> Assign Owner
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-64 p-2" align="center" side="top">
+                <Input
+                  placeholder="Search users…"
+                  value={ownerSearch}
+                  onChange={(e) => setOwnerSearch(e.target.value)}
+                  className="h-8 text-xs mb-2"
+                />
+                <div className="max-h-56 overflow-y-auto space-y-0.5">
+                  <button
+                    onClick={() => handleAssignOwner(null)}
+                    disabled={assigningOwner}
+                    className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors text-left hover:bg-muted text-muted-foreground disabled:opacity-50"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span className="flex-1">No Owner</span>
+                  </button>
+                  {orgMembers
+                    .filter((m) => m.full_name.toLowerCase().includes(ownerSearch.toLowerCase()))
+                    .map((m) => {
+                      const initials = m.full_name.split(" ").map((n) => n[0]).filter(Boolean).join("").toUpperCase().slice(0, 2);
+                      return (
+                        <button
+                          key={m.user_id}
+                          onClick={() => handleAssignOwner(m.user_id)}
+                          disabled={assigningOwner}
+                          className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors text-left hover:bg-muted text-foreground disabled:opacity-50"
+                        >
+                          {m.avatar_url ? (
+                            <img src={m.avatar_url} alt={m.full_name} className="w-6 h-6 rounded-full object-cover shrink-0" />
+                          ) : (
+                            <span className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-semibold shrink-0">
+                              {initials || "?"}
+                            </span>
+                          )}
+                          <span className="truncate flex-1">{m.full_name}</span>
+                        </button>
+                      );
+                    })}
+                  {orgMembers.length === 0 && (
+                    <p className="text-xs text-muted-foreground text-center py-2">No team members found</p>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
           )}
 
           <Popover open={tagOpen} onOpenChange={setTagOpen}>

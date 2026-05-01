@@ -1337,6 +1337,8 @@ const AdminClients = () => {
         hasSms={addons.communication_hub}
         onMergeContacts={(ids) => setMergeIds(ids)}
         onCreateVendor={(ids) => setVendorIds(ids)}
+        assignOwnerTable="clients"
+        onOwnerAssigned={() => { setSelectedIds(new Set()); fetchClients(); }}
       />
 
       <DeletingContactOverlay

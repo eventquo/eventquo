@@ -135,7 +135,7 @@ const AdminClientDetail = () => {
   const [showCompleted, setShowCompleted] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "", location: "", company_name: "", instagram: "", facebook: "", x_handle: "", linkedin: "", tiktok: "", website: "", address: "", owner_user_id: "" });
-  const [orgMembers, setOrgMembers] = useState<{ user_id: string; full_name: string }[]>([]);
+  const [orgMembers, setOrgMembers] = useState<{ user_id: string; full_name: string; avatar_url?: string | null; email?: string | null }[]>([]);
   // Social DM dialog state
   const [socialDm, setSocialDm] = useState<{ platform: "instagram" | "facebook" | "x" | "linkedin"; handle: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -254,8 +254,8 @@ const AdminClientDetail = () => {
       const { data: roles } = await (supabase.from("user_roles" as any).select("user_id").eq("org_id", orgId).in("role", ["admin", "staff"]) as any);
       const userIds = [...new Set((roles || []).map((r: any) => r.user_id))] as string[];
       if (userIds.length > 0) {
-        const { data: profiles } = await supabase.from("profiles").select("id, full_name, first_name, last_name").in("id", userIds);
-        setOrgMembers((profiles || []).map((p: any) => ({ user_id: p.id, full_name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "Unknown" })));
+        const { data: profiles } = await supabase.from("profiles").select("id, full_name, first_name, last_name, avatar_url, email").in("id", userIds);
+        setOrgMembers((profiles || []).map((p: any) => ({ user_id: p.id, full_name: p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "Unknown", avatar_url: p.avatar_url, email: p.email })));
       }
     }
     const { data: primaryTrips } = await supabase.from("trips").select("*").eq("client_id", clientId).eq("org_id", orgId).order("start_date", { ascending: false });
@@ -903,11 +903,6 @@ const AdminClientDetail = () => {
                       <MapPin className="w-3.5 h-3.5" /> {(client as any).address}
                     </span>
                   )}
-                  {(client as any).owner_user_id && orgMembers.length > 0 && (
-                    <span className="flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5" /> Owner: {orgMembers.find(m => m.user_id === (client as any).owner_user_id)?.full_name || "Unknown"}
-                    </span>
-                  )}
                   {(client as any).source && (
                     <span className="text-xs">Source: {(client as any).source}</span>
                   )}
@@ -1051,6 +1046,28 @@ const AdminClientDetail = () => {
                   <TagPicker entityType="contact" entityId={clientId!} />
                 </div>
               </div>
+
+              {/* Owner badge — top right */}
+              {(() => {
+                const ownerId = (client as any).owner_user_id;
+                if (!ownerId) return null;
+                const owner = orgMembers.find(m => m.user_id === ownerId);
+                const name = owner?.full_name || "Unknown";
+                return (
+                  <div className="flex items-center gap-2 shrink-0 rounded-full border border-border bg-muted/30 pl-1 pr-3 py-1" title={`Owner: ${name}`}>
+                    <GravatarAvatar
+                      email={owner?.email || null}
+                      name={name}
+                      size={28}
+                      className="rounded-full"
+                    />
+                    <div className="flex flex-col leading-tight">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Owner</span>
+                      <span className="text-xs font-medium text-foreground truncate max-w-[140px]">{name}</span>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Action Buttons Row */}
