@@ -1,41 +1,57 @@
-# Fix Meta (Messenger / IG / WhatsApp) OAuth Connection
+# Fix the Meta OAuth “No Authorization Code” loop
 
-## What's actually broken
+## What’s happening
+The latest backend logs show Meta is still redirecting back with:
 
-The Meta dashboard config in your screenshot is correct. The failure is in our callback edge function `social-oauth-callback`. Edge function logs show:
-
+```text
+error_code=1349048
+error_message=Can't load URL: The domain of this URL isn't included in the app's domains...
 ```
-TypeError: Invalid URL: 'www.eventquo.com/admin/settings?section=connections&social_error=Missing%20authorization%20code'
-```
 
-Two problems:
-1. The `APP_URL` secret is stored as `www.eventquo.com` (no `https://` scheme), so `Response.redirect(...)` crashes — you never get bounced back to settings, and you never see the real Meta error.
-2. Because of the crash, the actual Meta failure reason (likely an app-mode / permission issue) is being masked.
+So the real problem is still **Meta rejecting the redirect URL before issuing an authorization code**. The “No Authorization Code” message is only a fallback from our callback handler.
 
-## Fix
+## What I found
+- The callback source code already has the correct parsing for Meta-style `error_code` and `error_message` query params.
+- The newest backend logs do **not** include those new fields in the logged object, which means the deployed callback is still effectively behaving like the old version or the running version hasn’t been refreshed yet.
+- Your screenshot of **App Domains** looks correct for the domain-name format. Those entries should **not** include `https://`.
+- This is being triggered from the published/custom-domain flow (`eventquo.com` referers show up in auth logs), so this is no longer just a preview-only issue.
 
-### 1. Harden `supabase/functions/social-oauth-callback/index.ts`
-- Normalize `APP_URL` at the top of the function: if it doesn't start with `http://` or `https://`, prepend `https://`. Also strip any trailing slash.
-- Wrap the entire handler in a try/catch that always returns a valid redirect (or a plain text 400 if even `APP_URL` is unusable) so we never crash the function.
-- Log the full incoming query string at the start of the handler so we can see exactly what Meta is sending back (code, error, error_reason, error_description).
+## Plan
+### 1. Deploy the updated callback function
+- Redeploy `social-oauth-callback` so the live backend uses the version that understands `error_code` and `error_message`.
+- Re-check the function logs immediately after deploy to confirm the new log shape is live.
 
-### 2. Update the `APP_URL` secret
-Change `APP_URL` from `www.eventquo.com` to `https://www.eventquo.com` (no trailing slash). I'll do this via the secrets tool once you approve.
+### 2. Re-test on the published site only
+- Trigger the Meta connection flow from `https://www.eventquo.com`.
+- Confirm whether the user now gets Meta’s exact message surfaced in-app instead of “No Authorization Code”.
 
-### 3. Re-test and read the real error
-After the fix, click Connect again. One of two things happens:
-- It works — done.
-- It fails — but this time you'll be redirected back to settings with a toast showing Meta's actual error message (e.g. "App not active", "permission not approved", "user not a tester", etc.). I'll then read the edge function logs to see the full payload and tell you the exact next step in Meta.
+### 3. Inspect the exact OAuth URL we are sending to Meta
+- Capture the generated OAuth URL from `manage-social-integration`.
+- Verify the exact `client_id`, `redirect_uri`, and host being sent.
+- Confirm the redirect URI is exactly the backend callback URL and that no alternate hostname is being introduced.
 
-## Likely follow-up (after we can see the real error)
+### 4. Narrow the remaining Meta configuration issue
+If Meta still returns the same domain rejection after the redeploy, verify the app-side Meta config against the exact live URL being used:
+- **App Domains** should contain only hostnames:
+  - `eventquo.com`
+  - `www.eventquo.com`
+  - `wbidlizbdvoqneagxddb.supabase.co`
+  - optionally `eventquo.lovable.app` if any published flow uses it
+- **Valid OAuth Redirect URIs** must contain the full callback URL with `https://`:
+  - `https://wbidlizbdvoqneagxddb.supabase.co/functions/v1/social-oauth-callback`
+- Confirm there are no typos, whitespace issues, duplicate apps, or a different Meta app being used than the one tied to `META_APP_ID`.
 
-Based on the scopes we're requesting (`pages_messaging`, `instagram_manage_messages`, `whatsapp_business_messaging`, etc.), Meta typically requires:
-- The Facebook account doing the connecting must be listed under **App roles → Roles** (Admin, Developer, or Tester) while the app is in Development mode, OR the app must be in Live mode with those permissions submitted for App Review.
-- For Instagram: the IG account must be a Business/Creator account linked to a Facebook Page.
-- For WhatsApp: a WhatsApp Business Account must be created in Meta Business Manager and linked to the app.
+### 5. If needed, add clearer diagnostics
+If the rejection persists, improve the OAuth start/callback diagnostics so the app can display:
+- the exact redirect URI sent to Meta
+- the current Meta app ID in use (masked except last chars if needed)
+- the raw Meta error code/message returned
 
-We'll know which of these applies as soon as the redirect stops crashing.
+## Expected result
+After this, one of two things will happen:
+1. The flow works and Meta returns a real authorization code.
+2. The flow still fails, but we’ll see the precise Meta rejection in the UI and logs instead of the misleading fallback, which will let us fix the final dashboard setting quickly.
 
-## Files touched
-- `supabase/functions/social-oauth-callback/index.ts` — normalize `APP_URL`, add try/catch, log query params
-- `APP_URL` secret — update value to include `https://`
+## Files involved
+- `supabase/functions/social-oauth-callback/index.ts`
+- `supabase/functions/manage-social-integration/index.ts`
