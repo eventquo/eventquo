@@ -26,6 +26,40 @@ function safeRedirect(target: string): Response {
   }
 }
 
+function fromBase64Url(input: string): string {
+  const padded = input.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((input.length + 3) % 4);
+  return atob(padded);
+}
+
+async function verifySignedState(state: string, secret: string) {
+  const [payloadB64, sigB64] = state.split(".");
+  if (!payloadB64 || !sigB64) {
+    throw new Error("Invalid state");
+  }
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+
+  const sigBinary = Uint8Array.from(fromBase64Url(sigB64), (char) => char.charCodeAt(0));
+  const verified = await crypto.subtle.verify(
+    "HMAC",
+    key,
+    sigBinary,
+    new TextEncoder().encode(payloadB64)
+  );
+
+  if (!verified) {
+    throw new Error("Invalid state signature");
+  }
+
+  return JSON.parse(fromBase64Url(payloadB64));
+}
+
 Deno.serve(async (req) => {
   const appUrl = getAppUrl();
   const settingsUrl = `${appUrl}/admin/settings?section=connections`;
@@ -61,22 +95,18 @@ Deno.serve(async (req) => {
       return safeRedirect(`${settingsUrl}&social_error=${encodeURIComponent("Missing authorization code")}`);
     }
 
-    let state: { platform: string; userId: string; token: string };
+    let state: { platform: string; userId: string; exp: number };
     try {
-      state = JSON.parse(atob(stateRaw));
+      const signingSecret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+      if (!signingSecret) throw new Error("OAuth state signing secret missing");
+      state = await verifySignedState(stateRaw, signingSecret);
     } catch {
       return safeRedirect(`${settingsUrl}&social_error=${encodeURIComponent("Invalid state")}`);
     }
 
-    const { platform, userId, token } = state;
-
-    // Verify user
-    const anonClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: `Bearer ${token}` } },
-    });
-    const { data: userData, error: authError } = await anonClient.auth.getUser();
-    if (authError || !userData?.user || userData.user.id !== userId) {
-      throw new Error("Authentication failed");
+    const { platform, userId, exp } = state;
+    if (!platform || !userId || !exp || Date.now() > exp) {
+      throw new Error("Expired state");
     }
 
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
