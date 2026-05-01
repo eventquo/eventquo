@@ -1069,12 +1069,16 @@ const AdminClientDetail = () => {
                         className="flex items-center gap-2 shrink-0 rounded-full border border-border bg-muted/30 pl-1 pr-3 py-1 hover:bg-muted/60 transition-colors cursor-pointer"
                         title={`Owner: ${name} — click to change`}
                       >
-                        <GravatarAvatar
-                          email={owner?.email || null}
-                          name={name}
-                          size={28}
-                          className="rounded-full"
-                        />
+                        {owner?.avatar_url ? (
+                          <img src={owner.avatar_url} alt={name} className="w-7 h-7 rounded-full object-cover shrink-0" />
+                        ) : (
+                          <GravatarAvatar
+                            email={owner?.email || null}
+                            name={name}
+                            size={28}
+                            className="rounded-full"
+                          />
+                        )}
                         <div className="flex flex-col leading-tight text-left">
                           <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Owner</span>
                           <span className="text-xs font-medium text-foreground truncate max-w-[140px]">{name}</span>
