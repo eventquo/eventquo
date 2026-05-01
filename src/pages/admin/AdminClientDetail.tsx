@@ -135,7 +135,7 @@ const AdminClientDetail = () => {
   const [showCompleted, setShowCompleted] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [editForm, setEditForm] = useState({ first_name: "", last_name: "", email: "", phone: "", notes: "", client_type: "lead", source: "", location: "", company_name: "", instagram: "", facebook: "", x_handle: "", linkedin: "", tiktok: "", website: "", address: "", owner_user_id: "" });
-  const [orgMembers, setOrgMembers] = useState<{ user_id: string; full_name: string }[]>([]);
+  const [orgMembers, setOrgMembers] = useState<{ user_id: string; full_name: string; avatar_url?: string | null; email?: string | null }[]>([]);
   // Social DM dialog state
   const [socialDm, setSocialDm] = useState<{ platform: "instagram" | "facebook" | "x" | "linkedin"; handle: string } | null>(null);
   const [saving, setSaving] = useState(false);
