@@ -51,13 +51,12 @@ const ConversationsWidget = () => {
   const [filter, setFilter] = useState<FilterType>("all");
 
   const fetchAll = useCallback(async () => {
-    if (!user) { setLoading(false); return; }
+    if (!user || !orgId) { setLoading(false); return; }
 
     const [emailsRes, smsRes, chatRes] = await Promise.all([
       supabase
         .from("emails")
         .select("id, subject, sender, body, received_at, created_at, is_read, client_id")
-        .eq("user_id", user.id)
         .eq("direction", "inbound")
         .order("created_at", { ascending: false })
         .limit(10),
