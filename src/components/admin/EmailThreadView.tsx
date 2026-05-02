@@ -45,7 +45,6 @@ const EmailThreadView = ({ clientId, tripId, contactEmail, embedded }: EmailThre
     let query = supabase
       .from("emails")
       .select("*")
-      .eq("user_id", user.id)
       .order("created_at", { ascending: true });
 
     if (clientId) {
