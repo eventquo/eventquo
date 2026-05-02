@@ -84,7 +84,6 @@ const EmailActivityLog = () => {
     const { data, error, count } = await supabase
       .from("emails")
       .select("id, subject, sender, recipient, direction, opens_count, clicks_count, last_opened_at, last_clicked_at, sent_at, received_at, created_at, client_id", { count: "exact" })
-      .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .range(from, to);
 
