@@ -27,6 +27,7 @@ import {
 import { useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import LinkTagDialog from "@/components/admin/email-builder/LinkTagDialog";
+import BlogLinkDialog, { BlogLinkResult } from "@/components/admin/BlogLinkDialog";
 
 interface TokenOption {
   token: string;
@@ -41,6 +42,8 @@ interface RichTextEditorProps {
   onInsertToken?: (token: string) => void;
   compact?: boolean;
   showManualInput?: boolean;
+  /** "email" (default) uses tag-tracking dialog, "blog" uses post/page picker */
+  linkVariant?: "email" | "blog";
 }
 
 const ToolbarButton = ({
