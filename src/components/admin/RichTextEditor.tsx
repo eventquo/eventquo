@@ -156,6 +156,12 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
                 return { "data-tag-id": attrs["data-tag-id"] };
               },
             },
+            target: {
+              default: null,
+              parseHTML: (el: HTMLElement) => el.getAttribute("target"),
+              renderHTML: (attrs: Record<string, any>) =>
+                attrs.target ? { target: attrs.target, rel: "noopener noreferrer" } : {},
+            },
           };
         },
       }),
