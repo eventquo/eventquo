@@ -159,7 +159,7 @@
 }
 .blog-prose > * + * { margin-top: 1.25em; }
 .blog-prose h1, .blog-prose h2, .blog-prose h3 {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Poppins', sans-serif;
   color: hsl(var(--foreground));
   font-weight: 600;
   line-height: 1.25;
