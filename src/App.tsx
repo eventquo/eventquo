@@ -276,6 +276,7 @@ const App = () => (
                 <Route path="/admin/flows/:flowId" element={<AdminFlowDetail />} />
                 <Route path="/admin/batches/:batchId" element={<AdminBatchReport />} />
                 <Route path="/admin/migration-test-fixtures" element={<MigrationTestFixtures />} />
+                <Route path="/super-admin/blog/:id" element={<SuperAdminBlogEditor />} />
 
                 {/* Admin CRM */}
                 <Route path="/admin" element={<AdminLayout />}>
@@ -331,7 +332,6 @@ const App = () => (
                   <Route path="referrals" element={<SuperAdminReferrals />} />
                   <Route path="referral-settings" element={<SuperAdminReferralSettings />} />
                   <Route path="blog" element={<SuperAdminBlog />} />
-                  <Route path="blog/:id" element={<SuperAdminBlogEditor />} />
                 </Route>
 
                 {/* Referrer portal */}

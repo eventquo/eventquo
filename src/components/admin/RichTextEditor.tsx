@@ -27,6 +27,7 @@ import {
 import { useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import LinkTagDialog from "@/components/admin/email-builder/LinkTagDialog";
+import BlogLinkDialog, { BlogLinkResult } from "@/components/admin/BlogLinkDialog";
 
 interface TokenOption {
   token: string;
@@ -41,6 +42,8 @@ interface RichTextEditorProps {
   onInsertToken?: (token: string) => void;
   compact?: boolean;
   showManualInput?: boolean;
+  /** "email" (default) uses tag-tracking dialog, "blog" uses post/page picker */
+  linkVariant?: "email" | "blog";
 }
 
 const ToolbarButton = ({
@@ -125,7 +128,7 @@ const PlaceholderHighlighter = Extension.create({
   },
 });
 
-const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken, compact, showManualInput }: RichTextEditorProps) => {
+const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken, compact, showManualInput, linkVariant = "email" }: RichTextEditorProps) => {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -153,6 +156,12 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
                 return { "data-tag-id": attrs["data-tag-id"] };
               },
             },
+            target: {
+              default: null,
+              parseHTML: (el: HTMLElement) => el.getAttribute("target"),
+              renderHTML: (attrs: Record<string, any>) =>
+                attrs.target ? { target: attrs.target, rel: "noopener noreferrer" } : {},
+            },
           };
         },
       }),
@@ -179,16 +188,17 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkInitialUrl, setLinkInitialUrl] = useState("");
   const [linkInitialTagId, setLinkInitialTagId] = useState<string | null>(null);
+  const [linkInitialNewTab, setLinkInitialNewTab] = useState(false);
+  const [linkHasSelection, setLinkHasSelection] = useState(false);
 
   const toggleLink = useCallback(() => {
     if (!editor) return;
-    if (editor.isActive("link")) {
-      editor.chain().focus().unsetLink().run();
-      return;
-    }
     const attrs = editor.getAttributes("link");
+    const sel = editor.state.selection;
+    setLinkHasSelection(!sel.empty);
     setLinkInitialUrl(attrs.href || "");
     setLinkInitialTagId(attrs["data-tag-id"] || null);
+    setLinkInitialNewTab(attrs.target === "_blank");
     setLinkDialogOpen(true);
   }, [editor]);
 
@@ -199,6 +209,32 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
       ...(tagId ? { "data-tag-id": tagId } : {}),
     } as any).run();
   }, [editor]);
+
+  const handleBlogLinkSubmit = useCallback((result: BlogLinkResult) => {
+    if (!editor) return;
+    const { href, newTab, insertText } = result;
+    const sel = editor.state.selection;
+    if (sel.empty && insertText) {
+      editor.chain().focus()
+        .insertContent({
+          type: "text",
+          text: insertText,
+          marks: [{ type: "link", attrs: { href, target: newTab ? "_blank" : null } }],
+        })
+        .run();
+    } else {
+      editor.chain().focus().extendMarkRange("link").setLink({
+        href,
+        target: newTab ? "_blank" : null,
+      } as any).run();
+    }
+  }, [editor]);
+
+  const handleLinkRemove = useCallback(() => {
+    if (!editor) return;
+    editor.chain().focus().unsetLink().run();
+  }, [editor]);
+
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -704,13 +740,25 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
           white-space: nowrap;
         }
       `}</style>
-      <LinkTagDialog
-        open={linkDialogOpen}
-        onOpenChange={setLinkDialogOpen}
-        initialUrl={linkInitialUrl}
-        initialTagId={linkInitialTagId}
-        onSubmit={handleLinkSubmit}
-      />
+      {linkVariant === "blog" ? (
+        <BlogLinkDialog
+          open={linkDialogOpen}
+          onOpenChange={setLinkDialogOpen}
+          initialUrl={linkInitialUrl}
+          initialNewTab={linkInitialNewTab}
+          hasSelection={linkHasSelection}
+          onSubmit={handleBlogLinkSubmit}
+          onRemove={handleLinkRemove}
+        />
+      ) : (
+        <LinkTagDialog
+          open={linkDialogOpen}
+          onOpenChange={setLinkDialogOpen}
+          initialUrl={linkInitialUrl}
+          initialTagId={linkInitialTagId}
+          onSubmit={handleLinkSubmit}
+        />
+      )}
     </div>
   );
 };

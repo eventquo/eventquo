@@ -16,6 +16,7 @@ export default {
       fontFamily: {
         serif: ['Poppins', 'system-ui', 'sans-serif'],
         sans: ['Raleway', 'system-ui', 'sans-serif'],
+        display: ['Poppins', 'system-ui', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
