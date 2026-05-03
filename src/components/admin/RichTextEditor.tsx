@@ -128,7 +128,7 @@ const PlaceholderHighlighter = Extension.create({
   },
 });
 
-const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken, compact, showManualInput }: RichTextEditorProps) => {
+const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken, compact, showManualInput, linkVariant = "email" }: RichTextEditorProps) => {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
