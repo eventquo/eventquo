@@ -6,6 +6,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ShareBar from "@/components/blog/ShareBar";
 import RelatedPosts from "@/components/blog/RelatedPosts";
+import BlogSidebar from "@/components/blog/BlogSidebar";
 import { supabase } from "@/integrations/supabase/client";
 import { ROUTES } from "@/lib/routes";
 
