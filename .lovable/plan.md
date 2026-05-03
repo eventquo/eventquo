@@ -1,53 +1,91 @@
-# Conversations Widget for Admin Dashboard
+# Blog Writer Overhaul + Public Blog Polish
 
-Add a new dashboard widget that surfaces the **5 most recent inbound communications** across all channels — email, SMS, and client portal chat — in a single unified list.
+Three connected improvements: (1) make the post editor a full-canvas experience like the floor planner / email builder, (2) add real link tools including "link to another post," and (3) polish the public blog with Poppins headings and a sidebar.
 
-## What the user sees
+## 1. Canvas-style blog editor
 
-A new card on the Admin Dashboard titled **"Recent Conversations"** with:
-- A channel icon (envelope / message bubble / phone) per row, color-coded
-- Sender name or address
-- A short snippet of the message (subject for email, body for SMS/chat)
-- Relative timestamp (e.g. "2h ago")
-- An unread dot if the message hasn't been read
-- Click a row → jump to the right place (Inbox for email, Messages for SMS, client chat for portal)
-- "View All →" link in the header pointing to `/admin/inbox`
+Convert `SuperAdminBlogEditor` from a stacked form inside the admin layout into a dedicated full-screen workspace, matching the pattern used by `AdminFloorPlan` → `SeatingPlanBuilder` and the email builder.
 
-Filter chips at the top: **All · Email · SMS · Chat** so the user can narrow the channel without leaving the dashboard.
+Layout (full viewport, no admin chrome):
 
-The widget appears in the same grid as Email Activity / Todos / AI Recap and is reorderable + removable through the existing Customize Dashboard flow.
+```text
+┌────────────────────────────────────────────────────────────────┐
+│  ← Back   [Title here ……………………]   Draft ▾   Save   Publish    │
+├──────────────────────┬─────────────────────────────────────────┤
+│                      │                                         │
+│   CONTENT CANVAS     │   POST SETTINGS (right rail, ~340px)    │
+│   (centered ~760px,  │   • Slug                                │
+│    paper-style card  │   • Cover image                         │
+│    on dark bg,       │   • Excerpt (counter)                   │
+│    sticky toolbar)   │   • Category / Author                   │
+│                      │   • Tags                                │
+│                      │   • Status + scheduled date             │
+│                      │   • SEO (collapsible)                   │
+│                      │   • View count / read time              │
+└──────────────────────┴─────────────────────────────────────────┘
+```
 
-## Data sources (inbound only)
+- New route `/super-admin/blog/:id/edit` rendered **outside** `SuperAdminLayout` (sibling to `AdminFloorPlan` pattern) so it uses the entire screen. Old route stays for the listing.
+- The current "fullscreen overlay" code in the editor is removed — the whole page is now that experience.
+- Toolbar sticks to the top of the canvas as you scroll. Right rail scrolls independently.
+- Auto-save draft on idle (debounced ~1.5s) plus explicit Save/Publish buttons, mirroring email builder behavior.
+- Mobile: right rail collapses into a "Settings" drawer triggered from the top bar.
 
-| Channel | Table | Filter |
-|---|---|---|
-| Email | `emails` | `direction = 'inbound'`, scoped by `user_id` |
-| SMS | `sms_log` | `direction = 'inbound'`, scoped by `org_id` |
-| Chat | `chat_messages` | `sender_role = 'client'`, joined to `clients` of the org |
+## 2. Real link editing (incl. linking to other posts)
 
-Each source is queried for the last ~10 rows, merged in memory, sorted by timestamp desc, and the top 5 are displayed.
+The Tiptap toolbar already exposes a link button, but it opens `LinkTagDialog` which is built for marketing tag tracking. Replace the dialog used in the **blog editor** with a new `BlogLinkDialog` (the email builder keeps `LinkTagDialog`).
 
-## Technical details
+`BlogLinkDialog` features:
+- Tabs: **External URL**, **Blog post**, **Page** (About, Pricing, Features, etc.).
+- "Blog post" tab: searchable list of published `blog_posts` (title + category + slug). Selecting one inserts an internal link to `/blog/{slug}`, with the post title prefilled as link text if no text is selected.
+- "Page" tab: a curated list pulled from `ROUTES` (Home, Pricing, Features, Contact, Book Demo, etc.).
+- Standard URL field with `https://` prefill, plus an "Open in new tab" toggle (writes `target="_blank" rel="noopener"`).
+- Edit existing link: detects current selection, prefills URL, allows Remove.
 
-**New component:** `src/components/admin/ConversationsWidget.tsx`
-- Mirrors the structure of `EmailActivityWidget.tsx` (card chrome, filter chips, realtime channel)
-- Fetches in parallel from the three tables, normalizes into a common `ConversationEntry` shape `{ id, channel, sender, snippet, timestamp, unread, link }`
-- Subscribes to realtime `postgres_changes` on `emails`, `sms_log`, and `chat_messages` so new inbound items appear live
-- Empty state: friendly "No recent conversations" message
-- Uses `useOrgId()` for SMS/chat scoping and `auth.uid()` for emails (matching existing patterns)
+Wire it into `RichTextEditor` via a new optional prop `linkVariant: "blog" | "email"` (default keeps current behavior) so we don't disturb the email builder.
 
-**Dashboard integration:** `src/pages/admin/AdminDashboard.tsx`
-- Import `ConversationsWidget`
-- Add a new case `"conversations"` in the widget renderer switch (next to `email_activity` around line 422)
-- Add `{ key: "conversations", ... }` to the default layout in `useDashboardLayout` so it ships visible by default for new users; existing users can add it via the "Add Widget" sheet
+## 3. Public blog: Poppins headings + sidebar
 
-**Layout registry:** `src/hooks/useDashboardLayout.ts`
-- Register the new widget key in the default card list and in the list of built-in (non-custom) widget keys so the customize dialog recognizes it.
+**Typography**
+- `tailwind.config.ts`: replace the misleading `serif: ['Poppins',…]` mapping with explicit semantic families:
+  - `sans: ['Raleway', …]` (unchanged body)
+  - `display: ['Poppins', …]` (headings)
+  - keep a `serif` alias only where existing pages still need it
+- `index.css`: replace `@apply font-serif` on `h1–h6` with `@apply font-display`, and rewrite `.blog-prose h1/h2/h3` to use Poppins instead of Playfair Display.
+- `BlogCard`, `BlogPost`, `RelatedPosts` already use `font-display` — they will pick up Poppins automatically once the alias is defined.
+- Visual check on `Blog.tsx`, `BlogPost.tsx`, `RelatedPosts.tsx` to confirm no hard-coded Playfair remains.
 
-No database changes, no edge functions, no migrations required — all three tables already have RLS scoping admins to their org.
+**Sidebar on the public blog post page** (`BlogPost.tsx`)
 
-## Out of scope
+Switch the article container from `max-w-3xl` to a 2-column grid on `lg+`:
 
-- Inline reply from the widget (click-through to existing inbox/messages instead)
-- Voicemails, social DMs (no dedicated table today — can add later if a separate source emerges)
-- Marking as read from the widget
+```text
+┌──────────────────────────┬──────────────────────┐
+│  Article body            │  Sticky sidebar      │
+│  (max-w-2xl)             │  • Author mini-card  │
+│                          │  • Free trial CTA    │
+│                          │  • "More in {cat}"   │
+│                          │    (3 related posts) │
+│                          │  • Newsletter signup │
+│                          │  • Share buttons     │
+└──────────────────────────┴──────────────────────┘
+```
+
+- New component `src/components/blog/BlogSidebar.tsx` containing CTA card + similar-posts list (reuses the `RelatedPosts` query, limit 4, compact list layout) + ShareBar moved up from the footer.
+- Sidebar `sticky top-24`, scrolls with article.
+- On `<lg`, sidebar stacks below the article body (existing `RelatedPosts` section stays at the bottom for `<lg` only, hidden on `lg+` to avoid duplication).
+
+## Technical notes
+
+- Files to add:
+  - `src/components/admin/BlogLinkDialog.tsx`
+  - `src/components/blog/BlogSidebar.tsx`
+  - `src/pages/super-admin/SuperAdminBlogEditorCanvas.tsx` (new full-screen route component; old file can be replaced rather than kept dual)
+- Files to edit:
+  - `src/App.tsx` – register new editor route outside `SuperAdminLayout`
+  - `src/components/admin/RichTextEditor.tsx` – `linkVariant` prop, swap dialog when `blog`
+  - `src/pages/super-admin/SuperAdminBlog.tsx` – update edit links to new route
+  - `src/pages/BlogPost.tsx` – sidebar grid + responsive hiding of bottom related posts
+  - `src/index.css`, `tailwind.config.ts` – Poppins headings tokens
+- No DB migrations required; uses existing `blog_posts` columns.
+- Auto-save reuses the existing `save(false)` path with a debounced wrapper; no new endpoints.
