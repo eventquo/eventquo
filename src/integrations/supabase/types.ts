@@ -9332,6 +9332,10 @@ export type Database = {
         Returns: undefined
       }
       staff_has_trip_access: { Args: { p_trip_id: string }; Returns: boolean }
+      user_is_admin_of_org: {
+        Args: { _org_id: string; _user_id: string }
+        Returns: boolean
+      }
       vendor_has_block_trip_access: {
         Args: { p_trip_id: string }
         Returns: boolean
