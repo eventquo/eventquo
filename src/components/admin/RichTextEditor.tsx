@@ -740,13 +740,25 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
           white-space: nowrap;
         }
       `}</style>
-      <LinkTagDialog
-        open={linkDialogOpen}
-        onOpenChange={setLinkDialogOpen}
-        initialUrl={linkInitialUrl}
-        initialTagId={linkInitialTagId}
-        onSubmit={handleLinkSubmit}
-      />
+      {linkVariant === "blog" ? (
+        <BlogLinkDialog
+          open={linkDialogOpen}
+          onOpenChange={setLinkDialogOpen}
+          initialUrl={linkInitialUrl}
+          initialNewTab={linkInitialNewTab}
+          hasSelection={linkHasSelection}
+          onSubmit={handleBlogLinkSubmit}
+          onRemove={handleLinkRemove}
+        />
+      ) : (
+        <LinkTagDialog
+          open={linkDialogOpen}
+          onOpenChange={setLinkDialogOpen}
+          initialUrl={linkInitialUrl}
+          initialTagId={linkInitialTagId}
+          onSubmit={handleLinkSubmit}
+        />
+      )}
     </div>
   );
 };
