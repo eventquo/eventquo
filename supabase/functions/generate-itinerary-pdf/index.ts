@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { tripId, vendorId, includeItinerary = true, includeVendorList = false, attachmentMode = "link", audience = "admin", hideInternalNotes = true } = await req.json();
+    const { tripId, vendorId, includeItinerary = true, includeVendorList = false, attachmentMode = "link", audience = "admin", hideInternalNotes = true, designId = null } = await req.json();
     const filterByVendor = vendorId || null;
     if (!tripId) throw new Error("tripId is required");
 
@@ -99,6 +99,30 @@ Deno.serve(async (req) => {
         .from("clients").select("id").eq("user_id", userId).maybeSingle();
       if (!clientRecord || clientRecord.id !== trip.client_id) throw new Error("Access denied");
     }
+
+    // Load itinerary design (explicit, or org default)
+    let design: any = null;
+    if (designId) {
+      const { data } = await serviceClient.from("itinerary_designs").select("*").eq("id", designId).maybeSingle();
+      design = data;
+    } else if (trip.org_id) {
+      const { data } = await serviceClient.from("itinerary_designs").select("*").eq("org_id", trip.org_id).eq("is_default", true).maybeSingle();
+      design = data;
+    }
+    const designCanvas: any = design?.canvas || null;
+    const designBlockTypes: Set<string> | null = designCanvas?.pages
+      ? new Set(designCanvas.pages.flatMap((p: any) => (p.blocks || []).map((b: any) => b.type)))
+      : null;
+    const designSettings = designCanvas?.settings || {};
+    const useDesign = !!designBlockTypes;
+    // Override section toggles when a design is supplied
+    const showItineraryList = useDesign ? designBlockTypes!.has("itinerary_list") && includeItinerary : includeItinerary;
+    const showVendorList = useDesign ? (designBlockTypes!.has("contacts_vendors") || includeVendorList) : includeVendorList;
+    const showInternalBlock = useDesign ? designBlockTypes!.has("internal_notes") && !hideInternalNotes : !hideInternalNotes;
+    const showSunsetBlock = useDesign ? designBlockTypes!.has("sunset_time") : false;
+    const showPlannerDetails = useDesign ? designBlockTypes!.has("planner_details") : true;
+    const showPageNumbers = useDesign ? designBlockTypes!.has("page_numbers") : false;
+    const designTimeFormat = (designSettings.timeFormat as string) || "12h";
 
     // Fetch org branding
     let org: any = null;
@@ -301,7 +325,7 @@ Deno.serve(async (req) => {
     }
 
     // Conditionally include itinerary
-    if (!includeItinerary) {
+    if (!showItineraryList) {
       itineraryHtml = "";
     } else if (!sortedDates.length) {
       itineraryHtml = `<p class="empty-msg">No itinerary items yet.</p>`;
@@ -309,7 +333,7 @@ Deno.serve(async (req) => {
 
     // Build vendor list HTML if requested
     let vendorListHtml = "";
-    if (includeVendorList) {
+    if (showVendorList) {
       const allVendorIds = new Set<string>();
 
       // Pull vendors assigned directly to itinerary events
@@ -661,9 +685,12 @@ Deno.serve(async (req) => {
     <div class="trip-subtitle">${vendorFilterName ? `Itinerary for ${escapeHtml(vendorFilterName)}` : `Prepared for ${escapeHtml(clientName)}`}</div>
     ${trip.destination ? `<div class="trip-meta">${escapeHtml(trip.destination)}</div>` : ""}
     <div class="trip-meta">${escapeHtml(tripDates)}</div>
+    ${showSunsetBlock && (trip as any).sunset_time ? `<div class="trip-meta">☀ Sunset · ${escapeHtml((trip as any).sunset_time)}</div>` : ""}
   </div>
   ${itineraryHtml}
   ${vendorListHtml}
+  ${showPlannerDetails && org ? `<div class="footer" style="margin-top:24px"><p>${escapeHtml(org.name || "")}${org.contact_email ? " · " + escapeHtml(org.contact_email) : ""}${org.contact_phone ? " · " + escapeHtml(org.contact_phone) : ""}</p></div>` : ""}
+  ${showPageNumbers ? `<div class="footer" style="text-align:center;font-size:10px;color:#888">Page 1</div>` : ""}
   </div>
   ${footerHtml}
 </body>
