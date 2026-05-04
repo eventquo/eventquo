@@ -74,6 +74,7 @@ const AdminTodoDetail = lazy(() => import("./pages/admin/AdminTodoDetail"));
 const AdminFlows = lazy(() => import("./pages/admin/AdminFlows"));
 const AdminFlowDetail = lazy(() => import("./pages/admin/AdminFlowDetail"));
 const AdminFloorPlan = lazy(() => import("./pages/admin/AdminFloorPlan"));
+const AdminItineraryDesigner = lazy(() => import("./pages/admin/AdminItineraryDesigner"));
 const ClientFloorPlan = lazy(() => import("./pages/client/ClientFloorPlan"));
 const AdminRentals = lazy(() => import("./pages/admin/AdminRentals"));
 const AdminRentalOrderDetail = lazy(() => import("./pages/admin/AdminRentalOrderDetail"));
