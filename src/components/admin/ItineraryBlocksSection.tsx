@@ -472,7 +472,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
 
   // Event CRUD
   const resetEventForm = () => {
-    setEventForm({ title: "", start_time: "", end_time: "", vendor_ids: [], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [] });
+    setEventForm({ title: "", start_time: "", end_time: "", vendor_ids: [], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [], status: "drafting", client_visible: true });
     setCreatingServiceVendor(false);
     setNewServiceVendor({ name: "", category: "" });
   };
@@ -497,6 +497,8 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       notes: ev.notes || "",
       confirmation_number: ev.confirmation_number || "",
       tag_ids: eventTags[ev.id] || [],
+      status: ev.status || "drafting",
+      client_visible: ev.client_visible !== false,
     });
     setInlineEditEventId(ev.id);
   };
