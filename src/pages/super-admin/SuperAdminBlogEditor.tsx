@@ -84,6 +84,7 @@ const SuperAdminBlogEditor = () => {
         seo_canonical: data.seo_canonical || "",
         seo_og_image: data.seo_og_image || "",
         seo_noindex: data.seo_noindex || false,
+        seo_focus_keyword: (data as any).seo_focus_keyword || "",
         author_name: data.author_name || "",
         view_count: data.view_count || 0,
       };
