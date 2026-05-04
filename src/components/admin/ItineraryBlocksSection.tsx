@@ -1392,6 +1392,13 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
 
   return (
     <div>
+      <CreateItineraryDialog
+        open={showCreateItinerary}
+        onOpenChange={setShowCreateItinerary}
+        tripId={tripId}
+        orgId={orgId}
+        onCreated={fetchAll}
+      />
       {/* PDF Download Options Dialog */}
       <Dialog open={showPdfOptions} onOpenChange={setShowPdfOptions}>
         <DialogContent className="max-w-sm">
