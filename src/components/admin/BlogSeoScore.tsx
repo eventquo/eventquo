@@ -23,7 +23,7 @@ const stripHtml = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g
 
 const BlogSeoScore = ({ keyword, onKeywordChange, title, slug, metaDescription, metaTitle, excerpt, contentHtml }: Props) => {
   const kw = keyword.trim().toLowerCase();
-  const checks: Check[] = useMemo(() => {
+  const checks: ScoreCheck[] = useMemo(() => {
     const text = stripHtml(contentHtml);
     const lower = text.toLowerCase();
     const wordCount = text ? text.split(/\s+/).length : 0;
@@ -39,7 +39,7 @@ const BlogSeoScore = ({ keyword, onKeywordChange, title, slug, metaDescription, 
     const effectiveMetaTitle = metaTitle || title;
     const effectiveMetaDesc = metaDescription || excerpt;
 
-    const list: Check[] = [];
+    const list: ScoreCheck[] = [];
 
     if (!kw) {
       return [];
