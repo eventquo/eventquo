@@ -15,6 +15,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import CreateItineraryDialog from "./CreateItineraryDialog";
+import { Sparkles } from "lucide-react";
 
 // Format a "HH:MM" or "HH:MM:SS" 24h time string as 12-hour AM/PM (e.g. "9:30 AM")
 const fmt12 = (t?: string | null): string => {
