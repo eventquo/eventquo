@@ -633,75 +633,114 @@ function ElementBox({ el, zoom, selected, page, onSelect, onPatch }: {
 function ElementVisual({ el }: { el: CanvasElement }) {
   const p = el.props;
   const flowBadge = isFlow(el.type) ? (
-    <div className="absolute top-1 right-1 text-[8px] px-1 py-0.5 rounded bg-primary/10 text-primary uppercase tracking-wider">Flows</div>
+    <div className="absolute top-1 right-1 text-[8px] px-1 py-0.5 rounded bg-primary/10 text-primary uppercase tracking-wider z-10">Flows</div>
   ) : null;
   const align = (p.align ?? "left") as "left" | "center" | "right";
-  const baseText: React.CSSProperties = { fontSize: p.fontSize, color: p.color, textAlign: align as any, width: "100%", height: "100%" };
+
+  // Box (background, border, shadow, padding) wrapper for elements that support it
+  const shadowMap: Record<string, string> = {
+    none: "none",
+    sm: "0 1px 2px rgba(0,0,0,0.06)",
+    md: "0 4px 8px rgba(0,0,0,0.08)",
+    lg: "0 10px 24px rgba(0,0,0,0.12)",
+  };
+  const boxStyle: React.CSSProperties = {
+    width: "100%", height: "100%",
+    background: p.bgColor && p.bgColor !== "transparent" ? p.bgColor : undefined,
+    border: (p.borderWidth ?? 0) > 0 ? `${p.borderWidth}px solid ${p.borderColor || "transparent"}` : undefined,
+    borderRadius: p.borderRadius || undefined,
+    boxShadow: shadowMap[p.shadow ?? "none"],
+    opacity: p.opacity ?? 1,
+    paddingTop: p.paddingTop || 0,
+    paddingRight: p.paddingRight || 0,
+    paddingBottom: p.paddingBottom || 0,
+    paddingLeft: p.paddingLeft || 0,
+    overflow: "hidden",
+    boxSizing: "border-box",
+  };
+
+  const textStyle: React.CSSProperties = {
+    fontSize: p.fontSize,
+    color: p.color,
+    textAlign: align as any,
+    fontFamily: p.fontFamily,
+    fontWeight: p.fontWeight,
+    fontStyle: p.fontStyle,
+    textDecoration: p.textDecoration,
+    letterSpacing: p.letterSpacing ? `${p.letterSpacing}px` : undefined,
+    lineHeight: p.lineHeight,
+    textTransform: p.textTransform,
+    width: "100%",
+  };
+
+  const wrapBox = (inner: React.ReactNode) => <div style={boxStyle}>{inner}</div>;
+  const justify = align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start";
 
   switch (el.type) {
     case "rect":
-      return <div style={{ width: "100%", height: "100%", background: p.fill, border: `${p.strokeWidth}px solid ${p.stroke}`, borderRadius: p.borderRadius, opacity: p.opacity }} />;
+      return <div style={{ width: "100%", height: "100%", background: p.fill, border: `${p.strokeWidth}px solid ${p.stroke}`, borderRadius: p.borderRadius, opacity: p.opacity, boxShadow: shadowMap[p.shadow ?? "none"] }} />;
     case "circle":
-      return <div style={{ width: "100%", height: "100%", background: p.fill, border: `${p.strokeWidth}px solid ${p.stroke}`, borderRadius: "50%", opacity: p.opacity }} />;
+      return <div style={{ width: "100%", height: "100%", background: p.fill, border: `${p.strokeWidth}px solid ${p.stroke}`, borderRadius: "50%", opacity: p.opacity, boxShadow: shadowMap[p.shadow ?? "none"] }} />;
     case "line":
       return <div style={{ width: "100%", height: p.strokeWidth || 1, background: p.stroke, opacity: p.opacity, marginTop: el.h / 2 - (p.strokeWidth || 1) / 2 }} />;
     case "image":
       return p.src
-        ? <img src={p.src} alt="" style={{ width: "100%", height: "100%", objectFit: p.fit, borderRadius: p.borderRadius, opacity: p.opacity }} />
+        ? <img src={p.src} alt="" style={{ width: "100%", height: "100%", objectFit: p.fit, borderRadius: p.borderRadius, opacity: p.opacity, boxShadow: shadowMap[p.shadow ?? "none"] }} />
         : <div className="w-full h-full bg-muted flex items-center justify-center text-[10px] text-muted-foreground border border-dashed">Image (set URL)</div>;
     case "header":
-      return (
+      return wrapBox(
         <div className="w-full h-full flex flex-col justify-center" style={{ textAlign: align as any }}>
-          <div style={{ fontSize: p.fontSize, fontWeight: 300, letterSpacing: 1 }}>{p.title || "Itinerary"}</div>
-          {p.showLine && <div className="h-px bg-border mt-1" />}
+          <div style={textStyle}>{p.title || "Itinerary"}</div>
+          {p.showLine && <div style={{ height: 1, background: p.color || "#ccc", marginTop: 4, opacity: 0.5 }} />}
         </div>
       );
     case "logo":
-      return <div className="w-full h-full bg-muted/50 flex items-center justify-center text-[10px] text-muted-foreground border border-dashed">[Logo]</div>;
+      return wrapBox(<div className="w-full h-full bg-muted/50 flex items-center justify-center text-[10px] text-muted-foreground border border-dashed">[Logo]</div>);
     case "event_title":
-      return <div style={{ ...baseText, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start" }}>Event Title</div>;
+      return wrapBox(<div style={{ ...textStyle, height: "100%", display: "flex", alignItems: "center", justifyContent: justify }}>Event Title</div>);
     case "event_date":
-      return <div style={{ ...baseText }}>Saturday, June 14, 2026</div>;
+      return wrapBox(<div style={{ ...textStyle, height: "100%", display: "flex", alignItems: "center", justifyContent: justify }}>Saturday, June 14, 2026</div>);
     case "sunset_time":
-      return <div className="flex items-center gap-1" style={{ ...baseText, justifyContent: "center" }}>{p.showIcon && <Sun className="w-3 h-3" />} Sunset · 8:32 PM</div>;
+      return wrapBox(<div style={{ ...textStyle, height: "100%", display: "flex", alignItems: "center", justifyContent: justify, gap: 4 }}>{p.showIcon && <Sun className="w-3 h-3" />} Sunset · 8:32 PM</div>);
     case "page_numbers":
-      return <div style={{ ...baseText, color: "#888" }}>{(p.format || "Page {n} of {total}").replace("{n}", "1").replace("{total}", "3")}</div>;
+      return wrapBox(<div style={{ ...textStyle, height: "100%", display: "flex", alignItems: "center", justifyContent: justify }}>{(p.format || "Page {n} of {total}").replace("{n}", "1").replace("{total}", "3")}</div>);
     case "rich_text":
-      return <div style={{ ...baseText, padding: 4, whiteSpace: "pre-wrap", overflow: "hidden" }}>{(p.html || "").replace(/<[^>]+>/g, "")}</div>;
+      return wrapBox(<div style={{ ...textStyle, whiteSpace: "pre-wrap" }}>{(p.html || "").replace(/<[^>]+>/g, "")}</div>);
     case "itinerary_list":
-      return (
-        <div className="relative w-full h-full p-2 text-[10px] overflow-hidden">
+      return wrapBox(
+        <div className="relative w-full h-full" style={textStyle}>
           {flowBadge}
-          <div className="font-semibold uppercase tracking-wider text-muted-foreground mb-1">Schedule</div>
+          <div style={{ fontSize: p.headerSize || 9, color: p.headerColor || "#666", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4, fontWeight: 600 }}>Schedule</div>
           {[["3:00 PM", "Ceremony"], ["4:00 PM", "Cocktail Hour"], ["6:00 PM", "Reception"], ["10:00 PM", "Send-off"]].map(([t, l], i) => (
-            <div key={i} className="flex gap-2 border-b border-dashed border-border/50 py-0.5">
-              <div className="w-16 font-medium tabular-nums">{t}</div><div>{l}</div>
+            <div key={i} style={{ display: "flex", gap: 8, borderBottom: `1px ${p.dividerStyle || "dashed"} rgba(0,0,0,0.1)`, paddingTop: (p.rowGap || 6) / 2, paddingBottom: (p.rowGap || 6) / 2 }}>
+              <div style={{ width: p.timeColumnWidth || 70, fontWeight: 600, color: p.accentColor }}>{t}</div>
+              <div>{l}</div>
             </div>
           ))}
         </div>
       );
     case "contacts_vendors":
-      return <FlowPlaceholder badge={flowBadge} title="Vendor Contacts" lines={["Florist · Bloom Co", "Caterer · Savor", "Photographer · Lens & Light"]} />;
+      return wrapBox(<FlowPlaceholder badge={flowBadge} title="Vendor Contacts" lines={["Florist · Bloom Co", "Caterer · Savor", "Photographer · Lens & Light"]} style={textStyle} />);
     case "contacts_party":
-      return <FlowPlaceholder badge={flowBadge} title="Wedding Party" lines={["Maid of Honor · Sarah", "Best Man · James"]} />;
+      return wrapBox(<FlowPlaceholder badge={flowBadge} title="Wedding Party" lines={["Maid of Honor · Sarah", "Best Man · James"]} style={textStyle} />);
     case "floor_planner":
-      return (
-        <div className="relative w-full h-full p-2 bg-muted/30 border border-dashed flex items-center justify-center text-[10px] text-muted-foreground">
+      return wrapBox(
+        <div className="relative w-full h-full bg-muted/30 border border-dashed flex items-center justify-center text-[10px] text-muted-foreground">
           {flowBadge}<span>Floor Plan</span>
         </div>
       );
     case "planner_details":
-      return <FlowPlaceholder badge={flowBadge} title="Your Planner" lines={["Name · Email · Phone"]} />;
+      return wrapBox(<FlowPlaceholder badge={flowBadge} title="Your Planner" lines={["Name · Email · Phone"]} style={textStyle} />);
     case "internal_notes":
-      return <FlowPlaceholder badge={flowBadge} title="Internal Notes" lines={["(Admin-only notes)"]} />;
+      return wrapBox(<FlowPlaceholder badge={flowBadge} title="Internal Notes" lines={["(Admin-only notes)"]} style={textStyle} />);
   }
 }
 
-function FlowPlaceholder({ badge, title, lines }: { badge: React.ReactNode; title: string; lines: string[] }) {
+function FlowPlaceholder({ badge, title, lines, style }: { badge: React.ReactNode; title: string; lines: string[]; style?: React.CSSProperties }) {
   return (
-    <div className="relative w-full h-full p-2 text-[10px] overflow-hidden">
+    <div className="relative w-full h-full" style={style}>
       {badge}
-      <div className="font-semibold uppercase tracking-wider text-muted-foreground mb-1">{title}</div>
+      <div style={{ fontSize: 9, textTransform: "uppercase", letterSpacing: 1, color: "#666", fontWeight: 600, marginBottom: 4 }}>{title}</div>
       {lines.map((l, i) => <div key={i}>{l}</div>)}
     </div>
   );
