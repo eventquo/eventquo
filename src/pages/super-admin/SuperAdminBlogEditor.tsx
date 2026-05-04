@@ -375,6 +375,18 @@ const SuperAdminBlogEditor = () => {
         />
       </div>
 
+      {/* SEO Score */}
+      <BlogSeoScore
+        keyword={post.seo_focus_keyword}
+        onKeywordChange={(v) => update("seo_focus_keyword", v)}
+        title={post.title}
+        slug={post.slug}
+        metaDescription={post.seo_description}
+        metaTitle={post.seo_title}
+        excerpt={post.excerpt}
+        contentHtml={post.content_html}
+      />
+
       {/* SEO */}
       <div className="rounded-lg bg-white/[0.02] border border-white/[0.06] overflow-hidden">
         <button
