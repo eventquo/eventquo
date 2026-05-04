@@ -1104,7 +1104,48 @@ function Inspector({ element, onPatch, onProps, onDelete, onDuplicate, onReorder
               </Field>
               <Color label="Section header color" value={p.headerColor ?? "#666"} onChange={(v) => onProps({ headerColor: v })} />
               <Num label="Section header size" value={p.headerSize} onChange={(v) => onProps({ headerSize: v })} />
-            </div>
+
+              {(p.layoutStyle ?? "list") === "list" && (
+                <>
+                  <Field label="Divider style">
+                    <Select value={p.dividerStyle ?? "dashed"} onValueChange={(v) => onProps({ dividerStyle: v })}>
+                      <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="solid">Solid</SelectItem>
+                        <SelectItem value="dashed">Dashed</SelectItem>
+                        <SelectItem value="dotted">Dotted</SelectItem>
+                        <SelectItem value="none">None</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                </>
+              )}
+
+              {p.layoutStyle === "timeline" && (
+                <>
+                  <SectionTitle>Timeline</SectionTitle>
+                  <Color label="Dot color" value={p.timelineDotColor ?? "#131919"} onChange={(v) => onProps({ timelineDotColor: v })} />
+                  <Color label="Line color" value={p.timelineLineColor ?? "#e2dad4"} onChange={(v) => onProps({ timelineLineColor: v })} />
+                </>
+              )}
+
+              {p.layoutStyle === "table" && (
+                <>
+                  <SectionTitle>Table</SectionTitle>
+                  <Color label="Header background" value={p.tableHeaderBg ?? "#131919"} onChange={(v) => onProps({ tableHeaderBg: v })} />
+                  <Color label="Header text" value={p.tableHeaderColor ?? "#ffffff"} onChange={(v) => onProps({ tableHeaderColor: v })} />
+                  <Toggle label="Striped rows" checked={!!p.tableStripe} onChange={(v) => onProps({ tableStripe: v })} />
+                  {p.tableStripe && <Color label="Stripe color" value={p.tableStripeColor ?? "#f7f5f2"} onChange={(v) => onProps({ tableStripeColor: v })} />}
+                </>
+              )}
+
+              {p.layoutStyle === "cards" && (
+                <>
+                  <SectionTitle>Cards</SectionTitle>
+                  <Color label="Card background" value={p.cardBg ?? "#f7f5f2"} onChange={(v) => onProps({ cardBg: v })} />
+                  <Num label="Card radius" value={p.cardRadius} onChange={(v) => onProps({ cardRadius: v })} />
+                </>
+              )}
           )}
 
           {/* Box (background, border) for non-shape elements */}
