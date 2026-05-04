@@ -218,7 +218,7 @@ const SuperAdminBlogEditor = () => {
     );
   }
 
-  const titleCount = post.title.length;
+  void post.title.length;
   const seoTitlePreview = post.seo_title || post.title;
   const seoDescPreview = post.seo_description || post.excerpt;
   const seoTitleCount = seoTitlePreview.length;
