@@ -1852,6 +1852,12 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                       <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
                                           <span className="text-sm font-medium text-foreground">{ev.title}</span>
+                                          {(() => { const m = statusMeta(ev.status); return (
+                                            <span className="text-[9px] font-semibold px-1.5 py-px rounded-full" style={{ backgroundColor: m.bg, color: m.color }}>{m.label}</span>
+                                          ); })()}
+                                          {ev.client_visible === false && (
+                                            <span className="text-[9px] inline-flex items-center gap-0.5 text-muted-foreground bg-muted px-1.5 py-px rounded-full" title="Hidden from client"><EyeOff className="w-2.5 h-2.5" /></span>
+                                          )}
                                           {evVendorNames.map((vn, i) => (
                                             <span key={i} className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
                                               <User className="w-2.5 h-2.5" />
@@ -1862,7 +1868,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                         {ev.location_name && (
                                           <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2.5 h-2.5" /> {ev.location_name}</p>
                                         )}
-                                        {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
+                                        {ev.description && <div className="text-[11px] text-muted-foreground mt-0.5 blog-prose" dangerouslySetInnerHTML={{ __html: ev.description }} />}
                                         {ev.file_url && (
                                           <div className="flex items-center gap-2 mt-1">
                                             <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline bg-primary/5 px-1.5 py-0.5 rounded">
