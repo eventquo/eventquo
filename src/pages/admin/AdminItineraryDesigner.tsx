@@ -737,18 +737,7 @@ function ElementVisual({ el }: { el: CanvasElement }) {
     case "rich_text":
       return wrapBox(<div style={{ ...textStyle, whiteSpace: "pre-wrap" }}>{(p.html || "").replace(/<[^>]+>/g, "")}</div>);
     case "itinerary_list":
-      return wrapBox(
-        <div className="relative w-full h-full" style={textStyle}>
-          {flowBadge}
-          <div style={{ fontSize: p.headerSize || 9, color: p.headerColor || "#666", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4, fontWeight: 600 }}>Schedule</div>
-          {[["3:00 PM", "Ceremony"], ["4:00 PM", "Cocktail Hour"], ["6:00 PM", "Reception"], ["10:00 PM", "Send-off"]].map(([t, l], i) => (
-            <div key={i} style={{ display: "flex", gap: 8, borderBottom: `1px ${p.dividerStyle || "dashed"} rgba(0,0,0,0.1)`, paddingTop: (p.rowGap || 6) / 2, paddingBottom: (p.rowGap || 6) / 2 }}>
-              <div style={{ width: p.timeColumnWidth || 70, fontWeight: 600, color: p.accentColor }}>{t}</div>
-              <div>{l}</div>
-            </div>
-          ))}
-        </div>
-      );
+      return wrapBox(<ItineraryListPreview p={p} textStyle={textStyle} flowBadge={flowBadge} />);
     case "contacts_vendors":
       return wrapBox(<FlowPlaceholder badge={flowBadge} title="Vendor Contacts" lines={["Florist · Bloom Co", "Caterer · Savor", "Photographer · Lens & Light"]} style={textStyle} />);
     case "contacts_party":
