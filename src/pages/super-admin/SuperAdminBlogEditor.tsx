@@ -525,21 +525,15 @@ const SuperAdminBlogEditor = () => {
 
       {/* Workspace */}
       <div className="flex-1 min-h-0 flex">
-        {/* Canvas */}
-        <main className="flex-1 min-w-0 overflow-y-auto bg-gradient-to-b from-slate-950 to-slate-900">
-          <div className="mx-auto my-6 max-w-3xl px-4">
-            <div className="bg-white text-slate-900 rounded-xl shadow-2xl overflow-hidden">
-              <RichTextEditor
-                content={post.content_html}
-                onChange={(html) => update("content_html", html)}
-                placeholder="Start writing your post…"
-                linkVariant="blog"
-              />
-            </div>
-            <p className="text-[11px] text-white/30 mt-3 text-center">
-              {titleCount} title chars · ~{computeReadMinutes(post.content_html)} min read
-            </p>
-          </div>
+        {/* Canvas — full white page */}
+        <main className="flex-1 min-w-0 bg-white text-slate-900 flex flex-col overflow-hidden">
+          <RichTextEditor
+            content={post.content_html}
+            onChange={(html) => update("content_html", html)}
+            placeholder="Start writing your post…"
+            linkVariant="blog"
+            variant="page"
+          />
         </main>
 
         {/* Right rail (desktop) */}
