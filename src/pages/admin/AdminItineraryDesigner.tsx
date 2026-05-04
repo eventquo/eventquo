@@ -167,7 +167,7 @@ export default function AdminItineraryDesigner() {
       if (isNew) {
         const { data: { user } } = await supabase.auth.getUser();
         const { data, error } = await supabase.from("itinerary_designs")
-          .insert({ ...payload, created_by: user?.id })
+          .insert([{ ...payload, created_by: user?.id }])
           .select("id").single();
         if (error) throw error;
         if (isDefault) {
