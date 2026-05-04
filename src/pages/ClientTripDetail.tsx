@@ -80,6 +80,7 @@ interface BlockEvent {
   sort_order: number;
   notes: string | null;
   confirmation_number: string | null;
+  client_visible?: boolean | null;
 }
 
 interface DbAddon {
