@@ -175,6 +175,7 @@ const SuperAdminBlogEditor = () => {
       seo_canonical: p.seo_canonical || null,
       seo_og_image: p.seo_og_image || null,
       seo_noindex: p.seo_noindex,
+      seo_focus_keyword: p.seo_focus_keyword || null,
       read_minutes: computeReadMinutes(p.content_html),
       author_name: p.author_name || null,
     };
