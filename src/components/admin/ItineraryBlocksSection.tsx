@@ -1078,7 +1078,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("Not authenticated");
       const res = await supabase.functions.invoke("generate-itinerary-pdf", {
-        body: { tripId, includeItinerary: pdfIncludeItinerary, includeVendorList: pdfIncludeVendorList, attachmentMode: pdfAttachmentMode, audience: pdfAudience, hideInternalNotes: pdfHideInternalNotes },
+        body: { tripId, includeItinerary: pdfIncludeItinerary, includeVendorList: pdfIncludeVendorList, attachmentMode: pdfAttachmentMode, audience: pdfAudience, hideInternalNotes: pdfHideInternalNotes, designId: pdfDesignId || null },
       });
       if (res.error) throw new Error(res.error.message);
       const { html } = res.data;
