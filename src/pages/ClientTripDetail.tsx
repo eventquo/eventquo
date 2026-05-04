@@ -640,6 +640,9 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
                                         </span>
                                       )}
                                     </div>
+                                    <div className="shrink-0">
+                                      <EventCommentsPopover eventId={evt.id} blockId={block.id} tripId={trip.id} orgId={trip.org_id || null} authorRole="client" />
+                                    </div>
                                   </li>
                                 );
                               })}
