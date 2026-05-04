@@ -25,6 +25,7 @@ interface PostState {
   seo_canonical: string;
   seo_og_image: string;
   seo_noindex: boolean;
+  seo_focus_keyword: string;
   author_name: string;
   view_count: number;
 }
