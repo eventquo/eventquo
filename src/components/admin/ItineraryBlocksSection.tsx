@@ -2277,6 +2277,37 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
         </DialogContent>
       </Dialog>
 
+      {/* Cascade Shift Dialog */}
+      <Dialog open={!!cascadePrompt} onOpenChange={(o) => { if (!o) setCascadePrompt(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Shift Other Events?</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 pt-2">
+            <p className="text-xs text-muted-foreground">
+              You moved <span className="font-medium text-foreground">"{cascadePrompt?.title}"</span> by{" "}
+              <span className="font-medium text-foreground">
+                {Math.abs(cascadePrompt?.deltaMin || 0)} min {(cascadePrompt?.deltaMin || 0) > 0 ? "later" : "earlier"}
+              </span>. How should other events in this block adjust?
+            </p>
+            <div className="grid grid-cols-1 gap-2">
+              <Button variant="outline" className="justify-start" onClick={() => applyCascade("after")}>
+                <Timer className="w-4 h-4 mr-2" /> Shift events after this one
+              </Button>
+              <Button variant="outline" className="justify-start" onClick={() => applyCascade("before")}>
+                <Timer className="w-4 h-4 mr-2 rotate-180" /> Shift events before this one
+              </Button>
+              <Button variant="outline" className="justify-start" onClick={() => applyCascade("all")}>
+                <Layers className="w-4 h-4 mr-2" /> Shift all other events
+              </Button>
+              <Button variant="ghost" className="justify-start" onClick={() => applyCascade("none")}>
+                <X className="w-4 h-4 mr-2" /> Only this event
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Bulk Time-Shift Dialog */}
       <Dialog open={showBulkShift} onOpenChange={(open) => { setShowBulkShift(open); if (!open) { setSelectedEvents(new Set()); setSelectedBlocks(new Set()); } }}>
         <DialogContent className="max-w-md">
