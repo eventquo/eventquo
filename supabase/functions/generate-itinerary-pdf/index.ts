@@ -281,10 +281,13 @@ Deno.serve(async (req) => {
               <span class="time-start">${escapeHtml(evtTime)}</span>
             </div>
             <div class="content-col">
-              <div class="event-title">${escapeHtml(evt.title)}</div>
+              <div class="event-title">${escapeHtml(evt.title)} ${audience === "admin" ? statusPill(evt.status) : ""}</div>
               ${vendorPillsHtml}
               ${confirmation ? `<span class="conf-pill">Conf# ${escapeHtml(confirmation)}</span>` : ""}
-              ${description ? `<p class="event-details">${escapeHtml(description)}</p>` : ""}
+              ${description ? `<div class="event-details">${sanitizeRichHtml(description)}</div>` : ""}
+              ${audience === "admin" && evt.cost ? `<div class="event-cost">$${Number(evt.cost).toFixed(2)}</div>` : ""}
+              ${audience === "admin" && !hideInternalNotes && evt.internal_notes ? `<div class="internal-note">📝 ${escapeHtml(evt.internal_notes)}</div>` : ""}
+              ${audience === "admin" && !hideInternalNotes && evt.notes ? `<div class="internal-note">${escapeHtml(evt.notes)}</div>` : ""}
               ${fileName && fileUrl && /^https:\/\//.test(fileUrl) ? (
                 attachmentMode === "image" && /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(fileName)
                   ? `<div class="attachment-image"><img src="${escapeHtml(fileUrl)}" alt="${escapeHtml(fileName)}" /></div>`
