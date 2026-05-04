@@ -18,7 +18,8 @@ import { CSS } from "@dnd-kit/utilities";
 import CreateItineraryDialog from "./CreateItineraryDialog";
 import RichTextEditor from "./RichTextEditor";
 import EventCommentsPopover from "./EventCommentsPopover";
-import { Sparkles, Eye, EyeOff } from "lucide-react";
+import EventRemindersDialog from "./EventRemindersDialog";
+import { Sparkles, Eye, EyeOff, Bell } from "lucide-react";
 
 const STATUS_OPTIONS = [
   { value: "drafting", label: "Drafting", color: "#94a3b8", bg: "rgba(148,163,184,0.15)" },
@@ -231,6 +232,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
 
   // Cascade shift after editing one event
   const [cascadePrompt, setCascadePrompt] = useState<{ deltaMin: number; blockId: string; eventId: string; title: string } | null>(null);
+
+  // Reminders dialog
+  const [remindersFor, setRemindersFor] = useState<{ eventId: string; blockId: string; title: string } | null>(null);
 
   // Vendor-specific PDF
   const [showVendorPdf, setShowVendorPdf] = useState(false);
@@ -1906,6 +1910,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                       {/* Actions */}
                                       <div className="flex items-center gap-0.5 shrink-0">
                                         <EventCommentsPopover eventId={ev.id} blockId={block.id} tripId={tripId} orgId={orgId} authorRole="admin" />
+                                        <button onClick={() => setRemindersFor({ eventId: ev.id, blockId: block.id, title: ev.title })} className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10" title="Reminders">
+                                          <Bell className="w-3 h-3" />
+                                        </button>
                                         <div className="flex items-center gap-0.5 opacity-0 group-hover/event:opacity-100 transition-opacity">
                                           <label className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10 cursor-pointer" title="Attach file">
                                             <Paperclip className="w-3 h-3" />
@@ -2351,6 +2358,19 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Reminders Dialog */}
+      {remindersFor && (
+        <EventRemindersDialog
+          open={!!remindersFor}
+          onOpenChange={(o) => { if (!o) setRemindersFor(null); }}
+          tripId={tripId}
+          orgId={orgId}
+          eventId={remindersFor.eventId}
+          blockId={remindersFor.blockId}
+          eventTitle={remindersFor.title}
+        />
+      )}
 
       {/* Cascade Shift Dialog */}
       <Dialog open={!!cascadePrompt} onOpenChange={(o) => { if (!o) setCascadePrompt(null); }}>

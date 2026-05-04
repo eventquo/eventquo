@@ -1,0 +1,171 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Bell, Loader2, Mail, MessageSquare, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+
+interface Reminder {
+  id: string;
+  channel: "email" | "sms";
+  offset_minutes: number;
+  recipients: string[];
+  template: string | null;
+  is_active: boolean;
+  last_sent_at: string | null;
+}
+
+interface Props {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  tripId: string;
+  orgId: string | null;
+  eventId?: string | null;
+  blockId?: string | null;
+  eventTitle?: string;
+}
+
+const OFFSET_PRESETS = [
+  { label: "1 day before", value: -1440 },
+  { label: "4 hours before", value: -240 },
+  { label: "1 hour before", value: -60 },
+  { label: "30 min before", value: -30 },
+  { label: "15 min before", value: -15 },
+  { label: "At start time", value: 0 },
+];
+
+export default function EventRemindersDialog({ open, onOpenChange, tripId, orgId, eventId, blockId, eventTitle }: Props) {
+  const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState({ channel: "email" as "email" | "sms", offset_minutes: -60, recipients: "", template: "" });
+
+  const load = async () => {
+    if (!eventId && !blockId) return;
+    setLoading(true);
+    const q = (supabase.from("itinerary_reminders" as any) as any).select("*").eq("trip_id", tripId);
+    const { data } = eventId ? await q.eq("block_event_id", eventId) : await q.eq("block_id", blockId);
+    setReminders((data as Reminder[]) || []);
+    setLoading(false);
+  };
+
+  useEffect(() => { if (open) load(); }, [open, eventId, blockId]);
+
+  const add = async () => {
+    if (!orgId) return;
+    const recipients = form.recipients.split(/[,;\n]/).map(s => s.trim()).filter(Boolean);
+    if (recipients.length === 0) { toast.error("Add at least one recipient"); return; }
+    setAdding(true);
+    const { error } = await (supabase.from("itinerary_reminders" as any) as any).insert({
+      org_id: orgId, trip_id: tripId,
+      block_event_id: eventId || null, block_id: blockId || null,
+      channel: form.channel, offset_minutes: form.offset_minutes,
+      recipients, template: form.template.trim() || null, is_active: true,
+    });
+    setAdding(false);
+    if (error) { toast.error(error.message); return; }
+    setForm({ channel: "email", offset_minutes: -60, recipients: "", template: "" });
+    toast.success("Reminder scheduled");
+    load();
+  };
+
+  const remove = async (id: string) => {
+    await (supabase.from("itinerary_reminders" as any) as any).delete().eq("id", id);
+    load();
+  };
+
+  const toggle = async (id: string, is_active: boolean) => {
+    await (supabase.from("itinerary_reminders" as any) as any).update({ is_active: !is_active }).eq("id", id);
+    load();
+  };
+
+  const offsetLabel = (m: number) => {
+    const preset = OFFSET_PRESETS.find(p => p.value === m);
+    if (preset) return preset.label;
+    if (m === 0) return "At start time";
+    const abs = Math.abs(m);
+    const dir = m < 0 ? "before" : "after";
+    if (abs % 1440 === 0) return `${abs / 1440}d ${dir}`;
+    if (abs % 60 === 0) return `${abs / 60}h ${dir}`;
+    return `${abs}m ${dir}`;
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="font-serif flex items-center gap-2">
+            <Bell className="w-4 h-4" /> Reminders {eventTitle && <span className="text-sm text-muted-foreground font-normal">— {eventTitle}</span>}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-3">
+          {loading ? (
+            <div className="flex justify-center py-6"><Loader2 className="w-4 h-4 animate-spin" /></div>
+          ) : reminders.length === 0 ? (
+            <p className="text-xs text-muted-foreground text-center py-3">No reminders scheduled.</p>
+          ) : (
+            <div className="space-y-2">
+              {reminders.map(r => (
+                <div key={r.id} className={`flex items-center gap-2 p-2.5 rounded-md border ${r.is_active ? "border-border bg-card" : "border-border/40 bg-muted/30 opacity-60"}`}>
+                  <div className="shrink-0">
+                    {r.channel === "email" ? <Mail className="w-4 h-4 text-primary" /> : <MessageSquare className="w-4 h-4 text-accent" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium text-foreground">{offsetLabel(r.offset_minutes)} · {r.channel.toUpperCase()}</p>
+                    <p className="text-[11px] text-muted-foreground truncate">{r.recipients.join(", ")}</p>
+                    {r.last_sent_at && <p className="text-[10px] text-muted-foreground/70">Last sent {new Date(r.last_sent_at).toLocaleString()}</p>}
+                  </div>
+                  <button onClick={() => toggle(r.id, r.is_active)} className="text-[10px] px-1.5 py-0.5 rounded border border-border hover:bg-muted">
+                    {r.is_active ? "Pause" : "Resume"}
+                  </button>
+                  <button onClick={() => remove(r.id)} className="text-muted-foreground hover:text-destructive p-1">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="border-t border-border pt-3 space-y-2">
+            <p className="text-xs font-semibold text-foreground">Add reminder</p>
+            <div className="grid grid-cols-2 gap-2">
+              <Select value={form.channel} onValueChange={(v: any) => setForm({ ...form, channel: v })}>
+                <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="email">Email</SelectItem>
+                  <SelectItem value="sms">SMS</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={String(form.offset_minutes)} onValueChange={(v) => setForm({ ...form, offset_minutes: Number(v) })}>
+                <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {OFFSET_PRESETS.map(p => <SelectItem key={p.value} value={String(p.value)}>{p.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <Input
+              placeholder={form.channel === "email" ? "Recipient emails (comma-separated)" : "Phone numbers (E.164, comma-separated)"}
+              value={form.recipients}
+              onChange={e => setForm({ ...form, recipients: e.target.value })}
+              className="text-xs"
+            />
+            <Textarea
+              placeholder="Custom message (optional — defaults to event title + start time)"
+              value={form.template}
+              onChange={e => setForm({ ...form, template: e.target.value })}
+              rows={2}
+              className="text-xs resize-none"
+            />
+            <Button onClick={add} disabled={adding} size="sm" className="w-full">
+              {adding ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Plus className="w-3 h-3 mr-1" /> Schedule reminder</>}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
