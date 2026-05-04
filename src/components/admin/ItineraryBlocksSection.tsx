@@ -18,7 +18,8 @@ import { CSS } from "@dnd-kit/utilities";
 import CreateItineraryDialog from "./CreateItineraryDialog";
 import RichTextEditor from "./RichTextEditor";
 import EventCommentsPopover from "./EventCommentsPopover";
-import { Sparkles, Eye, EyeOff } from "lucide-react";
+import EventRemindersDialog from "./EventRemindersDialog";
+import { Sparkles, Eye, EyeOff, Bell } from "lucide-react";
 
 const STATUS_OPTIONS = [
   { value: "drafting", label: "Drafting", color: "#94a3b8", bg: "rgba(148,163,184,0.15)" },
