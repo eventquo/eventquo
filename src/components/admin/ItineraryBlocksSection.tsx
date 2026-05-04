@@ -2359,6 +2359,19 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
         </DialogContent>
       </Dialog>
 
+      {/* Reminders Dialog */}
+      {remindersFor && (
+        <EventRemindersDialog
+          open={!!remindersFor}
+          onOpenChange={(o) => { if (!o) setRemindersFor(null); }}
+          tripId={tripId}
+          orgId={orgId}
+          eventId={remindersFor.eventId}
+          blockId={remindersFor.blockId}
+          eventTitle={remindersFor.title}
+        />
+      )}
+
       {/* Cascade Shift Dialog */}
       <Dialog open={!!cascadePrompt} onOpenChange={(o) => { if (!o) setCascadePrompt(null); }}>
         <DialogContent className="max-w-sm">
