@@ -395,6 +395,16 @@ export default function AdminItineraryDesigner() {
                 </ol>
               )}
             </Section>
+            <Section title="Layers" hint="Top of the list = front of the canvas.">
+              <LayersPanel
+                elements={canvas.template.elements}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                onReorder={reorderZ}
+                onToggleRepeat={(id, v) => patchElement(id, { repeat: v })}
+                onDelete={removeElement}
+              />
+            </Section>
           </ScrollArea>
           <div className="p-3 border-t space-y-3 text-xs">
             <div className="font-semibold text-muted-foreground uppercase tracking-wide">Page</div>
