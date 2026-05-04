@@ -747,149 +747,344 @@ function FlowPlaceholder({ badge, title, lines, style }: { badge: React.ReactNod
 }
 
 // ---------- Inspector ----------
-function Inspector({ element, onPatch, onProps, onDelete }: {
+const FONT_FAMILIES = [
+  { label: "Inter (Sans)", value: "Inter, sans-serif" },
+  { label: "Helvetica", value: "Helvetica, Arial, sans-serif" },
+  { label: "Arial", value: "Arial, sans-serif" },
+  { label: "Georgia (Serif)", value: "Georgia, serif" },
+  { label: "Playfair (Display)", value: "'Playfair Display', Georgia, serif" },
+  { label: "Times New Roman", value: "'Times New Roman', Times, serif" },
+  { label: "Courier (Mono)", value: "'Courier New', monospace" },
+  { label: "Raleway", value: "'Raleway', sans-serif" },
+  { label: "Poppins", value: "'Poppins', sans-serif" },
+];
+
+const FONT_WEIGHTS = ["100", "300", "400", "500", "600", "700", "800", "900"];
+
+function Inspector({ element, onPatch, onProps, onDelete, onDuplicate, onReorderZ }: {
   element: CanvasElement;
   onPatch: (p: Partial<CanvasElement>) => void;
   onProps: (p: Record<string, any>) => void;
   onDelete: () => void;
+  onDuplicate: () => void;
+  onReorderZ: (a: "front" | "back" | "forward" | "backward") => void;
 }) {
   const def = PALETTE.find(p => p.type === element.type);
   const p = element.props;
+  const isText = ["header", "event_title", "event_date", "sunset_time", "page_numbers", "rich_text", "itinerary_list", "contacts_vendors", "contacts_party", "planner_details", "internal_notes"].includes(element.type);
+  const isShape = ["rect", "circle", "line"].includes(element.type);
+  const hasBox = !["line"].includes(element.type) && !isShape;
 
   return (
-    <div className="space-y-4 text-xs">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="font-semibold">{def?.label ?? element.type}</div>
+    <div className="space-y-3 text-xs">
+      {/* Header actions */}
+      <div className="flex items-center justify-between pb-2 border-b">
+        <div className="min-w-0">
+          <div className="font-semibold truncate">{def?.label ?? element.type}</div>
           {isFlow(element.type) && <div className="text-[10px] text-primary">Flows across pages</div>}
         </div>
-        <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={onDelete}>
-          <Trash2 className="w-3.5 h-3.5" />
-        </Button>
-      </div>
-
-      {/* Position */}
-      <div>
-        <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1"><Move className="w-3 h-3" /> Position & Size</div>
-        <div className="grid grid-cols-2 gap-1.5">
-          {(["x", "y", "w", "h"] as const).map(k => (
-            <div key={k} className="flex items-center gap-1">
-              <span className="w-4 text-muted-foreground uppercase">{k}</span>
-              <Input type="number" className="h-7 text-xs" value={element[k]} onChange={(e) => onPatch({ [k]: Math.max(0, parseInt(e.target.value || "0", 10)) } as any)} />
-            </div>
-          ))}
-        </div>
-        <div className="flex items-center gap-2 mt-2">
-          <Switch checked={!!element.repeat} onCheckedChange={(v) => onPatch({ repeat: v })} id="repeat" />
-          <Label htmlFor="repeat" className="text-xs flex items-center gap-1">{element.repeat ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}Repeat on every page</Label>
+        <div className="flex items-center gap-0.5">
+          <Button size="icon" variant="ghost" className="h-7 w-7" title="Duplicate" onClick={onDuplicate}><CopyPlus className="w-3.5 h-3.5" /></Button>
+          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" title="Delete" onClick={onDelete}><Trash2 className="w-3.5 h-3.5" /></Button>
         </div>
       </div>
 
-      {/* Type-specific */}
-      <div className="space-y-2 border-t pt-3">
-        {(element.type === "rect" || element.type === "circle") && (
-          <>
-            <Color label="Fill" value={p.fill} onChange={(v) => onProps({ fill: v })} />
-            <Color label="Stroke" value={p.stroke} onChange={(v) => onProps({ stroke: v })} />
-            <Num label="Stroke width" value={p.strokeWidth} onChange={(v) => onProps({ strokeWidth: v })} />
-            {element.type === "rect" && <Num label="Corner radius" value={p.borderRadius} onChange={(v) => onProps({ borderRadius: v })} />}
-            <Range label="Opacity" value={p.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => onProps({ opacity: v })} />
-          </>
-        )}
-        {element.type === "line" && (
-          <>
-            <Color label="Color" value={p.stroke} onChange={(v) => onProps({ stroke: v })} />
-            <Num label="Thickness" value={p.strokeWidth} onChange={(v) => onProps({ strokeWidth: v })} />
-            <Range label="Opacity" value={p.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => onProps({ opacity: v })} />
-          </>
-        )}
-        {element.type === "image" && (
-          <>
-            <div>
-              <Label className="text-xs">Image URL</Label>
-              <Input className="h-8 text-xs" value={p.src ?? ""} onChange={(e) => onProps({ src: e.target.value })} placeholder="https://…" />
-            </div>
-            <Select value={p.fit ?? "cover"} onValueChange={(v) => onProps({ fit: v })}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="cover">Cover</SelectItem>
-                <SelectItem value="contain">Contain</SelectItem>
-                <SelectItem value="fill">Fill</SelectItem>
-              </SelectContent>
-            </Select>
-            <Num label="Corner radius" value={p.borderRadius} onChange={(v) => onProps({ borderRadius: v })} />
-            <Range label="Opacity" value={p.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => onProps({ opacity: v })} />
-          </>
-        )}
-        {(element.type === "header" || element.type === "event_title" || element.type === "event_date" || element.type === "sunset_time" || element.type === "page_numbers" || element.type === "rich_text") && (
-          <>
-            {element.type === "header" && (
-              <>
-                <div>
-                  <Label className="text-xs">Title</Label>
-                  <Input className="h-8 text-xs" value={p.title ?? ""} onChange={(e) => onProps({ title: e.target.value })} />
-                </div>
-                <div className="flex items-center gap-2">
-                  <Switch checked={!!p.showLine} onCheckedChange={(v) => onProps({ showLine: v })} id="hl" />
-                  <Label htmlFor="hl" className="text-xs">Underline</Label>
-                </div>
-              </>
-            )}
-            {element.type === "page_numbers" && (
-              <div>
-                <Label className="text-xs">Format</Label>
-                <Input className="h-8 text-xs" value={p.format ?? ""} onChange={(e) => onProps({ format: e.target.value })} placeholder="Page {n} of {total}" />
-              </div>
-            )}
-            {element.type === "rich_text" && (
-              <div>
-                <Label className="text-xs">Text</Label>
-                <Textarea className="text-xs min-h-[80px]" value={p.html ?? ""} onChange={(e) => onProps({ html: e.target.value })} />
-              </div>
-            )}
-            <Num label="Font size" value={p.fontSize} onChange={(v) => onProps({ fontSize: v })} />
-            <div>
-              <Label className="text-xs">Align</Label>
-              <Select value={p.align ?? "left"} onValueChange={(v) => onProps({ align: v })}>
+      <Tabs defaultValue="content" className="w-full">
+        <TabsList className="grid grid-cols-4 h-8 w-full">
+          <TabsTrigger value="content" className="text-[11px] px-1">Content</TabsTrigger>
+          <TabsTrigger value="style" className="text-[11px] px-1">Style</TabsTrigger>
+          <TabsTrigger value="layout" className="text-[11px] px-1">Layout</TabsTrigger>
+          <TabsTrigger value="effects" className="text-[11px] px-1">Effects</TabsTrigger>
+        </TabsList>
+
+        {/* ---------- CONTENT ---------- */}
+        <TabsContent value="content" className="space-y-3 mt-3">
+          {element.type === "header" && (
+            <>
+              <Field label="Title">
+                <Input className="h-8 text-xs" value={p.title ?? ""} onChange={(e) => onProps({ title: e.target.value })} />
+              </Field>
+              <Toggle label="Show underline" checked={!!p.showLine} onChange={(v) => onProps({ showLine: v })} />
+            </>
+          )}
+          {element.type === "event_date" && (
+            <Field label="Format">
+              <Select value={p.format ?? "long"} onValueChange={(v) => onProps({ format: v })}>
                 <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="left">Left</SelectItem>
-                  <SelectItem value="center">Center</SelectItem>
-                  <SelectItem value="right">Right</SelectItem>
+                  <SelectItem value="long">Saturday, June 14, 2026</SelectItem>
+                  <SelectItem value="medium">Jun 14, 2026</SelectItem>
+                  <SelectItem value="short">06/14/2026</SelectItem>
+                  <SelectItem value="iso">2026-06-14</SelectItem>
                 </SelectContent>
               </Select>
+            </Field>
+          )}
+          {element.type === "sunset_time" && (
+            <Toggle label="Show sun icon" checked={!!p.showIcon} onChange={(v) => onProps({ showIcon: v })} />
+          )}
+          {element.type === "page_numbers" && (
+            <Field label="Format" hint="Use {n} for page, {total} for total">
+              <Input className="h-8 text-xs" value={p.format ?? ""} onChange={(e) => onProps({ format: e.target.value })} placeholder="Page {n} of {total}" />
+            </Field>
+          )}
+          {element.type === "rich_text" && (
+            <Field label="Text">
+              <Textarea className="text-xs min-h-[120px]" value={p.html ?? ""} onChange={(e) => onProps({ html: e.target.value })} />
+            </Field>
+          )}
+          {element.type === "image" && (
+            <>
+              <Field label="Image URL">
+                <Input className="h-8 text-xs" value={p.src ?? ""} onChange={(e) => onProps({ src: e.target.value })} placeholder="https://…" />
+              </Field>
+              <Field label="Fit">
+                <Select value={p.fit ?? "cover"} onValueChange={(v) => onProps({ fit: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cover">Cover</SelectItem>
+                    <SelectItem value="contain">Contain</SelectItem>
+                    <SelectItem value="fill">Fill</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </>
+          )}
+          {element.type === "itinerary_list" && (
+            <div className="space-y-2">
+              <SectionTitle>Show columns</SectionTitle>
+              {[
+                ["showEnd", "End times"],
+                ["showDetails", "Details / description"],
+                ["showAttachments", "Attachments"],
+                ["showInternalNotes", "Internal notes"],
+                ["showTags", "Tags"],
+              ].map(([k, label]) => (
+                <Toggle key={k} label={label as string} checked={!!p[k as string]} onChange={(v) => onProps({ [k as string]: v })} />
+              ))}
             </div>
-            {element.type === "rich_text" && <Color label="Color" value={p.color ?? "#1a1a1a"} onChange={(v) => onProps({ color: v })} />}
-          </>
-        )}
-        {element.type === "itinerary_list" && (
-          <>
-            {[
-              ["showEnd", "Show end times"],
-              ["showDetails", "Show details"],
-              ["showAttachments", "Show attachments"],
-              ["showInternalNotes", "Show internal notes"],
-              ["showTags", "Show tags"],
-            ].map(([k, label]) => (
-              <div key={k} className="flex items-center gap-2">
-                <Switch checked={!!p[k]} onCheckedChange={(v) => onProps({ [k]: v })} id={k} />
-                <Label htmlFor={k} className="text-xs">{label}</Label>
+          )}
+          {(element.type === "contacts_vendors" || element.type === "contacts_party") && (
+            <div className="space-y-2">
+              <SectionTitle>Visible fields</SectionTitle>
+              {Object.keys(p.fields ?? {}).map(k => (
+                <Toggle key={k} label={k} checked={!!p.fields[k]} onChange={(v) => onProps({ fields: { ...p.fields, [k]: v } })} />
+              ))}
+              <Field label="Columns">
+                <Select value={String(p.columns ?? 2)} onValueChange={(v) => onProps({ columns: parseInt(v, 10) })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">1</SelectItem><SelectItem value="2">2</SelectItem><SelectItem value="3">3</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+          )}
+          {element.type === "planner_details" && (
+            <>
+              <Toggle label="Show logo" checked={!!p.showLogo} onChange={(v) => onProps({ showLogo: v })} />
+              <Toggle label="Show contact info" checked={!!p.showContact} onChange={(v) => onProps({ showContact: v })} />
+            </>
+          )}
+          {(element.type === "logo" || element.type === "event_title") && (
+            <div className="text-[11px] text-muted-foreground">Pulled live from the event. Style it under the Style tab.</div>
+          )}
+          {isShape && (
+            <div className="text-[11px] text-muted-foreground">Shapes have no content. Customize fill, stroke, and effects in the Style and Effects tabs.</div>
+          )}
+        </TabsContent>
+
+        {/* ---------- STYLE ---------- */}
+        <TabsContent value="style" className="space-y-3 mt-3">
+          {isShape && (
+            <>
+              <Color label={element.type === "line" ? "Color" : "Fill"} value={element.type === "line" ? p.stroke : p.fill} onChange={(v) => onProps(element.type === "line" ? { stroke: v } : { fill: v })} />
+              {element.type !== "line" && <Color label="Border" value={p.stroke} onChange={(v) => onProps({ stroke: v })} />}
+              <Num label={element.type === "line" ? "Thickness" : "Border width"} value={p.strokeWidth} onChange={(v) => onProps({ strokeWidth: v })} />
+              {element.type === "rect" && <Num label="Corner radius" value={p.borderRadius} onChange={(v) => onProps({ borderRadius: v })} />}
+            </>
+          )}
+
+          {isText && (
+            <>
+              <Field label="Font family">
+                <Select value={p.fontFamily ?? FONT_FAMILIES[0].value} onValueChange={(v) => onProps({ fontFamily: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {FONT_FAMILIES.map(f => <SelectItem key={f.value} value={f.value} style={{ fontFamily: f.value }}>{f.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <div className="grid grid-cols-2 gap-2">
+                <Num label="Size" value={p.fontSize} onChange={(v) => onProps({ fontSize: v })} />
+                <Field label="Weight">
+                  <Select value={String(p.fontWeight ?? "400")} onValueChange={(v) => onProps({ fontWeight: v })}>
+                    <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent>{FONT_WEIGHTS.map(w => <SelectItem key={w} value={w}>{w}</SelectItem>)}</SelectContent>
+                  </Select>
+                </Field>
               </div>
-            ))}
-          </>
-        )}
-        {(element.type === "contacts_vendors" || element.type === "contacts_party") && (
-          <div className="space-y-1">
-            {Object.keys(p.fields ?? {}).map(k => (
-              <div key={k} className="flex items-center gap-2">
-                <Switch checked={!!p.fields[k]} onCheckedChange={(v) => onProps({ fields: { ...p.fields, [k]: v } })} id={`f-${k}`} />
-                <Label htmlFor={`f-${k}`} className="text-xs capitalize">{k}</Label>
+              <Color label="Text color" value={p.color ?? "#1a1a1a"} onChange={(v) => onProps({ color: v })} />
+
+              {/* Style toggles */}
+              <div className="flex items-center gap-1">
+                <ToggleBtn active={p.fontWeight === "700" || p.fontWeight === "600" || p.fontWeight === "800"} onClick={() => onProps({ fontWeight: (p.fontWeight === "700" ? "400" : "700") })}><Bold className="w-3.5 h-3.5" /></ToggleBtn>
+                <ToggleBtn active={p.fontStyle === "italic"} onClick={() => onProps({ fontStyle: p.fontStyle === "italic" ? "normal" : "italic" })}><Italic className="w-3.5 h-3.5" /></ToggleBtn>
+                <ToggleBtn active={p.textDecoration === "underline"} onClick={() => onProps({ textDecoration: p.textDecoration === "underline" ? "none" : "underline" })}><UnderlineIcon className="w-3.5 h-3.5" /></ToggleBtn>
+                <div className="w-px h-5 bg-border mx-1" />
+                <ToggleBtn active={(p.align ?? "left") === "left"} onClick={() => onProps({ align: "left" })}><AlignLeft className="w-3.5 h-3.5" /></ToggleBtn>
+                <ToggleBtn active={p.align === "center"} onClick={() => onProps({ align: "center" })}><AlignCenter className="w-3.5 h-3.5" /></ToggleBtn>
+                <ToggleBtn active={p.align === "right"} onClick={() => onProps({ align: "right" })}><AlignRight className="w-3.5 h-3.5" /></ToggleBtn>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <Num label="Letter spacing" value={p.letterSpacing} onChange={(v) => onProps({ letterSpacing: v })} />
+                <Num label="Line height" value={p.lineHeight} onChange={(v) => onProps({ lineHeight: v })} />
+              </div>
+              <Field label="Text transform">
+                <Select value={p.textTransform ?? "none"} onValueChange={(v) => onProps({ textTransform: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Normal</SelectItem>
+                    <SelectItem value="uppercase">UPPERCASE</SelectItem>
+                    <SelectItem value="lowercase">lowercase</SelectItem>
+                    <SelectItem value="capitalize">Capitalize</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </>
+          )}
+
+          {/* Itinerary list extras */}
+          {element.type === "itinerary_list" && (
+            <div className="space-y-2 pt-2 border-t">
+              <SectionTitle>List styling</SectionTitle>
+              <Color label="Accent (time)" value={p.accentColor ?? "#131919"} onChange={(v) => onProps({ accentColor: v })} />
+              <Num label="Time column (px)" value={p.timeColumnWidth} onChange={(v) => onProps({ timeColumnWidth: v })} />
+              <Num label="Row gap" value={p.rowGap} onChange={(v) => onProps({ rowGap: v })} />
+              <Field label="Divider style">
+                <Select value={p.dividerStyle ?? "dashed"} onValueChange={(v) => onProps({ dividerStyle: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="solid">Solid</SelectItem>
+                    <SelectItem value="dashed">Dashed</SelectItem>
+                    <SelectItem value="dotted">Dotted</SelectItem>
+                    <SelectItem value="none">None</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Color label="Section header color" value={p.headerColor ?? "#666"} onChange={(v) => onProps({ headerColor: v })} />
+              <Num label="Section header size" value={p.headerSize} onChange={(v) => onProps({ headerSize: v })} />
+            </div>
+          )}
+
+          {/* Box (background, border) for non-shape elements */}
+          {hasBox && (
+            <div className="space-y-2 pt-2 border-t">
+              <SectionTitle>Background & Border</SectionTitle>
+              <Color label="Background" value={p.bgColor ?? "transparent"} onChange={(v) => onProps({ bgColor: v })} />
+              <Color label="Border" value={p.borderColor ?? "transparent"} onChange={(v) => onProps({ borderColor: v })} />
+              <div className="grid grid-cols-2 gap-2">
+                <Num label="Border width" value={p.borderWidth} onChange={(v) => onProps({ borderWidth: v })} />
+                <Num label="Corner radius" value={p.borderRadius} onChange={(v) => onProps({ borderRadius: v })} />
+              </div>
+            </div>
+          )}
+        </TabsContent>
+
+        {/* ---------- LAYOUT ---------- */}
+        <TabsContent value="layout" className="space-y-3 mt-3">
+          <SectionTitle>Position & Size (pt)</SectionTitle>
+          <div className="grid grid-cols-2 gap-1.5">
+            {(["x", "y", "w", "h"] as const).map(k => (
+              <div key={k} className="flex items-center gap-1">
+                <span className="w-4 text-muted-foreground uppercase">{k}</span>
+                <Input type="number" className="h-7 text-xs" value={element[k]} onChange={(e) => onPatch({ [k]: Math.max(0, parseInt(e.target.value || "0", 10)) } as any)} />
               </div>
             ))}
           </div>
-        )}
-      </div>
+
+          {hasBox && (
+            <>
+              <SectionTitle>Padding (pt)</SectionTitle>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"] as const).map(k => (
+                  <div key={k} className="flex items-center gap-1">
+                    <span className="w-12 text-muted-foreground capitalize text-[10px]">{k.replace("padding", "")}</span>
+                    <Input type="number" className="h-7 text-xs" value={p[k] ?? 0} onChange={(e) => onProps({ [k]: Math.max(0, parseInt(e.target.value || "0", 10)) })} />
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          <SectionTitle>Layer order</SectionTitle>
+          <div className="grid grid-cols-2 gap-1.5">
+            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => onReorderZ("front")}><ArrowUpToLine className="w-3 h-3 mr-1" />To front</Button>
+            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => onReorderZ("back")}><ArrowDownToLine className="w-3 h-3 mr-1" />To back</Button>
+            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => onReorderZ("forward")}><ArrowUp className="w-3 h-3 mr-1" />Forward</Button>
+            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => onReorderZ("backward")}><ArrowDown className="w-3 h-3 mr-1" />Backward</Button>
+          </div>
+          <div className="text-[10px] text-muted-foreground">Current z-index: {element.z}</div>
+
+          <div className="pt-2 border-t">
+            <Toggle
+              label={<span className="flex items-center gap-1">{element.repeat ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}Repeat on every page</span>}
+              checked={!!element.repeat}
+              onChange={(v) => onPatch({ repeat: v })}
+            />
+          </div>
+        </TabsContent>
+
+        {/* ---------- EFFECTS ---------- */}
+        <TabsContent value="effects" className="space-y-3 mt-3">
+          <Range label="Opacity" value={p.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => onProps({ opacity: v })} />
+          <Range label="Rotation (deg)" value={p.rotation ?? 0} min={-180} max={180} step={1} onChange={(v) => onProps({ rotation: v })} />
+          <Field label="Shadow">
+            <Select value={p.shadow ?? "none"} onValueChange={(v) => onProps({ shadow: v })}>
+              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">None</SelectItem>
+                <SelectItem value="sm">Small</SelectItem>
+                <SelectItem value="md">Medium</SelectItem>
+                <SelectItem value="lg">Large</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+        </TabsContent>
+      </Tabs>
     </div>
+  );
+}
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">{children}</div>;
+}
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1">
+      <Label className="text-xs">{label}</Label>
+      {children}
+      {hint && <div className="text-[10px] text-muted-foreground">{hint}</div>}
+    </div>
+  );
+}
+
+function Toggle({ label, checked, onChange }: { label: React.ReactNode; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Switch checked={checked} onCheckedChange={onChange} />
+      <Label className="text-xs capitalize">{label}</Label>
+    </div>
+  );
+}
+
+function ToggleBtn({ active, onClick, children }: { active?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className={`h-7 w-7 inline-flex items-center justify-center rounded border ${active ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted border-border"}`}>
+      {children}
+    </button>
   );
 }
 
