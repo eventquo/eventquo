@@ -35,6 +35,7 @@ import AlertSettings from "@/components/admin/AlertSettings";
 import TaskTemplatesSettings from "@/components/admin/TaskTemplatesSettings";
 import PersonaSettings from "@/components/admin/PersonaSettings";
 import TVDashboardSettings from "@/components/admin/TVDashboardSettings";
+import ItineraryDesignsSettings from "@/components/admin/ItineraryDesignsSettings";
 
 interface SettingsSection {
   id: string;
@@ -67,6 +68,7 @@ const sections: SettingsSection[] = [
   { id: "custom_fields", label: "Custom Fields", description: "Add custom data points to contacts, vendors & events", icon: SlidersHorizontal, component: CustomFieldsSettings, pillar: "workflow" },
   { id: "agreements", label: "Agreement Templates", description: "Reusable contract templates for booking flows", icon: ScrollText, component: AgreementTemplatesSettings, pillar: "workflow" },
   { id: "task_templates", label: "Task Templates", description: "Reusable event task checklists with role-based assignments", icon: ClipboardList, component: TaskTemplatesSettings, pillar: "workflow" },
+  { id: "itinerary_designs", label: "Itinerary PDF Designs", description: "Drag-and-drop layouts for downloadable itinerary PDFs", icon: FileText, component: ItineraryDesignsSettings, pillar: "workflow" },
   { id: "tv_dashboard", label: "TV Dashboard", description: "Display goal progress on a TV using your saved filters", icon: Tv, component: TVDashboardSettings, pillar: "workflow" },
 
   // Communications
