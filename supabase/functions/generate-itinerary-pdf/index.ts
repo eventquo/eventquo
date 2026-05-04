@@ -11,6 +11,26 @@ function escapeHtml(str: string | null | undefined): string {
   return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+// Allow a small subset of safe HTML tags for rich-text descriptions
+function sanitizeRichHtml(html: string | null | undefined): string {
+  if (!html) return "";
+  // Strip script/style tags + on* attributes + javascript: URLs
+  return String(html)
+    .replace(/<\s*(script|style|iframe|object|embed)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\s(href|src)\s*=\s*("javascript:[^"]*"|'javascript:[^']*')/gi, "");
+}
+
+function statusPill(s: string | null | undefined): string {
+  const map: Record<string, { label: string; color: string; bg: string }> = {
+    confirmed: { label: "Confirmed", color: "#15803d", bg: "#dcfce7" },
+    pending: { label: "Pending", color: "#b45309", bg: "#fef3c7" },
+    drafting: { label: "Drafting", color: "#475569", bg: "#e2e8f0" },
+  };
+  const meta = map[s || "drafting"] || map.drafting;
+  return `<span class="status-pill" style="background:${meta.bg};color:${meta.color}">${meta.label}</span>`;
+}
+
 function formatTime(t: string | null): string {
   if (!t) return "";
   const [h, m] = t.split(":");
