@@ -595,6 +595,7 @@ export type Database = {
           notes: string | null
           sort_order: number
           start_time: string | null
+          status: string
           tags: string[]
           title: string
           updated_at: string
@@ -618,6 +619,7 @@ export type Database = {
           notes?: string | null
           sort_order?: number
           start_time?: string | null
+          status?: string
           tags?: string[]
           title: string
           updated_at?: string
@@ -641,6 +643,7 @@ export type Database = {
           notes?: string | null
           sort_order?: number
           start_time?: string | null
+          status?: string
           tags?: string[]
           title?: string
           updated_at?: string
