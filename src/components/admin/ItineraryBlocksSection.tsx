@@ -241,6 +241,8 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [pdfIncludeItinerary, setPdfIncludeItinerary] = useState(true);
   const [pdfIncludeVendorList, setPdfIncludeVendorList] = useState(false);
   const [pdfAttachmentMode, setPdfAttachmentMode] = useState<"link" | "image">("link");
+  const [pdfAudience, setPdfAudience] = useState<"admin" | "vendor" | "client">("admin");
+  const [pdfHideInternalNotes, setPdfHideInternalNotes] = useState(true);
 
   // File attachments
   const [uploadingFile, setUploadingFile] = useState(false);
