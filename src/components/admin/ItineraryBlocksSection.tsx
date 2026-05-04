@@ -2146,7 +2146,31 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                 </div>
               )}
             </div>
-            <Textarea placeholder="Description" value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} className="min-h-[60px] text-sm" />
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+              <RichTextEditor content={eventForm.description} onChange={(html) => setEventForm({ ...eventForm, description: html })} placeholder="Description…" compact />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Status</label>
+                <Select value={eventForm.status} onValueChange={(v) => setEventForm({ ...eventForm, status: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {STATUS_OPTIONS.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Client visibility</label>
+                <button
+                  type="button"
+                  onClick={() => setEventForm({ ...eventForm, client_visible: !eventForm.client_visible })}
+                  className={`h-10 w-full rounded-md border text-sm flex items-center justify-center gap-2 transition-colors ${eventForm.client_visible ? "bg-primary/10 border-primary text-primary" : "bg-muted border-border text-muted-foreground"}`}
+                >
+                  {eventForm.client_visible ? <><Eye className="w-4 h-4" /> Visible to client</> : <><EyeOff className="w-4 h-4" /> Hidden from client</>}
+                </button>
+              </div>
+            </div>
             
             {/* Location */}
             <div>
