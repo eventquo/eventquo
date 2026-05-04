@@ -74,6 +74,7 @@ const AdminTodoDetail = lazy(() => import("./pages/admin/AdminTodoDetail"));
 const AdminFlows = lazy(() => import("./pages/admin/AdminFlows"));
 const AdminFlowDetail = lazy(() => import("./pages/admin/AdminFlowDetail"));
 const AdminFloorPlan = lazy(() => import("./pages/admin/AdminFloorPlan"));
+const AdminItineraryDesigner = lazy(() => import("./pages/admin/AdminItineraryDesigner"));
 const ClientFloorPlan = lazy(() => import("./pages/client/ClientFloorPlan"));
 const AdminRentals = lazy(() => import("./pages/admin/AdminRentals"));
 const AdminRentalOrderDetail = lazy(() => import("./pages/admin/AdminRentalOrderDetail"));
@@ -271,6 +272,7 @@ const App = () => (
 
                 {/* Full-screen pages outside layout */}
                 <Route path="/admin/events/:tripId/floor-plan/:planId" element={<AdminFloorPlan />} />
+                <Route path="/admin/itinerary-designs/:designId" element={<AdminItineraryDesigner />} />
                 <Route path="/portal/events/:tripId/floor-plan/:planId" element={<ClientFloorPlan />} />
                 <Route path="/admin/staff/preview" element={<AdminStaffPreview />} />
                 <Route path="/admin/flows/:flowId" element={<AdminFlowDetail />} />
