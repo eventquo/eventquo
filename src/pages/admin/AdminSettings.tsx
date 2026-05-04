@@ -35,6 +35,7 @@ import AlertSettings from "@/components/admin/AlertSettings";
 import TaskTemplatesSettings from "@/components/admin/TaskTemplatesSettings";
 import PersonaSettings from "@/components/admin/PersonaSettings";
 import TVDashboardSettings from "@/components/admin/TVDashboardSettings";
+import ItineraryDesignsSettings from "@/components/admin/ItineraryDesignsSettings";
 
 interface SettingsSection {
   id: string;
