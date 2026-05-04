@@ -170,8 +170,13 @@
 .blog-prose h2 { font-size: 1.875rem; }
 .blog-prose h3 { font-size: 1.5rem; }
 .blog-prose p { color: hsl(var(--foreground) / 0.85); }
-.blog-prose a { color: hsl(var(--accent)); text-decoration: underline; text-underline-offset: 3px; }
-.blog-prose a:hover { opacity: 0.8; }
+.blog-prose a { color: hsl(220 90% 42%); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; font-weight: 500; }
+.blog-prose a:hover { color: hsl(220 90% 30%); text-decoration-thickness: 2px; }
+.blog-prose a:visited { color: hsl(265 70% 45%); }
+
+/* Tiptap editor links should match blog body color when authoring */
+.tiptap.ProseMirror a { color: hsl(220 90% 42%); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
+.tiptap.ProseMirror a:hover { color: hsl(220 90% 30%); }
 .blog-prose strong { color: hsl(var(--foreground)); font-weight: 600; }
 .blog-prose ul, .blog-prose ol { padding-left: 1.5em; }
 .blog-prose ul { list-style: disc; }
