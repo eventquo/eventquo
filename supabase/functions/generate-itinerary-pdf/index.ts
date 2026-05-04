@@ -563,6 +563,12 @@ Deno.serve(async (req) => {
       margin: 6px 0 0;
       font-weight: 400;
     }
+    .event-details p { margin: 2px 0; }
+    .event-details a { color: ${brandColor}; text-decoration: underline; }
+    .event-details strong { font-weight: 600; }
+    .status-pill { display:inline-block; font-size:9px; font-weight:600; padding:1px 6px; border-radius:8px; margin-left:6px; vertical-align:middle; }
+    .event-cost { font-size: 10px; color: #555; margin-top: 4px; font-weight: 500; }
+    .internal-note { font-size: 10px; color: #92400e; background: #fef3c7; padding: 4px 8px; border-radius: 4px; margin-top: 4px; border-left: 2px solid #d97706; }
     .attachment {
       margin-top: 6px;
       font-size: 11px;
