@@ -198,6 +198,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [templates, setTemplates] = useState<any[]>([]);
   const [templateName, setTemplateName] = useState("");
   const [templateDesc, setTemplateDesc] = useState("");
+  const [showCreateItinerary, setShowCreateItinerary] = useState(false);
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
 
   // CSV Import
