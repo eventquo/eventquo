@@ -288,15 +288,35 @@ export default function AdminItineraryDesigner() {
 
   function reorderZ(id: string, action: "front" | "back" | "forward" | "backward") {
     updateCanvas(c => {
-      const els = c.template.elements;
-      const el = els.find(e => e.id === id);
-      if (!el) return;
-      const zs = els.map(e => e.z);
-      const max = Math.max(...zs), min = Math.min(...zs);
-      if (action === "front") el.z = max + 1;
-      else if (action === "back") el.z = min - 1;
-      else if (action === "forward") el.z = el.z + 1;
-      else el.z = Math.max(0, el.z - 1);
+      const sorted = [...c.template.elements].sort((a, b) => a.z - b.z);
+      const idx = sorted.findIndex(e => e.id === id);
+      if (idx < 0) return;
+      const [moved] = sorted.splice(idx, 1);
+      let newIdx = idx;
+      if (action === "front") newIdx = sorted.length;
+      else if (action === "back") newIdx = 0;
+      else if (action === "forward") newIdx = Math.min(sorted.length, idx + 1);
+      else newIdx = Math.max(0, idx - 1);
+      sorted.splice(newIdx, 0, moved);
+      // Renormalize z to unique sequential ints (1..n)
+      sorted.forEach((e, i) => {
+        const target = c.template.elements.find(x => x.id === e.id);
+        if (target) target.z = i + 1;
+      });
+    });
+  }
+
+  function setLayerIndex(id: string, newIdx: number) {
+    updateCanvas(c => {
+      const sorted = [...c.template.elements].sort((a, b) => a.z - b.z);
+      const idx = sorted.findIndex(e => e.id === id);
+      if (idx < 0) return;
+      const [moved] = sorted.splice(idx, 1);
+      sorted.splice(Math.max(0, Math.min(sorted.length, newIdx)), 0, moved);
+      sorted.forEach((e, i) => {
+        const target = c.template.elements.find(x => x.id === e.id);
+        if (target) target.z = i + 1;
+      });
     });
   }
 
@@ -394,6 +414,16 @@ export default function AdminItineraryDesigner() {
                   })}
                 </ol>
               )}
+            </Section>
+            <Section title="Layers" hint="Top of the list = front of the canvas.">
+              <LayersPanel
+                elements={canvas.template.elements}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                onReorder={reorderZ}
+                onToggleRepeat={(id, v) => patchElement(id, { repeat: v })}
+                onDelete={removeElement}
+              />
             </Section>
           </ScrollArea>
           <div className="p-3 border-t space-y-3 text-xs">
@@ -1113,5 +1143,75 @@ function Color({ label, value, onChange }: { label: string; value: string; onCha
         <Input className="h-7 text-xs w-24" value={value} onChange={(e) => onChange(e.target.value)} />
       </div>
     </div>
+  );
+}
+
+// ---------- Layers Panel ----------
+function LayersPanel({
+  elements, selectedId, onSelect, onReorder, onToggleRepeat, onDelete,
+}: {
+  elements: CanvasElement[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  onReorder: (id: string, action: "front" | "back" | "forward" | "backward") => void;
+  onToggleRepeat: (id: string, v: boolean) => void;
+  onDelete: (id: string) => void;
+}) {
+  // Top of the visible list = front of canvas (highest z)
+  const ordered = [...elements].sort((a, b) => b.z - a.z);
+
+  if (ordered.length === 0) {
+    return <div className="text-[11px] text-muted-foreground px-1 py-2">No layers yet. Add elements above.</div>;
+  }
+
+  return (
+    <ul className="space-y-1 mt-1">
+      {ordered.map((el, i) => {
+        const def = PALETTE.find(p => p.type === el.type);
+        const Icon = def?.icon ?? Square;
+        const selected = selectedId === el.id;
+        return (
+          <li
+            key={el.id}
+            onClick={() => onSelect(el.id)}
+            className={`group flex items-center gap-1 text-xs px-1.5 py-1 rounded border cursor-pointer transition-colors ${
+              selected ? "border-primary bg-primary/5" : "border-border bg-background hover:bg-muted/50"
+            }`}
+          >
+            <Icon className="w-3 h-3 text-muted-foreground shrink-0" />
+            <span className="flex-1 truncate">{def?.label ?? el.type}</span>
+            {el.repeat && <Lock className="w-3 h-3 text-primary/70 shrink-0" />}
+            <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+              <button
+                type="button"
+                title="Bring forward"
+                disabled={i === 0}
+                onClick={(e) => { e.stopPropagation(); onReorder(el.id, "forward"); }}
+                className="p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-30"
+              ><ArrowUp className="w-3 h-3" /></button>
+              <button
+                type="button"
+                title="Send backward"
+                disabled={i === ordered.length - 1}
+                onClick={(e) => { e.stopPropagation(); onReorder(el.id, "backward"); }}
+                className="p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-30"
+              ><ArrowDown className="w-3 h-3" /></button>
+              <button
+                type="button"
+                title={el.repeat ? "Stop repeating" : "Repeat on every page"}
+                onClick={(e) => { e.stopPropagation(); onToggleRepeat(el.id, !el.repeat); }}
+                className="p-0.5 text-muted-foreground hover:text-foreground"
+              >{el.repeat ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}</button>
+              <button
+                type="button"
+                title="Delete"
+                onClick={(e) => { e.stopPropagation(); onDelete(el.id); }}
+                className="p-0.5 text-muted-foreground hover:text-destructive"
+              ><Trash2 className="w-3 h-3" /></button>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
