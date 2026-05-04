@@ -595,11 +595,16 @@ function ElementBox({ el, zoom, selected, page, onSelect, onPatch }: {
     window.addEventListener("mouseup", onUp);
   };
 
+  const rotation = (el.props as any).rotation ?? 0;
   return (
     <div
       onMouseDown={(e) => onMouseDown(e, "move")}
       className={`absolute group cursor-move ${selected ? "outline outline-2 outline-primary" : "outline outline-1 outline-transparent hover:outline-border"}`}
-      style={{ left: el.x, top: el.y, width: el.w, height: el.h, zIndex: el.z }}
+      style={{
+        left: el.x, top: el.y, width: el.w, height: el.h, zIndex: el.z,
+        transform: rotation ? `rotate(${rotation}deg)` : undefined,
+        transformOrigin: "center center",
+      }}
     >
       <ElementVisual el={el} />
       {selected && (
