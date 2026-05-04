@@ -519,6 +519,8 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       cost: eventForm.cost ? parseFloat(eventForm.cost) : null,
       notes: eventForm.notes.trim() || null,
       confirmation_number: eventForm.confirmation_number.trim() || null,
+      status: eventForm.status || "drafting",
+      client_visible: eventForm.client_visible !== false,
     };
 
     let eventId: string;
