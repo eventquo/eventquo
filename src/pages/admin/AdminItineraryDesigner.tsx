@@ -73,29 +73,51 @@ const FLOW_TYPES: FlowType[] = [
 ];
 const isFlow = (t: ElementType): t is FlowType => (FLOW_TYPES as string[]).includes(t);
 
+const TEXT_DEFAULTS = {
+  fontFamily: "Inter, sans-serif",
+  fontWeight: "400",
+  fontStyle: "normal",
+  textDecoration: "none",
+  letterSpacing: 0,
+  lineHeight: 1.4,
+  textTransform: "none",
+  color: "#1a1a1a",
+};
+
+const BOX_DEFAULTS = {
+  paddingTop: 0, paddingRight: 0, paddingBottom: 0, paddingLeft: 0,
+  bgColor: "transparent",
+  borderColor: "transparent",
+  borderWidth: 0,
+  borderRadius: 0,
+  shadow: "none", // "none" | "sm" | "md" | "lg"
+  rotation: 0,
+  opacity: 1,
+};
+
 const PALETTE: { type: ElementType; label: string; icon: any; group: "static" | "flow" | "shape"; defaults?: Record<string, any>; size?: { w: number; h: number } }[] = [
   // Static text/branding
-  { type: "header", label: "Header", icon: Heading, group: "static", defaults: { title: "Itinerary", showLine: true, fontSize: 24, align: "center" }, size: { w: 480, h: 50 } },
-  { type: "logo", label: "Logo", icon: ImageIcon, group: "static", defaults: { align: "center" }, size: { w: 120, h: 60 } },
-  { type: "event_title", label: "Event Title", icon: Type, group: "static", defaults: { fontSize: 28, align: "center" }, size: { w: 480, h: 40 } },
-  { type: "event_date", label: "Event Date", icon: Calendar, group: "static", defaults: { format: "long", fontSize: 12, align: "center" }, size: { w: 480, h: 24 } },
-  { type: "sunset_time", label: "Sunset Time", icon: Sun, group: "static", defaults: { showIcon: true, fontSize: 11 }, size: { w: 200, h: 22 } },
-  { type: "page_numbers", label: "Page Numbers", icon: Hash, group: "static", defaults: { format: "Page {n} of {total}", fontSize: 9, align: "center" }, size: { w: 200, h: 18 } },
-  { type: "rich_text", label: "Text Box", icon: FileText, group: "static", defaults: { html: "Add notes…", fontSize: 11, color: "#1a1a1a", align: "left" }, size: { w: 240, h: 80 } },
-  { type: "image", label: "Image", icon: ImageIcon, group: "static", defaults: { src: "", borderRadius: 0, opacity: 1, fit: "cover" }, size: { w: 160, h: 120 } },
+  { type: "header", label: "Header", icon: Heading, group: "static", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, title: "Itinerary", showLine: true, fontSize: 24, fontWeight: "300", letterSpacing: 1, align: "center" }, size: { w: 480, h: 50 } },
+  { type: "logo", label: "Logo", icon: ImageIcon, group: "static", defaults: { ...BOX_DEFAULTS, align: "center" }, size: { w: 120, h: 60 } },
+  { type: "event_title", label: "Event Title", icon: Type, group: "static", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 28, fontWeight: "600", align: "center" }, size: { w: 480, h: 40 } },
+  { type: "event_date", label: "Event Date", icon: Calendar, group: "static", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, format: "long", fontSize: 12, align: "center" }, size: { w: 480, h: 24 } },
+  { type: "sunset_time", label: "Sunset Time", icon: Sun, group: "static", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, showIcon: true, fontSize: 11 }, size: { w: 200, h: 22 } },
+  { type: "page_numbers", label: "Page Numbers", icon: Hash, group: "static", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, format: "Page {n} of {total}", fontSize: 9, color: "#888888", align: "center" }, size: { w: 200, h: 18 } },
+  { type: "rich_text", label: "Text Box", icon: FileText, group: "static", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, html: "Add notes…", fontSize: 11, align: "left", paddingTop: 4, paddingRight: 4, paddingBottom: 4, paddingLeft: 4 }, size: { w: 240, h: 80 } },
+  { type: "image", label: "Image", icon: ImageIcon, group: "static", defaults: { ...BOX_DEFAULTS, src: "", borderRadius: 0, opacity: 1, fit: "cover" }, size: { w: 160, h: 120 } },
 
   // Shapes
-  { type: "rect", label: "Rectangle", icon: Square, group: "shape", defaults: { fill: "#f0eee9", stroke: "transparent", strokeWidth: 0, borderRadius: 4, opacity: 1 }, size: { w: 200, h: 120 } },
-  { type: "circle", label: "Circle", icon: Circle, group: "shape", defaults: { fill: "#e2dad4", stroke: "transparent", strokeWidth: 0, opacity: 1 }, size: { w: 120, h: 120 } },
-  { type: "line", label: "Line", icon: Minus, group: "shape", defaults: { stroke: "#131919", strokeWidth: 1, opacity: 1 }, size: { w: 200, h: 2 } },
+  { type: "rect", label: "Rectangle", icon: Square, group: "shape", defaults: { fill: "#f0eee9", stroke: "transparent", strokeWidth: 0, borderRadius: 4, opacity: 1, rotation: 0, shadow: "none" }, size: { w: 200, h: 120 } },
+  { type: "circle", label: "Circle", icon: Circle, group: "shape", defaults: { fill: "#e2dad4", stroke: "transparent", strokeWidth: 0, opacity: 1, rotation: 0, shadow: "none" }, size: { w: 120, h: 120 } },
+  { type: "line", label: "Line", icon: Minus, group: "shape", defaults: { stroke: "#131919", strokeWidth: 1, opacity: 1, rotation: 0 }, size: { w: 200, h: 2 } },
 
   // Flow regions (variable length, flow across pages)
-  { type: "itinerary_list", label: "Itinerary List", icon: List, group: "flow", defaults: { showEnd: true, showDetails: true, showAttachments: false, showInternalNotes: false, showTags: true }, size: { w: 480, h: 320 } },
-  { type: "contacts_vendors", label: "Vendor Contacts", icon: Building2, group: "flow", defaults: { fields: { name: true, contact: true, email: true, phone: true, social: false, address: false } }, size: { w: 480, h: 160 } },
-  { type: "contacts_party", label: "Wedding Party", icon: Users, group: "flow", defaults: { fields: { name: true, role: true, email: false, phone: true } }, size: { w: 480, h: 140 } },
-  { type: "floor_planner", label: "Floor Planner", icon: MapPin, group: "flow", defaults: {}, size: { w: 480, h: 320 } },
-  { type: "planner_details", label: "Planner Details", icon: Users, group: "flow", defaults: { showLogo: true, showContact: true }, size: { w: 480, h: 100 } },
-  { type: "internal_notes", label: "Internal Notes", icon: FileText, group: "flow", defaults: { audienceOnly: "admin" }, size: { w: 480, h: 100 } },
+  { type: "itinerary_list", label: "Itinerary List", icon: List, group: "flow", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 11, showEnd: true, showDetails: true, showAttachments: false, showInternalNotes: false, showTags: true, accentColor: "#131919", rowGap: 6, dividerStyle: "dashed", timeColumnWidth: 70, headerColor: "#666666", headerSize: 9 }, size: { w: 480, h: 320 } },
+  { type: "contacts_vendors", label: "Vendor Contacts", icon: Building2, group: "flow", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, columns: 2, rowGap: 6, fields: { name: true, contact: true, email: true, phone: true, social: false, address: false } }, size: { w: 480, h: 160 } },
+  { type: "contacts_party", label: "Wedding Party", icon: Users, group: "flow", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, columns: 2, rowGap: 6, fields: { name: true, role: true, email: false, phone: true } }, size: { w: 480, h: 140 } },
+  { type: "floor_planner", label: "Floor Planner", icon: MapPin, group: "flow", defaults: { ...BOX_DEFAULTS, borderColor: "#e0e0e0", borderWidth: 1 }, size: { w: 480, h: 320 } },
+  { type: "planner_details", label: "Planner Details", icon: Users, group: "flow", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 11, showLogo: true, showContact: true }, size: { w: 480, h: 100 } },
+  { type: "internal_notes", label: "Internal Notes", icon: FileText, group: "flow", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, audienceOnly: "admin" }, size: { w: 480, h: 100 } },
 ];
 
 const uid = () => `e-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
