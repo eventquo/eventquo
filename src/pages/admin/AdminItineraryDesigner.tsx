@@ -271,6 +271,35 @@ export default function AdminItineraryDesigner() {
     });
   }
 
+  function duplicateElement(id: string) {
+    updateCanvas(c => {
+      const el = c.template.elements.find(e => e.id === id);
+      if (!el) return;
+      const copy: CanvasElement = JSON.parse(JSON.stringify(el));
+      copy.id = uid();
+      copy.x = el.x + 16;
+      copy.y = el.y + 16;
+      copy.z = (Math.max(0, ...c.template.elements.map(e => e.z)) || 0) + 1;
+      c.template.elements.push(copy);
+      if (isFlow(copy.type)) c.flowOrder.push(copy.id);
+    });
+    setSelectedId(null);
+  }
+
+  function reorderZ(id: string, action: "front" | "back" | "forward" | "backward") {
+    updateCanvas(c => {
+      const els = c.template.elements;
+      const el = els.find(e => e.id === id);
+      if (!el) return;
+      const zs = els.map(e => e.z);
+      const max = Math.max(...zs), min = Math.min(...zs);
+      if (action === "front") el.z = max + 1;
+      else if (action === "back") el.z = min - 1;
+      else if (action === "forward") el.z = el.z + 1;
+      else el.z = Math.max(0, el.z - 1);
+    });
+  }
+
   async function save() {
     if (!orgId) { toast.error("No organization"); return; }
     setSaving(true);
