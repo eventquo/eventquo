@@ -325,7 +325,7 @@ Deno.serve(async (req) => {
     }
 
     // Conditionally include itinerary
-    if (!includeItinerary) {
+    if (!showItineraryList) {
       itineraryHtml = "";
     } else if (!sortedDates.length) {
       itineraryHtml = `<p class="empty-msg">No itinerary items yet.</p>`;
@@ -333,7 +333,7 @@ Deno.serve(async (req) => {
 
     // Build vendor list HTML if requested
     let vendorListHtml = "";
-    if (includeVendorList) {
+    if (showVendorList) {
       const allVendorIds = new Set<string>();
 
       // Pull vendors assigned directly to itinerary events
