@@ -73,6 +73,9 @@ interface BlockEvent {
   file_name: string | null;
   location_name: string | null;
   item_date: string | null;
+  status?: string | null;
+  client_visible?: boolean | null;
+  internal_notes?: string | null;
 }
 
 interface EventTagRow {
