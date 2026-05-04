@@ -17,6 +17,7 @@ import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-
 import { CSS } from "@dnd-kit/utilities";
 import CreateItineraryDialog from "./CreateItineraryDialog";
 import RichTextEditor from "./RichTextEditor";
+import EventCommentsPopover from "./EventCommentsPopover";
 import { Sparkles, Eye, EyeOff } from "lucide-react";
 
 const STATUS_OPTIONS = [
