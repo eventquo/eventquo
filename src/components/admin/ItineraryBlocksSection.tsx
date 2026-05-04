@@ -951,7 +951,36 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     fetchAll();
   };
 
-  // === VENDOR-SPECIFIC PDF ===
+  // Apply cascade shift in selected mode
+  const applyCascade = async (mode: "after" | "before" | "all" | "none") => {
+    if (!cascadePrompt) return;
+    if (mode === "none") { setCascadePrompt(null); return; }
+    const { deltaMin, blockId, eventId } = cascadePrompt;
+    const blockEvts = events[blockId] || [];
+    const idx = blockEvts.findIndex(e => e.id === eventId);
+    let targets: BlockEvent[] = [];
+    if (mode === "after") targets = blockEvts.slice(idx + 1);
+    else if (mode === "before") targets = blockEvts.slice(0, idx);
+    else if (mode === "all") targets = blockEvts.filter(e => e.id !== eventId);
+
+    const shiftTime = (t: string | null): string | null => {
+      if (!t) return null;
+      const [h, m] = t.slice(0, 5).split(":").map(Number);
+      const total = h * 60 + m + deltaMin;
+      if (total < 0 || total >= 1440) return t;
+      return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+    };
+    for (const ev of targets) {
+      await (supabase.from("block_events" as any) as any).update({
+        start_time: shiftTime(ev.start_time),
+        end_time: shiftTime(ev.end_time),
+      }).eq("id", ev.id);
+    }
+    toast.success(`Shifted ${targets.length} event${targets.length === 1 ? "" : "s"}`);
+    setCascadePrompt(null);
+    fetchAll();
+  };
+
   const generateVendorPdf = async () => {
     if (!pdfVendorId) { toast.error("Select a vendor"); return; }
     setGeneratingPdf(true);
