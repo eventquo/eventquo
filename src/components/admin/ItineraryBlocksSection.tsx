@@ -1477,6 +1477,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
               <Layers className="w-3 h-3" /> Blocks
             </button>
           </div>
+          <Button size="sm" variant="ghost" onClick={() => setShowCreateItinerary(true)} className="gap-1.5 text-xs text-purple-700 hover:text-purple-800 hover:bg-purple-50">
+            <Sparkles className="w-3.5 h-3.5" /> Create with AI
+          </Button>
           <Button size="sm" variant="ghost" onClick={() => { setShowTemplateDialog(true); fetchTemplates(); }} className="gap-1.5 text-xs">
             <FolderOpen className="w-3.5 h-3.5" /> Templates
           </Button>
