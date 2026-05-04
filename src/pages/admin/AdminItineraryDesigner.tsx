@@ -453,8 +453,11 @@ export default function AdminItineraryDesigner() {
         </main>
 
         {/* Right: Inspector */}
-        <aside className="w-72 bg-background border-l flex flex-col">
-          <div className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide border-b">Inspector</div>
+        <aside className="w-80 bg-background border-l flex flex-col">
+          <div className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide border-b flex items-center justify-between">
+            <span>Inspector</span>
+            {selected && <span className="text-[10px] font-normal normal-case tracking-normal text-muted-foreground/70">{PALETTE.find(p => p.type === selected.type)?.label}</span>}
+          </div>
           <ScrollArea className="flex-1">
             <div className="p-3">
               {selected ? (
@@ -463,9 +466,14 @@ export default function AdminItineraryDesigner() {
                   onPatch={(p) => patchElement(selected.id, p)}
                   onProps={(p) => patchProps(selected.id, p)}
                   onDelete={() => removeElement(selected.id)}
+                  onDuplicate={() => duplicateElement(selected.id)}
+                  onReorderZ={(a) => reorderZ(selected.id, a)}
                 />
               ) : (
-                <div className="text-xs text-muted-foreground">Click any element to edit. Drag to move, drag handles to resize.</div>
+                <div className="text-xs text-muted-foreground space-y-2">
+                  <p>Select an element to open the full editor.</p>
+                  <p className="text-[11px] text-muted-foreground/70">Tip: drag elements around the canvas, resize from any handle, and use the Layout tab to fine-tune position, padding, and z-order.</p>
+                </div>
               )}
             </div>
           </ScrollArea>
