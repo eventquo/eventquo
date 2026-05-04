@@ -12,7 +12,7 @@ interface Props {
   contentHtml: string;
 }
 
-interface Check {
+interface ScoreCheck {
   label: string;
   status: "pass" | "warn" | "fail";
   weight: number;
