@@ -1146,6 +1146,7 @@ function Inspector({ element, onPatch, onProps, onDelete, onDuplicate, onReorder
                   <Num label="Card radius" value={p.cardRadius} onChange={(v) => onProps({ cardRadius: v })} />
                 </>
               )}
+            </div>
           )}
 
           {/* Box (background, border) for non-shape elements */}
