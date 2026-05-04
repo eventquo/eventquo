@@ -1429,6 +1429,35 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
             <DialogTitle className="font-serif">Download PDF</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            {/* Audience preset */}
+            <div>
+              <p className="text-xs font-medium text-foreground mb-2">Audience</p>
+              <div className="grid grid-cols-3 gap-2">
+                {(["admin", "vendor", "client"] as const).map(a => (
+                  <button
+                    key={a}
+                    onClick={() => setPdfAudience(a)}
+                    className={`text-xs py-2 px-2 rounded-md border transition-colors capitalize ${
+                      pdfAudience === a
+                        ? "border-primary bg-primary/10 text-primary font-medium"
+                        : "border-border text-muted-foreground hover:bg-muted/50"
+                    }`}
+                  >
+                    {a}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[10px] text-muted-foreground mt-1">
+                {pdfAudience === "admin" ? "Full detail including internal notes & costs." : pdfAudience === "vendor" ? "Hides costs and client notes." : "Hides items marked not visible to client."}
+              </p>
+            </div>
+            <label className="flex items-center gap-3 cursor-pointer p-2 rounded-md hover:bg-muted/50 transition-colors">
+              <Checkbox checked={pdfHideInternalNotes} onCheckedChange={(c) => setPdfHideInternalNotes(!!c)} />
+              <div>
+                <p className="text-sm font-medium">Hide internal notes</p>
+                <p className="text-[11px] text-muted-foreground">Strip planner-only notes from output</p>
+              </div>
+            </label>
             <p className="text-xs text-muted-foreground">Select what to include in the PDF download.</p>
             <div className="space-y-3">
               <label className="flex items-center gap-3 cursor-pointer p-2 rounded-md hover:bg-muted/50 transition-colors">
