@@ -1485,6 +1485,22 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
             <DialogTitle className="font-serif">Download PDF</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            {/* Design selector */}
+            {pdfDesigns.length > 0 && (
+              <div>
+                <p className="text-xs font-medium text-foreground mb-2">Design</p>
+                <select
+                  value={pdfDesignId}
+                  onChange={(e) => setPdfDesignId(e.target.value)}
+                  className="w-full text-xs py-2 px-2 rounded-md border border-border bg-background"
+                >
+                  <option value="">No design (default layout)</option>
+                  {pdfDesigns.map(d => (
+                    <option key={d.id} value={d.id}>{d.name}{d.is_default ? " ★" : ""}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             {/* Audience preset */}
             <div>
               <p className="text-xs font-medium text-foreground mb-2">Audience</p>
