@@ -579,6 +579,8 @@ export type Database = {
       block_events: {
         Row: {
           block_id: string
+          client_editable: boolean
+          client_visible: boolean
           confirmation_number: string | null
           cost: number | null
           created_at: string
@@ -587,17 +589,21 @@ export type Database = {
           file_name: string | null
           file_url: string | null
           id: string
+          internal_notes: string | null
           item_date: string | null
           location_name: string | null
           notes: string | null
           sort_order: number
           start_time: string | null
+          tags: string[]
           title: string
           updated_at: string
           vendor_id: string | null
         }
         Insert: {
           block_id: string
+          client_editable?: boolean
+          client_visible?: boolean
           confirmation_number?: string | null
           cost?: number | null
           created_at?: string
@@ -606,17 +612,21 @@ export type Database = {
           file_name?: string | null
           file_url?: string | null
           id?: string
+          internal_notes?: string | null
           item_date?: string | null
           location_name?: string | null
           notes?: string | null
           sort_order?: number
           start_time?: string | null
+          tags?: string[]
           title: string
           updated_at?: string
           vendor_id?: string | null
         }
         Update: {
           block_id?: string
+          client_editable?: boolean
+          client_visible?: boolean
           confirmation_number?: string | null
           cost?: number | null
           created_at?: string
@@ -625,11 +635,13 @@ export type Database = {
           file_name?: string | null
           file_url?: string | null
           id?: string
+          internal_notes?: string | null
           item_date?: string | null
           location_name?: string | null
           notes?: string | null
           sort_order?: number
           start_time?: string | null
+          tags?: string[]
           title?: string
           updated_at?: string
           vendor_id?: string | null
@@ -3865,42 +3877,125 @@ export type Database = {
           },
         ]
       }
+      itinerary_activity: {
+        Row: {
+          action: string
+          actor_role: string
+          block_event_id: string | null
+          block_id: string | null
+          created_at: string
+          id: string
+          ms_spent: number
+          org_id: string
+          payload: Json
+          trip_id: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_role?: string
+          block_event_id?: string | null
+          block_id?: string | null
+          created_at?: string
+          id?: string
+          ms_spent?: number
+          org_id: string
+          payload?: Json
+          trip_id: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_role?: string
+          block_event_id?: string | null
+          block_id?: string | null
+          created_at?: string
+          id?: string
+          ms_spent?: number
+          org_id?: string
+          payload?: Json
+          trip_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "itinerary_activity_block_event_id_fkey"
+            columns: ["block_event_id"]
+            isOneToOne: false
+            referencedRelation: "block_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itinerary_activity_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: false
+            referencedRelation: "itinerary_blocks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itinerary_activity_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itinerary_activity_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       itinerary_blocks: {
         Row: {
+          client_editable: boolean
+          client_visible: boolean
           created_at: string
           end_time: string | null
           id: string
+          internal_notes: string | null
           item_date: string | null
           location_name: string | null
           location_vendor_id: string | null
           sort_order: number
           start_time: string | null
+          status: string
           title: string
           trip_id: string
           updated_at: string
         }
         Insert: {
+          client_editable?: boolean
+          client_visible?: boolean
           created_at?: string
           end_time?: string | null
           id?: string
+          internal_notes?: string | null
           item_date?: string | null
           location_name?: string | null
           location_vendor_id?: string | null
           sort_order?: number
           start_time?: string | null
+          status?: string
           title: string
           trip_id: string
           updated_at?: string
         }
         Update: {
+          client_editable?: boolean
+          client_visible?: boolean
           created_at?: string
           end_time?: string | null
           id?: string
+          internal_notes?: string | null
           item_date?: string | null
           location_name?: string | null
           location_vendor_id?: string | null
           sort_order?: number
           start_time?: string | null
+          status?: string
           title?: string
           trip_id?: string
           updated_at?: string
@@ -3915,6 +4010,118 @@ export type Database = {
           },
           {
             foreignKeyName: "itinerary_blocks_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      itinerary_designs: {
+        Row: {
+          canvas: Json
+          created_at: string
+          created_by: string | null
+          id: string
+          is_default: boolean
+          is_industry: boolean
+          name: string
+          org_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          canvas?: Json
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_default?: boolean
+          is_industry?: boolean
+          name: string
+          org_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          canvas?: Json
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_default?: boolean
+          is_industry?: boolean
+          name?: string
+          org_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "itinerary_designs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      itinerary_event_comments: {
+        Row: {
+          author_id: string | null
+          author_name: string | null
+          author_role: string
+          block_event_id: string | null
+          block_id: string | null
+          body: string
+          created_at: string
+          id: string
+          org_id: string
+          trip_id: string
+        }
+        Insert: {
+          author_id?: string | null
+          author_name?: string | null
+          author_role?: string
+          block_event_id?: string | null
+          block_id?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          org_id: string
+          trip_id: string
+        }
+        Update: {
+          author_id?: string | null
+          author_name?: string | null
+          author_role?: string
+          block_event_id?: string | null
+          block_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          org_id?: string
+          trip_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "itinerary_event_comments_block_event_id_fkey"
+            columns: ["block_event_id"]
+            isOneToOne: false
+            referencedRelation: "block_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itinerary_event_comments_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: false
+            referencedRelation: "itinerary_blocks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itinerary_event_comments_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itinerary_event_comments_trip_id_fkey"
             columns: ["trip_id"]
             isOneToOne: false
             referencedRelation: "trips"
@@ -4129,34 +4336,120 @@ export type Database = {
           },
         ]
       }
+      itinerary_reminders: {
+        Row: {
+          block_event_id: string | null
+          block_id: string | null
+          channel: string
+          created_at: string
+          id: string
+          is_active: boolean
+          last_sent_at: string | null
+          offset_minutes: number
+          org_id: string
+          recipients: Json
+          template: string | null
+          trip_id: string
+          updated_at: string
+        }
+        Insert: {
+          block_event_id?: string | null
+          block_id?: string | null
+          channel: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          last_sent_at?: string | null
+          offset_minutes?: number
+          org_id: string
+          recipients?: Json
+          template?: string | null
+          trip_id: string
+          updated_at?: string
+        }
+        Update: {
+          block_event_id?: string | null
+          block_id?: string | null
+          channel?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          last_sent_at?: string | null
+          offset_minutes?: number
+          org_id?: string
+          recipients?: Json
+          template?: string | null
+          trip_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "itinerary_reminders_block_event_id_fkey"
+            columns: ["block_event_id"]
+            isOneToOne: false
+            referencedRelation: "block_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itinerary_reminders_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: false
+            referencedRelation: "itinerary_blocks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itinerary_reminders_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itinerary_reminders_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       itinerary_templates: {
         Row: {
+          category: string | null
           created_at: string
           created_by: string
           description: string | null
           id: string
+          is_industry: boolean
           name: string
           org_id: string
+          payload: Json
           template_data: Json
           updated_at: string
         }
         Insert: {
+          category?: string | null
           created_at?: string
           created_by: string
           description?: string | null
           id?: string
+          is_industry?: boolean
           name: string
           org_id: string
+          payload?: Json
           template_data?: Json
           updated_at?: string
         }
         Update: {
+          category?: string | null
           created_at?: string
           created_by?: string
           description?: string | null
           id?: string
+          is_industry?: boolean
           name?: string
           org_id?: string
+          payload?: Json
           template_data?: Json
           updated_at?: string
         }

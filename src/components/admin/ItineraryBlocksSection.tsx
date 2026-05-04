@@ -15,6 +15,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import CreateItineraryDialog from "./CreateItineraryDialog";
+import { Sparkles } from "lucide-react";
 
 // Format a "HH:MM" or "HH:MM:SS" 24h time string as 12-hour AM/PM (e.g. "9:30 AM")
 const fmt12 = (t?: string | null): string => {
@@ -196,6 +198,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [templates, setTemplates] = useState<any[]>([]);
   const [templateName, setTemplateName] = useState("");
   const [templateDesc, setTemplateDesc] = useState("");
+  const [showCreateItinerary, setShowCreateItinerary] = useState(false);
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
 
   // CSV Import
@@ -1389,6 +1392,13 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
 
   return (
     <div>
+      <CreateItineraryDialog
+        open={showCreateItinerary}
+        onOpenChange={setShowCreateItinerary}
+        tripId={tripId}
+        orgId={orgId}
+        onCreated={fetchAll}
+      />
       {/* PDF Download Options Dialog */}
       <Dialog open={showPdfOptions} onOpenChange={setShowPdfOptions}>
         <DialogContent className="max-w-sm">
@@ -1474,6 +1484,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
               <Layers className="w-3 h-3" /> Blocks
             </button>
           </div>
+          <Button size="sm" variant="ghost" onClick={() => setShowCreateItinerary(true)} className="gap-1.5 text-xs text-purple-700 hover:text-purple-800 hover:bg-purple-50">
+            <Sparkles className="w-3.5 h-3.5" /> Create with AI
+          </Button>
           <Button size="sm" variant="ghost" onClick={() => { setShowTemplateDialog(true); fetchTemplates(); }} className="gap-1.5 text-xs">
             <FolderOpen className="w-3.5 h-3.5" /> Templates
           </Button>

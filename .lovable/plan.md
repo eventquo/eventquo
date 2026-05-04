@@ -1,63 +1,95 @@
-## Blog Editor & Public Blog Polish
+# Itinerary Builder Overhaul
 
-### 1. Full-page editor with white background and sticky toolbar
-**File:** `src/pages/super-admin/SuperAdminBlogEditor.tsx`
-- Change overall shell from `bg-slate-950` dark theme to **white background** for the editor canvas area.
-- Remove the centered "paper card" wrap (`max-w-3xl` + `bg-white rounded-xl shadow-2xl`). The editor itself becomes the page — full width within the canvas column, no borders, no card.
-- Keep the right-rail settings panel dark (it's the chrome) OR convert to a clean light-gray panel for cohesion (will pick light gray `bg-slate-50` with dark text so the writing area dominates).
-- Top bar: keep dark slim header (looks like a bar above the page). Title input sits in header as today.
-- **Sticky toolbar:** the RichTextEditor toolbar already has `sticky top-0`. Because the editor will now scroll inside the main `<main>` element, ensure the sticky context works — set the editor wrapper to `min-h-full` and remove the inner `border rounded-lg` from RichTextEditor when used in this context (add a `variant="page"` prop), so the toolbar sticks flush under the top bar.
+This is a large, multi-area expansion of the existing Events → Itinerary feature (today: `ItineraryBlocksSection.tsx` ~2.4k lines + `AdminFloorPlan.tsx`). Because of the scope, I'll deliver in **5 phases** so each ships testable and you can re-prioritize between phases.
 
-**File:** `src/components/admin/RichTextEditor.tsx`
-- Add optional `variant?: "card" | "page"` prop. When `page`: drop outer border/rounded, toolbar uses solid white `bg-white` with bottom border, sticks at `top-0`.
+---
 
-### 2. Fix social share image (OG image not picking up blog cover)
-**Problem:** Facebook/LinkedIn crawlers fetch the **raw HTML** (`index.html`) — they do not execute React, so they only see the default site OG image baked into `index.html`, never the per-post `<meta>` tags injected by react-helmet.
+## Phase 1 — New Itinerary Creation Methods
 
-**Solution:** Add a Supabase edge function `blog-og` (or extend existing) that server-renders minimal HTML for `/blog/:slug` requests coming from social crawlers, OR simpler and more reliable — add a **rewrite rule** so `/blog/:slug` is served by an edge function that returns the SPA shell with the correct OG meta tags pre-injected.
+A new "Create Itinerary" modal with 3 tabs:
 
-Recommended approach (minimal moving parts):
-- New edge function `blog-meta` that, given a slug, returns the full `index.html` with `og:image`, `og:title`, `og:description`, `twitter:image`, `twitter:title`, `twitter:description`, and `<title>` swapped to the blog post values (cover image, post title, excerpt).
-- Add a `public/_redirects`-style rule (or document a Cloudflare/host rule) so `/blog/*` paths route through this function for `User-Agent` matching `facebookexternalhit|Twitterbot|LinkedInBot|Slackbot|WhatsApp|Discordbot|TelegramBot`.
-- Since Lovable's hosting may not support conditional rewrites, fallback approach: **change `/blog/:slug` route to always be served by the edge function** that emits the SPA shell with correct meta — works for everyone.
+1. **From Previous Timeline** — picker listing the org's past trips with itinerary blocks; copies blocks/events to current event (offset to new event date).
+2. **From Template** — selector for **Saved templates** (org-scoped) and **Industry templates** (curated, super-admin managed). New `itinerary_templates` table (org_id nullable for industry-wide).
+3. **Genius (AI)** — wizard that:
+   - Pulls answers from the event's booking form responses
+   - Asks: religious/cultural traditions, first-look (yes/no), anchor times (ceremony, reception start, end)
+   - Pulls attached vendors as participants
+   - Calls a new `generate-itinerary` edge function (Lovable AI, `google/gemini-3-flash-preview`, structured tool-call output) to produce ordered blocks/events around the anchor times
+   - Drag-and-drop review screen before saving
+   - Optional: send a Client Portal form to gather missing details
 
-For now, implement the edge function and update Lovable hosting routing if possible; otherwise document the DNS/CDN step. The function itself is the deliverable.
+---
 
-### 3. SEO keyword scoring panel
-**Files:** new `src/components/admin/BlogSeoScore.tsx`, integrated into the right rail of `SuperAdminBlogEditor.tsx`.
+## Phase 2 — Itinerary Editing Upgrades
 
-Add a "Focus Keyword" input to the settings panel. Below it, render a live-computed score (0–100) and a checklist:
-- ✅ / ❌ Keyword in title
-- ✅ / ❌ Keyword in slug
-- ✅ / ❌ Keyword in meta description
-- ✅ / ❌ Keyword in first 100 words of body
-- ✅ / ❌ Keyword in at least one H2/H3
-- ✅ / ❌ Keyword in image alt (any `<img>` alt contains it)
-- Keyword density (target 0.5%–2.5%) — green / amber / red
-- Content length (>=600 words = good, >=300 = ok)
-- Meta title length 30–60
-- Meta description length 70–160
-- At least one internal link, at least one external link
+- **Rich text editor** on block notes/details (reuse existing `RichTextEditor`, add table extension).
+- **Time-shift control** on each event: `+/-` minutes with a dropdown — *Single (default) / All after / All before*.
+- **PDF download options** dialog:
+  - Audience preset: **Vendor-specific** (filter to that vendor's events), **Admin** (everything incl. internal notes), **Full client timeline**
+  - Time format (12/24h)
+  - Toggles: show internal notes, show section/block headers, show locked items
+- **Status** field on itinerary: *Drafting / Pending / Confirmed* (badge in list).
 
-Each check awards points; total displayed as a colored ring (red <50, amber <75, green >=75) with a collapsible breakdown.
+---
 
-**Storage:** add `seo_focus_keyword text` column to `blog_posts` (migration), persisted with auto-save.
+## Phase 3 — Client Portal Collaboration
 
-### 4. Lighten/darken link colors for readability
-**File:** `src/index.css`
-- The `.blog-prose a` color currently uses `--accent` which on the **light theme** is `220 14% 94%` — that's near-white, invisible on white background. (The dark theme accent `338 68% 68%` was being used by mistake on the dark editor preview.)
-- Change `.blog-prose a` to use a dedicated, accessible link color: `color: hsl(220 90% 45%)` (deep blue) with hover `hsl(220 90% 35%)` and underline thickness slightly heavier.
-- Apply the same for the public site article body and ensure `:visited` is also defined.
-- Audit other "white background" surfaces (footer CTAs, sidebar) — replace any `text-accent` used over white with a new `text-link` token (`220 90% 45%` light / `200 90% 65%` dark).
+- New `ClientItinerary.tsx` page in client portal:
+  - View timeline with per-event **visibility** and **lock** flags respected
+  - Allow edits on unlocked events (rich text + time)
+  - **Comments per event** (`itinerary_event_comments` table, realtime)
+- Admin side gets matching toggles per event: `client_visible`, `client_editable`, plus a comment thread panel.
+- **Activity tracking**: log who edited what + time spent (simple session timer per editor).
+- Instant notifications to planner on client edits (in-app + email via existing alert system).
 
-### Summary of files
-- **Edit:** `src/pages/super-admin/SuperAdminBlogEditor.tsx`, `src/components/admin/RichTextEditor.tsx`, `src/index.css`
-- **Create:** `src/components/admin/BlogSeoScore.tsx`, `supabase/functions/blog-meta/index.ts`
-- **Migration:** add `seo_focus_keyword` to `blog_posts`
+---
 
-### Open question
-For the social-share fix to actually work, `/blog/:slug` requests from social crawlers need to hit the edge function instead of `index.html`. Lovable's default hosting serves `index.html` for all SPA routes. Two options:
-- **(A)** I add the edge function and you (or I) configure a Cloudflare Worker / host rewrite to route social-bot UAs to it.
-- **(B)** I change the in-app `<SEO>` component to also inject a `<link rel="alternate">` and ship a small prerender script — but FB/LinkedIn still won't run JS, so this won't actually fix the bug.
+## Phase 4 — Automated Reminders
 
-Only **(A)** truly fixes Facebook OG previews. Want me to proceed with the edge function and a setup note, or do you want to skip the social fix until hosting routing is sorted?
+- New `itinerary_reminders` table linked to a block/event with: channel (email/SMS), recipients (vendor/client/staff/custom), offset (e.g. -24h, -1h), template.
+- Worker edge function `send-itinerary-reminders` invoked by an existing pg_cron schedule; sends via Resend (email) or Twilio connector (SMS).
+- UI: "Reminders" tab on each event with rule builder.
+
+---
+
+## Phase 5 — Design Builder & Settings
+
+A new **PDF Design Builder** (separate canvas like Floor Planner / Email Builder):
+
+- 8.5×11 drag-and-drop canvas (react-dnd already present)
+- 3 prebuilt templates seeded
+- Block palette:
+  - **Header / Logo / Event title / Event date** (toggleable)
+  - **Itinerary list** (start time required, end optional, details, attachments, internal notes, tags; custom date display + style)
+  - **Contacts** — vendor fields (name, contact, email, phone, social, address) + wedding party fields (name, role, email, phone)
+  - **Floor planner** (attach plans/seating)
+  - **Internal notes / Page numbers / Image (border + radius) / Rich text / Planner details**
+- Event detail toggles: ceremony loc, reception loc, start, end, **sunset time** (AI/SunriseSunset API based on date+location, with sun icon)
+- Saved as `itinerary_designs` (org-scoped + super-admin "industry" presets).
+- Download workflow: pick template → pick segment (audience) → pick visible blocks → render PDF (server-side via existing PDF route or `pdf-lib` in edge fn).
+
+---
+
+## Database Changes (summary)
+
+New tables, all org-scoped + RLS via `get_user_org_id()`:
+- `itinerary_templates` (org_id nullable for industry, name, payload jsonb)
+- `itinerary_designs` (org_id nullable, name, canvas jsonb, is_default)
+- `itinerary_reminders` (block_id/event_id, channel, offset_minutes, recipients jsonb, template)
+- `itinerary_event_comments` (event_id, author_id, body, created_at)
+- `itinerary_activity` (event_id, user_id, action, payload, ms_spent)
+
+New columns on `itinerary_blocks` / `block_events`:
+- `client_visible boolean default true`
+- `client_editable boolean default false`
+- `internal_notes text`
+- `tags text[]`
+- `status text` on itinerary parent
+
+Edge functions: `generate-itinerary`, `send-itinerary-reminders`, `render-itinerary-pdf`, `get-sunset-time`.
+
+---
+
+## Open Question
+
+I'd like to start with **Phase 1 (Creation Methods incl. Genius AI)** since it's the foundation. Want me to proceed in that order, or should I reshuffle? Also confirm: **SMS reminders via your existing Twilio connector** (already configured) — yes?
