@@ -287,10 +287,11 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
 
   if (!editor) return null;
 
+  const isPage = variant === "page";
   return (
-    <div className="border border-border rounded-lg bg-background flex flex-col overflow-hidden h-full">
+    <div className={isPage ? "bg-white flex flex-col h-full" : "border border-border rounded-lg bg-background flex flex-col overflow-hidden h-full"}>
       {/* Toolbar — sticky, does not scroll with content */}
-      <div className="flex items-center gap-0.5 px-3 py-2 border-b border-border bg-muted/50 backdrop-blur-sm shrink-0 overflow-x-auto sticky top-0 z-10">
+      <div className={`flex items-center gap-0.5 px-3 py-2 border-b shrink-0 overflow-x-auto sticky top-0 z-20 ${isPage ? "bg-white border-slate-200" : "border-border bg-muted/50 backdrop-blur-sm"}`}>
         <ToolbarButton
           onClick={() => editor.chain().focus().undo().run()}
           title="Undo"
