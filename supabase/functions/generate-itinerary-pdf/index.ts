@@ -126,17 +126,26 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Filter and enrich blocks
+    // Filter and enrich blocks (apply audience filters)
     const enrichedBlocks = (blocks || []).map((b: any) => {
       let evts = (b.block_events || []).sort((a: any, b2: any) => (a.sort_order ?? 0) - (b2.sort_order ?? 0));
-      if (filterByVendor) {
+      if (filterByVendor || audience === "vendor") {
+        const vid = filterByVendor;
         evts = evts.filter((e: any) => {
+          if (!vid) return true;
           const assignedVendors = eventVendorMap[e.id] || [];
-          return assignedVendors.includes(filterByVendor);
+          return assignedVendors.includes(vid);
         });
       }
+      if (audience === "client") {
+        evts = evts.filter((e: any) => e.client_visible !== false);
+      }
       return { ...b, block_events: evts };
-    }).filter((b: any) => !filterByVendor || b.block_events.length > 0);
+    }).filter((b: any) => {
+      if (audience === "client" && b.client_visible === false) return false;
+      if (filterByVendor) return b.block_events.length > 0;
+      return true;
+    });
 
     // Get vendor name for title if filtering
     let vendorFilterName = "";
