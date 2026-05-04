@@ -65,7 +65,7 @@ export default function AdminItineraryDesigner() {
   const { designId } = useParams<{ designId: string }>();
   const [search] = useSearchParams();
   const navigate = useNavigate();
-  const orgId = useOrgId();
+  const { orgId } = useOrgId();
 
   const [name, setName] = useState("Untitled Design");
   const [isDefault, setIsDefault] = useState(false);
