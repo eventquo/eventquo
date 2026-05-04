@@ -685,9 +685,12 @@ Deno.serve(async (req) => {
     <div class="trip-subtitle">${vendorFilterName ? `Itinerary for ${escapeHtml(vendorFilterName)}` : `Prepared for ${escapeHtml(clientName)}`}</div>
     ${trip.destination ? `<div class="trip-meta">${escapeHtml(trip.destination)}</div>` : ""}
     <div class="trip-meta">${escapeHtml(tripDates)}</div>
+    ${showSunsetBlock && (trip as any).sunset_time ? `<div class="trip-meta">☀ Sunset · ${escapeHtml((trip as any).sunset_time)}</div>` : ""}
   </div>
   ${itineraryHtml}
   ${vendorListHtml}
+  ${showPlannerDetails && org ? `<div class="footer" style="margin-top:24px"><p>${escapeHtml(org.name || "")}${org.contact_email ? " · " + escapeHtml(org.contact_email) : ""}${org.contact_phone ? " · " + escapeHtml(org.contact_phone) : ""}</p></div>` : ""}
+  ${showPageNumbers ? `<div class="footer" style="text-align:center;font-size:10px;color:#888">Page 1</div>` : ""}
   </div>
   ${footerHtml}
 </body>
