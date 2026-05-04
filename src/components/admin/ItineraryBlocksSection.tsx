@@ -186,7 +186,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   // Event form
   const [showEventForm, setShowEventForm] = useState<string | null>(null); // block_id
   const [editingEvent, setEditingEvent] = useState<BlockEvent | null>(null);
-  const [eventForm, setEventForm] = useState({ title: "", start_time: "", end_time: "", vendor_ids: [] as string[], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [] as string[] });
+  const [eventForm, setEventForm] = useState({ title: "", start_time: "", end_time: "", vendor_ids: [] as string[], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [] as string[], status: "drafting", client_visible: true });
   const [creatingServiceVendor, setCreatingServiceVendor] = useState(false);
   const [newServiceVendor, setNewServiceVendor] = useState({ name: "", category: "" });
 
