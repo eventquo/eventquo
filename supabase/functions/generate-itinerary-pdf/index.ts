@@ -100,6 +100,30 @@ Deno.serve(async (req) => {
       if (!clientRecord || clientRecord.id !== trip.client_id) throw new Error("Access denied");
     }
 
+    // Load itinerary design (explicit, or org default)
+    let design: any = null;
+    if (designId) {
+      const { data } = await serviceClient.from("itinerary_designs").select("*").eq("id", designId).maybeSingle();
+      design = data;
+    } else if (trip.org_id) {
+      const { data } = await serviceClient.from("itinerary_designs").select("*").eq("org_id", trip.org_id).eq("is_default", true).maybeSingle();
+      design = data;
+    }
+    const designCanvas: any = design?.canvas || null;
+    const designBlockTypes: Set<string> | null = designCanvas?.pages
+      ? new Set(designCanvas.pages.flatMap((p: any) => (p.blocks || []).map((b: any) => b.type)))
+      : null;
+    const designSettings = designCanvas?.settings || {};
+    const useDesign = !!designBlockTypes;
+    // Override section toggles when a design is supplied
+    const showItineraryList = useDesign ? designBlockTypes!.has("itinerary_list") && includeItinerary : includeItinerary;
+    const showVendorList = useDesign ? (designBlockTypes!.has("contacts_vendors") || includeVendorList) : includeVendorList;
+    const showInternalBlock = useDesign ? designBlockTypes!.has("internal_notes") && !hideInternalNotes : !hideInternalNotes;
+    const showSunsetBlock = useDesign ? designBlockTypes!.has("sunset_time") : false;
+    const showPlannerDetails = useDesign ? designBlockTypes!.has("planner_details") : true;
+    const showPageNumbers = useDesign ? designBlockTypes!.has("page_numbers") : false;
+    const designTimeFormat = (designSettings.timeFormat as string) || "12h";
+
     // Fetch org branding
     let org: any = null;
     if (trip.org_id) {
