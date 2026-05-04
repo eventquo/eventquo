@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
@@ -10,25 +10,48 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, Plus, Trash2, GripVertical, ChevronUp, ChevronDown, Image as ImageIcon, Type, List, Users, MapPin, FileText, Hash, Layout, Sun, Building2 } from "lucide-react";
+import { Slider } from "@/components/ui/slider";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  ArrowLeft, Save, Trash2, Image as ImageIcon, Type, List, Users, MapPin, FileText,
+  Hash, Sun, Building2, Square, Circle, Minus, Layers, Heading, Calendar, Move, Lock, Unlock,
+} from "lucide-react";
 import { toast } from "sonner";
 
-type BlockType =
-  | "header" | "logo" | "event_title" | "event_date" | "itinerary_list"
-  | "contacts_vendors" | "contacts_party" | "floor_planner" | "internal_notes"
-  | "page_numbers" | "image" | "rich_text" | "planner_details" | "sunset_time" | "spacer";
+// ---------- Types ----------
+type FlowType =
+  | "itinerary_list" | "contacts_vendors" | "contacts_party"
+  | "floor_planner" | "planner_details" | "internal_notes";
 
-interface DesignBlock {
+type StaticType =
+  | "header" | "logo" | "event_title" | "event_date" | "sunset_time"
+  | "page_numbers" | "rich_text" | "image"
+  | "rect" | "circle" | "line";
+
+type ElementType = FlowType | StaticType;
+
+interface CanvasElement {
   id: string;
-  type: BlockType;
+  type: ElementType;
+  // position in points; for static elements, drawn in the template area.
+  // for flow regions, x/y/w act as anchored region that becomes the column for flowing content.
+  x: number; y: number; w: number; h: number;
+  z: number;
+  // Repeats on every page (for static decor/header/logo)
+  repeat?: boolean;
   props: Record<string, any>;
 }
 
-interface DesignPage { id: string; blocks: DesignBlock[]; }
 interface DesignCanvas {
-  pages: DesignPage[];
-  settings: {
+  version: 2;
+  template: {
     pageSize: "letter" | "a4";
+    margins: { top: number; right: number; bottom: number; left: number };
+    elements: CanvasElement[];
+  };
+  // ordered list of flow region ids — defines reading order for variable-length content
+  flowOrder: string[];
+  settings: {
     timeFormat: "12h" | "24h";
     showInternalNotes?: boolean;
     showLockedItems?: boolean;
@@ -36,31 +59,91 @@ interface DesignCanvas {
   };
 }
 
-const PALETTE: { type: BlockType; label: string; icon: any; defaults?: Record<string, any> }[] = [
-  { type: "header", label: "Header", icon: Layout, defaults: { title: "Itinerary", showLine: true } },
-  { type: "logo", label: "Logo", icon: ImageIcon, defaults: { width: 120, align: "center" } },
-  { type: "event_title", label: "Event Title", icon: Type, defaults: { fontSize: 28 } },
-  { type: "event_date", label: "Event Date", icon: Type, defaults: { format: "long" } },
-  { type: "sunset_time", label: "Sunset Time", icon: Sun, defaults: { showIcon: true } },
-  { type: "itinerary_list", label: "Itinerary List", icon: List, defaults: { showEnd: true, showDetails: true, showAttachments: false, showInternalNotes: false, showTags: true } },
-  { type: "contacts_vendors", label: "Vendor Contacts", icon: Building2, defaults: { fields: { name: true, contact: true, email: true, phone: true, social: false, address: false } } },
-  { type: "contacts_party", label: "Wedding Party", icon: Users, defaults: { fields: { name: true, role: true, email: false, phone: true } } },
-  { type: "floor_planner", label: "Floor Planner", icon: MapPin, defaults: {} },
-  { type: "image", label: "Image", icon: ImageIcon, defaults: { src: "", borderRadius: 8, borderWidth: 0 } },
-  { type: "rich_text", label: "Rich Text", icon: FileText, defaults: { html: "<p>Add notes…</p>" } },
-  { type: "planner_details", label: "Planner Details", icon: Users, defaults: { showLogo: true, showContact: true } },
-  { type: "internal_notes", label: "Internal Notes", icon: FileText, defaults: { audienceOnly: "admin" } },
-  { type: "page_numbers", label: "Page Numbers", icon: Hash, defaults: { format: "Page {n} of {total}" } },
-  { type: "spacer", label: "Spacer", icon: Layout, defaults: { height: 24 } },
+const PAGE_SIZES: Record<string, { w: number; h: number }> = {
+  letter: { w: 612, h: 792 },
+  a4: { w: 595, h: 842 },
+};
+
+const FLOW_TYPES: FlowType[] = [
+  "itinerary_list", "contacts_vendors", "contacts_party",
+  "floor_planner", "planner_details", "internal_notes",
+];
+const isFlow = (t: ElementType): t is FlowType => (FLOW_TYPES as string[]).includes(t);
+
+const PALETTE: { type: ElementType; label: string; icon: any; group: "static" | "flow" | "shape"; defaults?: Record<string, any>; size?: { w: number; h: number } }[] = [
+  // Static text/branding
+  { type: "header", label: "Header", icon: Heading, group: "static", defaults: { title: "Itinerary", showLine: true, fontSize: 24, align: "center" }, size: { w: 480, h: 50 } },
+  { type: "logo", label: "Logo", icon: ImageIcon, group: "static", defaults: { align: "center" }, size: { w: 120, h: 60 } },
+  { type: "event_title", label: "Event Title", icon: Type, group: "static", defaults: { fontSize: 28, align: "center" }, size: { w: 480, h: 40 } },
+  { type: "event_date", label: "Event Date", icon: Calendar, group: "static", defaults: { format: "long", fontSize: 12, align: "center" }, size: { w: 480, h: 24 } },
+  { type: "sunset_time", label: "Sunset Time", icon: Sun, group: "static", defaults: { showIcon: true, fontSize: 11 }, size: { w: 200, h: 22 } },
+  { type: "page_numbers", label: "Page Numbers", icon: Hash, group: "static", defaults: { format: "Page {n} of {total}", fontSize: 9, align: "center" }, size: { w: 200, h: 18 } },
+  { type: "rich_text", label: "Text Box", icon: FileText, group: "static", defaults: { html: "Add notes…", fontSize: 11, color: "#1a1a1a", align: "left" }, size: { w: 240, h: 80 } },
+  { type: "image", label: "Image", icon: ImageIcon, group: "static", defaults: { src: "", borderRadius: 0, opacity: 1, fit: "cover" }, size: { w: 160, h: 120 } },
+
+  // Shapes
+  { type: "rect", label: "Rectangle", icon: Square, group: "shape", defaults: { fill: "#f0eee9", stroke: "transparent", strokeWidth: 0, borderRadius: 4, opacity: 1 }, size: { w: 200, h: 120 } },
+  { type: "circle", label: "Circle", icon: Circle, group: "shape", defaults: { fill: "#e2dad4", stroke: "transparent", strokeWidth: 0, opacity: 1 }, size: { w: 120, h: 120 } },
+  { type: "line", label: "Line", icon: Minus, group: "shape", defaults: { stroke: "#131919", strokeWidth: 1, opacity: 1 }, size: { w: 200, h: 2 } },
+
+  // Flow regions (variable length, flow across pages)
+  { type: "itinerary_list", label: "Itinerary List", icon: List, group: "flow", defaults: { showEnd: true, showDetails: true, showAttachments: false, showInternalNotes: false, showTags: true }, size: { w: 480, h: 320 } },
+  { type: "contacts_vendors", label: "Vendor Contacts", icon: Building2, group: "flow", defaults: { fields: { name: true, contact: true, email: true, phone: true, social: false, address: false } }, size: { w: 480, h: 160 } },
+  { type: "contacts_party", label: "Wedding Party", icon: Users, group: "flow", defaults: { fields: { name: true, role: true, email: false, phone: true } }, size: { w: 480, h: 140 } },
+  { type: "floor_planner", label: "Floor Planner", icon: MapPin, group: "flow", defaults: {}, size: { w: 480, h: 320 } },
+  { type: "planner_details", label: "Planner Details", icon: Users, group: "flow", defaults: { showLogo: true, showContact: true }, size: { w: 480, h: 100 } },
+  { type: "internal_notes", label: "Internal Notes", icon: FileText, group: "flow", defaults: { audienceOnly: "admin" }, size: { w: 480, h: 100 } },
 ];
 
-const uid = () => `b-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+const uid = () => `e-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 const emptyCanvas = (): DesignCanvas => ({
-  pages: [{ id: "p1", blocks: [] }],
-  settings: { pageSize: "letter", timeFormat: "12h", showInternalNotes: false, showLockedItems: false, showHeaders: true },
+  version: 2,
+  template: {
+    pageSize: "letter",
+    margins: { top: 48, right: 48, bottom: 48, left: 48 },
+    elements: [],
+  },
+  flowOrder: [],
+  settings: { timeFormat: "12h", showInternalNotes: false, showLockedItems: false, showHeaders: true },
 });
 
+// Migrate v1 (page-stack) → v2 (free-form). Best-effort.
+function migrateCanvas(raw: any): DesignCanvas {
+  if (!raw) return emptyCanvas();
+  if (raw.version === 2 && raw.template) return raw as DesignCanvas;
+  // v1 had pages[].blocks[] in stacked order. Lay them out vertically inside margins.
+  const settings = raw.settings ?? {};
+  const pageSize = (settings.pageSize === "a4" ? "a4" : "letter") as "letter" | "a4";
+  const out = emptyCanvas();
+  out.template.pageSize = pageSize;
+  out.settings.timeFormat = settings.timeFormat ?? "12h";
+  out.settings.showInternalNotes = settings.showInternalNotes;
+  out.settings.showLockedItems = settings.showLockedItems;
+  out.settings.showHeaders = settings.showHeaders;
+  const { w, h } = PAGE_SIZES[pageSize];
+  const M = out.template.margins;
+  const colW = w - M.left - M.right;
+  let y = M.top;
+  const blocks = (raw.pages ?? []).flatMap((p: any) => p.blocks ?? []);
+  let z = 1;
+  for (const b of blocks) {
+    const def = PALETTE.find(p => p.type === b.type);
+    const eh = def?.size?.h ?? 80;
+    if (y + eh > h - M.bottom) y = M.top;
+    const el: CanvasElement = {
+      id: b.id ?? uid(), type: b.type, x: M.left, y, w: colW, h: eh, z: z++,
+      props: { ...(def?.defaults ?? {}), ...(b.props ?? {}) },
+      repeat: b.type === "header" || b.type === "logo" || b.type === "page_numbers",
+    };
+    out.template.elements.push(el);
+    if (isFlow(el.type as ElementType)) out.flowOrder.push(el.id);
+    y += eh + 8;
+  }
+  return out;
+}
+
+// ---------- Component ----------
 export default function AdminItineraryDesigner() {
   const { designId } = useParams<{ designId: string }>();
   const [search] = useSearchParams();
@@ -73,6 +156,7 @@ export default function AdminItineraryDesigner() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [zoom, setZoom] = useState(1);
 
   const isNew = designId === "new";
   const presetId = search.get("from");
@@ -87,13 +171,13 @@ export default function AdminItineraryDesigner() {
           if (data) {
             setName(data.name);
             setIsDefault(!!data.is_default);
-            setCanvas(((data.canvas as any) ?? emptyCanvas()) as DesignCanvas);
+            setCanvas(migrateCanvas(data.canvas));
           }
         } else if (presetId) {
           const { data } = await supabase.from("itinerary_designs").select("*").eq("id", presetId).maybeSingle();
           if (data) {
             setName(`${data.name} (copy)`);
-            setCanvas(((data.canvas as any) ?? emptyCanvas()) as DesignCanvas);
+            setCanvas(migrateCanvas(data.canvas));
           }
         }
       } catch (e: any) {
@@ -104,59 +188,62 @@ export default function AdminItineraryDesigner() {
     })();
   }, [designId, isNew, presetId]);
 
-  const allBlocks = useMemo(() => canvas.pages.flatMap(p => p.blocks.map(b => ({ ...b, pageId: p.id }))), [canvas]);
-  const selected = allBlocks.find(b => b.id === selectedId);
+  const page = PAGE_SIZES[canvas.template.pageSize];
+  const selected = canvas.template.elements.find(e => e.id === selectedId) ?? null;
 
-  function updateCanvas(mut: (c: DesignCanvas) => DesignCanvas) {
-    setCanvas(prev => mut(JSON.parse(JSON.stringify(prev))));
-  }
-
-  function addBlock(type: BlockType) {
-    const def = PALETTE.find(p => p.type === type);
-    const block: DesignBlock = { id: uid(), type, props: { ...(def?.defaults ?? {}) } };
-    updateCanvas(c => {
-      c.pages[c.pages.length - 1].blocks.push(block);
-      return c;
+  const updateCanvas = useCallback((mut: (c: DesignCanvas) => void) => {
+    setCanvas(prev => {
+      const next = JSON.parse(JSON.stringify(prev)) as DesignCanvas;
+      mut(next);
+      return next;
     });
-    setSelectedId(block.id);
+  }, []);
+
+  function addElement(type: ElementType) {
+    const def = PALETTE.find(p => p.type === type)!;
+    const M = canvas.template.margins;
+    const sz = def.size ?? { w: 200, h: 80 };
+    const el: CanvasElement = {
+      id: uid(), type, x: M.left, y: M.top, w: sz.w, h: sz.h,
+      z: (Math.max(0, ...canvas.template.elements.map(e => e.z)) || 0) + 1,
+      props: { ...(def.defaults ?? {}) },
+      repeat: type === "header" || type === "page_numbers",
+    };
+    updateCanvas(c => {
+      c.template.elements.push(el);
+      if (isFlow(type)) c.flowOrder.push(el.id);
+    });
+    setSelectedId(el.id);
   }
 
-  function removeBlock(id: string) {
+  function removeElement(id: string) {
     updateCanvas(c => {
-      c.pages.forEach(p => { p.blocks = p.blocks.filter(b => b.id !== id); });
-      return c;
+      c.template.elements = c.template.elements.filter(e => e.id !== id);
+      c.flowOrder = c.flowOrder.filter(x => x !== id);
     });
     if (selectedId === id) setSelectedId(null);
   }
 
-  function moveBlock(id: string, dir: -1 | 1) {
+  function patchElement(id: string, patch: Partial<CanvasElement>) {
     updateCanvas(c => {
-      for (const p of c.pages) {
-        const idx = p.blocks.findIndex(b => b.id === id);
-        if (idx >= 0) {
-          const j = idx + dir;
-          if (j >= 0 && j < p.blocks.length) {
-            [p.blocks[idx], p.blocks[j]] = [p.blocks[j], p.blocks[idx]];
-          }
-          break;
-        }
-      }
-      return c;
+      const el = c.template.elements.find(e => e.id === id);
+      if (el) Object.assign(el, patch);
+    });
+  }
+  function patchProps(id: string, patch: Record<string, any>) {
+    updateCanvas(c => {
+      const el = c.template.elements.find(e => e.id === id);
+      if (el) el.props = { ...el.props, ...patch };
     });
   }
 
-  function updateBlock(id: string, patch: Record<string, any>) {
+  function moveFlow(id: string, dir: -1 | 1) {
     updateCanvas(c => {
-      for (const p of c.pages) {
-        const b = p.blocks.find(x => x.id === id);
-        if (b) b.props = { ...b.props, ...patch };
-      }
-      return c;
+      const i = c.flowOrder.indexOf(id);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= c.flowOrder.length) return;
+      [c.flowOrder[i], c.flowOrder[j]] = [c.flowOrder[j], c.flowOrder[i]];
     });
-  }
-
-  function addPage() {
-    updateCanvas(c => { c.pages.push({ id: `p-${Date.now()}`, blocks: [] }); return c; });
   }
 
   async function save() {
@@ -196,6 +283,8 @@ export default function AdminItineraryDesigner() {
     return <div className="h-screen flex items-center justify-center text-sm text-muted-foreground">Loading designer…</div>;
   }
 
+  const sortedEls = [...canvas.template.elements].sort((a, b) => a.z - b.z);
+
   return (
     <div className="h-screen flex flex-col bg-muted/30">
       {/* Top Bar */}
@@ -210,7 +299,12 @@ export default function AdminItineraryDesigner() {
           <Label htmlFor="default" className="text-xs">Default for org</Label>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <Badge variant="outline" className="text-xs">{canvas.pages.length} page{canvas.pages.length !== 1 ? "s" : ""}</Badge>
+          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <span>Zoom</span>
+            <div className="w-24"><Slider value={[zoom * 100]} min={50} max={150} step={5} onValueChange={(v) => setZoom(v[0] / 100)} /></div>
+            <span className="tabular-nums w-10 text-right">{Math.round(zoom * 100)}%</span>
+          </div>
+          <Badge variant="outline" className="text-xs gap-1"><Layers className="w-3 h-3" /> {canvas.template.elements.length} items</Badge>
           <Button size="sm" onClick={save} disabled={saving}>
             <Save className="w-4 h-4 mr-1" /> {saving ? "Saving…" : "Save"}
           </Button>
@@ -218,107 +312,106 @@ export default function AdminItineraryDesigner() {
       </header>
 
       <div className="flex-1 flex overflow-hidden">
-        {/* Left: Palette */}
+        {/* Left: Palette + Settings */}
         <aside className="w-64 bg-background border-r flex flex-col">
-          <div className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Blocks</div>
           <ScrollArea className="flex-1">
-            <div className="p-2 grid grid-cols-2 gap-1.5">
-              {PALETTE.map(p => {
-                const Icon = p.icon;
-                return (
-                  <button
-                    key={p.type}
-                    type="button"
-                    onClick={() => addBlock(p.type)}
-                    className="flex flex-col items-center justify-center gap-1 h-16 rounded-md border border-border bg-background hover:bg-accent hover:border-primary/50 transition-colors text-[11px]"
-                  >
-                    <Icon className="w-4 h-4 text-muted-foreground" />
-                    <span className="leading-none text-center px-1">{p.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <Section title="Static elements">
+              <PaletteGrid items={PALETTE.filter(p => p.group === "static")} onAdd={addElement} />
+            </Section>
+            <Section title="Shapes">
+              <PaletteGrid items={PALETTE.filter(p => p.group === "shape")} onAdd={addElement} />
+            </Section>
+            <Section title="Content regions" hint="Variable-length blocks. Flow across pages in this order.">
+              <PaletteGrid items={PALETTE.filter(p => p.group === "flow")} onAdd={addElement} />
+              {canvas.flowOrder.length > 0 && (
+                <ol className="mt-2 space-y-1">
+                  {canvas.flowOrder.map((id, i) => {
+                    const el = canvas.template.elements.find(e => e.id === id);
+                    if (!el) return null;
+                    const def = PALETTE.find(p => p.type === el.type);
+                    return (
+                      <li key={id} className="flex items-center gap-1 text-xs px-2 py-1 rounded border bg-muted/30">
+                        <span className="w-4 text-muted-foreground tabular-nums">{i + 1}.</span>
+                        <span className="flex-1 truncate">{def?.label ?? el.type}</span>
+                        <button className="text-muted-foreground hover:text-foreground disabled:opacity-30" disabled={i === 0} onClick={() => moveFlow(id, -1)}>↑</button>
+                        <button className="text-muted-foreground hover:text-foreground disabled:opacity-30" disabled={i === canvas.flowOrder.length - 1} onClick={() => moveFlow(id, 1)}>↓</button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </Section>
           </ScrollArea>
-          <div className="p-3 border-t space-y-2">
-            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Settings</div>
-            <div className="space-y-2">
-              <div>
-                <Label className="text-xs">Page Size</Label>
-                <Select value={canvas.settings.pageSize} onValueChange={(v: any) => updateCanvas(c => { c.settings.pageSize = v; return c; })}>
-                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="letter">Letter (8.5×11)</SelectItem>
-                    <SelectItem value="a4">A4</SelectItem>
-                  </SelectContent>
-                </Select>
+          <div className="p-3 border-t space-y-3 text-xs">
+            <div className="font-semibold text-muted-foreground uppercase tracking-wide">Page</div>
+            <div>
+              <Label className="text-xs">Size</Label>
+              <Select value={canvas.template.pageSize} onValueChange={(v: any) => updateCanvas(c => { c.template.pageSize = v; })}>
+                <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="letter">Letter (8.5×11)</SelectItem>
+                  <SelectItem value="a4">A4</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-xs">Margins (pt)</Label>
+              <div className="grid grid-cols-2 gap-1 mt-1">
+                {(["top", "right", "bottom", "left"] as const).map(k => (
+                  <div key={k} className="flex items-center gap-1">
+                    <span className="w-10 text-muted-foreground capitalize">{k}</span>
+                    <Input
+                      type="number"
+                      className="h-7 text-xs"
+                      value={canvas.template.margins[k]}
+                      onChange={(e) => updateCanvas(c => { c.template.margins[k] = Math.max(0, parseInt(e.target.value || "0", 10)); })}
+                    />
+                  </div>
+                ))}
               </div>
-              <div>
-                <Label className="text-xs">Time Format</Label>
-                <Select value={canvas.settings.timeFormat} onValueChange={(v: any) => updateCanvas(c => { c.settings.timeFormat = v; return c; })}>
-                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="12h">12-hour</SelectItem>
-                    <SelectItem value="24h">24-hour</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            </div>
+            <div>
+              <Label className="text-xs">Time Format</Label>
+              <Select value={canvas.settings.timeFormat} onValueChange={(v: any) => updateCanvas(c => { c.settings.timeFormat = v; })}>
+                <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="12h">12-hour</SelectItem>
+                  <SelectItem value="24h">24-hour</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
         </aside>
 
         {/* Center: Canvas */}
-        <main className="flex-1 overflow-auto p-8">
-          <div className="max-w-3xl mx-auto space-y-6">
-            {canvas.pages.map((page, pageIdx) => (
-              <div key={page.id} className="space-y-2">
-                <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Page {pageIdx + 1}</div>
-                <div
-                  className="bg-white shadow-md rounded-sm border border-border mx-auto"
-                  style={{
-                    width: canvas.settings.pageSize === "a4" ? 595 : 612,
-                    minHeight: canvas.settings.pageSize === "a4" ? 842 : 792,
-                    padding: 48,
-                  }}
-                >
-                  {page.blocks.length === 0 && (
-                    <div className="h-full min-h-[600px] flex items-center justify-center border-2 border-dashed border-border rounded-md text-sm text-muted-foreground">
-                      Click a block on the left to add it here
-                    </div>
-                  )}
-                  <div className="space-y-2">
-                    {page.blocks.map((b, idx) => (
-                      <BlockPreview
-                        key={b.id}
-                        block={b}
-                        selected={selectedId === b.id}
-                        first={idx === 0}
-                        last={idx === page.blocks.length - 1}
-                        onSelect={() => setSelectedId(b.id)}
-                        onDelete={() => removeBlock(b.id)}
-                        onMove={(d) => moveBlock(b.id, d)}
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
-            <div className="flex justify-center">
-              <Button variant="outline" size="sm" onClick={addPage}>
-                <Plus className="w-4 h-4 mr-1" /> Add Page
-              </Button>
-            </div>
+        <main className="flex-1 overflow-auto bg-muted/40">
+          <div className="min-h-full flex items-start justify-center p-10">
+            <CanvasArea
+              page={page}
+              zoom={zoom}
+              margins={canvas.template.margins}
+              elements={sortedEls}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              onPatch={patchElement}
+            />
           </div>
         </main>
 
         {/* Right: Inspector */}
         <aside className="w-72 bg-background border-l flex flex-col">
-          <div className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide">Inspector</div>
+          <div className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide border-b">Inspector</div>
           <ScrollArea className="flex-1">
             <div className="p-3">
               {selected ? (
-                <Inspector block={selected} onChange={(patch) => updateBlock(selected.id, patch)} />
+                <Inspector
+                  element={selected}
+                  onPatch={(p) => patchElement(selected.id, p)}
+                  onProps={(p) => patchProps(selected.id, p)}
+                  onDelete={() => removeElement(selected.id)}
+                />
               ) : (
-                <div className="text-xs text-muted-foreground">Select a block to edit its properties.</div>
+                <div className="text-xs text-muted-foreground">Click any element to edit. Drag to move, drag handles to resize.</div>
               )}
             </div>
           </ScrollArea>
@@ -328,198 +421,396 @@ export default function AdminItineraryDesigner() {
   );
 }
 
-function BlockPreview({ block, selected, first, last, onSelect, onDelete, onMove }: {
-  block: DesignBlock; selected: boolean; first: boolean; last: boolean;
-  onSelect: () => void; onDelete: () => void; onMove: (d: -1 | 1) => void;
-}) {
+// ---------- Sub-components ----------
+function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div
-      onClick={onSelect}
-      className={`group relative rounded-md border px-3 py-2 cursor-pointer transition-colors ${selected ? "border-primary ring-2 ring-primary/20 bg-primary/5" : "border-transparent hover:border-border hover:bg-accent/40"}`}
-    >
-      <div className="absolute -top-3 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-0.5 bg-background border border-border rounded-md shadow-sm px-1 py-0.5 z-10">
-        <button type="button" onClick={(e) => { e.stopPropagation(); onMove(-1); }} disabled={first} className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30">
-          <ChevronUp className="w-3 h-3" />
-        </button>
-        <button type="button" onClick={(e) => { e.stopPropagation(); onMove(1); }} disabled={last} className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30">
-          <ChevronDown className="w-3 h-3" />
-        </button>
-        <button type="button" onClick={(e) => { e.stopPropagation(); onDelete(); }} className="p-1 text-muted-foreground hover:text-destructive">
-          <Trash2 className="w-3 h-3" />
-        </button>
-      </div>
-      <BlockBody block={block} />
+    <div className="px-3 pt-3">
+      <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">{title}</div>
+      {hint && <div className="text-[10px] text-muted-foreground/70 mt-0.5">{hint}</div>}
+      <div className="mt-2">{children}</div>
     </div>
   );
 }
 
-function BlockBody({ block }: { block: DesignBlock }) {
-  switch (block.type) {
+function PaletteGrid({ items, onAdd }: { items: typeof PALETTE; onAdd: (t: ElementType) => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-1.5">
+      {items.map(p => {
+        const Icon = p.icon;
+        return (
+          <button
+            key={p.type}
+            type="button"
+            onClick={() => onAdd(p.type)}
+            className="flex flex-col items-center justify-center gap-1 h-14 rounded-md border border-border bg-background hover:bg-accent hover:border-primary/50 transition-colors text-[11px]"
+          >
+            <Icon className="w-4 h-4 text-muted-foreground" />
+            <span className="leading-none text-center px-1">{p.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function CanvasArea({ page, zoom, margins, elements, selectedId, onSelect, onPatch }: {
+  page: { w: number; h: number };
+  zoom: number;
+  margins: { top: number; right: number; bottom: number; left: number };
+  elements: CanvasElement[];
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  onPatch: (id: string, patch: Partial<CanvasElement>) => void;
+}) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  return (
+    <div
+      className="bg-white shadow-xl relative"
+      style={{ width: page.w * zoom, height: page.h * zoom }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onSelect(null); }}
+    >
+      <div
+        ref={containerRef}
+        className="absolute inset-0 origin-top-left"
+        style={{ transform: `scale(${zoom})`, width: page.w, height: page.h }}
+      >
+        {/* Margin guides */}
+        <div
+          className="absolute border border-dashed border-primary/30 pointer-events-none"
+          style={{ left: margins.left, top: margins.top, right: margins.right, bottom: margins.bottom }}
+        />
+        {elements.map(el => (
+          <ElementBox
+            key={el.id}
+            el={el}
+            zoom={zoom}
+            selected={selectedId === el.id}
+            page={page}
+            onSelect={() => onSelect(el.id)}
+            onPatch={(p) => onPatch(el.id, p)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ElementBox({ el, zoom, selected, page, onSelect, onPatch }: {
+  el: CanvasElement; zoom: number; selected: boolean; page: { w: number; h: number };
+  onSelect: () => void; onPatch: (p: Partial<CanvasElement>) => void;
+}) {
+  const dragRef = useRef<{ mode: "move" | "resize"; handle?: string; sx: number; sy: number; ox: number; oy: number; ow: number; oh: number } | null>(null);
+
+  const onMouseDown = (e: React.MouseEvent, mode: "move" | "resize", handle?: string) => {
+    e.stopPropagation();
+    onSelect();
+    dragRef.current = { mode, handle, sx: e.clientX, sy: e.clientY, ox: el.x, oy: el.y, ow: el.w, oh: el.h };
+    const onMove = (ev: MouseEvent) => {
+      const d = dragRef.current; if (!d) return;
+      const dx = (ev.clientX - d.sx) / zoom;
+      const dy = (ev.clientY - d.sy) / zoom;
+      if (d.mode === "move") {
+        const nx = Math.max(0, Math.min(page.w - el.w, d.ox + dx));
+        const ny = Math.max(0, Math.min(page.h - el.h, d.oy + dy));
+        onPatch({ x: Math.round(nx), y: Math.round(ny) });
+      } else {
+        let { x, y, w, h } = { x: d.ox, y: d.oy, w: d.ow, h: d.oh };
+        const h_ = d.handle!;
+        if (h_.includes("e")) w = Math.max(20, d.ow + dx);
+        if (h_.includes("s")) h = Math.max(10, d.oh + dy);
+        if (h_.includes("w")) { w = Math.max(20, d.ow - dx); x = d.ox + (d.ow - w); }
+        if (h_.includes("n")) { h = Math.max(10, d.oh - dy); y = d.oy + (d.oh - h); }
+        onPatch({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
+      }
+    };
+    const onUp = () => {
+      dragRef.current = null;
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
+
+  return (
+    <div
+      onMouseDown={(e) => onMouseDown(e, "move")}
+      className={`absolute group cursor-move ${selected ? "outline outline-2 outline-primary" : "outline outline-1 outline-transparent hover:outline-border"}`}
+      style={{ left: el.x, top: el.y, width: el.w, height: el.h, zIndex: el.z }}
+    >
+      <ElementVisual el={el} />
+      {selected && (
+        <>
+          {(["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const).map(h => (
+            <div
+              key={h}
+              onMouseDown={(e) => onMouseDown(e, "resize", h)}
+              className="absolute w-2 h-2 bg-primary border border-white"
+              style={{
+                cursor: `${h}-resize`,
+                left: h.includes("w") ? -4 : h.includes("e") ? "calc(100% - 4px)" : "calc(50% - 4px)",
+                top: h.includes("n") ? -4 : h.includes("s") ? "calc(100% - 4px)" : "calc(50% - 4px)",
+              }}
+            />
+          ))}
+          {el.repeat && (
+            <div className="absolute -top-5 left-0 text-[9px] uppercase tracking-wider text-primary font-semibold">Repeats every page</div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function ElementVisual({ el }: { el: CanvasElement }) {
+  const p = el.props;
+  const flowBadge = isFlow(el.type) ? (
+    <div className="absolute top-1 right-1 text-[8px] px-1 py-0.5 rounded bg-primary/10 text-primary uppercase tracking-wider">Flows</div>
+  ) : null;
+  const align = (p.align ?? "left") as "left" | "center" | "right";
+  const baseText: React.CSSProperties = { fontSize: p.fontSize, color: p.color, textAlign: align as any, width: "100%", height: "100%" };
+
+  switch (el.type) {
+    case "rect":
+      return <div style={{ width: "100%", height: "100%", background: p.fill, border: `${p.strokeWidth}px solid ${p.stroke}`, borderRadius: p.borderRadius, opacity: p.opacity }} />;
+    case "circle":
+      return <div style={{ width: "100%", height: "100%", background: p.fill, border: `${p.strokeWidth}px solid ${p.stroke}`, borderRadius: "50%", opacity: p.opacity }} />;
+    case "line":
+      return <div style={{ width: "100%", height: p.strokeWidth || 1, background: p.stroke, opacity: p.opacity, marginTop: el.h / 2 - (p.strokeWidth || 1) / 2 }} />;
+    case "image":
+      return p.src
+        ? <img src={p.src} alt="" style={{ width: "100%", height: "100%", objectFit: p.fit, borderRadius: p.borderRadius, opacity: p.opacity }} />
+        : <div className="w-full h-full bg-muted flex items-center justify-center text-[10px] text-muted-foreground border border-dashed">Image (set URL)</div>;
     case "header":
       return (
-        <div className="text-center py-2">
-          <div className="text-2xl font-light tracking-wide">{block.props.title || "Itinerary"}</div>
-          {block.props.showLine && <div className="h-px bg-border mt-2" />}
+        <div className="w-full h-full flex flex-col justify-center" style={{ textAlign: align as any }}>
+          <div style={{ fontSize: p.fontSize, fontWeight: 300, letterSpacing: 1 }}>{p.title || "Itinerary"}</div>
+          {p.showLine && <div className="h-px bg-border mt-1" />}
         </div>
       );
     case "logo":
-      return <div className="text-center text-xs text-muted-foreground py-3">[ Logo · {block.props.width || 120}px · {block.props.align} ]</div>;
+      return <div className="w-full h-full bg-muted/50 flex items-center justify-center text-[10px] text-muted-foreground border border-dashed">[Logo]</div>;
     case "event_title":
-      return <div className="text-center font-semibold" style={{ fontSize: block.props.fontSize ?? 28 }}>Event Title</div>;
+      return <div style={{ ...baseText, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start" }}>Event Title</div>;
     case "event_date":
-      return <div className="text-center text-sm text-muted-foreground">Saturday, June 14, 2026</div>;
+      return <div style={{ ...baseText }}>Saturday, June 14, 2026</div>;
     case "sunset_time":
-      return <div className="text-center text-sm flex items-center justify-center gap-1.5"><Sun className="w-4 h-4" /> Sunset · 8:32 PM</div>;
+      return <div className="flex items-center gap-1" style={{ ...baseText, justifyContent: "center" }}>{p.showIcon && <Sun className="w-3 h-3" />} Sunset · 8:32 PM</div>;
+    case "page_numbers":
+      return <div style={{ ...baseText, color: "#888" }}>{(p.format || "Page {n} of {total}").replace("{n}", "1").replace("{total}", "3")}</div>;
+    case "rich_text":
+      return <div style={{ ...baseText, padding: 4, whiteSpace: "pre-wrap", overflow: "hidden" }}>{(p.html || "").replace(/<[^>]+>/g, "")}</div>;
     case "itinerary_list":
       return (
-        <div className="space-y-1.5 text-sm">
-          <div className="font-semibold text-xs uppercase tracking-wider text-muted-foreground">Schedule</div>
-          {[
-            { t: "3:00 PM", l: "Ceremony" },
-            { t: "4:00 PM", l: "Cocktail Hour" },
-            { t: "6:00 PM", l: "Reception" },
-          ].map((r, i) => (
-            <div key={i} className="flex gap-3 border-b border-dashed border-border/50 pb-1">
-              <div className="w-20 font-medium tabular-nums">{r.t}</div>
-              <div>{r.l}</div>
+        <div className="relative w-full h-full p-2 text-[10px] overflow-hidden">
+          {flowBadge}
+          <div className="font-semibold uppercase tracking-wider text-muted-foreground mb-1">Schedule</div>
+          {[["3:00 PM", "Ceremony"], ["4:00 PM", "Cocktail Hour"], ["6:00 PM", "Reception"], ["10:00 PM", "Send-off"]].map(([t, l], i) => (
+            <div key={i} className="flex gap-2 border-b border-dashed border-border/50 py-0.5">
+              <div className="w-16 font-medium tabular-nums">{t}</div><div>{l}</div>
             </div>
           ))}
         </div>
       );
     case "contacts_vendors":
-      return <div className="text-sm"><div className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-1">Vendor Contacts</div><div className="text-muted-foreground">Florist · Caterer · Photographer</div></div>;
+      return <FlowPlaceholder badge={flowBadge} title="Vendor Contacts" lines={["Florist · Bloom Co", "Caterer · Savor", "Photographer · Lens & Light"]} />;
     case "contacts_party":
-      return <div className="text-sm"><div className="font-semibold text-xs uppercase tracking-wider text-muted-foreground mb-1">Wedding Party</div><div className="text-muted-foreground">Maid of Honor · Best Man · Officiant</div></div>;
+      return <FlowPlaceholder badge={flowBadge} title="Wedding Party" lines={["Maid of Honor · Sarah", "Best Man · James"]} />;
     case "floor_planner":
-      return <div className="h-32 bg-muted rounded flex items-center justify-center text-xs text-muted-foreground">[ Floor plan preview ]</div>;
-    case "image":
-      return <div className="h-24 bg-muted rounded flex items-center justify-center text-xs text-muted-foreground" style={{ borderRadius: block.props.borderRadius ?? 8 }}>[ Image ]</div>;
-    case "rich_text":
-      return <div className="text-sm prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: block.props.html || "<em>Rich text…</em>" }} />;
+      return (
+        <div className="relative w-full h-full p-2 bg-muted/30 border border-dashed flex items-center justify-center text-[10px] text-muted-foreground">
+          {flowBadge}<span>Floor Plan</span>
+        </div>
+      );
     case "planner_details":
-      return <div className="text-xs text-center text-muted-foreground border-t pt-2">Planned by Your Studio · hello@studio.com · (555) 123-4567</div>;
+      return <FlowPlaceholder badge={flowBadge} title="Your Planner" lines={["Name · Email · Phone"]} />;
     case "internal_notes":
-      return <div className="text-xs italic text-amber-700 bg-amber-50 border border-amber-200 rounded p-2">Internal notes (admin only)</div>;
-    case "page_numbers":
-      return <div className="text-xs text-center text-muted-foreground">{(block.props.format || "Page {n} of {total}").replace("{n}", "1").replace("{total}", "1")}</div>;
-    case "spacer":
-      return <div style={{ height: block.props.height ?? 24 }} className="bg-muted/30 rounded text-[10px] text-muted-foreground flex items-center justify-center">{block.props.height ?? 24}px</div>;
-    default:
-      return <div className="text-xs text-muted-foreground">{block.type}</div>;
+      return <FlowPlaceholder badge={flowBadge} title="Internal Notes" lines={["(Admin-only notes)"]} />;
   }
 }
 
-function Inspector({ block, onChange }: { block: DesignBlock; onChange: (patch: Record<string, any>) => void }) {
-  const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
-    <div className="space-y-1"><Label className="text-xs">{label}</Label>{children}</div>
+function FlowPlaceholder({ badge, title, lines }: { badge: React.ReactNode; title: string; lines: string[] }) {
+  return (
+    <div className="relative w-full h-full p-2 text-[10px] overflow-hidden">
+      {badge}
+      <div className="font-semibold uppercase tracking-wider text-muted-foreground mb-1">{title}</div>
+      {lines.map((l, i) => <div key={i}>{l}</div>)}
+    </div>
   );
+}
+
+// ---------- Inspector ----------
+function Inspector({ element, onPatch, onProps, onDelete }: {
+  element: CanvasElement;
+  onPatch: (p: Partial<CanvasElement>) => void;
+  onProps: (p: Record<string, any>) => void;
+  onDelete: () => void;
+}) {
+  const def = PALETTE.find(p => p.type === element.type);
+  const p = element.props;
 
   return (
-    <div className="space-y-3">
-      <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{PALETTE.find(p => p.type === block.type)?.label}</div>
+    <div className="space-y-4 text-xs">
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="font-semibold">{def?.label ?? element.type}</div>
+          {isFlow(element.type) && <div className="text-[10px] text-primary">Flows across pages</div>}
+        </div>
+        <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={onDelete}>
+          <Trash2 className="w-3.5 h-3.5" />
+        </Button>
+      </div>
 
-      {block.type === "header" && (
-        <>
-          <Field label="Title"><Input value={block.props.title ?? ""} onChange={(e) => onChange({ title: e.target.value })} className="h-8" /></Field>
-          <div className="flex items-center gap-2"><Switch checked={!!block.props.showLine} onCheckedChange={(v) => onChange({ showLine: v })} /><Label className="text-xs">Show divider line</Label></div>
-        </>
-      )}
+      {/* Position */}
+      <div>
+        <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1"><Move className="w-3 h-3" /> Position & Size</div>
+        <div className="grid grid-cols-2 gap-1.5">
+          {(["x", "y", "w", "h"] as const).map(k => (
+            <div key={k} className="flex items-center gap-1">
+              <span className="w-4 text-muted-foreground uppercase">{k}</span>
+              <Input type="number" className="h-7 text-xs" value={element[k]} onChange={(e) => onPatch({ [k]: Math.max(0, parseInt(e.target.value || "0", 10)) } as any)} />
+            </div>
+          ))}
+        </div>
+        <div className="flex items-center gap-2 mt-2">
+          <Switch checked={!!element.repeat} onCheckedChange={(v) => onPatch({ repeat: v })} id="repeat" />
+          <Label htmlFor="repeat" className="text-xs flex items-center gap-1">{element.repeat ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}Repeat on every page</Label>
+        </div>
+      </div>
 
-      {block.type === "logo" && (
-        <>
-          <Field label="Width (px)"><Input type="number" value={block.props.width ?? 120} onChange={(e) => onChange({ width: +e.target.value })} className="h-8" /></Field>
-          <Field label="Align">
-            <Select value={block.props.align ?? "center"} onValueChange={(v) => onChange({ align: v })}>
-              <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="left">Left</SelectItem><SelectItem value="center">Center</SelectItem><SelectItem value="right">Right</SelectItem></SelectContent>
+      {/* Type-specific */}
+      <div className="space-y-2 border-t pt-3">
+        {(element.type === "rect" || element.type === "circle") && (
+          <>
+            <Color label="Fill" value={p.fill} onChange={(v) => onProps({ fill: v })} />
+            <Color label="Stroke" value={p.stroke} onChange={(v) => onProps({ stroke: v })} />
+            <Num label="Stroke width" value={p.strokeWidth} onChange={(v) => onProps({ strokeWidth: v })} />
+            {element.type === "rect" && <Num label="Corner radius" value={p.borderRadius} onChange={(v) => onProps({ borderRadius: v })} />}
+            <Range label="Opacity" value={p.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => onProps({ opacity: v })} />
+          </>
+        )}
+        {element.type === "line" && (
+          <>
+            <Color label="Color" value={p.stroke} onChange={(v) => onProps({ stroke: v })} />
+            <Num label="Thickness" value={p.strokeWidth} onChange={(v) => onProps({ strokeWidth: v })} />
+            <Range label="Opacity" value={p.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => onProps({ opacity: v })} />
+          </>
+        )}
+        {element.type === "image" && (
+          <>
+            <div>
+              <Label className="text-xs">Image URL</Label>
+              <Input className="h-8 text-xs" value={p.src ?? ""} onChange={(e) => onProps({ src: e.target.value })} placeholder="https://…" />
+            </div>
+            <Select value={p.fit ?? "cover"} onValueChange={(v) => onProps({ fit: v })}>
+              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="cover">Cover</SelectItem>
+                <SelectItem value="contain">Contain</SelectItem>
+                <SelectItem value="fill">Fill</SelectItem>
+              </SelectContent>
             </Select>
-          </Field>
-        </>
-      )}
-
-      {block.type === "event_title" && (
-        <Field label="Font Size"><Input type="number" value={block.props.fontSize ?? 28} onChange={(e) => onChange({ fontSize: +e.target.value })} className="h-8" /></Field>
-      )}
-
-      {block.type === "event_date" && (
-        <Field label="Format">
-          <Select value={block.props.format ?? "long"} onValueChange={(v) => onChange({ format: v })}>
-            <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="long">Saturday, June 14, 2026</SelectItem>
-              <SelectItem value="short">06/14/2026</SelectItem>
-              <SelectItem value="medium">Jun 14, 2026</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-      )}
-
-      {block.type === "itinerary_list" && (
-        <>
-          {[
-            ["showEnd", "Show end times"],
-            ["showDetails", "Show details"],
-            ["showAttachments", "Show attachments"],
-            ["showInternalNotes", "Show internal notes"],
-            ["showTags", "Show tags"],
-          ].map(([k, l]) => (
-            <div key={k} className="flex items-center gap-2">
-              <Switch checked={!!block.props[k]} onCheckedChange={(v) => onChange({ [k]: v })} />
-              <Label className="text-xs">{l}</Label>
+            <Num label="Corner radius" value={p.borderRadius} onChange={(v) => onProps({ borderRadius: v })} />
+            <Range label="Opacity" value={p.opacity ?? 1} min={0} max={1} step={0.05} onChange={(v) => onProps({ opacity: v })} />
+          </>
+        )}
+        {(element.type === "header" || element.type === "event_title" || element.type === "event_date" || element.type === "sunset_time" || element.type === "page_numbers" || element.type === "rich_text") && (
+          <>
+            {element.type === "header" && (
+              <>
+                <div>
+                  <Label className="text-xs">Title</Label>
+                  <Input className="h-8 text-xs" value={p.title ?? ""} onChange={(e) => onProps({ title: e.target.value })} />
+                </div>
+                <div className="flex items-center gap-2">
+                  <Switch checked={!!p.showLine} onCheckedChange={(v) => onProps({ showLine: v })} id="hl" />
+                  <Label htmlFor="hl" className="text-xs">Underline</Label>
+                </div>
+              </>
+            )}
+            {element.type === "page_numbers" && (
+              <div>
+                <Label className="text-xs">Format</Label>
+                <Input className="h-8 text-xs" value={p.format ?? ""} onChange={(e) => onProps({ format: e.target.value })} placeholder="Page {n} of {total}" />
+              </div>
+            )}
+            {element.type === "rich_text" && (
+              <div>
+                <Label className="text-xs">Text</Label>
+                <Textarea className="text-xs min-h-[80px]" value={p.html ?? ""} onChange={(e) => onProps({ html: e.target.value })} />
+              </div>
+            )}
+            <Num label="Font size" value={p.fontSize} onChange={(v) => onProps({ fontSize: v })} />
+            <div>
+              <Label className="text-xs">Align</Label>
+              <Select value={p.align ?? "left"} onValueChange={(v) => onProps({ align: v })}>
+                <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="left">Left</SelectItem>
+                  <SelectItem value="center">Center</SelectItem>
+                  <SelectItem value="right">Right</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-          ))}
-        </>
-      )}
+            {element.type === "rich_text" && <Color label="Color" value={p.color ?? "#1a1a1a"} onChange={(v) => onProps({ color: v })} />}
+          </>
+        )}
+        {element.type === "itinerary_list" && (
+          <>
+            {[
+              ["showEnd", "Show end times"],
+              ["showDetails", "Show details"],
+              ["showAttachments", "Show attachments"],
+              ["showInternalNotes", "Show internal notes"],
+              ["showTags", "Show tags"],
+            ].map(([k, label]) => (
+              <div key={k} className="flex items-center gap-2">
+                <Switch checked={!!p[k]} onCheckedChange={(v) => onProps({ [k]: v })} id={k} />
+                <Label htmlFor={k} className="text-xs">{label}</Label>
+              </div>
+            ))}
+          </>
+        )}
+        {(element.type === "contacts_vendors" || element.type === "contacts_party") && (
+          <div className="space-y-1">
+            {Object.keys(p.fields ?? {}).map(k => (
+              <div key={k} className="flex items-center gap-2">
+                <Switch checked={!!p.fields[k]} onCheckedChange={(v) => onProps({ fields: { ...p.fields, [k]: v } })} id={`f-${k}`} />
+                <Label htmlFor={`f-${k}`} className="text-xs capitalize">{k}</Label>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
-      {(block.type === "contacts_vendors" || block.type === "contacts_party") && (
-        <>
-          {Object.entries(block.props.fields ?? {}).map(([k, v]) => (
-            <div key={k} className="flex items-center gap-2">
-              <Switch checked={!!v} onCheckedChange={(nv) => onChange({ fields: { ...block.props.fields, [k]: nv } })} />
-              <Label className="text-xs capitalize">{k}</Label>
-            </div>
-          ))}
-        </>
-      )}
-
-      {block.type === "image" && (
-        <>
-          <Field label="Image URL"><Input value={block.props.src ?? ""} onChange={(e) => onChange({ src: e.target.value })} className="h-8" /></Field>
-          <Field label="Border Radius"><Input type="number" value={block.props.borderRadius ?? 8} onChange={(e) => onChange({ borderRadius: +e.target.value })} className="h-8" /></Field>
-          <Field label="Border Width"><Input type="number" value={block.props.borderWidth ?? 0} onChange={(e) => onChange({ borderWidth: +e.target.value })} className="h-8" /></Field>
-        </>
-      )}
-
-      {block.type === "rich_text" && (
-        <Field label="HTML">
-          <textarea
-            value={block.props.html ?? ""}
-            onChange={(e) => onChange({ html: e.target.value })}
-            className="w-full h-32 text-xs border border-border rounded p-2 font-mono"
-          />
-        </Field>
-      )}
-
-      {block.type === "page_numbers" && (
-        <Field label="Format"><Input value={block.props.format ?? "Page {n} of {total}"} onChange={(e) => onChange({ format: e.target.value })} className="h-8" /></Field>
-      )}
-
-      {block.type === "spacer" && (
-        <Field label="Height (px)"><Input type="number" value={block.props.height ?? 24} onChange={(e) => onChange({ height: +e.target.value })} className="h-8" /></Field>
-      )}
-
-      {block.type === "internal_notes" && (
-        <Field label="Visible to">
-          <Select value={block.props.audienceOnly ?? "admin"} onValueChange={(v) => onChange({ audienceOnly: v })}>
-            <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="admin">Admin only</SelectItem>
-              <SelectItem value="vendor">Admin + Vendor</SelectItem>
-              <SelectItem value="all">All audiences</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-      )}
+function Num({ label, value, onChange }: { label: string; value: number | undefined; onChange: (v: number) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <Label className="text-xs">{label}</Label>
+      <Input type="number" className="h-7 text-xs w-20" value={value ?? 0} onChange={(e) => onChange(parseFloat(e.target.value || "0"))} />
+    </div>
+  );
+}
+function Range({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) {
+  return (
+    <div>
+      <div className="flex items-center justify-between"><Label className="text-xs">{label}</Label><span className="text-[10px] tabular-nums text-muted-foreground">{value.toFixed(2)}</span></div>
+      <Slider value={[value]} min={min} max={max} step={step} onValueChange={(v) => onChange(v[0])} />
+    </div>
+  );
+}
+function Color({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <Label className="text-xs">{label}</Label>
+      <div className="flex items-center gap-1">
+        <input type="color" value={value === "transparent" ? "#ffffff" : value} onChange={(e) => onChange(e.target.value)} className="h-7 w-8 rounded border bg-background" />
+        <Input className="h-7 text-xs w-24" value={value} onChange={(e) => onChange(e.target.value)} />
+      </div>
     </div>
   );
 }
