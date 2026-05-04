@@ -7,6 +7,7 @@ import RichTextEditor from "@/components/admin/RichTextEditor";
 import { Switch } from "@/components/ui/switch";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { slugify, computeReadMinutes, BlogStatus } from "@/lib/blogUtils";
+import BlogSeoScore from "@/components/admin/BlogSeoScore";
 
 interface PostState {
   id: string;
