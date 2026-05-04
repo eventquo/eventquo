@@ -577,6 +577,16 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       setCascadePrompt({ deltaMin: timeDeltaMinutes, blockId: editedBlockId, eventId: editingEvent.id, title: editingEvent.title });
     }
 
+    // Log activity
+    if (orgId && eventId) {
+      (supabase.from("itinerary_activity" as any) as any).insert({
+        org_id: orgId, trip_id: tripId, block_event_id: eventId, block_id: editedBlockId,
+        user_id: user?.id, actor_role: "admin",
+        action: editingEvent ? "event_updated" : "event_created",
+        payload: { title: payload.title, status: payload.status }, ms_spent: 0,
+      });
+    }
+
     setSaving(false);
     setShowEventForm(null);
     setInlineEditEventId(null);
