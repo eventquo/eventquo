@@ -17,6 +17,7 @@ import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-
 import { CSS } from "@dnd-kit/utilities";
 import CreateItineraryDialog from "./CreateItineraryDialog";
 import RichTextEditor from "./RichTextEditor";
+import EventCommentsPopover from "./EventCommentsPopover";
 import { Sparkles, Eye, EyeOff } from "lucide-react";
 
 const STATUS_OPTIONS = [
@@ -574,6 +575,16 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     // Cascade shift: if time changed, offer multiple shift modes
     if (editingEvent && timeDeltaMinutes !== 0) {
       setCascadePrompt({ deltaMin: timeDeltaMinutes, blockId: editedBlockId, eventId: editingEvent.id, title: editingEvent.title });
+    }
+
+    // Log activity
+    if (orgId && eventId) {
+      (supabase.from("itinerary_activity" as any) as any).insert({
+        org_id: orgId, trip_id: tripId, block_event_id: eventId, block_id: editedBlockId,
+        user_id: user?.id, actor_role: "admin",
+        action: editingEvent ? "event_updated" : "event_created",
+        payload: { title: payload.title, status: payload.status }, ms_spent: 0,
+      });
     }
 
     setSaving(false);
@@ -1893,17 +1904,20 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                         </div>
                                       )}
                                       {/* Actions */}
-                                      <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
-                                        <label className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10 cursor-pointer" title="Attach file">
-                                          <Paperclip className="w-3 h-3" />
-                                          <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
-                                        </label>
-                                        <button onClick={() => openEditEvent(ev)} className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10">
-                                          <Pencil className="w-3 h-3" />
-                                        </button>
-                                        <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded-md hover:bg-destructive/10">
-                                          <Trash2 className="w-3 h-3" />
-                                        </button>
+                                      <div className="flex items-center gap-0.5 shrink-0">
+                                        <EventCommentsPopover eventId={ev.id} blockId={block.id} tripId={tripId} orgId={orgId} authorRole="admin" />
+                                        <div className="flex items-center gap-0.5 opacity-0 group-hover/event:opacity-100 transition-opacity">
+                                          <label className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10 cursor-pointer" title="Attach file">
+                                            <Paperclip className="w-3 h-3" />
+                                            <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
+                                          </label>
+                                          <button onClick={() => openEditEvent(ev)} className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10">
+                                            <Pencil className="w-3 h-3" />
+                                          </button>
+                                          <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive transition-colors p-1 rounded-md hover:bg-destructive/10">
+                                            <Trash2 className="w-3 h-3" />
+                                          </button>
+                                        </div>
                                       </div>
                                     </div>
                                     {renderInlineEditForm(ev)}

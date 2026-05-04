@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { motion, AnimatePresence } from "framer-motion";
+import EventCommentsPopover from "@/components/admin/EventCommentsPopover";
 import tripHeroBg from "@/assets/trip-hero-bg.jpg";
 
 interface Trip {
@@ -19,6 +20,7 @@ interface Trip {
   end_date: string | null;
   status: string;
   cover_photo_url?: string | null;
+  org_id?: string | null;
 }
 
 interface TripUpdate {
@@ -80,6 +82,7 @@ interface BlockEvent {
   sort_order: number;
   notes: string | null;
   confirmation_number: string | null;
+  client_visible?: boolean | null;
 }
 
 interface DbAddon {
@@ -345,8 +348,8 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
       const [{ data: p }, { data: tv }, { data: ib }, { data: be }, { data: ef }] = await Promise.all([
         supabase.from("payments").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }),
         supabase.from("trip_vendors").select("id, vendor_id, vendors(name, email, phone, category, vendor_type, website, instagram, facebook, x_handle, linkedin, tiktok)").eq("trip_id", tripId),
-        supabase.from("itinerary_blocks").select("*").eq("trip_id", tripId).order("sort_order"),
-        supabase.from("block_events").select("*, itinerary_blocks!inner(trip_id)").eq("itinerary_blocks.trip_id", tripId).order("sort_order"),
+        supabase.from("itinerary_blocks").select("*").eq("trip_id", tripId).eq("client_visible", true).order("sort_order"),
+        supabase.from("block_events").select("*, itinerary_blocks!inner(trip_id, client_visible)").eq("itinerary_blocks.trip_id", tripId).eq("client_visible", true).order("sort_order"),
         (supabase.from("trip_forms" as any) as any).select("form_id, forms:form_id(id, name, description, brand_color)").eq("trip_id", tripId),
       ]);
       setPayments((p as Payment[]) || []);
@@ -629,13 +632,16 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
                                           <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-accent/10 text-accent">{evtVendorName}</span>
                                         )}
                                       </div>
-                                      {evt.description && <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{evt.description}</p>}
+                                      {evt.description && <div className="text-xs text-muted-foreground mt-0.5 leading-relaxed blog-prose" dangerouslySetInnerHTML={{ __html: evt.description }} />}
                                       {evt.notes && <p className="text-xs text-muted-foreground/70 italic mt-0.5">{evt.notes}</p>}
                                       {evt.confirmation_number && (
                                         <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded mt-1 font-mono">
                                           Conf: {evt.confirmation_number}
                                         </span>
                                       )}
+                                    </div>
+                                    <div className="shrink-0">
+                                      <EventCommentsPopover eventId={evt.id} blockId={block.id} tripId={trip.id} orgId={trip.org_id || null} authorRole="client" />
                                     </div>
                                   </li>
                                 );
