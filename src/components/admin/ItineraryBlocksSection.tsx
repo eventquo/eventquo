@@ -1641,6 +1641,12 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="text-[13px] font-medium text-foreground leading-tight">{ev.title}</span>
+                            {(() => { const m = statusMeta(ev.status); return (
+                              <span className="text-[9px] font-semibold px-1.5 py-px rounded-full" style={{ backgroundColor: m.bg, color: m.color }}>{m.label}</span>
+                            ); })()}
+                            {ev.client_visible === false && (
+                              <span className="text-[9px] inline-flex items-center gap-0.5 text-muted-foreground bg-muted px-1.5 py-px rounded-full" title="Hidden from client"><EyeOff className="w-2 h-2" /></span>
+                            )}
                             {evVendorNames.map((vn, i) => (
                               <span key={i} className="inline-flex items-center gap-0.5 text-[9px] font-medium text-accent bg-accent/10 px-1.5 py-px rounded-full">
                                 <User className="w-2 h-2" /> {vn}
