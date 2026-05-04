@@ -112,7 +112,7 @@ const PALETTE: { type: ElementType; label: string; icon: any; group: "static" | 
   { type: "line", label: "Line", icon: Minus, group: "shape", defaults: { stroke: "#131919", strokeWidth: 1, opacity: 1, rotation: 0 }, size: { w: 200, h: 2 } },
 
   // Flow regions (variable length, flow across pages)
-  { type: "itinerary_list", label: "Itinerary List", icon: List, group: "flow", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 11, showEnd: true, showDetails: true, showAttachments: false, showInternalNotes: false, showTags: true, accentColor: "#131919", rowGap: 6, dividerStyle: "dashed", timeColumnWidth: 70, headerColor: "#666666", headerSize: 9 }, size: { w: 480, h: 320 } },
+  { type: "itinerary_list", label: "Itinerary List", icon: List, group: "flow", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 11, layoutStyle: "list", showEnd: true, showDetails: true, showAttachments: false, showInternalNotes: false, showTags: true, accentColor: "#131919", rowGap: 6, dividerStyle: "dashed", timeColumnWidth: 70, headerColor: "#666666", headerSize: 9, cardBg: "#f7f5f2", cardRadius: 10, timelineDotColor: "#131919", timelineLineColor: "#e2dad4", tableHeaderBg: "#131919", tableHeaderColor: "#ffffff", tableStripe: true, tableStripeColor: "#f7f5f2" }, size: { w: 480, h: 320 } },
   { type: "contacts_vendors", label: "Vendor Contacts", icon: Building2, group: "flow", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, columns: 2, rowGap: 6, fields: { name: true, contact: true, email: true, phone: true, social: false, address: false } }, size: { w: 480, h: 160 } },
   { type: "contacts_party", label: "Wedding Party", icon: Users, group: "flow", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, columns: 2, rowGap: 6, fields: { name: true, role: true, email: false, phone: true } }, size: { w: 480, h: 140 } },
   { type: "floor_planner", label: "Floor Planner", icon: MapPin, group: "flow", defaults: { ...BOX_DEFAULTS, borderColor: "#e0e0e0", borderWidth: 1 }, size: { w: 480, h: 320 } },
@@ -737,18 +737,7 @@ function ElementVisual({ el }: { el: CanvasElement }) {
     case "rich_text":
       return wrapBox(<div style={{ ...textStyle, whiteSpace: "pre-wrap" }}>{(p.html || "").replace(/<[^>]+>/g, "")}</div>);
     case "itinerary_list":
-      return wrapBox(
-        <div className="relative w-full h-full" style={textStyle}>
-          {flowBadge}
-          <div style={{ fontSize: p.headerSize || 9, color: p.headerColor || "#666", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4, fontWeight: 600 }}>Schedule</div>
-          {[["3:00 PM", "Ceremony"], ["4:00 PM", "Cocktail Hour"], ["6:00 PM", "Reception"], ["10:00 PM", "Send-off"]].map(([t, l], i) => (
-            <div key={i} style={{ display: "flex", gap: 8, borderBottom: `1px ${p.dividerStyle || "dashed"} rgba(0,0,0,0.1)`, paddingTop: (p.rowGap || 6) / 2, paddingBottom: (p.rowGap || 6) / 2 }}>
-              <div style={{ width: p.timeColumnWidth || 70, fontWeight: 600, color: p.accentColor }}>{t}</div>
-              <div>{l}</div>
-            </div>
-          ))}
-        </div>
-      );
+      return wrapBox(<ItineraryListPreview p={p} textStyle={textStyle} flowBadge={flowBadge} />);
     case "contacts_vendors":
       return wrapBox(<FlowPlaceholder badge={flowBadge} title="Vendor Contacts" lines={["Florist · Bloom Co", "Caterer · Savor", "Photographer · Lens & Light"]} style={textStyle} />);
     case "contacts_party":
@@ -764,6 +753,101 @@ function ElementVisual({ el }: { el: CanvasElement }) {
     case "internal_notes":
       return wrapBox(<FlowPlaceholder badge={flowBadge} title="Internal Notes" lines={["(Admin-only notes)"]} style={textStyle} />);
   }
+}
+
+const SAMPLE_EVENTS = [
+  { time: "3:00 PM", end: "3:30 PM", label: "Ceremony", details: "Garden lawn · processional begins promptly", tags: ["formal"] },
+  { time: "4:00 PM", end: "5:00 PM", label: "Cocktail Hour", details: "Patio · signature drinks & passed apps", tags: ["social"] },
+  { time: "6:00 PM", end: "9:30 PM", label: "Reception & Dinner", details: "Ballroom · plated 3-course service", tags: ["dining"] },
+  { time: "10:00 PM", end: "", label: "Sparkler Send-off", details: "Front drive · vehicle staged", tags: ["finale"] },
+];
+
+function ItineraryListPreview({ p, textStyle, flowBadge }: { p: any; textStyle: React.CSSProperties; flowBadge: React.ReactNode }) {
+  const style = p.layoutStyle || "list";
+  const headerStyle: React.CSSProperties = { fontSize: p.headerSize || 9, color: p.headerColor || "#666", textTransform: "uppercase", letterSpacing: 1, marginBottom: 6, fontWeight: 600 };
+
+  if (style === "timeline") {
+    return (
+      <div className="relative w-full h-full" style={textStyle}>
+        {flowBadge}
+        <div style={headerStyle}>Schedule</div>
+        <div style={{ position: "relative", paddingLeft: 18 }}>
+          <div style={{ position: "absolute", left: 5, top: 4, bottom: 4, width: 2, background: p.timelineLineColor || "#e2dad4", borderRadius: 2 }} />
+          {SAMPLE_EVENTS.map((e, i) => (
+            <div key={i} style={{ position: "relative", paddingBottom: (p.rowGap ?? 6) + 4 }}>
+              <div style={{ position: "absolute", left: -16, top: 3, width: 10, height: 10, borderRadius: "50%", background: p.timelineDotColor || p.accentColor || "#131919", boxShadow: "0 0 0 2px #fff" }} />
+              <div style={{ fontWeight: 600, color: p.accentColor }}>{e.time}{p.showEnd && e.end ? ` – ${e.end}` : ""}</div>
+              <div style={{ fontWeight: 500 }}>{e.label}</div>
+              {p.showDetails && <div style={{ opacity: 0.7, fontSize: "0.92em" }}>{e.details}</div>}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (style === "table") {
+    return (
+      <div className="relative w-full h-full" style={textStyle}>
+        {flowBadge}
+        <div style={headerStyle}>Schedule</div>
+        <div style={{ borderRadius: 6, overflow: "hidden", border: `1px solid ${p.tableHeaderBg || "#131919"}` }}>
+          <div style={{ display: "grid", gridTemplateColumns: `${p.timeColumnWidth || 80}px 1fr${p.showDetails ? " 1.4fr" : ""}`, background: p.tableHeaderBg || "#131919", color: p.tableHeaderColor || "#fff", fontWeight: 600, padding: "5px 8px", fontSize: "0.9em" }}>
+            <div>Time</div><div>Event</div>{p.showDetails && <div>Details</div>}
+          </div>
+          {SAMPLE_EVENTS.map((e, i) => (
+            <div key={i} style={{ display: "grid", gridTemplateColumns: `${p.timeColumnWidth || 80}px 1fr${p.showDetails ? " 1.4fr" : ""}`, padding: "5px 8px", background: p.tableStripe && i % 2 === 1 ? (p.tableStripeColor || "#f7f5f2") : "transparent", borderTop: i === 0 ? "none" : "1px solid rgba(0,0,0,0.06)" }}>
+              <div style={{ fontWeight: 600, color: p.accentColor }}>{e.time}{p.showEnd && e.end ? `–${e.end}` : ""}</div>
+              <div>{e.label}</div>
+              {p.showDetails && <div style={{ opacity: 0.75 }}>{e.details}</div>}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (style === "cards") {
+    return (
+      <div className="relative w-full h-full" style={textStyle}>
+        {flowBadge}
+        <div style={headerStyle}>Schedule</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: (p.rowGap ?? 6) + 2 }}>
+          {SAMPLE_EVENTS.map((e, i) => (
+            <div key={i} style={{ background: p.cardBg || "#f7f5f2", borderRadius: p.cardRadius ?? 10, padding: "8px 10px", borderLeft: `3px solid ${p.accentColor || "#131919"}` }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                <div style={{ fontWeight: 600 }}>{e.label}</div>
+                <div style={{ fontWeight: 600, color: p.accentColor, fontSize: "0.95em", whiteSpace: "nowrap" }}>{e.time}{p.showEnd && e.end ? ` – ${e.end}` : ""}</div>
+              </div>
+              {p.showDetails && <div style={{ opacity: 0.7, marginTop: 2, fontSize: "0.92em" }}>{e.details}</div>}
+              {p.showTags && e.tags?.length > 0 && (
+                <div style={{ marginTop: 4, display: "flex", gap: 4, flexWrap: "wrap" }}>
+                  {e.tags.map(t => <span key={t} style={{ fontSize: "0.75em", padding: "1px 6px", borderRadius: 999, background: "rgba(0,0,0,0.06)" }}>{t}</span>)}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // default: classic list
+  return (
+    <div className="relative w-full h-full" style={textStyle}>
+      {flowBadge}
+      <div style={headerStyle}>Schedule</div>
+      {SAMPLE_EVENTS.map((e, i) => (
+        <div key={i} style={{ display: "flex", gap: 8, borderBottom: `1px ${p.dividerStyle || "dashed"} rgba(0,0,0,0.1)`, paddingTop: (p.rowGap || 6) / 2, paddingBottom: (p.rowGap || 6) / 2 }}>
+          <div style={{ width: p.timeColumnWidth || 70, fontWeight: 600, color: p.accentColor }}>{e.time}{p.showEnd && e.end ? ` – ${e.end}` : ""}</div>
+          <div style={{ flex: 1 }}>
+            <div>{e.label}</div>
+            {p.showDetails && <div style={{ opacity: 0.7, fontSize: "0.92em" }}>{e.details}</div>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function FlowPlaceholder({ badge, title, lines, style }: { badge: React.ReactNode; title: string; lines: string[]; style?: React.CSSProperties }) {
@@ -879,6 +963,21 @@ function Inspector({ element, onPatch, onProps, onDelete, onDuplicate, onReorder
                 </Select>
               </Field>
             </>
+          )}
+          {element.type === "itinerary_list" && (
+            <div className="space-y-2">
+              <Field label="Layout style">
+                <Select value={p.layoutStyle ?? "list"} onValueChange={(v) => onProps({ layoutStyle: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="list">Classic List</SelectItem>
+                    <SelectItem value="timeline">Timeline</SelectItem>
+                    <SelectItem value="table">Modern Table</SelectItem>
+                    <SelectItem value="cards">Cards</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
           )}
           {element.type === "itinerary_list" && (
             <div className="space-y-2">
@@ -1005,6 +1104,48 @@ function Inspector({ element, onPatch, onProps, onDelete, onDuplicate, onReorder
               </Field>
               <Color label="Section header color" value={p.headerColor ?? "#666"} onChange={(v) => onProps({ headerColor: v })} />
               <Num label="Section header size" value={p.headerSize} onChange={(v) => onProps({ headerSize: v })} />
+
+              {(p.layoutStyle ?? "list") === "list" && (
+                <>
+                  <Field label="Divider style">
+                    <Select value={p.dividerStyle ?? "dashed"} onValueChange={(v) => onProps({ dividerStyle: v })}>
+                      <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="solid">Solid</SelectItem>
+                        <SelectItem value="dashed">Dashed</SelectItem>
+                        <SelectItem value="dotted">Dotted</SelectItem>
+                        <SelectItem value="none">None</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                </>
+              )}
+
+              {p.layoutStyle === "timeline" && (
+                <>
+                  <SectionTitle>Timeline</SectionTitle>
+                  <Color label="Dot color" value={p.timelineDotColor ?? "#131919"} onChange={(v) => onProps({ timelineDotColor: v })} />
+                  <Color label="Line color" value={p.timelineLineColor ?? "#e2dad4"} onChange={(v) => onProps({ timelineLineColor: v })} />
+                </>
+              )}
+
+              {p.layoutStyle === "table" && (
+                <>
+                  <SectionTitle>Table</SectionTitle>
+                  <Color label="Header background" value={p.tableHeaderBg ?? "#131919"} onChange={(v) => onProps({ tableHeaderBg: v })} />
+                  <Color label="Header text" value={p.tableHeaderColor ?? "#ffffff"} onChange={(v) => onProps({ tableHeaderColor: v })} />
+                  <Toggle label="Striped rows" checked={!!p.tableStripe} onChange={(v) => onProps({ tableStripe: v })} />
+                  {p.tableStripe && <Color label="Stripe color" value={p.tableStripeColor ?? "#f7f5f2"} onChange={(v) => onProps({ tableStripeColor: v })} />}
+                </>
+              )}
+
+              {p.layoutStyle === "cards" && (
+                <>
+                  <SectionTitle>Cards</SectionTitle>
+                  <Color label="Card background" value={p.cardBg ?? "#f7f5f2"} onChange={(v) => onProps({ cardBg: v })} />
+                  <Num label="Card radius" value={p.cardRadius} onChange={(v) => onProps({ cardRadius: v })} />
+                </>
+              )}
             </div>
           )}
 
