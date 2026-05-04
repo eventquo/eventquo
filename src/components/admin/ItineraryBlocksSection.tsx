@@ -228,6 +228,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [shiftMinutes, setShiftMinutes] = useState(0);
   const [shiftDirection, setShiftDirection] = useState<"forward" | "backward">("forward");
 
+  // Cascade shift after editing one event
+  const [cascadePrompt, setCascadePrompt] = useState<{ deltaMin: number; blockId: string; eventId: string; title: string } | null>(null);
+
   // Vendor-specific PDF
   const [showVendorPdf, setShowVendorPdf] = useState(false);
   const [pdfVendorId, setPdfVendorId] = useState("");
@@ -566,35 +569,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     }
     await Promise.all(promises);
 
-    // Cascade shift: if time changed, offer to push subsequent events
+    // Cascade shift: if time changed, offer multiple shift modes
     if (editingEvent && timeDeltaMinutes !== 0) {
-      const dir = timeDeltaMinutes > 0 ? "forward" : "backward";
-      const absMins = Math.abs(timeDeltaMinutes);
-      const shouldCascade = window.confirm(
-        `Push all events after "${editingEvent.title}" ${dir} by ${absMins} minute${absMins === 1 ? "" : "s"}?`
-      );
-      if (shouldCascade) {
-        const blockEvts = events[editedBlockId] || [];
-        const editedIdx = blockEvts.findIndex(ev => ev.id === editingEvent.id);
-        const subsequentEvts = blockEvts.slice(editedIdx + 1);
-
-        const shiftTime = (t: string | null): string | null => {
-          if (!t) return null;
-          const [h, m] = t.slice(0, 5).split(":").map(Number);
-          const total = h * 60 + m + timeDeltaMinutes;
-          const nh = Math.max(0, Math.min(23, Math.floor(total / 60)));
-          const nm = Math.max(0, Math.min(59, total % 60));
-          return `${String(nh).padStart(2, "0")}:${String(nm).padStart(2, "0")}`;
-        };
-
-        for (const ev of subsequentEvts) {
-          await (supabase.from("block_events" as any) as any).update({
-            start_time: shiftTime(ev.start_time),
-            end_time: shiftTime(ev.end_time),
-          }).eq("id", ev.id);
-        }
-        toast.success(`Shifted ${subsequentEvts.length} subsequent event${subsequentEvts.length === 1 ? "" : "s"}`);
-      }
+      setCascadePrompt({ deltaMin: timeDeltaMinutes, blockId: editedBlockId, eventId: editingEvent.id, title: editingEvent.title });
     }
 
     setSaving(false);
