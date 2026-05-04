@@ -288,15 +288,35 @@ export default function AdminItineraryDesigner() {
 
   function reorderZ(id: string, action: "front" | "back" | "forward" | "backward") {
     updateCanvas(c => {
-      const els = c.template.elements;
-      const el = els.find(e => e.id === id);
-      if (!el) return;
-      const zs = els.map(e => e.z);
-      const max = Math.max(...zs), min = Math.min(...zs);
-      if (action === "front") el.z = max + 1;
-      else if (action === "back") el.z = min - 1;
-      else if (action === "forward") el.z = el.z + 1;
-      else el.z = Math.max(0, el.z - 1);
+      const sorted = [...c.template.elements].sort((a, b) => a.z - b.z);
+      const idx = sorted.findIndex(e => e.id === id);
+      if (idx < 0) return;
+      const [moved] = sorted.splice(idx, 1);
+      let newIdx = idx;
+      if (action === "front") newIdx = sorted.length;
+      else if (action === "back") newIdx = 0;
+      else if (action === "forward") newIdx = Math.min(sorted.length, idx + 1);
+      else newIdx = Math.max(0, idx - 1);
+      sorted.splice(newIdx, 0, moved);
+      // Renormalize z to unique sequential ints (1..n)
+      sorted.forEach((e, i) => {
+        const target = c.template.elements.find(x => x.id === e.id);
+        if (target) target.z = i + 1;
+      });
+    });
+  }
+
+  function setLayerIndex(id: string, newIdx: number) {
+    updateCanvas(c => {
+      const sorted = [...c.template.elements].sort((a, b) => a.z - b.z);
+      const idx = sorted.findIndex(e => e.id === id);
+      if (idx < 0) return;
+      const [moved] = sorted.splice(idx, 1);
+      sorted.splice(Math.max(0, Math.min(sorted.length, newIdx)), 0, moved);
+      sorted.forEach((e, i) => {
+        const target = c.template.elements.find(x => x.id === e.id);
+        if (target) target.z = i + 1;
+      });
     });
   }
 
