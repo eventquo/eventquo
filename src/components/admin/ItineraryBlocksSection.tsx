@@ -16,7 +16,15 @@ import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSe
 import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import CreateItineraryDialog from "./CreateItineraryDialog";
-import { Sparkles } from "lucide-react";
+import RichTextEditor from "./RichTextEditor";
+import { Sparkles, Eye, EyeOff } from "lucide-react";
+
+const STATUS_OPTIONS = [
+  { value: "drafting", label: "Drafting", color: "#94a3b8", bg: "rgba(148,163,184,0.15)" },
+  { value: "pending", label: "Pending", color: "#d97706", bg: "rgba(217,119,6,0.15)" },
+  { value: "confirmed", label: "Confirmed", color: "#16a34a", bg: "rgba(22,163,74,0.15)" },
+];
+const statusMeta = (s?: string | null) => STATUS_OPTIONS.find(o => o.value === (s || "drafting")) || STATUS_OPTIONS[0];
 
 // Format a "HH:MM" or "HH:MM:SS" 24h time string as 12-hour AM/PM (e.g. "9:30 AM")
 const fmt12 = (t?: string | null): string => {
