@@ -233,6 +233,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   // Cascade shift after editing one event
   const [cascadePrompt, setCascadePrompt] = useState<{ deltaMin: number; blockId: string; eventId: string; title: string } | null>(null);
 
+  // Reminders dialog
+  const [remindersFor, setRemindersFor] = useState<{ eventId: string; blockId: string; title: string } | null>(null);
+
   // Vendor-specific PDF
   const [showVendorPdf, setShowVendorPdf] = useState(false);
   const [pdfVendorId, setPdfVendorId] = useState("");
