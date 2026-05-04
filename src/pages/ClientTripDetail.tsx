@@ -19,6 +19,7 @@ interface Trip {
   end_date: string | null;
   status: string;
   cover_photo_url?: string | null;
+  org_id?: string | null;
 }
 
 interface TripUpdate {
