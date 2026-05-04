@@ -1656,7 +1656,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                           {ev.location_name && (
                             <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2 h-2" /> {ev.location_name}</p>
                           )}
-                          {ev.description && <p className="text-[11px] text-muted-foreground leading-tight">{ev.description}</p>}
+                          {ev.description && <div className="text-[11px] text-muted-foreground leading-tight blog-prose" dangerouslySetInnerHTML={{ __html: ev.description }} />}
                           {ev.file_url && (
                             <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[9px] text-primary hover:underline mt-0.5">
                               <Paperclip className="w-2 h-2" /> {ev.file_name || "File"}
