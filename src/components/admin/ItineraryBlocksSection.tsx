@@ -16,7 +16,15 @@ import { DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSe
 import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import CreateItineraryDialog from "./CreateItineraryDialog";
-import { Sparkles } from "lucide-react";
+import RichTextEditor from "./RichTextEditor";
+import { Sparkles, Eye, EyeOff } from "lucide-react";
+
+const STATUS_OPTIONS = [
+  { value: "drafting", label: "Drafting", color: "#94a3b8", bg: "rgba(148,163,184,0.15)" },
+  { value: "pending", label: "Pending", color: "#d97706", bg: "rgba(217,119,6,0.15)" },
+  { value: "confirmed", label: "Confirmed", color: "#16a34a", bg: "rgba(22,163,74,0.15)" },
+];
+const statusMeta = (s?: string | null) => STATUS_OPTIONS.find(o => o.value === (s || "drafting")) || STATUS_OPTIONS[0];
 
 // Format a "HH:MM" or "HH:MM:SS" 24h time string as 12-hour AM/PM (e.g. "9:30 AM")
 const fmt12 = (t?: string | null): string => {
@@ -65,6 +73,9 @@ interface BlockEvent {
   file_name: string | null;
   location_name: string | null;
   item_date: string | null;
+  status?: string | null;
+  client_visible?: boolean | null;
+  internal_notes?: string | null;
 }
 
 interface EventTagRow {
@@ -175,7 +186,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   // Event form
   const [showEventForm, setShowEventForm] = useState<string | null>(null); // block_id
   const [editingEvent, setEditingEvent] = useState<BlockEvent | null>(null);
-  const [eventForm, setEventForm] = useState({ title: "", start_time: "", end_time: "", vendor_ids: [] as string[], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [] as string[] });
+  const [eventForm, setEventForm] = useState({ title: "", start_time: "", end_time: "", vendor_ids: [] as string[], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [] as string[], status: "drafting", client_visible: true });
   const [creatingServiceVendor, setCreatingServiceVendor] = useState(false);
   const [newServiceVendor, setNewServiceVendor] = useState({ name: "", category: "" });
 
@@ -217,6 +228,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [shiftMinutes, setShiftMinutes] = useState(0);
   const [shiftDirection, setShiftDirection] = useState<"forward" | "backward">("forward");
 
+  // Cascade shift after editing one event
+  const [cascadePrompt, setCascadePrompt] = useState<{ deltaMin: number; blockId: string; eventId: string; title: string } | null>(null);
+
   // Vendor-specific PDF
   const [showVendorPdf, setShowVendorPdf] = useState(false);
   const [pdfVendorId, setPdfVendorId] = useState("");
@@ -227,6 +241,8 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [pdfIncludeItinerary, setPdfIncludeItinerary] = useState(true);
   const [pdfIncludeVendorList, setPdfIncludeVendorList] = useState(false);
   const [pdfAttachmentMode, setPdfAttachmentMode] = useState<"link" | "image">("link");
+  const [pdfAudience, setPdfAudience] = useState<"admin" | "vendor" | "client">("admin");
+  const [pdfHideInternalNotes, setPdfHideInternalNotes] = useState(true);
 
   // File attachments
   const [uploadingFile, setUploadingFile] = useState(false);
@@ -461,7 +477,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
 
   // Event CRUD
   const resetEventForm = () => {
-    setEventForm({ title: "", start_time: "", end_time: "", vendor_ids: [], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [] });
+    setEventForm({ title: "", start_time: "", end_time: "", vendor_ids: [], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [], status: "drafting", client_visible: true });
     setCreatingServiceVendor(false);
     setNewServiceVendor({ name: "", category: "" });
   };
@@ -486,6 +502,8 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       notes: ev.notes || "",
       confirmation_number: ev.confirmation_number || "",
       tag_ids: eventTags[ev.id] || [],
+      status: ev.status || "drafting",
+      client_visible: ev.client_visible !== false,
     });
     setInlineEditEventId(ev.id);
   };
@@ -506,6 +524,8 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       cost: eventForm.cost ? parseFloat(eventForm.cost) : null,
       notes: eventForm.notes.trim() || null,
       confirmation_number: eventForm.confirmation_number.trim() || null,
+      status: eventForm.status || "drafting",
+      client_visible: eventForm.client_visible !== false,
     };
 
     let eventId: string;
@@ -551,35 +571,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     }
     await Promise.all(promises);
 
-    // Cascade shift: if time changed, offer to push subsequent events
+    // Cascade shift: if time changed, offer multiple shift modes
     if (editingEvent && timeDeltaMinutes !== 0) {
-      const dir = timeDeltaMinutes > 0 ? "forward" : "backward";
-      const absMins = Math.abs(timeDeltaMinutes);
-      const shouldCascade = window.confirm(
-        `Push all events after "${editingEvent.title}" ${dir} by ${absMins} minute${absMins === 1 ? "" : "s"}?`
-      );
-      if (shouldCascade) {
-        const blockEvts = events[editedBlockId] || [];
-        const editedIdx = blockEvts.findIndex(ev => ev.id === editingEvent.id);
-        const subsequentEvts = blockEvts.slice(editedIdx + 1);
-
-        const shiftTime = (t: string | null): string | null => {
-          if (!t) return null;
-          const [h, m] = t.slice(0, 5).split(":").map(Number);
-          const total = h * 60 + m + timeDeltaMinutes;
-          const nh = Math.max(0, Math.min(23, Math.floor(total / 60)));
-          const nm = Math.max(0, Math.min(59, total % 60));
-          return `${String(nh).padStart(2, "0")}:${String(nm).padStart(2, "0")}`;
-        };
-
-        for (const ev of subsequentEvts) {
-          await (supabase.from("block_events" as any) as any).update({
-            start_time: shiftTime(ev.start_time),
-            end_time: shiftTime(ev.end_time),
-          }).eq("id", ev.id);
-        }
-        toast.success(`Shifted ${subsequentEvts.length} subsequent event${subsequentEvts.length === 1 ? "" : "s"}`);
-      }
+      setCascadePrompt({ deltaMin: timeDeltaMinutes, blockId: editedBlockId, eventId: editingEvent.id, title: editingEvent.title });
     }
 
     setSaving(false);
@@ -686,10 +680,35 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           <Clock className="w-3 h-3 text-muted-foreground shrink-0" />
           <Input type="date" value={eventForm.item_date} onChange={(e) => setEventForm({ ...eventForm, item_date: e.target.value })} className="h-7 text-xs" />
         </div>
-        {/* Description */}
-        <Textarea placeholder="Description" value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} className="min-h-[40px] text-xs" />
+        {/* Description (rich text) */}
+        <div>
+          <label className="text-[10px] text-muted-foreground mb-1 block">Description</label>
+          <RichTextEditor content={eventForm.description} onChange={(html) => setEventForm({ ...eventForm, description: html })} placeholder="Description…" compact />
+        </div>
         {/* Notes */}
         <Textarea placeholder="Internal notes…" value={eventForm.notes} onChange={(e) => setEventForm({ ...eventForm, notes: e.target.value })} className="min-h-[40px] text-xs" />
+        {/* Status + Client visibility */}
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="text-[10px] text-muted-foreground mb-1 block">Status</label>
+            <Select value={eventForm.status} onValueChange={(v) => setEventForm({ ...eventForm, status: v })}>
+              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {STATUS_OPTIONS.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label className="text-[10px] text-muted-foreground mb-1 block">Client</label>
+            <button
+              type="button"
+              onClick={() => setEventForm({ ...eventForm, client_visible: !eventForm.client_visible })}
+              className={`h-8 w-full rounded-md border text-xs flex items-center justify-center gap-1.5 transition-colors ${eventForm.client_visible ? "bg-primary/10 border-primary text-primary" : "bg-muted border-border text-muted-foreground"}`}
+            >
+              {eventForm.client_visible ? <><Eye className="w-3 h-3" /> Visible</> : <><EyeOff className="w-3 h-3" /> Hidden</>}
+            </button>
+          </div>
+        </div>
         {/* Itinerary Labels — create or select in one dropdown */}
         <div>
           <label className="text-[10px] text-muted-foreground mb-1 block flex items-center gap-1"><Tag className="w-2.5 h-2.5" /> Labels</label>
@@ -959,7 +978,36 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     fetchAll();
   };
 
-  // === VENDOR-SPECIFIC PDF ===
+  // Apply cascade shift in selected mode
+  const applyCascade = async (mode: "after" | "before" | "all" | "none") => {
+    if (!cascadePrompt) return;
+    if (mode === "none") { setCascadePrompt(null); return; }
+    const { deltaMin, blockId, eventId } = cascadePrompt;
+    const blockEvts = events[blockId] || [];
+    const idx = blockEvts.findIndex(e => e.id === eventId);
+    let targets: BlockEvent[] = [];
+    if (mode === "after") targets = blockEvts.slice(idx + 1);
+    else if (mode === "before") targets = blockEvts.slice(0, idx);
+    else if (mode === "all") targets = blockEvts.filter(e => e.id !== eventId);
+
+    const shiftTime = (t: string | null): string | null => {
+      if (!t) return null;
+      const [h, m] = t.slice(0, 5).split(":").map(Number);
+      const total = h * 60 + m + deltaMin;
+      if (total < 0 || total >= 1440) return t;
+      return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+    };
+    for (const ev of targets) {
+      await (supabase.from("block_events" as any) as any).update({
+        start_time: shiftTime(ev.start_time),
+        end_time: shiftTime(ev.end_time),
+      }).eq("id", ev.id);
+    }
+    toast.success(`Shifted ${targets.length} event${targets.length === 1 ? "" : "s"}`);
+    setCascadePrompt(null);
+    fetchAll();
+  };
+
   const generateVendorPdf = async () => {
     if (!pdfVendorId) { toast.error("Select a vendor"); return; }
     setGeneratingPdf(true);
@@ -999,7 +1047,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("Not authenticated");
       const res = await supabase.functions.invoke("generate-itinerary-pdf", {
-        body: { tripId, includeItinerary: pdfIncludeItinerary, includeVendorList: pdfIncludeVendorList, attachmentMode: pdfAttachmentMode },
+        body: { tripId, includeItinerary: pdfIncludeItinerary, includeVendorList: pdfIncludeVendorList, attachmentMode: pdfAttachmentMode, audience: pdfAudience, hideInternalNotes: pdfHideInternalNotes },
       });
       if (res.error) throw new Error(res.error.message);
       const { html } = res.data;
@@ -1406,6 +1454,35 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
             <DialogTitle className="font-serif">Download PDF</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            {/* Audience preset */}
+            <div>
+              <p className="text-xs font-medium text-foreground mb-2">Audience</p>
+              <div className="grid grid-cols-3 gap-2">
+                {(["admin", "vendor", "client"] as const).map(a => (
+                  <button
+                    key={a}
+                    onClick={() => setPdfAudience(a)}
+                    className={`text-xs py-2 px-2 rounded-md border transition-colors capitalize ${
+                      pdfAudience === a
+                        ? "border-primary bg-primary/10 text-primary font-medium"
+                        : "border-border text-muted-foreground hover:bg-muted/50"
+                    }`}
+                  >
+                    {a}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[10px] text-muted-foreground mt-1">
+                {pdfAudience === "admin" ? "Full detail including internal notes & costs." : pdfAudience === "vendor" ? "Hides costs and client notes." : "Hides items marked not visible to client."}
+              </p>
+            </div>
+            <label className="flex items-center gap-3 cursor-pointer p-2 rounded-md hover:bg-muted/50 transition-colors">
+              <Checkbox checked={pdfHideInternalNotes} onCheckedChange={(c) => setPdfHideInternalNotes(!!c)} />
+              <div>
+                <p className="text-sm font-medium">Hide internal notes</p>
+                <p className="text-[11px] text-muted-foreground">Strip planner-only notes from output</p>
+              </div>
+            </label>
             <p className="text-xs text-muted-foreground">Select what to include in the PDF download.</p>
             <div className="space-y-3">
               <label className="flex items-center gap-3 cursor-pointer p-2 rounded-md hover:bg-muted/50 transition-colors">
@@ -1564,6 +1641,12 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="text-[13px] font-medium text-foreground leading-tight">{ev.title}</span>
+                            {(() => { const m = statusMeta(ev.status); return (
+                              <span className="text-[9px] font-semibold px-1.5 py-px rounded-full" style={{ backgroundColor: m.bg, color: m.color }}>{m.label}</span>
+                            ); })()}
+                            {ev.client_visible === false && (
+                              <span className="text-[9px] inline-flex items-center gap-0.5 text-muted-foreground bg-muted px-1.5 py-px rounded-full" title="Hidden from client"><EyeOff className="w-2 h-2" /></span>
+                            )}
                             {evVendorNames.map((vn, i) => (
                               <span key={i} className="inline-flex items-center gap-0.5 text-[9px] font-medium text-accent bg-accent/10 px-1.5 py-px rounded-full">
                                 <User className="w-2 h-2" /> {vn}
@@ -1573,7 +1656,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                           {ev.location_name && (
                             <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2 h-2" /> {ev.location_name}</p>
                           )}
-                          {ev.description && <p className="text-[11px] text-muted-foreground leading-tight">{ev.description}</p>}
+                          {ev.description && <div className="text-[11px] text-muted-foreground leading-tight blog-prose" dangerouslySetInnerHTML={{ __html: ev.description }} />}
                           {ev.file_url && (
                             <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[9px] text-primary hover:underline mt-0.5">
                               <Paperclip className="w-2 h-2" /> {ev.file_name || "File"}
@@ -1769,6 +1852,12 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                       <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
                                           <span className="text-sm font-medium text-foreground">{ev.title}</span>
+                                          {(() => { const m = statusMeta(ev.status); return (
+                                            <span className="text-[9px] font-semibold px-1.5 py-px rounded-full" style={{ backgroundColor: m.bg, color: m.color }}>{m.label}</span>
+                                          ); })()}
+                                          {ev.client_visible === false && (
+                                            <span className="text-[9px] inline-flex items-center gap-0.5 text-muted-foreground bg-muted px-1.5 py-px rounded-full" title="Hidden from client"><EyeOff className="w-2.5 h-2.5" /></span>
+                                          )}
                                           {evVendorNames.map((vn, i) => (
                                             <span key={i} className="inline-flex items-center gap-1 text-[10px] font-medium text-accent bg-accent/10 px-1.5 py-0.5 rounded-full">
                                               <User className="w-2.5 h-2.5" />
@@ -1779,7 +1868,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                         {ev.location_name && (
                                           <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2.5 h-2.5" /> {ev.location_name}</p>
                                         )}
-                                        {ev.description && <p className="text-[11px] text-muted-foreground mt-0.5">{ev.description}</p>}
+                                        {ev.description && <div className="text-[11px] text-muted-foreground mt-0.5 blog-prose" dangerouslySetInnerHTML={{ __html: ev.description }} />}
                                         {ev.file_url && (
                                           <div className="flex items-center gap-2 mt-1">
                                             <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline bg-primary/5 px-1.5 py-0.5 rounded">
@@ -2069,7 +2158,31 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                 </div>
               )}
             </div>
-            <Textarea placeholder="Description" value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} className="min-h-[60px] text-sm" />
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Description</label>
+              <RichTextEditor content={eventForm.description} onChange={(html) => setEventForm({ ...eventForm, description: html })} placeholder="Description…" compact />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Status</label>
+                <Select value={eventForm.status} onValueChange={(v) => setEventForm({ ...eventForm, status: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {STATUS_OPTIONS.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Client visibility</label>
+                <button
+                  type="button"
+                  onClick={() => setEventForm({ ...eventForm, client_visible: !eventForm.client_visible })}
+                  className={`h-10 w-full rounded-md border text-sm flex items-center justify-center gap-2 transition-colors ${eventForm.client_visible ? "bg-primary/10 border-primary text-primary" : "bg-muted border-border text-muted-foreground"}`}
+                >
+                  {eventForm.client_visible ? <><Eye className="w-4 h-4" /> Visible to client</> : <><EyeOff className="w-4 h-4" /> Hidden from client</>}
+                </button>
+              </div>
+            </div>
             
             {/* Location */}
             <div>
@@ -2221,6 +2334,37 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                 )}
               </div>
             )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Cascade Shift Dialog */}
+      <Dialog open={!!cascadePrompt} onOpenChange={(o) => { if (!o) setCascadePrompt(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Shift Other Events?</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 pt-2">
+            <p className="text-xs text-muted-foreground">
+              You moved <span className="font-medium text-foreground">"{cascadePrompt?.title}"</span> by{" "}
+              <span className="font-medium text-foreground">
+                {Math.abs(cascadePrompt?.deltaMin || 0)} min {(cascadePrompt?.deltaMin || 0) > 0 ? "later" : "earlier"}
+              </span>. How should other events in this block adjust?
+            </p>
+            <div className="grid grid-cols-1 gap-2">
+              <Button variant="outline" className="justify-start" onClick={() => applyCascade("after")}>
+                <Timer className="w-4 h-4 mr-2" /> Shift events after this one
+              </Button>
+              <Button variant="outline" className="justify-start" onClick={() => applyCascade("before")}>
+                <Timer className="w-4 h-4 mr-2 rotate-180" /> Shift events before this one
+              </Button>
+              <Button variant="outline" className="justify-start" onClick={() => applyCascade("all")}>
+                <Layers className="w-4 h-4 mr-2" /> Shift all other events
+              </Button>
+              <Button variant="ghost" className="justify-start" onClick={() => applyCascade("none")}>
+                <X className="w-4 h-4 mr-2" /> Only this event
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

@@ -11,6 +11,26 @@ function escapeHtml(str: string | null | undefined): string {
   return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+// Allow a small subset of safe HTML tags for rich-text descriptions
+function sanitizeRichHtml(html: string | null | undefined): string {
+  if (!html) return "";
+  // Strip script/style tags + on* attributes + javascript: URLs
+  return String(html)
+    .replace(/<\s*(script|style|iframe|object|embed)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\s(href|src)\s*=\s*("javascript:[^"]*"|'javascript:[^']*')/gi, "");
+}
+
+function statusPill(s: string | null | undefined): string {
+  const map: Record<string, { label: string; color: string; bg: string }> = {
+    confirmed: { label: "Confirmed", color: "#15803d", bg: "#dcfce7" },
+    pending: { label: "Pending", color: "#b45309", bg: "#fef3c7" },
+    drafting: { label: "Drafting", color: "#475569", bg: "#e2e8f0" },
+  };
+  const meta = map[s || "drafting"] || map.drafting;
+  return `<span class="status-pill" style="background:${meta.bg};color:${meta.color}">${meta.label}</span>`;
+}
+
 function formatTime(t: string | null): string {
   if (!t) return "";
   const [h, m] = t.split(":");
@@ -40,7 +60,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { tripId, vendorId, includeItinerary = true, includeVendorList = false, attachmentMode = "link" } = await req.json();
+    const { tripId, vendorId, includeItinerary = true, includeVendorList = false, attachmentMode = "link", audience = "admin", hideInternalNotes = true } = await req.json();
     const filterByVendor = vendorId || null;
     if (!tripId) throw new Error("tripId is required");
 
@@ -126,17 +146,26 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Filter and enrich blocks
+    // Filter and enrich blocks (apply audience filters)
     const enrichedBlocks = (blocks || []).map((b: any) => {
       let evts = (b.block_events || []).sort((a: any, b2: any) => (a.sort_order ?? 0) - (b2.sort_order ?? 0));
-      if (filterByVendor) {
+      if (filterByVendor || audience === "vendor") {
+        const vid = filterByVendor;
         evts = evts.filter((e: any) => {
+          if (!vid) return true;
           const assignedVendors = eventVendorMap[e.id] || [];
-          return assignedVendors.includes(filterByVendor);
+          return assignedVendors.includes(vid);
         });
       }
+      if (audience === "client") {
+        evts = evts.filter((e: any) => e.client_visible !== false);
+      }
       return { ...b, block_events: evts };
-    }).filter((b: any) => !filterByVendor || b.block_events.length > 0);
+    }).filter((b: any) => {
+      if (audience === "client" && b.client_visible === false) return false;
+      if (filterByVendor) return b.block_events.length > 0;
+      return true;
+    });
 
     // Get vendor name for title if filtering
     let vendorFilterName = "";
@@ -252,10 +281,13 @@ Deno.serve(async (req) => {
               <span class="time-start">${escapeHtml(evtTime)}</span>
             </div>
             <div class="content-col">
-              <div class="event-title">${escapeHtml(evt.title)}</div>
+              <div class="event-title">${escapeHtml(evt.title)} ${audience === "admin" ? statusPill(evt.status) : ""}</div>
               ${vendorPillsHtml}
               ${confirmation ? `<span class="conf-pill">Conf# ${escapeHtml(confirmation)}</span>` : ""}
-              ${description ? `<p class="event-details">${escapeHtml(description)}</p>` : ""}
+              ${description ? `<div class="event-details">${sanitizeRichHtml(description)}</div>` : ""}
+              ${audience === "admin" && evt.cost ? `<div class="event-cost">$${Number(evt.cost).toFixed(2)}</div>` : ""}
+              ${audience === "admin" && !hideInternalNotes && evt.internal_notes ? `<div class="internal-note">📝 ${escapeHtml(evt.internal_notes)}</div>` : ""}
+              ${audience === "admin" && !hideInternalNotes && evt.notes ? `<div class="internal-note">${escapeHtml(evt.notes)}</div>` : ""}
               ${fileName && fileUrl && /^https:\/\//.test(fileUrl) ? (
                 attachmentMode === "image" && /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(fileName)
                   ? `<div class="attachment-image"><img src="${escapeHtml(fileUrl)}" alt="${escapeHtml(fileName)}" /></div>`
@@ -531,6 +563,12 @@ Deno.serve(async (req) => {
       margin: 6px 0 0;
       font-weight: 400;
     }
+    .event-details p { margin: 2px 0; }
+    .event-details a { color: ${brandColor}; text-decoration: underline; }
+    .event-details strong { font-weight: 600; }
+    .status-pill { display:inline-block; font-size:9px; font-weight:600; padding:1px 6px; border-radius:8px; margin-left:6px; vertical-align:middle; }
+    .event-cost { font-size: 10px; color: #555; margin-top: 4px; font-weight: 500; }
+    .internal-note { font-size: 10px; color: #92400e; background: #fef3c7; padding: 4px 8px; border-radius: 4px; margin-top: 4px; border-left: 2px solid #d97706; }
     .attachment {
       margin-top: 6px;
       font-size: 11px;
