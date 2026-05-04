@@ -966,6 +966,21 @@ function Inspector({ element, onPatch, onProps, onDelete, onDuplicate, onReorder
           )}
           {element.type === "itinerary_list" && (
             <div className="space-y-2">
+              <Field label="Layout style">
+                <Select value={p.layoutStyle ?? "list"} onValueChange={(v) => onProps({ layoutStyle: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="list">Classic List</SelectItem>
+                    <SelectItem value="timeline">Timeline</SelectItem>
+                    <SelectItem value="table">Modern Table</SelectItem>
+                    <SelectItem value="cards">Cards</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+          )}
+          {element.type === "itinerary_list" && (
+            <div className="space-y-2">
               <SectionTitle>Show columns</SectionTitle>
               {[
                 ["showEnd", "End times"],
