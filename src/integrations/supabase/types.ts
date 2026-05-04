@@ -704,6 +704,7 @@ export type Database = {
           read_minutes: number
           seo_canonical: string | null
           seo_description: string | null
+          seo_focus_keyword: string | null
           seo_noindex: boolean
           seo_og_image: string | null
           seo_title: string | null
@@ -728,6 +729,7 @@ export type Database = {
           read_minutes?: number
           seo_canonical?: string | null
           seo_description?: string | null
+          seo_focus_keyword?: string | null
           seo_noindex?: boolean
           seo_og_image?: string | null
           seo_title?: string | null
@@ -752,6 +754,7 @@ export type Database = {
           read_minutes?: number
           seo_canonical?: string | null
           seo_description?: string | null
+          seo_focus_keyword?: string | null
           seo_noindex?: boolean
           seo_og_image?: string | null
           seo_title?: string | null

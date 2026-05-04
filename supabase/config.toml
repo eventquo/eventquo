@@ -19,3 +19,5 @@ project_id = "wbidlizbdvoqneagxddb"
     verify_jwt = false
   [functions.process-email-queue]
     verify_jwt = true
+  [functions.blog-meta]
+    verify_jwt = false

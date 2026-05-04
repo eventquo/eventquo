@@ -44,6 +44,8 @@ interface RichTextEditorProps {
   showManualInput?: boolean;
   /** "email" (default) uses tag-tracking dialog, "blog" uses post/page picker */
   linkVariant?: "email" | "blog";
+  /** "card" (default) wraps editor in bordered card. "page" renders flush, white, full-width with sticky toolbar. */
+  variant?: "card" | "page";
 }
 
 const ToolbarButton = ({
@@ -128,7 +130,7 @@ const PlaceholderHighlighter = Extension.create({
   },
 });
 
-const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken, compact, showManualInput, linkVariant = "email" }: RichTextEditorProps) => {
+const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken, compact, showManualInput, linkVariant = "email", variant = "card" }: RichTextEditorProps) => {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -285,10 +287,11 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
 
   if (!editor) return null;
 
+  const isPage = variant === "page";
   return (
-    <div className="border border-border rounded-lg bg-background flex flex-col overflow-hidden h-full">
+    <div className={isPage ? "bg-white flex flex-col h-full" : "border border-border rounded-lg bg-background flex flex-col overflow-hidden h-full"}>
       {/* Toolbar — sticky, does not scroll with content */}
-      <div className="flex items-center gap-0.5 px-3 py-2 border-b border-border bg-muted/50 backdrop-blur-sm shrink-0 overflow-x-auto sticky top-0 z-10">
+      <div className={`flex items-center gap-0.5 px-3 py-2 border-b shrink-0 overflow-x-auto sticky top-0 z-20 ${isPage ? "bg-white border-slate-200" : "border-border bg-muted/50 backdrop-blur-sm"}`}>
         <ToolbarButton
           onClick={() => editor.chain().focus().undo().run()}
           title="Undo"
@@ -623,8 +626,8 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
       </div>
 
       {/* Editor area */}
-      <div className={`overflow-y-auto flex-1 ${compact ? "" : "bg-muted/20 p-4 md:p-8"}`} style={{ overscrollBehavior: "contain" }} onWheel={(e) => e.stopPropagation()}>
-        <div className={compact ? "" : "bg-background shadow-md mx-auto max-w-[800px] min-h-[600px] rounded-lg border border-border/50"}>
+      <div className={`overflow-y-auto flex-1 ${isPage ? "bg-white" : compact ? "" : "bg-muted/20 p-4 md:p-8"}`} style={{ overscrollBehavior: "contain" }} onWheel={(e) => e.stopPropagation()}>
+        <div className={isPage ? "max-w-4xl mx-auto px-6 md:px-12 py-8 min-h-full" : compact ? "" : "bg-background shadow-md mx-auto max-w-[800px] min-h-[600px] rounded-lg border border-border/50"}>
           <EditorContent editor={editor} />
         </div>
       </div>

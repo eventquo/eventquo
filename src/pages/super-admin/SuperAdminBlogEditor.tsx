@@ -7,6 +7,7 @@ import RichTextEditor from "@/components/admin/RichTextEditor";
 import { Switch } from "@/components/ui/switch";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { slugify, computeReadMinutes, BlogStatus } from "@/lib/blogUtils";
+import BlogSeoScore from "@/components/admin/BlogSeoScore";
 
 interface PostState {
   id: string;
@@ -24,6 +25,7 @@ interface PostState {
   seo_canonical: string;
   seo_og_image: string;
   seo_noindex: boolean;
+  seo_focus_keyword: string;
   author_name: string;
   view_count: number;
 }
@@ -82,6 +84,7 @@ const SuperAdminBlogEditor = () => {
         seo_canonical: data.seo_canonical || "",
         seo_og_image: data.seo_og_image || "",
         seo_noindex: data.seo_noindex || false,
+        seo_focus_keyword: (data as any).seo_focus_keyword || "",
         author_name: data.author_name || "",
         view_count: data.view_count || 0,
       };
@@ -172,6 +175,7 @@ const SuperAdminBlogEditor = () => {
       seo_canonical: p.seo_canonical || null,
       seo_og_image: p.seo_og_image || null,
       seo_noindex: p.seo_noindex,
+      seo_focus_keyword: p.seo_focus_keyword || null,
       read_minutes: computeReadMinutes(p.content_html),
       author_name: p.author_name || null,
     };
@@ -214,7 +218,7 @@ const SuperAdminBlogEditor = () => {
     );
   }
 
-  const titleCount = post.title.length;
+  void post.title.length;
   const seoTitlePreview = post.seo_title || post.title;
   const seoDescPreview = post.seo_description || post.excerpt;
   const seoTitleCount = seoTitlePreview.length;
@@ -371,6 +375,18 @@ const SuperAdminBlogEditor = () => {
         />
       </div>
 
+      {/* SEO Score */}
+      <BlogSeoScore
+        keyword={post.seo_focus_keyword}
+        onKeywordChange={(v) => update("seo_focus_keyword", v)}
+        title={post.title}
+        slug={post.slug}
+        metaDescription={post.seo_description}
+        metaTitle={post.seo_title}
+        excerpt={post.excerpt}
+        contentHtml={post.content_html}
+      />
+
       {/* SEO */}
       <div className="rounded-lg bg-white/[0.02] border border-white/[0.06] overflow-hidden">
         <button
@@ -509,21 +525,15 @@ const SuperAdminBlogEditor = () => {
 
       {/* Workspace */}
       <div className="flex-1 min-h-0 flex">
-        {/* Canvas */}
-        <main className="flex-1 min-w-0 overflow-y-auto bg-gradient-to-b from-slate-950 to-slate-900">
-          <div className="mx-auto my-6 max-w-3xl px-4">
-            <div className="bg-white text-slate-900 rounded-xl shadow-2xl overflow-hidden">
-              <RichTextEditor
-                content={post.content_html}
-                onChange={(html) => update("content_html", html)}
-                placeholder="Start writing your post…"
-                linkVariant="blog"
-              />
-            </div>
-            <p className="text-[11px] text-white/30 mt-3 text-center">
-              {titleCount} title chars · ~{computeReadMinutes(post.content_html)} min read
-            </p>
-          </div>
+        {/* Canvas — full white page */}
+        <main className="flex-1 min-w-0 bg-white text-slate-900 flex flex-col overflow-hidden">
+          <RichTextEditor
+            content={post.content_html}
+            onChange={(html) => update("content_html", html)}
+            placeholder="Start writing your post…"
+            linkVariant="blog"
+            variant="page"
+          />
         </main>
 
         {/* Right rail (desktop) */}
