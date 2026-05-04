@@ -44,6 +44,8 @@ interface RichTextEditorProps {
   showManualInput?: boolean;
   /** "email" (default) uses tag-tracking dialog, "blog" uses post/page picker */
   linkVariant?: "email" | "blog";
+  /** "card" (default) wraps editor in bordered card. "page" renders flush, white, full-width with sticky toolbar. */
+  variant?: "card" | "page";
 }
 
 const ToolbarButton = ({
