@@ -248,6 +248,22 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [pdfAttachmentMode, setPdfAttachmentMode] = useState<"link" | "image">("link");
   const [pdfAudience, setPdfAudience] = useState<"admin" | "vendor" | "client">("admin");
   const [pdfHideInternalNotes, setPdfHideInternalNotes] = useState(true);
+  const [pdfDesignId, setPdfDesignId] = useState<string>("");
+  const [pdfDesigns, setPdfDesigns] = useState<Array<{ id: string; name: string; is_default: boolean }>>([]);
+
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase
+        .from("itinerary_designs")
+        .select("id,name,is_default")
+        .order("is_default", { ascending: false })
+        .order("updated_at", { ascending: false });
+      const list = (data ?? []) as Array<{ id: string; name: string; is_default: boolean }>;
+      setPdfDesigns(list);
+      const def = list.find(d => d.is_default);
+      if (def) setPdfDesignId(def.id);
+    })();
+  }, []);
 
   // File attachments
   const [uploadingFile, setUploadingFile] = useState(false);
