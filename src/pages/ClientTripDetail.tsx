@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { motion, AnimatePresence } from "framer-motion";
+import EventCommentsPopover from "@/components/admin/EventCommentsPopover";
 import tripHeroBg from "@/assets/trip-hero-bg.jpg";
 
 interface Trip {
