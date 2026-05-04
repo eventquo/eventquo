@@ -680,10 +680,35 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           <Clock className="w-3 h-3 text-muted-foreground shrink-0" />
           <Input type="date" value={eventForm.item_date} onChange={(e) => setEventForm({ ...eventForm, item_date: e.target.value })} className="h-7 text-xs" />
         </div>
-        {/* Description */}
-        <Textarea placeholder="Description" value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} className="min-h-[40px] text-xs" />
+        {/* Description (rich text) */}
+        <div>
+          <label className="text-[10px] text-muted-foreground mb-1 block">Description</label>
+          <RichTextEditor content={eventForm.description} onChange={(html) => setEventForm({ ...eventForm, description: html })} placeholder="Description…" compact />
+        </div>
         {/* Notes */}
         <Textarea placeholder="Internal notes…" value={eventForm.notes} onChange={(e) => setEventForm({ ...eventForm, notes: e.target.value })} className="min-h-[40px] text-xs" />
+        {/* Status + Client visibility */}
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="text-[10px] text-muted-foreground mb-1 block">Status</label>
+            <Select value={eventForm.status} onValueChange={(v) => setEventForm({ ...eventForm, status: v })}>
+              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {STATUS_OPTIONS.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label className="text-[10px] text-muted-foreground mb-1 block">Client</label>
+            <button
+              type="button"
+              onClick={() => setEventForm({ ...eventForm, client_visible: !eventForm.client_visible })}
+              className={`h-8 w-full rounded-md border text-xs flex items-center justify-center gap-1.5 transition-colors ${eventForm.client_visible ? "bg-primary/10 border-primary text-primary" : "bg-muted border-border text-muted-foreground"}`}
+            >
+              {eventForm.client_visible ? <><Eye className="w-3 h-3" /> Visible</> : <><EyeOff className="w-3 h-3" /> Hidden</>}
+            </button>
+          </div>
+        </div>
         {/* Itinerary Labels — create or select in one dropdown */}
         <div>
           <label className="text-[10px] text-muted-foreground mb-1 block flex items-center gap-1"><Tag className="w-2.5 h-2.5" /> Labels</label>
