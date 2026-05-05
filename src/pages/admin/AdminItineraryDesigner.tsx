@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
@@ -17,7 +17,7 @@ import {
   ArrowLeft, Save, Trash2, Image as ImageIcon, Type, List, Users, MapPin, FileText,
   Hash, Sun, Building2, Square, Circle, Minus, Layers, Heading, Calendar, Move, Lock, Unlock,
   AlignLeft, AlignCenter, AlignRight, Bold, Italic, Underline as UnderlineIcon,
-  CopyPlus, ArrowUp, ArrowDown, ArrowUpToLine, ArrowDownToLine,
+  CopyPlus, ArrowUp, ArrowDown, ArrowUpToLine, ArrowDownToLine, GripVertical,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -415,16 +415,6 @@ export default function AdminItineraryDesigner() {
                 </ol>
               )}
             </Section>
-            <Section title="Layers" hint="Top of the list = front of the canvas.">
-              <LayersPanel
-                elements={canvas.template.elements}
-                selectedId={selectedId}
-                onSelect={setSelectedId}
-                onReorder={reorderZ}
-                onToggleRepeat={(id, v) => patchElement(id, { repeat: v })}
-                onDelete={removeElement}
-              />
-            </Section>
           </ScrollArea>
           <div className="p-3 border-t space-y-3 text-xs">
             <div className="font-semibold text-muted-foreground uppercase tracking-wide">Page</div>
@@ -482,31 +472,52 @@ export default function AdminItineraryDesigner() {
           </div>
         </main>
 
-        {/* Right: Inspector */}
+        {/* Right: Inspector (top) + Layers (bottom) */}
         <aside className="w-80 bg-background border-l flex flex-col">
-          <div className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide border-b flex items-center justify-between">
-            <span>Inspector</span>
-            {selected && <span className="text-[10px] font-normal normal-case tracking-normal text-muted-foreground/70">{PALETTE.find(p => p.type === selected.type)?.label}</span>}
-          </div>
-          <ScrollArea className="flex-1">
-            <div className="p-3">
-              {selected ? (
-                <Inspector
-                  element={selected}
-                  onPatch={(p) => patchElement(selected.id, p)}
-                  onProps={(p) => patchProps(selected.id, p)}
-                  onDelete={() => removeElement(selected.id)}
-                  onDuplicate={() => duplicateElement(selected.id)}
-                  onReorderZ={(a) => reorderZ(selected.id, a)}
-                />
-              ) : (
-                <div className="text-xs text-muted-foreground space-y-2">
-                  <p>Select an element to open the full editor.</p>
-                  <p className="text-[11px] text-muted-foreground/70">Tip: drag elements around the canvas, resize from any handle, and use the Layout tab to fine-tune position, padding, and z-order.</p>
-                </div>
-              )}
+          <div className="flex-1 min-h-0 flex flex-col border-b">
+            <div className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide border-b flex items-center justify-between">
+              <span>Inspector</span>
+              {selected && <span className="text-[10px] font-normal normal-case tracking-normal text-muted-foreground/70">{PALETTE.find(p => p.type === selected.type)?.label}</span>}
             </div>
-          </ScrollArea>
+            <ScrollArea className="flex-1">
+              <div className="p-3">
+                {selected ? (
+                  <Inspector
+                    element={selected}
+                    onPatch={(p) => patchElement(selected.id, p)}
+                    onProps={(p) => patchProps(selected.id, p)}
+                    onDelete={() => removeElement(selected.id)}
+                    onDuplicate={() => duplicateElement(selected.id)}
+                    onReorderZ={(a) => reorderZ(selected.id, a)}
+                  />
+                ) : (
+                  <div className="text-xs text-muted-foreground space-y-2">
+                    <p>Select an element to open the full editor.</p>
+                    <p className="text-[11px] text-muted-foreground/70">Tip: drag elements around the canvas, resize from any handle, and use the Layout tab to fine-tune position, padding, and z-order.</p>
+                  </div>
+                )}
+              </div>
+            </ScrollArea>
+          </div>
+          <div className="h-[45%] min-h-[200px] flex flex-col">
+            <div className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide border-b flex items-center justify-between">
+              <span>Layers</span>
+              <span className="text-[10px] font-normal normal-case tracking-normal text-muted-foreground/70">Drag to reorder</span>
+            </div>
+            <ScrollArea className="flex-1">
+              <div className="p-2">
+                <LayersPanel
+                  elements={canvas.template.elements}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                  onReorder={reorderZ}
+                  onSetIndex={setLayerIndex}
+                  onToggleRepeat={(id, v) => patchElement(id, { repeat: v })}
+                  onDelete={removeElement}
+                />
+              </div>
+            </ScrollArea>
+          </div>
         </aside>
       </div>
     </div>
@@ -1289,36 +1300,58 @@ function Color({ label, value, onChange }: { label: string; value: string; onCha
 
 // ---------- Layers Panel ----------
 function LayersPanel({
-  elements, selectedId, onSelect, onReorder, onToggleRepeat, onDelete,
+  elements, selectedId, onSelect, onReorder, onSetIndex, onToggleRepeat, onDelete,
 }: {
   elements: CanvasElement[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   onReorder: (id: string, action: "front" | "back" | "forward" | "backward") => void;
+  onSetIndex: (id: string, newIdx: number) => void;
   onToggleRepeat: (id: string, v: boolean) => void;
   onDelete: (id: string) => void;
 }) {
   // Top of the visible list = front of canvas (highest z)
   const ordered = [...elements].sort((a, b) => b.z - a.z);
+  const [dragId, setDragId] = React.useState<string | null>(null);
+  const [overId, setOverId] = React.useState<string | null>(null);
 
   if (ordered.length === 0) {
-    return <div className="text-[11px] text-muted-foreground px-1 py-2">No layers yet. Add elements above.</div>;
+    return <div className="text-[11px] text-muted-foreground px-1 py-2">No layers yet. Add elements from the left panel.</div>;
+  }
+
+  function handleDrop(targetId: string) {
+    if (!dragId || dragId === targetId) { setDragId(null); setOverId(null); return; }
+    // visible index → z index. Visible top (i=0) = highest z = last in ascending z array.
+    const targetVisIdx = ordered.findIndex(e => e.id === targetId);
+    const newZIdx = ordered.length - 1 - targetVisIdx; // convert to ascending-z index
+    onSetIndex(dragId, newZIdx);
+    setDragId(null);
+    setOverId(null);
   }
 
   return (
-    <ul className="space-y-1 mt-1">
+    <ul className="space-y-1">
       {ordered.map((el, i) => {
         const def = PALETTE.find(p => p.type === el.type);
         const Icon = def?.icon ?? Square;
         const selected = selectedId === el.id;
+        const isDragging = dragId === el.id;
+        const isOver = overId === el.id && dragId && dragId !== el.id;
         return (
           <li
             key={el.id}
+            draggable
+            onDragStart={(e) => { setDragId(el.id); e.dataTransfer.effectAllowed = "move"; }}
+            onDragEnd={() => { setDragId(null); setOverId(null); }}
+            onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; if (overId !== el.id) setOverId(el.id); }}
+            onDragLeave={() => { if (overId === el.id) setOverId(null); }}
+            onDrop={(e) => { e.preventDefault(); handleDrop(el.id); }}
             onClick={() => onSelect(el.id)}
-            className={`group flex items-center gap-1 text-xs px-1.5 py-1 rounded border cursor-pointer transition-colors ${
+            className={`group flex items-center gap-1 text-xs px-1.5 py-1 rounded border cursor-grab active:cursor-grabbing transition-colors ${
               selected ? "border-primary bg-primary/5" : "border-border bg-background hover:bg-muted/50"
-            }`}
+            } ${isDragging ? "opacity-40" : ""} ${isOver ? "border-t-2 border-t-primary" : ""}`}
           >
+            <GripVertical className="w-3 h-3 text-muted-foreground/60 shrink-0" />
             <Icon className="w-3 h-3 text-muted-foreground shrink-0" />
             <span className="flex-1 truncate">{def?.label ?? el.type}</span>
             {el.repeat && <Lock className="w-3 h-3 text-primary/70 shrink-0" />}
