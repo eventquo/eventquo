@@ -1323,6 +1323,83 @@ function Inspector({ element, onPatch, onProps, onDelete, onDuplicate, onReorder
           {isShape && (
             <div className="text-[11px] text-muted-foreground">Shapes have no content. Customize fill, stroke, and effects in the Style and Effects tabs.</div>
           )}
+          {element.type === "budget_summary" && (
+            <div className="space-y-2">
+              <Field label="Layout style">
+                <Select value={p.layoutStyle ?? "tiles"} onValueChange={(v) => onProps({ layoutStyle: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="tiles">Tiles</SelectItem>
+                    <SelectItem value="banner">Banner</SelectItem>
+                    <SelectItem value="bordered">Bordered</SelectItem>
+                    <SelectItem value="compact">Compact list</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <SectionTitle>Show metrics</SectionTitle>
+              {[["showBudget","Total budget"],["showSpent","Spent"],["showRemaining","Remaining"],["showPercent","% used"]].map(([k,l])=>(
+                <Toggle key={k} label={l} checked={!!p[k]} onChange={(v)=>onProps({[k]:v})} />
+              ))}
+              <Color label="Accent" value={p.accentColor ?? "#131919"} onChange={(v)=>onProps({accentColor:v})} />
+              <Color label="Tile background" value={p.tileBg ?? "#f7f5f2"} onChange={(v)=>onProps({tileBg:v})} />
+              <Num label="Tile radius" value={p.tileRadius} onChange={(v)=>onProps({tileRadius:v})} />
+            </div>
+          )}
+          {element.type === "budget_line_items" && (
+            <div className="space-y-2">
+              <Field label="Layout style">
+                <Select value={p.layoutStyle ?? "table"} onValueChange={(v) => onProps({ layoutStyle: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="table">Modern Table</SelectItem>
+                    <SelectItem value="striped">Striped List</SelectItem>
+                    <SelectItem value="cards">Cards</SelectItem>
+                    <SelectItem value="compact">Compact</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <SectionTitle>Show columns</SectionTitle>
+              {[["showCategory","Category"],["showVendor","Vendor"],["showContract","Contract"],["showPaid","Paid"],["showBalance","Balance"],["showDueDate","Due date"]].map(([k,l])=>(
+                <Toggle key={k} label={l} checked={!!p[k]} onChange={(v)=>onProps({[k]:v})} />
+              ))}
+            </div>
+          )}
+          {element.type === "budget_categories" && (
+            <div className="space-y-2">
+              <Field label="Layout style">
+                <Select value={p.layoutStyle ?? "bars"} onValueChange={(v) => onProps({ layoutStyle: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="bars">Bars</SelectItem>
+                    <SelectItem value="donut">Donut chart</SelectItem>
+                    <SelectItem value="grouped">Grouped tiles</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Toggle label="Show amounts" checked={!!p.showAmounts} onChange={(v)=>onProps({showAmounts:v})} />
+              <Toggle label="Show percent" checked={!!p.showPercent} onChange={(v)=>onProps({showPercent:v})} />
+              <Color label="Bar color" value={p.barColor ?? "#131919"} onChange={(v)=>onProps({barColor:v})} />
+              <Color label="Bar track" value={p.barTrack ?? "#e2dad4"} onChange={(v)=>onProps({barTrack:v})} />
+            </div>
+          )}
+          {element.type === "budget_payments" && (
+            <div className="space-y-2">
+              <Field label="Layout style">
+                <Select value={p.layoutStyle ?? "list"} onValueChange={(v) => onProps({ layoutStyle: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="list">List</SelectItem>
+                    <SelectItem value="timeline">Timeline</SelectItem>
+                    <SelectItem value="table">Table</SelectItem>
+                    <SelectItem value="cards">Cards</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Color label="Accent (due)" value={p.accentColor ?? "#131919"} onChange={(v)=>onProps({accentColor:v})} />
+              <Color label="Paid color" value={p.paidColor ?? "#16a34a"} onChange={(v)=>onProps({paidColor:v})} />
+              <Color label="Overdue color" value={p.overdueColor ?? "#dc2626"} onChange={(v)=>onProps({overdueColor:v})} />
+            </div>
+          )}
         </TabsContent>
 
         {/* ---------- STYLE ---------- */}
