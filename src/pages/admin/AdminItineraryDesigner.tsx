@@ -24,7 +24,8 @@ import { toast } from "sonner";
 // ---------- Types ----------
 type FlowType =
   | "itinerary_list" | "contacts_vendors" | "contacts_party"
-  | "floor_planner" | "planner_details" | "internal_notes";
+  | "floor_planner" | "planner_details" | "internal_notes"
+  | "budget_summary" | "budget_line_items" | "budget_categories" | "budget_payments";
 
 type StaticType =
   | "header" | "logo" | "event_title" | "event_date" | "sunset_time"
