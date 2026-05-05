@@ -70,6 +70,7 @@ const sections: SettingsSection[] = [
   { id: "agreements", label: "Agreement Templates", description: "Reusable contract templates for booking flows", icon: ScrollText, component: AgreementTemplatesSettings, pillar: "workflow" },
   { id: "task_templates", label: "Task Templates", description: "Reusable event task checklists with role-based assignments", icon: ClipboardList, component: TaskTemplatesSettings, pillar: "workflow" },
   { id: "itinerary_designs", label: "Itinerary PDF Designs", description: "Drag-and-drop layouts for downloadable itinerary PDFs", icon: FileText, component: ItineraryDesignsSettings, pillar: "workflow" },
+  { id: "budget_designs", label: "Budget Report PDF Designs", description: "Drag-and-drop layouts for downloadable budget report PDFs", icon: FileText, component: BudgetReportDesignsSettings, pillar: "workflow" },
   { id: "tv_dashboard", label: "TV Dashboard", description: "Display goal progress on a TV using your saved filters", icon: Tv, component: TVDashboardSettings, pillar: "workflow" },
 
   // Communications
