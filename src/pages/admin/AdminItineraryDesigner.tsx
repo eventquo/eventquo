@@ -1187,7 +1187,7 @@ function Inspector({ element, onPatch, onProps, onDelete, onDuplicate, onReorder
 }) {
   const def = PALETTE.find(p => p.type === element.type);
   const p = element.props;
-  const isText = ["header", "event_title", "event_date", "sunset_time", "page_numbers", "rich_text", "itinerary_list", "contacts_vendors", "contacts_party", "planner_details", "internal_notes"].includes(element.type);
+  const isText = ["header", "event_title", "event_date", "sunset_time", "page_numbers", "rich_text", "itinerary_list", "contacts_vendors", "contacts_party", "planner_details", "internal_notes", "budget_summary", "budget_line_items", "budget_categories", "budget_payments"].includes(element.type);
   const isShape = ["rect", "circle", "line"].includes(element.type);
   const hasBox = !["line"].includes(element.type) && !isShape;
 
