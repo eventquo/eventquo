@@ -519,14 +519,6 @@ export default function AdminItineraryDesigner() {
             </ScrollArea>
           </div>
         </aside>
-                <div className="text-xs text-muted-foreground space-y-2">
-                  <p>Select an element to open the full editor.</p>
-                  <p className="text-[11px] text-muted-foreground/70">Tip: drag elements around the canvas, resize from any handle, and use the Layout tab to fine-tune position, padding, and z-order.</p>
-                </div>
-              )}
-            </div>
-          </ScrollArea>
-        </aside>
       </div>
     </div>
   );
