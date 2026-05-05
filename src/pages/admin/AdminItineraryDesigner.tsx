@@ -407,13 +407,13 @@ export default function AdminItineraryDesigner() {
         <aside className="w-64 bg-background border-r flex flex-col">
           <ScrollArea className="flex-1">
             <Section title="Static elements">
-              <PaletteGrid items={PALETTE.filter(p => p.group === "static")} onAdd={addElement} />
+              <PaletteGrid items={PALETTE.filter(p => p.group === "static" && (p.kind === "both" || p.kind === designerKind))} onAdd={addElement} />
             </Section>
             <Section title="Shapes">
               <PaletteGrid items={PALETTE.filter(p => p.group === "shape")} onAdd={addElement} />
             </Section>
-            <Section title="Content regions" hint="Variable-length blocks. Flow across pages in this order.">
-              <PaletteGrid items={PALETTE.filter(p => p.group === "flow")} onAdd={addElement} />
+            <Section title={designerKind === "budget" ? "Budget regions" : "Content regions"} hint="Variable-length blocks. Flow across pages in this order.">
+              <PaletteGrid items={PALETTE.filter(p => p.group === "flow" && (p.kind === "both" || p.kind === designerKind))} onAdd={addElement} />
               {canvas.flowOrder.length > 0 && (
                 <ol className="mt-2 space-y-1">
                   {canvas.flowOrder.map((id, i) => {
