@@ -216,7 +216,7 @@ export default function AdminItineraryDesigner() {
             setCanvas(migrateCanvas(data.canvas));
           }
         } else if (presetId) {
-          const { data } = await supabase.from("itinerary_designs").select("*").eq("id", presetId).maybeSingle();
+          const { data } = await (supabase.from(tableName as any) as any).select("*").eq("id", presetId).maybeSingle();
           if (data) {
             setName(`${data.name} (copy)`);
             setCanvas(migrateCanvas(data.canvas));
