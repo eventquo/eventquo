@@ -17,7 +17,7 @@ import {
   ArrowLeft, Save, Trash2, Image as ImageIcon, Type, List, Users, MapPin, FileText,
   Hash, Sun, Building2, Square, Circle, Minus, Layers, Heading, Calendar, Move, Lock, Unlock,
   AlignLeft, AlignCenter, AlignRight, Bold, Italic, Underline as UnderlineIcon,
-  CopyPlus, ArrowUp, ArrowDown, ArrowUpToLine, ArrowDownToLine,
+  CopyPlus, ArrowUp, ArrowDown, ArrowUpToLine, ArrowDownToLine, GripVertical,
 } from "lucide-react";
 import { toast } from "sonner";
 
