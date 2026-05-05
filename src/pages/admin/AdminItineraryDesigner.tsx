@@ -344,21 +344,21 @@ export default function AdminItineraryDesigner() {
       const payload = { name, canvas: canvas as any, is_default: isDefault, org_id: orgId };
       if (isNew) {
         const { data: { user } } = await supabase.auth.getUser();
-        const { data, error } = await supabase.from("itinerary_designs")
+        const { data, error } = await (supabase.from(tableName as any) as any)
           .insert([{ ...payload, created_by: user?.id }])
           .select("id").single();
         if (error) throw error;
         if (isDefault) {
-          await supabase.from("itinerary_designs").update({ is_default: false })
+          await (supabase.from(tableName as any) as any).update({ is_default: false })
             .eq("org_id", orgId).neq("id", data.id);
         }
         toast.success("Design created");
-        navigate(`/admin/itinerary-designs/${data.id}`, { replace: true });
+        navigate(`${baseRoute}/${data.id}`, { replace: true });
       } else {
-        const { error } = await supabase.from("itinerary_designs").update(payload).eq("id", designId!);
+        const { error } = await (supabase.from(tableName as any) as any).update(payload).eq("id", designId!);
         if (error) throw error;
         if (isDefault) {
-          await supabase.from("itinerary_designs").update({ is_default: false })
+          await (supabase.from(tableName as any) as any).update({ is_default: false })
             .eq("org_id", orgId).neq("id", designId!);
         }
         toast.success("Design saved");
