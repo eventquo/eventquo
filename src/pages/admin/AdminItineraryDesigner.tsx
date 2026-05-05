@@ -71,6 +71,7 @@ const PAGE_SIZES: Record<string, { w: number; h: number }> = {
 const FLOW_TYPES: FlowType[] = [
   "itinerary_list", "contacts_vendors", "contacts_party",
   "floor_planner", "planner_details", "internal_notes",
+  "budget_summary", "budget_line_items", "budget_categories", "budget_payments",
 ];
 const isFlow = (t: ElementType): t is FlowType => (FLOW_TYPES as string[]).includes(t);
 
