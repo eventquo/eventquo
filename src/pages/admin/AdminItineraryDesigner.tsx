@@ -183,7 +183,14 @@ export default function AdminItineraryDesigner() {
   const { designId } = useParams<{ designId: string }>();
   const [search] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { orgId } = useOrgId();
+
+  const designerKind: DesignerKind = location.pathname.startsWith("/admin/budget-designs") ? "budget" : "itinerary";
+  const tableName = designerKind === "budget" ? "budget_report_designs" : "itinerary_designs";
+  const baseRoute = designerKind === "budget" ? "/admin/budget-designs" : "/admin/itinerary-designs";
+  const settingsTab = designerKind === "budget" ? "budget-designs" : "itinerary-designs";
+  const kindLabel = designerKind === "budget" ? "Budget Report" : "Itinerary";
 
   const [name, setName] = useState("Untitled Design");
   const [isDefault, setIsDefault] = useState(false);
