@@ -472,24 +472,53 @@ export default function AdminItineraryDesigner() {
           </div>
         </main>
 
-        {/* Right: Inspector */}
+        {/* Right: Inspector (top) + Layers (bottom) */}
         <aside className="w-80 bg-background border-l flex flex-col">
-          <div className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide border-b flex items-center justify-between">
-            <span>Inspector</span>
-            {selected && <span className="text-[10px] font-normal normal-case tracking-normal text-muted-foreground/70">{PALETTE.find(p => p.type === selected.type)?.label}</span>}
+          <div className="flex-1 min-h-0 flex flex-col border-b">
+            <div className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide border-b flex items-center justify-between">
+              <span>Inspector</span>
+              {selected && <span className="text-[10px] font-normal normal-case tracking-normal text-muted-foreground/70">{PALETTE.find(p => p.type === selected.type)?.label}</span>}
+            </div>
+            <ScrollArea className="flex-1">
+              <div className="p-3">
+                {selected ? (
+                  <Inspector
+                    element={selected}
+                    onPatch={(p) => patchElement(selected.id, p)}
+                    onProps={(p) => patchProps(selected.id, p)}
+                    onDelete={() => removeElement(selected.id)}
+                    onDuplicate={() => duplicateElement(selected.id)}
+                    onReorderZ={(a) => reorderZ(selected.id, a)}
+                  />
+                ) : (
+                  <div className="text-xs text-muted-foreground space-y-2">
+                    <p>Select an element to open the full editor.</p>
+                    <p className="text-[11px] text-muted-foreground/70">Tip: drag elements around the canvas, resize from any handle, and use the Layout tab to fine-tune position, padding, and z-order.</p>
+                  </div>
+                )}
+              </div>
+            </ScrollArea>
           </div>
-          <ScrollArea className="flex-1">
-            <div className="p-3">
-              {selected ? (
-                <Inspector
-                  element={selected}
-                  onPatch={(p) => patchElement(selected.id, p)}
-                  onProps={(p) => patchProps(selected.id, p)}
-                  onDelete={() => removeElement(selected.id)}
-                  onDuplicate={() => duplicateElement(selected.id)}
-                  onReorderZ={(a) => reorderZ(selected.id, a)}
+          <div className="h-[45%] min-h-[200px] flex flex-col">
+            <div className="p-3 text-xs font-semibold text-muted-foreground uppercase tracking-wide border-b flex items-center justify-between">
+              <span>Layers</span>
+              <span className="text-[10px] font-normal normal-case tracking-normal text-muted-foreground/70">Drag to reorder</span>
+            </div>
+            <ScrollArea className="flex-1">
+              <div className="p-2">
+                <LayersPanel
+                  elements={canvas.template.elements}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                  onReorder={reorderZ}
+                  onSetIndex={setLayerIndex}
+                  onToggleRepeat={(id, v) => patchElement(id, { repeat: v })}
+                  onDelete={removeElement}
                 />
-              ) : (
+              </div>
+            </ScrollArea>
+          </div>
+        </aside>
                 <div className="text-xs text-muted-foreground space-y-2">
                   <p>Select an element to open the full editor.</p>
                   <p className="text-[11px] text-muted-foreground/70">Tip: drag elements around the canvas, resize from any handle, and use the Layout tab to fine-tune position, padding, and z-order.</p>
