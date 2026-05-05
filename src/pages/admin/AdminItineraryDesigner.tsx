@@ -380,7 +380,7 @@ export default function AdminItineraryDesigner() {
     <div className="h-screen flex flex-col bg-muted/30">
       {/* Top Bar */}
       <header className="h-14 px-4 flex items-center gap-3 bg-background border-b">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/admin/settings?tab=itinerary-designs")}>
+        <Button variant="ghost" size="sm" onClick={() => navigate(`/admin/settings?tab=${settingsTab}`)}>
           <ArrowLeft className="w-4 h-4 mr-1" /> Back
         </Button>
         <Separator orientation="vertical" className="h-6" />
