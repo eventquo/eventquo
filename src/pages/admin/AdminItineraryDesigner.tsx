@@ -208,7 +208,7 @@ export default function AdminItineraryDesigner() {
       setLoading(true);
       try {
         if (!isNew && designId) {
-          const { data, error } = await supabase.from("itinerary_designs").select("*").eq("id", designId).maybeSingle();
+          const { data, error } = await (supabase.from(tableName as any) as any).select("*").eq("id", designId).maybeSingle();
           if (error) throw error;
           if (data) {
             setName(data.name);
