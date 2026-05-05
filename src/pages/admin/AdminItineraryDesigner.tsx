@@ -896,7 +896,273 @@ function FlowPlaceholder({ badge, title, lines, style }: { badge: React.ReactNod
   );
 }
 
-// ---------- Inspector ----------
+// ---------- Budget previews ----------
+const SAMPLE_BUDGET_ITEMS = [
+  { category: "Venue", vendor: "The Grand Hall", contract: 8500, paid: 4250, due: "Jun 1" },
+  { category: "Catering", vendor: "Savor Kitchen", contract: 6200, paid: 6200, due: "Paid" },
+  { category: "Florals", vendor: "Bloom Co", contract: 1850, paid: 925, due: "May 20" },
+  { category: "Photography", vendor: "Lens & Light", contract: 3200, paid: 1600, due: "Jun 10" },
+  { category: "Music", vendor: "VibeQuo DJs", contract: 1500, paid: 0, due: "Jun 5" },
+];
+const fmtUSD = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 0 })}`;
+
+function BudgetSummaryPreview({ p, textStyle, flowBadge }: { p: any; textStyle: React.CSSProperties; flowBadge: React.ReactNode }) {
+  const total = 25000, spent = 12975, remaining = total - spent, pct = Math.round((spent / total) * 100);
+  const items: { label: string; value: string; show: boolean }[] = [
+    { label: "Total Budget", value: fmtUSD(total), show: !!p.showBudget },
+    { label: "Spent", value: fmtUSD(spent), show: !!p.showSpent },
+    { label: "Remaining", value: fmtUSD(remaining), show: !!p.showRemaining },
+    { label: "% Used", value: `${pct}%`, show: !!p.showPercent },
+  ].filter(i => i.show);
+  const style = p.layoutStyle || "tiles";
+  if (style === "banner") {
+    return (
+      <div style={{ ...textStyle, width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "space-around", background: p.tileBg || "#f7f5f2", borderRadius: p.tileRadius ?? 10, padding: 10 }}>
+        {flowBadge}
+        {items.map((it, i) => (
+          <div key={i} style={{ textAlign: "center" }}>
+            <div style={{ fontSize: "0.75em", textTransform: "uppercase", letterSpacing: 1, opacity: 0.6 }}>{it.label}</div>
+            <div style={{ fontSize: "1.4em", fontWeight: 700, color: p.accentColor }}>{it.value}</div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (style === "compact") {
+    return (
+      <div style={{ ...textStyle, position: "relative" }}>
+        {flowBadge}
+        {items.map((it, i) => (
+          <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "3px 0", borderBottom: i < items.length - 1 ? "1px dashed rgba(0,0,0,0.1)" : "none" }}>
+            <span>{it.label}</span><span style={{ fontWeight: 600, color: p.accentColor }}>{it.value}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  // tiles (default) or bordered
+  const bordered = style === "bordered";
+  return (
+    <div style={{ ...textStyle, position: "relative", display: "grid", gridTemplateColumns: `repeat(${items.length || 1}, 1fr)`, gap: 8 }}>
+      {flowBadge}
+      {items.map((it, i) => (
+        <div key={i} style={{ background: bordered ? "transparent" : (p.tileBg || "#f7f5f2"), border: bordered ? "1px solid rgba(0,0,0,0.12)" : "none", borderRadius: p.tileRadius ?? 10, padding: 10 }}>
+          <div style={{ fontSize: "0.7em", textTransform: "uppercase", letterSpacing: 1, opacity: 0.6 }}>{it.label}</div>
+          <div style={{ fontSize: "1.4em", fontWeight: 700, color: p.accentColor }}>{it.value}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function BudgetLineItemsPreview({ p, textStyle, flowBadge }: { p: any; textStyle: React.CSSProperties; flowBadge: React.ReactNode }) {
+  const style = p.layoutStyle || "table";
+  const cols: { key: string; label: string; show: boolean; right?: boolean }[] = [
+    { key: "category", label: "Category", show: !!p.showCategory },
+    { key: "vendor", label: "Vendor", show: !!p.showVendor },
+    { key: "contract", label: "Contract", show: !!p.showContract, right: true },
+    { key: "paid", label: "Paid", show: !!p.showPaid, right: true },
+    { key: "balance", label: "Balance", show: !!p.showBalance, right: true },
+    { key: "due", label: "Due", show: !!p.showDueDate },
+  ].filter(c => c.show);
+  const cellVal = (it: any, key: string) => key === "balance" ? fmtUSD(it.contract - it.paid) : (key === "contract" || key === "paid") ? fmtUSD(it[key]) : it[key];
+
+  if (style === "table") {
+    return (
+      <div style={{ ...textStyle, position: "relative" }}>
+        {flowBadge}
+        <div style={{ borderRadius: 6, overflow: "hidden", border: `1px solid ${p.tableHeaderBg || "#131919"}` }}>
+          <div style={{ display: "grid", gridTemplateColumns: cols.map(() => "1fr").join(" "), background: p.tableHeaderBg || "#131919", color: p.tableHeaderColor || "#fff", fontWeight: 600, padding: "5px 8px", fontSize: "0.9em" }}>
+            {cols.map(c => <div key={c.key} style={{ textAlign: c.right ? "right" : "left" }}>{c.label}</div>)}
+          </div>
+          {SAMPLE_BUDGET_ITEMS.map((it, i) => (
+            <div key={i} style={{ display: "grid", gridTemplateColumns: cols.map(() => "1fr").join(" "), padding: "5px 8px", background: p.tableStripe && i % 2 === 1 ? (p.tableStripeColor || "#f7f5f2") : "transparent", borderTop: i === 0 ? "none" : "1px solid rgba(0,0,0,0.06)" }}>
+              {cols.map(c => <div key={c.key} style={{ textAlign: c.right ? "right" : "left" }}>{cellVal(it, c.key)}</div>)}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (style === "cards") {
+    return (
+      <div style={{ ...textStyle, position: "relative", display: "flex", flexDirection: "column", gap: (p.rowGap ?? 6) + 2 }}>
+        {flowBadge}
+        {SAMPLE_BUDGET_ITEMS.map((it, i) => {
+          const balance = it.contract - it.paid;
+          return (
+            <div key={i} style={{ background: p.cardBg || "#f7f5f2", borderRadius: p.cardRadius ?? 8, padding: "8px 10px", borderLeft: `3px solid ${p.accentColor || "#131919"}` }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <div>
+                  {p.showVendor && <div style={{ fontWeight: 600 }}>{it.vendor}</div>}
+                  {p.showCategory && <div style={{ opacity: 0.6, fontSize: "0.85em" }}>{it.category}</div>}
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  {p.showContract && <div>{fmtUSD(it.contract)}</div>}
+                  {p.showBalance && <div style={{ color: balance > 0 ? p.accentColor : "#16a34a", fontWeight: 600 }}>{balance > 0 ? `${fmtUSD(balance)} due` : "Paid"}</div>}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+  if (style === "compact") {
+    return (
+      <div style={{ ...textStyle, position: "relative" }}>
+        {flowBadge}
+        {SAMPLE_BUDGET_ITEMS.map((it, i) => (
+          <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "3px 0", borderBottom: "1px dotted rgba(0,0,0,0.1)" }}>
+            <span>{it.vendor} <span style={{ opacity: 0.5 }}>· {it.category}</span></span>
+            <span style={{ fontWeight: 600 }}>{fmtUSD(it.contract)}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  // striped list
+  return (
+    <div style={{ ...textStyle, position: "relative" }}>
+      {flowBadge}
+      {SAMPLE_BUDGET_ITEMS.map((it, i) => (
+        <div key={i} style={{ display: "grid", gridTemplateColumns: "1.4fr 1.6fr 1fr 1fr", gap: 8, padding: "6px 8px", background: i % 2 === 1 ? (p.tableStripeColor || "#f7f5f2") : "transparent", borderBottom: `1px ${p.dividerStyle || "solid"} rgba(0,0,0,0.08)` }}>
+          <div style={{ fontWeight: 500 }}>{it.category}</div>
+          <div style={{ opacity: 0.85 }}>{it.vendor}</div>
+          <div style={{ textAlign: "right" }}>{fmtUSD(it.contract)}</div>
+          <div style={{ textAlign: "right", color: p.accentColor, fontWeight: 600 }}>{fmtUSD(it.contract - it.paid)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function BudgetCategoriesPreview({ p, textStyle, flowBadge }: { p: any; textStyle: React.CSSProperties; flowBadge: React.ReactNode }) {
+  const cats = SAMPLE_BUDGET_ITEMS.map(i => ({ name: i.category, value: i.contract }));
+  const total = cats.reduce((s, c) => s + c.value, 0);
+  const style = p.layoutStyle || "bars";
+
+  if (style === "donut") {
+    let acc = 0;
+    const colors = ["#131919", "#a08574", "#c9b59a", "#e2dad4", "#7a6f63"];
+    const segs = cats.map((c, i) => { const start = (acc / total) * 360; acc += c.value; const end = (acc / total) * 360; return `${colors[i % colors.length]} ${start}deg ${end}deg`; }).join(", ");
+    return (
+      <div style={{ ...textStyle, position: "relative", display: "flex", alignItems: "center", gap: 16, height: "100%" }}>
+        {flowBadge}
+        <div style={{ width: 110, height: 110, borderRadius: "50%", background: `conic-gradient(${segs})`, position: "relative", flexShrink: 0 }}>
+          <div style={{ position: "absolute", inset: 22, borderRadius: "50%", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column" }}>
+            <div style={{ fontSize: "0.7em", opacity: 0.6 }}>Total</div><div style={{ fontWeight: 700 }}>{fmtUSD(total)}</div>
+          </div>
+        </div>
+        <div style={{ flex: 1 }}>
+          {cats.map((c, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "2px 0" }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: colors[i % colors.length] }} />{c.name}</span>
+              <span style={{ fontWeight: 600 }}>{p.showAmounts ? fmtUSD(c.value) : ""}{p.showPercent ? ` ${Math.round((c.value / total) * 100)}%` : ""}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (style === "grouped") {
+    return (
+      <div style={{ ...textStyle, position: "relative", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+        {flowBadge}
+        {cats.map((c, i) => (
+          <div key={i} style={{ background: p.barTrack || "#f7f5f2", padding: "6px 8px", borderRadius: 6 }}>
+            <div style={{ fontWeight: 600 }}>{c.name}</div>
+            <div style={{ color: p.accentColor }}>{fmtUSD(c.value)}{p.showPercent && ` · ${Math.round((c.value / total) * 100)}%`}</div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  // bars (default) or list-with-bars
+  return (
+    <div style={{ ...textStyle, position: "relative" }}>
+      {flowBadge}
+      {cats.map((c, i) => {
+        const pct = (c.value / total) * 100;
+        return (
+          <div key={i} style={{ marginBottom: 6 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2 }}>
+              <span>{c.name}</span>
+              <span style={{ fontWeight: 600 }}>{p.showAmounts && fmtUSD(c.value)}{p.showPercent && ` · ${Math.round(pct)}%`}</span>
+            </div>
+            <div style={{ background: p.barTrack || "#e2dad4", borderRadius: 4, height: 6, overflow: "hidden" }}>
+              <div style={{ background: p.barColor || "#131919", height: "100%", width: `${pct}%`, borderRadius: 4 }} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function BudgetPaymentsPreview({ p, textStyle, flowBadge }: { p: any; textStyle: React.CSSProperties; flowBadge: React.ReactNode }) {
+  const items = SAMPLE_BUDGET_ITEMS.map(i => ({ vendor: i.vendor, due: i.due, amount: i.contract - i.paid, paid: i.contract === i.paid }));
+  const style = p.layoutStyle || "list";
+
+  if (style === "timeline") {
+    return (
+      <div style={{ ...textStyle, position: "relative", paddingLeft: 18 }}>
+        {flowBadge}
+        <div style={{ position: "absolute", left: 5, top: 4, bottom: 4, width: 2, background: "#e2dad4", borderRadius: 2 }} />
+        {items.map((it, i) => (
+          <div key={i} style={{ position: "relative", paddingBottom: 8 }}>
+            <div style={{ position: "absolute", left: -16, top: 3, width: 10, height: 10, borderRadius: "50%", background: it.paid ? p.paidColor : p.accentColor, boxShadow: "0 0 0 2px #fff" }} />
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span>{it.vendor} <span style={{ opacity: 0.6 }}>· {it.due}</span></span>
+              <span style={{ fontWeight: 600, color: it.paid ? p.paidColor : p.accentColor }}>{it.paid ? "Paid" : fmtUSD(it.amount)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (style === "table") {
+    return (
+      <div style={{ ...textStyle, position: "relative" }}>
+        {flowBadge}
+        <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr 0.8fr", background: p.accentColor, color: "#fff", padding: "5px 8px", fontWeight: 600 }}>
+          <div>Vendor</div><div>Due</div><div style={{ textAlign: "right" }}>Amount</div><div style={{ textAlign: "right" }}>Status</div>
+        </div>
+        {items.map((it, i) => (
+          <div key={i} style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr 0.8fr", padding: "5px 8px", borderBottom: "1px solid rgba(0,0,0,0.06)" }}>
+            <div>{it.vendor}</div><div>{it.due}</div><div style={{ textAlign: "right" }}>{fmtUSD(it.amount)}</div>
+            <div style={{ textAlign: "right", color: it.paid ? p.paidColor : p.accentColor, fontWeight: 600 }}>{it.paid ? "Paid" : "Due"}</div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (style === "cards") {
+    return (
+      <div style={{ ...textStyle, position: "relative", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+        {flowBadge}
+        {items.map((it, i) => (
+          <div key={i} style={{ borderLeft: `3px solid ${it.paid ? p.paidColor : p.accentColor}`, background: "#f7f5f2", padding: "6px 8px", borderRadius: 6 }}>
+            <div style={{ fontWeight: 600 }}>{it.vendor}</div>
+            <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ opacity: 0.6 }}>{it.due}</span><span style={{ fontWeight: 600 }}>{it.paid ? "Paid" : fmtUSD(it.amount)}</span></div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  // list (default)
+  return (
+    <div style={{ ...textStyle, position: "relative" }}>
+      {flowBadge}
+      {items.map((it, i) => (
+        <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0", borderBottom: "1px dashed rgba(0,0,0,0.1)" }}>
+          <span>{it.vendor} <span style={{ opacity: 0.6 }}>· {it.due}</span></span>
+          <span style={{ fontWeight: 600, color: it.paid ? p.paidColor : p.accentColor }}>{it.paid ? "Paid" : fmtUSD(it.amount)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 const FONT_FAMILIES = [
   { label: "Inter (Sans)", value: "Inter, sans-serif" },
   { label: "Helvetica", value: "Helvetica, Arial, sans-serif" },
