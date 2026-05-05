@@ -1300,36 +1300,58 @@ function Color({ label, value, onChange }: { label: string; value: string; onCha
 
 // ---------- Layers Panel ----------
 function LayersPanel({
-  elements, selectedId, onSelect, onReorder, onToggleRepeat, onDelete,
+  elements, selectedId, onSelect, onReorder, onSetIndex, onToggleRepeat, onDelete,
 }: {
   elements: CanvasElement[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   onReorder: (id: string, action: "front" | "back" | "forward" | "backward") => void;
+  onSetIndex: (id: string, newIdx: number) => void;
   onToggleRepeat: (id: string, v: boolean) => void;
   onDelete: (id: string) => void;
 }) {
   // Top of the visible list = front of canvas (highest z)
   const ordered = [...elements].sort((a, b) => b.z - a.z);
+  const [dragId, setDragId] = React.useState<string | null>(null);
+  const [overId, setOverId] = React.useState<string | null>(null);
 
   if (ordered.length === 0) {
-    return <div className="text-[11px] text-muted-foreground px-1 py-2">No layers yet. Add elements above.</div>;
+    return <div className="text-[11px] text-muted-foreground px-1 py-2">No layers yet. Add elements from the left panel.</div>;
+  }
+
+  function handleDrop(targetId: string) {
+    if (!dragId || dragId === targetId) { setDragId(null); setOverId(null); return; }
+    // visible index → z index. Visible top (i=0) = highest z = last in ascending z array.
+    const targetVisIdx = ordered.findIndex(e => e.id === targetId);
+    const newZIdx = ordered.length - 1 - targetVisIdx; // convert to ascending-z index
+    onSetIndex(dragId, newZIdx);
+    setDragId(null);
+    setOverId(null);
   }
 
   return (
-    <ul className="space-y-1 mt-1">
+    <ul className="space-y-1">
       {ordered.map((el, i) => {
         const def = PALETTE.find(p => p.type === el.type);
         const Icon = def?.icon ?? Square;
         const selected = selectedId === el.id;
+        const isDragging = dragId === el.id;
+        const isOver = overId === el.id && dragId && dragId !== el.id;
         return (
           <li
             key={el.id}
+            draggable
+            onDragStart={(e) => { setDragId(el.id); e.dataTransfer.effectAllowed = "move"; }}
+            onDragEnd={() => { setDragId(null); setOverId(null); }}
+            onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; if (overId !== el.id) setOverId(el.id); }}
+            onDragLeave={() => { if (overId === el.id) setOverId(null); }}
+            onDrop={(e) => { e.preventDefault(); handleDrop(el.id); }}
             onClick={() => onSelect(el.id)}
-            className={`group flex items-center gap-1 text-xs px-1.5 py-1 rounded border cursor-pointer transition-colors ${
+            className={`group flex items-center gap-1 text-xs px-1.5 py-1 rounded border cursor-grab active:cursor-grabbing transition-colors ${
               selected ? "border-primary bg-primary/5" : "border-border bg-background hover:bg-muted/50"
-            }`}
+            } ${isDragging ? "opacity-40" : ""} ${isOver ? "border-t-2 border-t-primary" : ""}`}
           >
+            <GripVertical className="w-3 h-3 text-muted-foreground/60 shrink-0" />
             <Icon className="w-3 h-3 text-muted-foreground shrink-0" />
             <span className="flex-1 truncate">{def?.label ?? el.type}</span>
             {el.repeat && <Lock className="w-3 h-3 text-primary/70 shrink-0" />}
