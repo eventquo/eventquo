@@ -780,6 +780,14 @@ function ElementVisual({ el }: { el: CanvasElement }) {
       return wrapBox(<FlowPlaceholder badge={flowBadge} title="Your Planner" lines={["Name · Email · Phone"]} style={textStyle} />);
     case "internal_notes":
       return wrapBox(<FlowPlaceholder badge={flowBadge} title="Internal Notes" lines={["(Admin-only notes)"]} style={textStyle} />);
+    case "budget_summary":
+      return wrapBox(<BudgetSummaryPreview p={p} textStyle={textStyle} flowBadge={flowBadge} />);
+    case "budget_line_items":
+      return wrapBox(<BudgetLineItemsPreview p={p} textStyle={textStyle} flowBadge={flowBadge} />);
+    case "budget_categories":
+      return wrapBox(<BudgetCategoriesPreview p={p} textStyle={textStyle} flowBadge={flowBadge} />);
+    case "budget_payments":
+      return wrapBox(<BudgetPaymentsPreview p={p} textStyle={textStyle} flowBadge={flowBadge} />);
   }
 }
 
