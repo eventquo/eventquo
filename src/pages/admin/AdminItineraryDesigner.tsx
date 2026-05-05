@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,8 @@ import { toast } from "sonner";
 // ---------- Types ----------
 type FlowType =
   | "itinerary_list" | "contacts_vendors" | "contacts_party"
-  | "floor_planner" | "planner_details" | "internal_notes";
+  | "floor_planner" | "planner_details" | "internal_notes"
+  | "budget_summary" | "budget_line_items" | "budget_categories" | "budget_payments";
 
 type StaticType =
   | "header" | "logo" | "event_title" | "event_date" | "sunset_time"
@@ -70,6 +71,7 @@ const PAGE_SIZES: Record<string, { w: number; h: number }> = {
 const FLOW_TYPES: FlowType[] = [
   "itinerary_list", "contacts_vendors", "contacts_party",
   "floor_planner", "planner_details", "internal_notes",
+  "budget_summary", "budget_line_items", "budget_categories", "budget_payments",
 ];
 const isFlow = (t: ElementType): t is FlowType => (FLOW_TYPES as string[]).includes(t);
 
@@ -95,29 +97,37 @@ const BOX_DEFAULTS = {
   opacity: 1,
 };
 
-const PALETTE: { type: ElementType; label: string; icon: any; group: "static" | "flow" | "shape"; defaults?: Record<string, any>; size?: { w: number; h: number } }[] = [
+type DesignerKind = "itinerary" | "budget";
+
+const PALETTE: { type: ElementType; label: string; icon: any; group: "static" | "flow" | "shape"; kind?: DesignerKind | "both"; defaults?: Record<string, any>; size?: { w: number; h: number } }[] = [
   // Static text/branding
-  { type: "header", label: "Header", icon: Heading, group: "static", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, title: "Itinerary", showLine: true, fontSize: 24, fontWeight: "300", letterSpacing: 1, align: "center" }, size: { w: 480, h: 50 } },
-  { type: "logo", label: "Logo", icon: ImageIcon, group: "static", defaults: { ...BOX_DEFAULTS, align: "center" }, size: { w: 120, h: 60 } },
-  { type: "event_title", label: "Event Title", icon: Type, group: "static", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 28, fontWeight: "600", align: "center" }, size: { w: 480, h: 40 } },
-  { type: "event_date", label: "Event Date", icon: Calendar, group: "static", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, format: "long", fontSize: 12, align: "center" }, size: { w: 480, h: 24 } },
-  { type: "sunset_time", label: "Sunset Time", icon: Sun, group: "static", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, showIcon: true, fontSize: 11 }, size: { w: 200, h: 22 } },
-  { type: "page_numbers", label: "Page Numbers", icon: Hash, group: "static", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, format: "Page {n} of {total}", fontSize: 9, color: "#888888", align: "center" }, size: { w: 200, h: 18 } },
-  { type: "rich_text", label: "Text Box", icon: FileText, group: "static", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, html: "Add notes…", fontSize: 11, align: "left", paddingTop: 4, paddingRight: 4, paddingBottom: 4, paddingLeft: 4 }, size: { w: 240, h: 80 } },
-  { type: "image", label: "Image", icon: ImageIcon, group: "static", defaults: { ...BOX_DEFAULTS, src: "", borderRadius: 0, opacity: 1, fit: "cover" }, size: { w: 160, h: 120 } },
+  { type: "header", label: "Header", icon: Heading, group: "static", kind: "both", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, title: "Itinerary", showLine: true, fontSize: 24, fontWeight: "300", letterSpacing: 1, align: "center" }, size: { w: 480, h: 50 } },
+  { type: "logo", label: "Logo", icon: ImageIcon, group: "static", kind: "both", defaults: { ...BOX_DEFAULTS, align: "center" }, size: { w: 120, h: 60 } },
+  { type: "event_title", label: "Event Title", icon: Type, group: "static", kind: "both", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 28, fontWeight: "600", align: "center" }, size: { w: 480, h: 40 } },
+  { type: "event_date", label: "Event Date", icon: Calendar, group: "static", kind: "both", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, format: "long", fontSize: 12, align: "center" }, size: { w: 480, h: 24 } },
+  { type: "sunset_time", label: "Sunset Time", icon: Sun, group: "static", kind: "itinerary", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, showIcon: true, fontSize: 11 }, size: { w: 200, h: 22 } },
+  { type: "page_numbers", label: "Page Numbers", icon: Hash, group: "static", kind: "both", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, format: "Page {n} of {total}", fontSize: 9, color: "#888888", align: "center" }, size: { w: 200, h: 18 } },
+  { type: "rich_text", label: "Text Box", icon: FileText, group: "static", kind: "both", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, html: "Add notes…", fontSize: 11, align: "left", paddingTop: 4, paddingRight: 4, paddingBottom: 4, paddingLeft: 4 }, size: { w: 240, h: 80 } },
+  { type: "image", label: "Image", icon: ImageIcon, group: "static", kind: "both", defaults: { ...BOX_DEFAULTS, src: "", borderRadius: 0, opacity: 1, fit: "cover" }, size: { w: 160, h: 120 } },
 
   // Shapes
-  { type: "rect", label: "Rectangle", icon: Square, group: "shape", defaults: { fill: "#f0eee9", stroke: "transparent", strokeWidth: 0, borderRadius: 4, opacity: 1, rotation: 0, shadow: "none" }, size: { w: 200, h: 120 } },
-  { type: "circle", label: "Circle", icon: Circle, group: "shape", defaults: { fill: "#e2dad4", stroke: "transparent", strokeWidth: 0, opacity: 1, rotation: 0, shadow: "none" }, size: { w: 120, h: 120 } },
-  { type: "line", label: "Line", icon: Minus, group: "shape", defaults: { stroke: "#131919", strokeWidth: 1, opacity: 1, rotation: 0 }, size: { w: 200, h: 2 } },
+  { type: "rect", label: "Rectangle", icon: Square, group: "shape", kind: "both", defaults: { fill: "#f0eee9", stroke: "transparent", strokeWidth: 0, borderRadius: 4, opacity: 1, rotation: 0, shadow: "none" }, size: { w: 200, h: 120 } },
+  { type: "circle", label: "Circle", icon: Circle, group: "shape", kind: "both", defaults: { fill: "#e2dad4", stroke: "transparent", strokeWidth: 0, opacity: 1, rotation: 0, shadow: "none" }, size: { w: 120, h: 120 } },
+  { type: "line", label: "Line", icon: Minus, group: "shape", kind: "both", defaults: { stroke: "#131919", strokeWidth: 1, opacity: 1, rotation: 0 }, size: { w: 200, h: 2 } },
 
-  // Flow regions (variable length, flow across pages)
-  { type: "itinerary_list", label: "Itinerary List", icon: List, group: "flow", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 11, layoutStyle: "list", showEnd: true, showDetails: true, showAttachments: false, showInternalNotes: false, showTags: true, accentColor: "#131919", rowGap: 6, dividerStyle: "dashed", timeColumnWidth: 70, headerColor: "#666666", headerSize: 9, cardBg: "#f7f5f2", cardRadius: 10, timelineDotColor: "#131919", timelineLineColor: "#e2dad4", tableHeaderBg: "#131919", tableHeaderColor: "#ffffff", tableStripe: true, tableStripeColor: "#f7f5f2" }, size: { w: 480, h: 320 } },
-  { type: "contacts_vendors", label: "Vendor Contacts", icon: Building2, group: "flow", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, columns: 2, rowGap: 6, fields: { name: true, contact: true, email: true, phone: true, social: false, address: false } }, size: { w: 480, h: 160 } },
-  { type: "contacts_party", label: "Wedding Party", icon: Users, group: "flow", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, columns: 2, rowGap: 6, fields: { name: true, role: true, email: false, phone: true } }, size: { w: 480, h: 140 } },
-  { type: "floor_planner", label: "Floor Planner", icon: MapPin, group: "flow", defaults: { ...BOX_DEFAULTS, borderColor: "#e0e0e0", borderWidth: 1 }, size: { w: 480, h: 320 } },
-  { type: "planner_details", label: "Planner Details", icon: Users, group: "flow", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 11, showLogo: true, showContact: true }, size: { w: 480, h: 100 } },
-  { type: "internal_notes", label: "Internal Notes", icon: FileText, group: "flow", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, audienceOnly: "admin" }, size: { w: 480, h: 100 } },
+  // Flow regions — Itinerary
+  { type: "itinerary_list", label: "Itinerary List", icon: List, group: "flow", kind: "itinerary", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 11, layoutStyle: "list", showEnd: true, showDetails: true, showAttachments: false, showInternalNotes: false, showTags: true, accentColor: "#131919", rowGap: 6, dividerStyle: "dashed", timeColumnWidth: 70, headerColor: "#666666", headerSize: 9, cardBg: "#f7f5f2", cardRadius: 10, timelineDotColor: "#131919", timelineLineColor: "#e2dad4", tableHeaderBg: "#131919", tableHeaderColor: "#ffffff", tableStripe: true, tableStripeColor: "#f7f5f2" }, size: { w: 480, h: 320 } },
+  { type: "contacts_vendors", label: "Vendor Contacts", icon: Building2, group: "flow", kind: "itinerary", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, columns: 2, rowGap: 6, fields: { name: true, contact: true, email: true, phone: true, social: false, address: false } }, size: { w: 480, h: 160 } },
+  { type: "contacts_party", label: "Wedding Party", icon: Users, group: "flow", kind: "itinerary", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, columns: 2, rowGap: 6, fields: { name: true, role: true, email: false, phone: true } }, size: { w: 480, h: 140 } },
+  { type: "floor_planner", label: "Floor Planner", icon: MapPin, group: "flow", kind: "itinerary", defaults: { ...BOX_DEFAULTS, borderColor: "#e0e0e0", borderWidth: 1 }, size: { w: 480, h: 320 } },
+  { type: "planner_details", label: "Planner Details", icon: Users, group: "flow", kind: "both", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 11, showLogo: true, showContact: true }, size: { w: 480, h: 100 } },
+  { type: "internal_notes", label: "Internal Notes", icon: FileText, group: "flow", kind: "both", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, audienceOnly: "admin" }, size: { w: 480, h: 100 } },
+
+  // Flow regions — Budget Report
+  { type: "budget_summary", label: "Budget Summary", icon: Hash, group: "flow", kind: "budget", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 11, layoutStyle: "tiles", showBudget: true, showSpent: true, showRemaining: true, showPercent: true, accentColor: "#131919", tileBg: "#f7f5f2", tileRadius: 10 }, size: { w: 480, h: 110 } },
+  { type: "budget_line_items", label: "Line Items", icon: List, group: "flow", kind: "budget", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, layoutStyle: "table", showCategory: true, showVendor: true, showContract: true, showPaid: true, showBalance: true, showDueDate: true, accentColor: "#131919", tableHeaderBg: "#131919", tableHeaderColor: "#ffffff", tableStripe: true, tableStripeColor: "#f7f5f2", cardBg: "#f7f5f2", cardRadius: 8, rowGap: 6, dividerStyle: "solid" }, size: { w: 480, h: 280 } },
+  { type: "budget_categories", label: "Category Breakdown", icon: Square, group: "flow", kind: "budget", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, layoutStyle: "bars", accentColor: "#131919", barColor: "#131919", barTrack: "#e2dad4", showAmounts: true, showPercent: true }, size: { w: 480, h: 200 } },
+  { type: "budget_payments", label: "Payment Schedule", icon: Calendar, group: "flow", kind: "budget", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, layoutStyle: "list", showOverdue: true, showUpcoming: true, accentColor: "#131919", overdueColor: "#dc2626", paidColor: "#16a34a" }, size: { w: 480, h: 180 } },
 ];
 
 const uid = () => `e-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -173,7 +183,14 @@ export default function AdminItineraryDesigner() {
   const { designId } = useParams<{ designId: string }>();
   const [search] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { orgId } = useOrgId();
+
+  const designerKind: DesignerKind = location.pathname.startsWith("/admin/budget-designs") ? "budget" : "itinerary";
+  const tableName = designerKind === "budget" ? "budget_report_designs" : "itinerary_designs";
+  const baseRoute = designerKind === "budget" ? "/admin/budget-designs" : "/admin/itinerary-designs";
+  const settingsTab = designerKind === "budget" ? "budget-designs" : "itinerary-designs";
+  const kindLabel = designerKind === "budget" ? "Budget Report" : "Itinerary";
 
   const [name, setName] = useState("Untitled Design");
   const [isDefault, setIsDefault] = useState(false);
@@ -191,7 +208,7 @@ export default function AdminItineraryDesigner() {
       setLoading(true);
       try {
         if (!isNew && designId) {
-          const { data, error } = await supabase.from("itinerary_designs").select("*").eq("id", designId).maybeSingle();
+          const { data, error } = await (supabase.from(tableName as any) as any).select("*").eq("id", designId).maybeSingle();
           if (error) throw error;
           if (data) {
             setName(data.name);
@@ -199,7 +216,7 @@ export default function AdminItineraryDesigner() {
             setCanvas(migrateCanvas(data.canvas));
           }
         } else if (presetId) {
-          const { data } = await supabase.from("itinerary_designs").select("*").eq("id", presetId).maybeSingle();
+          const { data } = await (supabase.from(tableName as any) as any).select("*").eq("id", presetId).maybeSingle();
           if (data) {
             setName(`${data.name} (copy)`);
             setCanvas(migrateCanvas(data.canvas));
@@ -327,21 +344,21 @@ export default function AdminItineraryDesigner() {
       const payload = { name, canvas: canvas as any, is_default: isDefault, org_id: orgId };
       if (isNew) {
         const { data: { user } } = await supabase.auth.getUser();
-        const { data, error } = await supabase.from("itinerary_designs")
+        const { data, error } = await (supabase.from(tableName as any) as any)
           .insert([{ ...payload, created_by: user?.id }])
           .select("id").single();
         if (error) throw error;
         if (isDefault) {
-          await supabase.from("itinerary_designs").update({ is_default: false })
+          await (supabase.from(tableName as any) as any).update({ is_default: false })
             .eq("org_id", orgId).neq("id", data.id);
         }
         toast.success("Design created");
-        navigate(`/admin/itinerary-designs/${data.id}`, { replace: true });
+        navigate(`${baseRoute}/${data.id}`, { replace: true });
       } else {
-        const { error } = await supabase.from("itinerary_designs").update(payload).eq("id", designId!);
+        const { error } = await (supabase.from(tableName as any) as any).update(payload).eq("id", designId!);
         if (error) throw error;
         if (isDefault) {
-          await supabase.from("itinerary_designs").update({ is_default: false })
+          await (supabase.from(tableName as any) as any).update({ is_default: false })
             .eq("org_id", orgId).neq("id", designId!);
         }
         toast.success("Design saved");
@@ -363,7 +380,7 @@ export default function AdminItineraryDesigner() {
     <div className="h-screen flex flex-col bg-muted/30">
       {/* Top Bar */}
       <header className="h-14 px-4 flex items-center gap-3 bg-background border-b">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/admin/settings?tab=itinerary-designs")}>
+        <Button variant="ghost" size="sm" onClick={() => navigate(`/admin/settings?tab=${settingsTab}`)}>
           <ArrowLeft className="w-4 h-4 mr-1" /> Back
         </Button>
         <Separator orientation="vertical" className="h-6" />
@@ -390,13 +407,13 @@ export default function AdminItineraryDesigner() {
         <aside className="w-64 bg-background border-r flex flex-col">
           <ScrollArea className="flex-1">
             <Section title="Static elements">
-              <PaletteGrid items={PALETTE.filter(p => p.group === "static")} onAdd={addElement} />
+              <PaletteGrid items={PALETTE.filter(p => p.group === "static" && (p.kind === "both" || p.kind === designerKind))} onAdd={addElement} />
             </Section>
             <Section title="Shapes">
               <PaletteGrid items={PALETTE.filter(p => p.group === "shape")} onAdd={addElement} />
             </Section>
-            <Section title="Content regions" hint="Variable-length blocks. Flow across pages in this order.">
-              <PaletteGrid items={PALETTE.filter(p => p.group === "flow")} onAdd={addElement} />
+            <Section title={designerKind === "budget" ? "Budget regions" : "Content regions"} hint="Variable-length blocks. Flow across pages in this order.">
+              <PaletteGrid items={PALETTE.filter(p => p.group === "flow" && (p.kind === "both" || p.kind === designerKind))} onAdd={addElement} />
               {canvas.flowOrder.length > 0 && (
                 <ol className="mt-2 space-y-1">
                   {canvas.flowOrder.map((id, i) => {
@@ -763,6 +780,14 @@ function ElementVisual({ el }: { el: CanvasElement }) {
       return wrapBox(<FlowPlaceholder badge={flowBadge} title="Your Planner" lines={["Name · Email · Phone"]} style={textStyle} />);
     case "internal_notes":
       return wrapBox(<FlowPlaceholder badge={flowBadge} title="Internal Notes" lines={["(Admin-only notes)"]} style={textStyle} />);
+    case "budget_summary":
+      return wrapBox(<BudgetSummaryPreview p={p} textStyle={textStyle} flowBadge={flowBadge} />);
+    case "budget_line_items":
+      return wrapBox(<BudgetLineItemsPreview p={p} textStyle={textStyle} flowBadge={flowBadge} />);
+    case "budget_categories":
+      return wrapBox(<BudgetCategoriesPreview p={p} textStyle={textStyle} flowBadge={flowBadge} />);
+    case "budget_payments":
+      return wrapBox(<BudgetPaymentsPreview p={p} textStyle={textStyle} flowBadge={flowBadge} />);
   }
 }
 
@@ -871,7 +896,273 @@ function FlowPlaceholder({ badge, title, lines, style }: { badge: React.ReactNod
   );
 }
 
-// ---------- Inspector ----------
+// ---------- Budget previews ----------
+const SAMPLE_BUDGET_ITEMS = [
+  { category: "Venue", vendor: "The Grand Hall", contract: 8500, paid: 4250, due: "Jun 1" },
+  { category: "Catering", vendor: "Savor Kitchen", contract: 6200, paid: 6200, due: "Paid" },
+  { category: "Florals", vendor: "Bloom Co", contract: 1850, paid: 925, due: "May 20" },
+  { category: "Photography", vendor: "Lens & Light", contract: 3200, paid: 1600, due: "Jun 10" },
+  { category: "Music", vendor: "VibeQuo DJs", contract: 1500, paid: 0, due: "Jun 5" },
+];
+const fmtUSD = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 0 })}`;
+
+function BudgetSummaryPreview({ p, textStyle, flowBadge }: { p: any; textStyle: React.CSSProperties; flowBadge: React.ReactNode }) {
+  const total = 25000, spent = 12975, remaining = total - spent, pct = Math.round((spent / total) * 100);
+  const items: { label: string; value: string; show: boolean }[] = [
+    { label: "Total Budget", value: fmtUSD(total), show: !!p.showBudget },
+    { label: "Spent", value: fmtUSD(spent), show: !!p.showSpent },
+    { label: "Remaining", value: fmtUSD(remaining), show: !!p.showRemaining },
+    { label: "% Used", value: `${pct}%`, show: !!p.showPercent },
+  ].filter(i => i.show);
+  const style = p.layoutStyle || "tiles";
+  if (style === "banner") {
+    return (
+      <div style={{ ...textStyle, width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "space-around", background: p.tileBg || "#f7f5f2", borderRadius: p.tileRadius ?? 10, padding: 10 }}>
+        {flowBadge}
+        {items.map((it, i) => (
+          <div key={i} style={{ textAlign: "center" }}>
+            <div style={{ fontSize: "0.75em", textTransform: "uppercase", letterSpacing: 1, opacity: 0.6 }}>{it.label}</div>
+            <div style={{ fontSize: "1.4em", fontWeight: 700, color: p.accentColor }}>{it.value}</div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (style === "compact") {
+    return (
+      <div style={{ ...textStyle, position: "relative" }}>
+        {flowBadge}
+        {items.map((it, i) => (
+          <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "3px 0", borderBottom: i < items.length - 1 ? "1px dashed rgba(0,0,0,0.1)" : "none" }}>
+            <span>{it.label}</span><span style={{ fontWeight: 600, color: p.accentColor }}>{it.value}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  // tiles (default) or bordered
+  const bordered = style === "bordered";
+  return (
+    <div style={{ ...textStyle, position: "relative", display: "grid", gridTemplateColumns: `repeat(${items.length || 1}, 1fr)`, gap: 8 }}>
+      {flowBadge}
+      {items.map((it, i) => (
+        <div key={i} style={{ background: bordered ? "transparent" : (p.tileBg || "#f7f5f2"), border: bordered ? "1px solid rgba(0,0,0,0.12)" : "none", borderRadius: p.tileRadius ?? 10, padding: 10 }}>
+          <div style={{ fontSize: "0.7em", textTransform: "uppercase", letterSpacing: 1, opacity: 0.6 }}>{it.label}</div>
+          <div style={{ fontSize: "1.4em", fontWeight: 700, color: p.accentColor }}>{it.value}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function BudgetLineItemsPreview({ p, textStyle, flowBadge }: { p: any; textStyle: React.CSSProperties; flowBadge: React.ReactNode }) {
+  const style = p.layoutStyle || "table";
+  const cols: { key: string; label: string; show: boolean; right?: boolean }[] = [
+    { key: "category", label: "Category", show: !!p.showCategory },
+    { key: "vendor", label: "Vendor", show: !!p.showVendor },
+    { key: "contract", label: "Contract", show: !!p.showContract, right: true },
+    { key: "paid", label: "Paid", show: !!p.showPaid, right: true },
+    { key: "balance", label: "Balance", show: !!p.showBalance, right: true },
+    { key: "due", label: "Due", show: !!p.showDueDate },
+  ].filter(c => c.show);
+  const cellVal = (it: any, key: string) => key === "balance" ? fmtUSD(it.contract - it.paid) : (key === "contract" || key === "paid") ? fmtUSD(it[key]) : it[key];
+
+  if (style === "table") {
+    return (
+      <div style={{ ...textStyle, position: "relative" }}>
+        {flowBadge}
+        <div style={{ borderRadius: 6, overflow: "hidden", border: `1px solid ${p.tableHeaderBg || "#131919"}` }}>
+          <div style={{ display: "grid", gridTemplateColumns: cols.map(() => "1fr").join(" "), background: p.tableHeaderBg || "#131919", color: p.tableHeaderColor || "#fff", fontWeight: 600, padding: "5px 8px", fontSize: "0.9em" }}>
+            {cols.map(c => <div key={c.key} style={{ textAlign: c.right ? "right" : "left" }}>{c.label}</div>)}
+          </div>
+          {SAMPLE_BUDGET_ITEMS.map((it, i) => (
+            <div key={i} style={{ display: "grid", gridTemplateColumns: cols.map(() => "1fr").join(" "), padding: "5px 8px", background: p.tableStripe && i % 2 === 1 ? (p.tableStripeColor || "#f7f5f2") : "transparent", borderTop: i === 0 ? "none" : "1px solid rgba(0,0,0,0.06)" }}>
+              {cols.map(c => <div key={c.key} style={{ textAlign: c.right ? "right" : "left" }}>{cellVal(it, c.key)}</div>)}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (style === "cards") {
+    return (
+      <div style={{ ...textStyle, position: "relative", display: "flex", flexDirection: "column", gap: (p.rowGap ?? 6) + 2 }}>
+        {flowBadge}
+        {SAMPLE_BUDGET_ITEMS.map((it, i) => {
+          const balance = it.contract - it.paid;
+          return (
+            <div key={i} style={{ background: p.cardBg || "#f7f5f2", borderRadius: p.cardRadius ?? 8, padding: "8px 10px", borderLeft: `3px solid ${p.accentColor || "#131919"}` }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <div>
+                  {p.showVendor && <div style={{ fontWeight: 600 }}>{it.vendor}</div>}
+                  {p.showCategory && <div style={{ opacity: 0.6, fontSize: "0.85em" }}>{it.category}</div>}
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  {p.showContract && <div>{fmtUSD(it.contract)}</div>}
+                  {p.showBalance && <div style={{ color: balance > 0 ? p.accentColor : "#16a34a", fontWeight: 600 }}>{balance > 0 ? `${fmtUSD(balance)} due` : "Paid"}</div>}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+  if (style === "compact") {
+    return (
+      <div style={{ ...textStyle, position: "relative" }}>
+        {flowBadge}
+        {SAMPLE_BUDGET_ITEMS.map((it, i) => (
+          <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "3px 0", borderBottom: "1px dotted rgba(0,0,0,0.1)" }}>
+            <span>{it.vendor} <span style={{ opacity: 0.5 }}>· {it.category}</span></span>
+            <span style={{ fontWeight: 600 }}>{fmtUSD(it.contract)}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  // striped list
+  return (
+    <div style={{ ...textStyle, position: "relative" }}>
+      {flowBadge}
+      {SAMPLE_BUDGET_ITEMS.map((it, i) => (
+        <div key={i} style={{ display: "grid", gridTemplateColumns: "1.4fr 1.6fr 1fr 1fr", gap: 8, padding: "6px 8px", background: i % 2 === 1 ? (p.tableStripeColor || "#f7f5f2") : "transparent", borderBottom: `1px ${p.dividerStyle || "solid"} rgba(0,0,0,0.08)` }}>
+          <div style={{ fontWeight: 500 }}>{it.category}</div>
+          <div style={{ opacity: 0.85 }}>{it.vendor}</div>
+          <div style={{ textAlign: "right" }}>{fmtUSD(it.contract)}</div>
+          <div style={{ textAlign: "right", color: p.accentColor, fontWeight: 600 }}>{fmtUSD(it.contract - it.paid)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function BudgetCategoriesPreview({ p, textStyle, flowBadge }: { p: any; textStyle: React.CSSProperties; flowBadge: React.ReactNode }) {
+  const cats = SAMPLE_BUDGET_ITEMS.map(i => ({ name: i.category, value: i.contract }));
+  const total = cats.reduce((s, c) => s + c.value, 0);
+  const style = p.layoutStyle || "bars";
+
+  if (style === "donut") {
+    let acc = 0;
+    const colors = ["#131919", "#a08574", "#c9b59a", "#e2dad4", "#7a6f63"];
+    const segs = cats.map((c, i) => { const start = (acc / total) * 360; acc += c.value; const end = (acc / total) * 360; return `${colors[i % colors.length]} ${start}deg ${end}deg`; }).join(", ");
+    return (
+      <div style={{ ...textStyle, position: "relative", display: "flex", alignItems: "center", gap: 16, height: "100%" }}>
+        {flowBadge}
+        <div style={{ width: 110, height: 110, borderRadius: "50%", background: `conic-gradient(${segs})`, position: "relative", flexShrink: 0 }}>
+          <div style={{ position: "absolute", inset: 22, borderRadius: "50%", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column" }}>
+            <div style={{ fontSize: "0.7em", opacity: 0.6 }}>Total</div><div style={{ fontWeight: 700 }}>{fmtUSD(total)}</div>
+          </div>
+        </div>
+        <div style={{ flex: 1 }}>
+          {cats.map((c, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "2px 0" }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: colors[i % colors.length] }} />{c.name}</span>
+              <span style={{ fontWeight: 600 }}>{p.showAmounts ? fmtUSD(c.value) : ""}{p.showPercent ? ` ${Math.round((c.value / total) * 100)}%` : ""}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (style === "grouped") {
+    return (
+      <div style={{ ...textStyle, position: "relative", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+        {flowBadge}
+        {cats.map((c, i) => (
+          <div key={i} style={{ background: p.barTrack || "#f7f5f2", padding: "6px 8px", borderRadius: 6 }}>
+            <div style={{ fontWeight: 600 }}>{c.name}</div>
+            <div style={{ color: p.accentColor }}>{fmtUSD(c.value)}{p.showPercent && ` · ${Math.round((c.value / total) * 100)}%`}</div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  // bars (default) or list-with-bars
+  return (
+    <div style={{ ...textStyle, position: "relative" }}>
+      {flowBadge}
+      {cats.map((c, i) => {
+        const pct = (c.value / total) * 100;
+        return (
+          <div key={i} style={{ marginBottom: 6 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2 }}>
+              <span>{c.name}</span>
+              <span style={{ fontWeight: 600 }}>{p.showAmounts && fmtUSD(c.value)}{p.showPercent && ` · ${Math.round(pct)}%`}</span>
+            </div>
+            <div style={{ background: p.barTrack || "#e2dad4", borderRadius: 4, height: 6, overflow: "hidden" }}>
+              <div style={{ background: p.barColor || "#131919", height: "100%", width: `${pct}%`, borderRadius: 4 }} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function BudgetPaymentsPreview({ p, textStyle, flowBadge }: { p: any; textStyle: React.CSSProperties; flowBadge: React.ReactNode }) {
+  const items = SAMPLE_BUDGET_ITEMS.map(i => ({ vendor: i.vendor, due: i.due, amount: i.contract - i.paid, paid: i.contract === i.paid }));
+  const style = p.layoutStyle || "list";
+
+  if (style === "timeline") {
+    return (
+      <div style={{ ...textStyle, position: "relative", paddingLeft: 18 }}>
+        {flowBadge}
+        <div style={{ position: "absolute", left: 5, top: 4, bottom: 4, width: 2, background: "#e2dad4", borderRadius: 2 }} />
+        {items.map((it, i) => (
+          <div key={i} style={{ position: "relative", paddingBottom: 8 }}>
+            <div style={{ position: "absolute", left: -16, top: 3, width: 10, height: 10, borderRadius: "50%", background: it.paid ? p.paidColor : p.accentColor, boxShadow: "0 0 0 2px #fff" }} />
+            <div style={{ display: "flex", justifyContent: "space-between" }}>
+              <span>{it.vendor} <span style={{ opacity: 0.6 }}>· {it.due}</span></span>
+              <span style={{ fontWeight: 600, color: it.paid ? p.paidColor : p.accentColor }}>{it.paid ? "Paid" : fmtUSD(it.amount)}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (style === "table") {
+    return (
+      <div style={{ ...textStyle, position: "relative" }}>
+        {flowBadge}
+        <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr 0.8fr", background: p.accentColor, color: "#fff", padding: "5px 8px", fontWeight: 600 }}>
+          <div>Vendor</div><div>Due</div><div style={{ textAlign: "right" }}>Amount</div><div style={{ textAlign: "right" }}>Status</div>
+        </div>
+        {items.map((it, i) => (
+          <div key={i} style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr 0.8fr", padding: "5px 8px", borderBottom: "1px solid rgba(0,0,0,0.06)" }}>
+            <div>{it.vendor}</div><div>{it.due}</div><div style={{ textAlign: "right" }}>{fmtUSD(it.amount)}</div>
+            <div style={{ textAlign: "right", color: it.paid ? p.paidColor : p.accentColor, fontWeight: 600 }}>{it.paid ? "Paid" : "Due"}</div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (style === "cards") {
+    return (
+      <div style={{ ...textStyle, position: "relative", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+        {flowBadge}
+        {items.map((it, i) => (
+          <div key={i} style={{ borderLeft: `3px solid ${it.paid ? p.paidColor : p.accentColor}`, background: "#f7f5f2", padding: "6px 8px", borderRadius: 6 }}>
+            <div style={{ fontWeight: 600 }}>{it.vendor}</div>
+            <div style={{ display: "flex", justifyContent: "space-between" }}><span style={{ opacity: 0.6 }}>{it.due}</span><span style={{ fontWeight: 600 }}>{it.paid ? "Paid" : fmtUSD(it.amount)}</span></div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  // list (default)
+  return (
+    <div style={{ ...textStyle, position: "relative" }}>
+      {flowBadge}
+      {items.map((it, i) => (
+        <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "4px 0", borderBottom: "1px dashed rgba(0,0,0,0.1)" }}>
+          <span>{it.vendor} <span style={{ opacity: 0.6 }}>· {it.due}</span></span>
+          <span style={{ fontWeight: 600, color: it.paid ? p.paidColor : p.accentColor }}>{it.paid ? "Paid" : fmtUSD(it.amount)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 const FONT_FAMILIES = [
   { label: "Inter (Sans)", value: "Inter, sans-serif" },
   { label: "Helvetica", value: "Helvetica, Arial, sans-serif" },
@@ -896,7 +1187,7 @@ function Inspector({ element, onPatch, onProps, onDelete, onDuplicate, onReorder
 }) {
   const def = PALETTE.find(p => p.type === element.type);
   const p = element.props;
-  const isText = ["header", "event_title", "event_date", "sunset_time", "page_numbers", "rich_text", "itinerary_list", "contacts_vendors", "contacts_party", "planner_details", "internal_notes"].includes(element.type);
+  const isText = ["header", "event_title", "event_date", "sunset_time", "page_numbers", "rich_text", "itinerary_list", "contacts_vendors", "contacts_party", "planner_details", "internal_notes", "budget_summary", "budget_line_items", "budget_categories", "budget_payments"].includes(element.type);
   const isShape = ["rect", "circle", "line"].includes(element.type);
   const hasBox = !["line"].includes(element.type) && !isShape;
 
@@ -1031,6 +1322,83 @@ function Inspector({ element, onPatch, onProps, onDelete, onDuplicate, onReorder
           )}
           {isShape && (
             <div className="text-[11px] text-muted-foreground">Shapes have no content. Customize fill, stroke, and effects in the Style and Effects tabs.</div>
+          )}
+          {element.type === "budget_summary" && (
+            <div className="space-y-2">
+              <Field label="Layout style">
+                <Select value={p.layoutStyle ?? "tiles"} onValueChange={(v) => onProps({ layoutStyle: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="tiles">Tiles</SelectItem>
+                    <SelectItem value="banner">Banner</SelectItem>
+                    <SelectItem value="bordered">Bordered</SelectItem>
+                    <SelectItem value="compact">Compact list</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <SectionTitle>Show metrics</SectionTitle>
+              {[["showBudget","Total budget"],["showSpent","Spent"],["showRemaining","Remaining"],["showPercent","% used"]].map(([k,l])=>(
+                <Toggle key={k} label={l} checked={!!p[k]} onChange={(v)=>onProps({[k]:v})} />
+              ))}
+              <Color label="Accent" value={p.accentColor ?? "#131919"} onChange={(v)=>onProps({accentColor:v})} />
+              <Color label="Tile background" value={p.tileBg ?? "#f7f5f2"} onChange={(v)=>onProps({tileBg:v})} />
+              <Num label="Tile radius" value={p.tileRadius} onChange={(v)=>onProps({tileRadius:v})} />
+            </div>
+          )}
+          {element.type === "budget_line_items" && (
+            <div className="space-y-2">
+              <Field label="Layout style">
+                <Select value={p.layoutStyle ?? "table"} onValueChange={(v) => onProps({ layoutStyle: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="table">Modern Table</SelectItem>
+                    <SelectItem value="striped">Striped List</SelectItem>
+                    <SelectItem value="cards">Cards</SelectItem>
+                    <SelectItem value="compact">Compact</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <SectionTitle>Show columns</SectionTitle>
+              {[["showCategory","Category"],["showVendor","Vendor"],["showContract","Contract"],["showPaid","Paid"],["showBalance","Balance"],["showDueDate","Due date"]].map(([k,l])=>(
+                <Toggle key={k} label={l} checked={!!p[k]} onChange={(v)=>onProps({[k]:v})} />
+              ))}
+            </div>
+          )}
+          {element.type === "budget_categories" && (
+            <div className="space-y-2">
+              <Field label="Layout style">
+                <Select value={p.layoutStyle ?? "bars"} onValueChange={(v) => onProps({ layoutStyle: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="bars">Bars</SelectItem>
+                    <SelectItem value="donut">Donut chart</SelectItem>
+                    <SelectItem value="grouped">Grouped tiles</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Toggle label="Show amounts" checked={!!p.showAmounts} onChange={(v)=>onProps({showAmounts:v})} />
+              <Toggle label="Show percent" checked={!!p.showPercent} onChange={(v)=>onProps({showPercent:v})} />
+              <Color label="Bar color" value={p.barColor ?? "#131919"} onChange={(v)=>onProps({barColor:v})} />
+              <Color label="Bar track" value={p.barTrack ?? "#e2dad4"} onChange={(v)=>onProps({barTrack:v})} />
+            </div>
+          )}
+          {element.type === "budget_payments" && (
+            <div className="space-y-2">
+              <Field label="Layout style">
+                <Select value={p.layoutStyle ?? "list"} onValueChange={(v) => onProps({ layoutStyle: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="list">List</SelectItem>
+                    <SelectItem value="timeline">Timeline</SelectItem>
+                    <SelectItem value="table">Table</SelectItem>
+                    <SelectItem value="cards">Cards</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Color label="Accent (due)" value={p.accentColor ?? "#131919"} onChange={(v)=>onProps({accentColor:v})} />
+              <Color label="Paid color" value={p.paidColor ?? "#16a34a"} onChange={(v)=>onProps({paidColor:v})} />
+              <Color label="Overdue color" value={p.overdueColor ?? "#dc2626"} onChange={(v)=>onProps({overdueColor:v})} />
+            </div>
           )}
         </TabsContent>
 

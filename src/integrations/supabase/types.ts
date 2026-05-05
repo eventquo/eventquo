@@ -971,6 +971,50 @@ export type Database = {
           },
         ]
       }
+      budget_report_designs: {
+        Row: {
+          canvas: Json
+          created_at: string
+          created_by: string | null
+          id: string
+          is_default: boolean
+          is_industry: boolean
+          name: string
+          org_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          canvas?: Json
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_default?: boolean
+          is_industry?: boolean
+          name: string
+          org_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          canvas?: Json
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_default?: boolean
+          is_industry?: boolean
+          name?: string
+          org_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_report_designs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bug_reports: {
         Row: {
           admin_description: string | null
