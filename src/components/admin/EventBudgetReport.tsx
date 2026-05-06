@@ -46,6 +46,47 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
   const [savingTodo, setSavingTodo] = useState(false);
   const [existingTodoVendors, setExistingTodoVendors] = useState<Set<string>>(new Set());
   const printRef = useRef<HTMLDivElement>(null);
+  const [designs, setDesigns] = useState<Array<{ id: string; name: string; is_default: boolean }>>([]);
+  const [selectedDesignId, setSelectedDesignId] = useState<string>("");
+  const [generatingPdf, setGeneratingPdf] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    (async () => {
+      const { data } = await (supabase.from("budget_report_designs" as any) as any)
+        .select("id, name, is_default")
+        .order("is_default", { ascending: false })
+        .order("updated_at", { ascending: false });
+      const list = ((data as any[]) || []) as Array<{ id: string; name: string; is_default: boolean }>;
+      setDesigns(list);
+      setSelectedDesignId(prev => prev || list.find(d => d.is_default)?.id || "");
+    })();
+  }, [open]);
+
+  const handleDownloadPdf = async () => {
+    setGeneratingPdf(true);
+    try {
+      const res = await supabase.functions.invoke("generate-budget-report-pdf", {
+        body: { tripId, designId: selectedDesignId || null },
+      });
+      if (res.error) throw new Error(res.error.message);
+      const html = (res.data as any)?.html;
+      if (!html) throw new Error("No PDF content returned");
+      const blob = new Blob([html], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to generate PDF");
+    }
+    setGeneratingPdf(false);
+  };
 
   const handlePrint = () => {
     if (!printRef.current) return;
@@ -204,9 +245,30 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
               <TrendingUp className="w-5 h-5 text-primary" /> Event Budget Report
             </SheetTitle>
             {!loading && rows.length > 0 && (
-              <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handlePrint}>
-                <Printer className="h-3.5 w-3.5" /> Print / PDF
-              </Button>
+              <div className="flex items-center gap-1.5">
+                {designs.length > 0 && (
+                  <Select value={selectedDesignId || "__default__"} onValueChange={(v) => setSelectedDesignId(v === "__default__" ? "" : v)}>
+                    <SelectTrigger className="h-8 text-xs w-[140px]">
+                      <SelectValue placeholder="Template" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__default__">Default layout</SelectItem>
+                      {designs.map(d => (
+                        <SelectItem key={d.id} value={d.id}>
+                          {d.name}{d.is_default ? " ★" : ""}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handleDownloadPdf} disabled={generatingPdf}>
+                  {generatingPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                  Budget PDF
+                </Button>
+                <Button size="sm" variant="ghost" className="gap-1.5 text-xs" onClick={handlePrint}>
+                  <Printer className="h-3.5 w-3.5" />
+                </Button>
+              </div>
             )}
           </div>
           <p className="text-sm text-muted-foreground">{tripName}</p>
