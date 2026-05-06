@@ -245,9 +245,30 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
               <TrendingUp className="w-5 h-5 text-primary" /> Event Budget Report
             </SheetTitle>
             {!loading && rows.length > 0 && (
-              <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handlePrint}>
-                <Printer className="h-3.5 w-3.5" /> Print / PDF
-              </Button>
+              <div className="flex items-center gap-1.5">
+                {designs.length > 0 && (
+                  <Select value={selectedDesignId || "__default__"} onValueChange={(v) => setSelectedDesignId(v === "__default__" ? "" : v)}>
+                    <SelectTrigger className="h-8 text-xs w-[140px]">
+                      <SelectValue placeholder="Template" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__default__">Default layout</SelectItem>
+                      {designs.map(d => (
+                        <SelectItem key={d.id} value={d.id}>
+                          {d.name}{d.is_default ? " ★" : ""}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                <Button size="sm" variant="outline" className="gap-1.5 text-xs" onClick={handleDownloadPdf} disabled={generatingPdf}>
+                  {generatingPdf ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                  Budget PDF
+                </Button>
+                <Button size="sm" variant="ghost" className="gap-1.5 text-xs" onClick={handlePrint}>
+                  <Printer className="h-3.5 w-3.5" />
+                </Button>
+              </div>
             )}
           </div>
           <p className="text-sm text-muted-foreground">{tripName}</p>
