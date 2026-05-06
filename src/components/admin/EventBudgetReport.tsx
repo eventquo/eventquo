@@ -46,6 +46,47 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
   const [savingTodo, setSavingTodo] = useState(false);
   const [existingTodoVendors, setExistingTodoVendors] = useState<Set<string>>(new Set());
   const printRef = useRef<HTMLDivElement>(null);
+  const [designs, setDesigns] = useState<Array<{ id: string; name: string; is_default: boolean }>>([]);
+  const [selectedDesignId, setSelectedDesignId] = useState<string>("");
+  const [generatingPdf, setGeneratingPdf] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    (async () => {
+      const { data } = await (supabase.from("budget_report_designs" as any) as any)
+        .select("id, name, is_default")
+        .order("is_default", { ascending: false })
+        .order("updated_at", { ascending: false });
+      const list = ((data as any[]) || []) as Array<{ id: string; name: string; is_default: boolean }>;
+      setDesigns(list);
+      setSelectedDesignId(prev => prev || list.find(d => d.is_default)?.id || "");
+    })();
+  }, [open]);
+
+  const handleDownloadPdf = async () => {
+    setGeneratingPdf(true);
+    try {
+      const res = await supabase.functions.invoke("generate-budget-report-pdf", {
+        body: { tripId, designId: selectedDesignId || null },
+      });
+      if (res.error) throw new Error(res.error.message);
+      const html = (res.data as any)?.html;
+      if (!html) throw new Error("No PDF content returned");
+      const blob = new Blob([html], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (err: any) {
+      toast.error(err.message || "Failed to generate PDF");
+    }
+    setGeneratingPdf(false);
+  };
 
   const handlePrint = () => {
     if (!printRef.current) return;
