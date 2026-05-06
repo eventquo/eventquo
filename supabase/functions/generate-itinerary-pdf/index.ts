@@ -110,7 +110,10 @@ Deno.serve(async (req) => {
       design = data;
     }
     const designCanvas: any = design?.canvas || null;
-    const designBlockTypes: Set<string> | null = designCanvas?.pages
+    // Support both v1 (pages[].blocks[]) and v2 (template.elements[]) canvas formats
+    const designBlockTypes: Set<string> | null = designCanvas?.template?.elements
+      ? new Set((designCanvas.template.elements as any[]).map((e: any) => e.type))
+      : designCanvas?.pages
       ? new Set(designCanvas.pages.flatMap((p: any) => (p.blocks || []).map((b: any) => b.type)))
       : null;
     const designSettings = designCanvas?.settings || {};
