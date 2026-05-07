@@ -42,6 +42,7 @@ const SOURCES = [
 ];
 
 export default function AdminMigrationDashboard() {
+  const extensionZipPath = "/eventquo-migrator-1.0.1.zip";
   const { orgId } = useOrgId();
   const { user, role } = useAuth();
   const [activeRun, setActiveRun] = useState<MigrationRun | null>(null);
@@ -132,7 +133,7 @@ export default function AdminMigrationDashboard() {
   };
 
   const downloadExtension = () => {
-    fetch("/eventquo-migrator.zip")
+    fetch(`${extensionZipPath}?t=1.0.1`)
       .then((res) => {
         if (!res.ok) throw new Error(`Download failed: ${res.status}`);
         return res.blob();
@@ -140,7 +141,7 @@ export default function AdminMigrationDashboard() {
       .then((blob) => {
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = "eventquo-migrator.zip";
+        a.download = "eventquo-migrator-1.0.1.zip";
         a.click();
         URL.revokeObjectURL(a.href);
       })
@@ -254,7 +255,7 @@ export default function AdminMigrationDashboard() {
                   <Download className="h-4 w-4" /> Install the browser extension
                 </div>
                 <ol className="ml-5 list-decimal space-y-1 text-sm text-muted-foreground">
-                  <li>Click the button below to download the ZIP.</li>
+                  <li>Click the button below to download the v1.0.1 ZIP.</li>
                   <li>Unzip the file somewhere you'll remember.</li>
                   <li>
                     Open <code className="rounded bg-background px-1">chrome://extensions</code> in
@@ -268,7 +269,7 @@ export default function AdminMigrationDashboard() {
                   <li>Navigate to your old CRM's contact list and hit "Start Migration".</li>
                 </ol>
                 <Button onClick={downloadExtension} variant="default">
-                  <Download className="mr-2 h-4 w-4" /> Download Extension
+                  <Download className="mr-2 h-4 w-4" /> Download Extension 1.0.1
                 </Button>
               </div>
 
