@@ -295,7 +295,9 @@
   }
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-    if (msg?.type === "START_SCRAPE") {
+    if (msg?.type === "PING") {
+      sendResponse({ ok: true, source: detectSource(), href: location.href });
+    } else if (msg?.type === "START_SCRAPE") {
       if (scraping) {
         sendResponse({ ok: false, error: "already running" });
         return;

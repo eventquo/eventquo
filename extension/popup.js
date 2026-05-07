@@ -33,6 +33,24 @@ async function refresh() {
   }
 }
 
+async function ensureContentScriptReady(tabId) {
+  try {
+    const pong = await chrome.tabs.sendMessage(tabId, { type: "PING" });
+    return !!pong?.ok;
+  } catch (_) {
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId },
+        files: ["content.js"],
+      });
+      const pong = await chrome.tabs.sendMessage(tabId, { type: "PING" });
+      return !!pong?.ok;
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
 connectBtn.addEventListener("click", async () => {
   const token = tokenInput.value.trim();
   if (!token) {
@@ -73,14 +91,37 @@ startBtn.addEventListener("click", async () => {
   if (!tab?.id) return;
   const modeSel = document.getElementById("mode");
   const mode = modeSel.value === "auto" ? null : modeSel.value;
-  chrome.tabs.sendMessage(tab.id, { type: "START_SCRAPE", mode }, (resp) => {
-    if (chrome.runtime.lastError) {
-      statusMsg.textContent =
-        "Open your old CRM (HoneyBook, Dubsado, etc.) in this tab first, then click Start.";
-    } else {
-      statusMsg.textContent = `Scraping started (${resp?.mode || mode || "auto"})…`;
+
+  const host = (() => {
+    try {
+      return new URL(tab.url || "").hostname;
+    } catch {
+      return "";
     }
-  });
+  })();
+  const supportedHosts = ["honeybook.com", "dubsado.com", "aisleplanner.com", "17hats.com"];
+  const isSupportedHost = supportedHosts.some((domain) => host === domain || host.endsWith(`.${domain}`));
+
+  if (!isSupportedHost) {
+    statusMsg.textContent =
+      "Open a supported CRM tab first (HoneyBook, Dubsado, Aisle Planner, or 17hats), then click Start.";
+    return;
+  }
+
+  const ready = await ensureContentScriptReady(tab.id);
+  if (!ready) {
+    statusMsg.textContent =
+      "This CRM page blocks the migrator on the current screen. Open the main app page inside that CRM, then click Start.";
+    return;
+  }
+
+  try {
+    const resp = await chrome.tabs.sendMessage(tab.id, { type: "START_SCRAPE", mode });
+    statusMsg.textContent = `Scraping started (${resp?.mode || mode || "auto"})…`;
+  } catch (_) {
+    statusMsg.textContent =
+      "Couldn’t start on this tab. Try the CRM’s main contacts/projects page and click Start again.";
+  }
 });
 
 stopBtn.addEventListener("click", async () => {
