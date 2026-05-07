@@ -99,12 +99,19 @@ startBtn.addEventListener("click", async () => {
       return "";
     }
   })();
-  const supportedHosts = ["honeybook.com", "dubsado.com", "aisleplanner.com", "17hats.com"];
+  const supportedHosts = [
+    "honeybook.com",
+    "dubsado.com",
+    "aisleplanner.com",
+    "17hats.com",
+    "planningpod.com",
+    "planningpodapp.com",
+  ];
   const isSupportedHost = supportedHosts.some((domain) => host === domain || host.endsWith(`.${domain}`));
 
   if (!isSupportedHost) {
     statusMsg.textContent =
-      "Open a supported CRM tab first (HoneyBook, Dubsado, Aisle Planner, or 17hats), then click Start.";
+      "Open a supported CRM tab first (HoneyBook, Dubsado, Aisle Planner, 17hats, or PlanningPod), then click Start.";
     return;
   }
 
