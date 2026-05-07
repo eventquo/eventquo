@@ -9,7 +9,9 @@
     "https://*.dubsado.com/*",
     "https://*.aisleplanner.com/*",
     "https://*.17hats.com/*",
+    "https://planningpod.com/*",
     "https://*.planningpod.com/*",
+    "https://planningpodapp.com/*",
     "https://*.planningpodapp.com/*",
     "https://wbidlizbdvoqneagxddb.supabase.co/*"
   ],
@@ -27,7 +29,9 @@
         "https://*.dubsado.com/*",
         "https://*.aisleplanner.com/*",
         "https://*.17hats.com/*",
+        "https://planningpod.com/*",
         "https://*.planningpod.com/*",
+        "https://planningpodapp.com/*",
         "https://*.planningpodapp.com/*"
       ],
       "js": ["content.js"],
