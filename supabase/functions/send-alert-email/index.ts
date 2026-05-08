@@ -35,6 +35,18 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
+    // Skip entirely if org has paused automated emails
+    const { data: orgRow } = await supabaseAdmin
+      .from("organizations")
+      .select("automated_emails_paused")
+      .eq("id", org_id)
+      .maybeSingle();
+    if ((orgRow as any)?.automated_emails_paused) {
+      return new Response(JSON.stringify({ sent: 0, queued: 0, skipped: "automated_emails_paused" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Get all admin users for this org
     const { data: adminRoles } = await supabaseAdmin
       .from("user_roles")
