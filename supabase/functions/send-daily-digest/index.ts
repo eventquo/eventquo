@@ -74,11 +74,15 @@ Deno.serve(async (req) => {
     const orgIds = [...new Set(items.map((i) => i.org_id))];
     const { data: orgs } = await supabaseAdmin
       .from("organizations")
-      .select("id, name")
+      .select("id, name, automated_emails_paused")
       .in("id", orgIds);
 
     const orgMap: Record<string, string> = {};
-    (orgs || []).forEach((o) => { orgMap[o.id] = o.name; });
+    const pausedOrgs = new Set<string>();
+    (orgs || []).forEach((o: any) => {
+      orgMap[o.id] = o.name;
+      if (o.automated_emails_paused) pausedOrgs.add(o.id);
+    });
 
     let sent = 0;
     const processedIds: string[] = [];
