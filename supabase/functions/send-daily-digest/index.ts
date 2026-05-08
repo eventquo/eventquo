@@ -97,8 +97,15 @@ Deno.serve(async (req) => {
         continue;
       }
 
+      // Skip and discard digest items for paused orgs
+      const filteredItems = userItems.filter((i) => !pausedOrgs.has(i.org_id));
+      if (filteredItems.length === 0) {
+        processedIds.push(...userItems.map((i) => i.id));
+        continue;
+      }
+
       // Use first org name for branding
-      const orgName = orgMap[userItems[0].org_id] || "EventQuo";
+      const orgName = orgMap[filteredItems[0].org_id] || "EventQuo";
       const greeting = profile.full_name
         ? `Hi ${profile.full_name.split(" ")[0]},`
         : "Hi,";
