@@ -1355,6 +1355,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   // === CSV IMPORT ===
   const CSV_FIELDS = [
     { key: "title", label: "Title", required: true },
+    { key: "item_date", label: "Date" },
     { key: "start_time", label: "Start Time" },
     { key: "end_time", label: "End Time" },
     { key: "description", label: "Description" },
@@ -1362,6 +1363,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     { key: "cost", label: "Cost" },
     { key: "confirmation_number", label: "Confirmation #" },
     { key: "vendor", label: "Vendor Name" },
+    { key: "tags", label: "Tags" },
   ];
 
   const resetCsvImport = () => {
