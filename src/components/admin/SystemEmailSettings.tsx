@@ -53,11 +53,13 @@ export default function SystemEmailSettings() {
   const [settings, setSettings] = useState<Record<string, Setting>>({});
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Definition | null>(null);
+  const [pauseAll, setPauseAll] = useState(false);
+  const [savingPause, setSavingPause] = useState(false);
 
   const load = async () => {
     if (!orgId) return;
     setLoading(true);
-    const [defsRes, settingsRes] = await Promise.all([
+    const [defsRes, settingsRes, orgRes] = await Promise.all([
       supabase
         .from("system_email_definitions")
         .select("*")
