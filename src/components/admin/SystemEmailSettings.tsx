@@ -181,6 +181,34 @@ export default function SystemEmailSettings() {
         </div>
       </div>
 
+      <div className={`rounded-xl border p-4 flex items-start gap-4 ${pauseAll ? "border-amber-300 bg-amber-50/60" : "border-border/60 bg-card"}`}>
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+          <Mail className="h-4 w-4" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-foreground">
+            Pause all automated emails
+          </p>
+          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed max-w-2xl">
+            Use this while migrating data into EventQuo so contacts, clients, vendors,
+            and team members don't receive any "you've been added" or other automated
+            notifications. Planners can still send individual emails and links manually.
+            {pauseAll && (
+              <span className="block mt-1 font-medium text-amber-700">
+                Currently paused — no automated emails will be sent for this account.
+              </span>
+            )}
+          </p>
+        </div>
+        <div className="shrink-0">
+          <Switch
+            checked={pauseAll}
+            disabled={savingPause}
+            onCheckedChange={togglePauseAll}
+          />
+        </div>
+      </div>
+
       {CATEGORY_ORDER.filter((c) => grouped[c]?.length).map((cat) => (
         <section key={cat} className="space-y-3">
           <div className="flex items-center gap-2">
