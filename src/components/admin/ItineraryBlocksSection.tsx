@@ -1355,6 +1355,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   // === CSV IMPORT ===
   const CSV_FIELDS = [
     { key: "title", label: "Title", required: true },
+    { key: "item_date", label: "Date" },
     { key: "start_time", label: "Start Time" },
     { key: "end_time", label: "End Time" },
     { key: "description", label: "Description" },
@@ -1362,6 +1363,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     { key: "cost", label: "Cost" },
     { key: "confirmation_number", label: "Confirmation #" },
     { key: "vendor", label: "Vendor Name" },
+    { key: "tags", label: "Tags" },
   ];
 
   const resetCsvImport = () => {
@@ -1439,10 +1441,23 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
         const vendorName = getVal("vendor");
         const matchedVendorId = vendorName ? (vendorLookup[vendorName.toLowerCase()] || null) : null;
         const costVal = getVal("cost");
+        const tagsVal = getVal("tags");
+        const tagsArr = tagsVal
+          ? tagsVal.split(/[,;]/).map(t => t.trim()).filter(Boolean)
+          : [];
+        const dateVal = getVal("item_date");
+        let normalizedDate: string | null = null;
+        if (dateVal) {
+          const d = new Date(dateVal);
+          if (!isNaN(d.getTime())) {
+            normalizedDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          }
+        }
 
         await (supabase.from("block_events" as any) as any).insert({
           block_id: blockId,
           title,
+          item_date: normalizedDate,
           start_time: getVal("start_time") || null,
           end_time: getVal("end_time") || null,
           description: getVal("description") || null,
@@ -1450,6 +1465,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           cost: costVal ? parseFloat(costVal.replace(/[^0-9.-]/g, "")) || null : null,
           confirmation_number: getVal("confirmation_number") || null,
           vendor_id: matchedVendorId,
+          tags: tagsArr,
           sort_order: existingCount + imported,
         });
         imported++;
