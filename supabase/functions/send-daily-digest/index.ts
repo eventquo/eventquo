@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
       const emailHtml = buildDigestEmailHtml(
         greeting,
         orgName,
-        userItems,
+        filteredItems,
         appUrl
       );
 
