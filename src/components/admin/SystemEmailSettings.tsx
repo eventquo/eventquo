@@ -68,6 +68,11 @@ export default function SystemEmailSettings() {
         .from("system_email_settings")
         .select("*")
         .eq("org_id", orgId),
+      supabase
+        .from("organizations")
+        .select("automated_emails_paused")
+        .eq("id", orgId)
+        .maybeSingle(),
     ]);
 
     if (defsRes.error) {
@@ -81,7 +86,28 @@ export default function SystemEmailSettings() {
       map[row.email_key] = row;
     });
     setSettings(map);
+    setPauseAll(!!(orgRes.data as any)?.automated_emails_paused);
     setLoading(false);
+  };
+
+  const togglePauseAll = async (paused: boolean) => {
+    if (!orgId) return;
+    setSavingPause(true);
+    const { error } = await supabase
+      .from("organizations")
+      .update({ automated_emails_paused: paused } as any)
+      .eq("id", orgId);
+    setSavingPause(false);
+    if (error) {
+      toast.error("Failed to update: " + error.message);
+      return;
+    }
+    setPauseAll(paused);
+    toast.success(
+      paused
+        ? "All automated emails paused. Planners can still send manual emails."
+        : "Automated emails resumed.",
+    );
   };
 
   useEffect(() => {
