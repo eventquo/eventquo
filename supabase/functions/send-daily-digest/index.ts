@@ -74,11 +74,15 @@ Deno.serve(async (req) => {
     const orgIds = [...new Set(items.map((i) => i.org_id))];
     const { data: orgs } = await supabaseAdmin
       .from("organizations")
-      .select("id, name")
+      .select("id, name, automated_emails_paused")
       .in("id", orgIds);
 
     const orgMap: Record<string, string> = {};
-    (orgs || []).forEach((o) => { orgMap[o.id] = o.name; });
+    const pausedOrgs = new Set<string>();
+    (orgs || []).forEach((o: any) => {
+      orgMap[o.id] = o.name;
+      if (o.automated_emails_paused) pausedOrgs.add(o.id);
+    });
 
     let sent = 0;
     const processedIds: string[] = [];
@@ -93,8 +97,15 @@ Deno.serve(async (req) => {
         continue;
       }
 
+      // Skip and discard digest items for paused orgs
+      const filteredItems = userItems.filter((i) => !pausedOrgs.has(i.org_id));
+      if (filteredItems.length === 0) {
+        processedIds.push(...userItems.map((i) => i.id));
+        continue;
+      }
+
       // Use first org name for branding
-      const orgName = orgMap[userItems[0].org_id] || "EventQuo";
+      const orgName = orgMap[filteredItems[0].org_id] || "EventQuo";
       const greeting = profile.full_name
         ? `Hi ${profile.full_name.split(" ")[0]},`
         : "Hi,";
@@ -102,7 +113,7 @@ Deno.serve(async (req) => {
       const emailHtml = buildDigestEmailHtml(
         greeting,
         orgName,
-        userItems,
+        filteredItems,
         appUrl
       );
 

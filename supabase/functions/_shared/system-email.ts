@@ -148,13 +148,16 @@ export async function renderSystemEmail(params: {
 
     const { data: org } = await supabase
       .from("organizations")
-      .select("name, logo_url, brand_color")
+      .select("name, logo_url, brand_color, automated_emails_paused")
       .eq("id", params.org_id)
       .maybeSingle();
     if (org) {
       orgName = org.name || orgName;
       logoUrl = org.logo_url ?? null;
       brandColor = org.brand_color ?? null;
+      if ((org as any).automated_emails_paused) {
+        enabled = false;
+      }
     }
   }
 

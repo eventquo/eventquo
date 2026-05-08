@@ -53,11 +53,13 @@ export default function SystemEmailSettings() {
   const [settings, setSettings] = useState<Record<string, Setting>>({});
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Definition | null>(null);
+  const [pauseAll, setPauseAll] = useState(false);
+  const [savingPause, setSavingPause] = useState(false);
 
   const load = async () => {
     if (!orgId) return;
     setLoading(true);
-    const [defsRes, settingsRes] = await Promise.all([
+    const [defsRes, settingsRes, orgRes] = await Promise.all([
       supabase
         .from("system_email_definitions")
         .select("*")
@@ -66,6 +68,11 @@ export default function SystemEmailSettings() {
         .from("system_email_settings")
         .select("*")
         .eq("org_id", orgId),
+      supabase
+        .from("organizations")
+        .select("automated_emails_paused")
+        .eq("id", orgId)
+        .maybeSingle(),
     ]);
 
     if (defsRes.error) {
@@ -79,7 +86,28 @@ export default function SystemEmailSettings() {
       map[row.email_key] = row;
     });
     setSettings(map);
+    setPauseAll(!!(orgRes.data as any)?.automated_emails_paused);
     setLoading(false);
+  };
+
+  const togglePauseAll = async (paused: boolean) => {
+    if (!orgId) return;
+    setSavingPause(true);
+    const { error } = await supabase
+      .from("organizations")
+      .update({ automated_emails_paused: paused } as any)
+      .eq("id", orgId);
+    setSavingPause(false);
+    if (error) {
+      toast.error("Failed to update: " + error.message);
+      return;
+    }
+    setPauseAll(paused);
+    toast.success(
+      paused
+        ? "All automated emails paused. Planners can still send manual emails."
+        : "Automated emails resumed.",
+    );
   };
 
   useEffect(() => {
@@ -150,6 +178,34 @@ export default function SystemEmailSettings() {
             members receive. Toggle individual emails off, or click <strong>Edit</strong>
             {" "}to override the subject and body. Unedited emails use the default content.
           </p>
+        </div>
+      </div>
+
+      <div className={`rounded-xl border p-4 flex items-start gap-4 ${pauseAll ? "border-amber-300 bg-amber-50/60" : "border-border/60 bg-card"}`}>
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+          <Mail className="h-4 w-4" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-foreground">
+            Pause all automated emails
+          </p>
+          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed max-w-2xl">
+            Use this while migrating data into EventQuo so contacts, clients, vendors,
+            and team members don't receive any "you've been added" or other automated
+            notifications. Planners can still send individual emails and links manually.
+            {pauseAll && (
+              <span className="block mt-1 font-medium text-amber-700">
+                Currently paused — no automated emails will be sent for this account.
+              </span>
+            )}
+          </p>
+        </div>
+        <div className="shrink-0">
+          <Switch
+            checked={pauseAll}
+            disabled={savingPause}
+            onCheckedChange={togglePauseAll}
+          />
         </div>
       </div>
 

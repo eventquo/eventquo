@@ -5315,6 +5315,7 @@ export type Database = {
       }
       organizations: {
         Row: {
+          automated_emails_paused: boolean
           brand_color: string | null
           contact_email: string | null
           contact_phone: string | null
@@ -5351,6 +5352,7 @@ export type Database = {
           wizard_completed_at: string | null
         }
         Insert: {
+          automated_emails_paused?: boolean
           brand_color?: string | null
           contact_email?: string | null
           contact_phone?: string | null
@@ -5387,6 +5389,7 @@ export type Database = {
           wizard_completed_at?: string | null
         }
         Update: {
+          automated_emails_paused?: boolean
           brand_color?: string | null
           contact_email?: string | null
           contact_phone?: string | null
