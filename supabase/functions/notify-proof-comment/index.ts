@@ -49,9 +49,15 @@ serve(async (req) => {
     // Get org info for branding
     const { data: org } = await supabaseAdmin
       .from("organizations")
-      .select("name, contact_email")
+      .select("name, contact_email, automated_emails_paused")
       .eq("id", img.org_id)
       .single();
+
+    if ((org as any)?.automated_emails_paused) {
+      return new Response(JSON.stringify({ skipped: true, reason: "automated_emails_paused" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Determine recipient
     let recipientEmail: string | null = null;
