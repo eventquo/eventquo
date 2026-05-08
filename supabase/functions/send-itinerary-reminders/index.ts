@@ -102,6 +102,7 @@ Deno.serve(async (req) => {
 
       if (r.channel === "email") {
         if (!resendKey) throw new Error("RESEND_API_KEY missing");
+        if (await isOrgAutomatedEmailsPaused(r.org_id, supabase)) { skipped++; continue; }
         for (const to of recipients) {
           const html = `<div style="font-family:Arial,sans-serif;color:#1a1a1a;max-width:560px;margin:auto">
             <h2 style="font-size:18px;margin:0 0 8px">${subject}</h2>
