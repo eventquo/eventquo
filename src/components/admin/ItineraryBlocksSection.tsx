@@ -1129,7 +1129,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const usedVendors = allVendors.filter(v => usedVendorIds.has(v.id));
 
   // Block id -> item_date map (for events without their own date)
-  const blockDateMap = React.useMemo(() => {
+  const blockDateMap = useMemo(() => {
     const m: Record<string, string | null> = {};
     blocks.forEach(b => { m[b.id] = b.item_date || null; });
     return m;
