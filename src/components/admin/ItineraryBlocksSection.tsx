@@ -2286,7 +2286,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
             {/* Notes */}
             <div>
               <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><StickyNote className="w-3 h-3" /> Internal Notes</label>
-              <Textarea placeholder="Private notes for your team…" value={eventForm.notes} onChange={(e) => setEventForm({ ...eventForm, notes: e.target.value })} className="min-h-[50px] text-sm" />
+              <RichTextEditor content={eventForm.notes} onChange={(html) => setEventForm({ ...eventForm, notes: html })} placeholder="Private notes for your team…" compact />
             </div>
 
             {/* Labels */}
