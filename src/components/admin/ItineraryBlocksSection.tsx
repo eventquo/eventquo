@@ -1265,12 +1265,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const handleFlatDragEnd = useCallback(async (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-    const flatEvts = Object.values(events).flat().sort((a, b) => {
-      if (a.start_time && b.start_time) return a.start_time.localeCompare(b.start_time);
-      if (a.start_time) return -1;
-      if (b.start_time) return 1;
-      return a.sort_order - b.sort_order;
-    });
+    const flatEvts = Object.values(events).flat().sort(compareEvents);
     const oldIndex = flatEvts.findIndex(e => e.id === active.id);
     const newIndex = flatEvts.findIndex(e => e.id === over.id);
     if (oldIndex === -1 || newIndex === -1) return;
