@@ -549,6 +549,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       confirmation_number: eventForm.confirmation_number.trim() || null,
       status: eventForm.status || "drafting",
       client_visible: eventForm.client_visible !== false,
+      client_editable: eventForm.client_editable !== false,
     };
 
     let eventId: string;
