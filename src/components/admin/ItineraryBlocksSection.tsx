@@ -40,6 +40,14 @@ const fmt12 = (t?: string | null): string => {
   return `${h12}:${m.toString().padStart(2, "0")} ${period}`;
 };
 
+const fmtDateLong = (d?: string | null): string => {
+  if (!d) return "No date";
+  const [y, mo, da] = d.split("-").map(Number);
+  if (!y || !mo || !da) return d;
+  const date = new Date(y, mo - 1, da);
+  return date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+};
+
 interface Vendor {
   id: string;
   name: string;
