@@ -2022,6 +2022,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                       {/* Actions */}
                                       <div className="flex items-center gap-0.5 shrink-0">
                                         <EventCommentsPopover eventId={ev.id} blockId={block.id} tripId={tripId} orgId={orgId} authorRole="admin" />
+                                        <button onClick={() => toggleEventLock(ev)} className={`transition-colors p-1 rounded-md hover:bg-accent/10 ${ev.client_editable === false ? "text-amber-600" : "text-muted-foreground hover:text-accent"}`} title={ev.client_editable === false ? "Unlock event" : "Lock event"}>
+                                          {ev.client_editable === false ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                                        </button>
                                         <button onClick={() => setRemindersFor({ eventId: ev.id, blockId: block.id, title: ev.title })} className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10" title="Reminders">
                                           <Bell className="w-3 h-3" />
                                         </button>
