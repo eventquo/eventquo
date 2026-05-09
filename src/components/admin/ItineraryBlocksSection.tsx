@@ -526,6 +526,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       tag_ids: eventTags[ev.id] || [],
       status: ev.status || "drafting",
       client_visible: ev.client_visible !== false,
+      client_editable: ev.client_editable !== false,
     });
     setInlineEditEventId(ev.id);
   };
