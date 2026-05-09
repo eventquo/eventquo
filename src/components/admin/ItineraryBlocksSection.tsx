@@ -77,6 +77,7 @@ interface BlockEvent {
   item_date: string | null;
   status?: string | null;
   client_visible?: boolean | null;
+  client_editable?: boolean | null;
   internal_notes?: string | null;
 }
 
