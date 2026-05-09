@@ -1128,13 +1128,29 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const usedVendorIds = new Set(Object.values(eventVendors).flat());
   const usedVendors = allVendors.filter(v => usedVendorIds.has(v.id));
 
-  // Flat view: all events across all blocks, sorted chronologically
-  const allFlatEvents = Object.values(events).flat().sort((a, b) => {
+  // Block id -> item_date map (for events without their own date)
+  const blockDateMap = React.useMemo(() => {
+    const m: Record<string, string | null> = {};
+    blocks.forEach(b => { m[b.id] = b.item_date || null; });
+    return m;
+  }, [blocks]);
+
+  const eventEffectiveDate = (e: BlockEvent): string => e.item_date || blockDateMap[e.block_id] || "";
+
+  const compareEvents = (a: BlockEvent, b: BlockEvent) => {
+    const da = eventEffectiveDate(a);
+    const db = eventEffectiveDate(b);
+    if (da && db && da !== db) return da.localeCompare(db);
+    if (da && !db) return -1;
+    if (!da && db) return 1;
     if (a.start_time && b.start_time) return a.start_time.localeCompare(b.start_time);
     if (a.start_time) return -1;
     if (b.start_time) return 1;
     return a.sort_order - b.sort_order;
-  });
+  };
+
+  // Flat view: all events across all blocks, sorted by date then time
+  const allFlatEvents = Object.values(events).flat().sort(compareEvents);
 
   // Get or create a default block for flat mode
   const getOrCreateDefaultBlock = async (): Promise<string> => {
