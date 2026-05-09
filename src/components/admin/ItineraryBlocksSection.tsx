@@ -498,6 +498,20 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   };
 
   // Event CRUD
+  const toggleEventLock = async (ev: BlockEvent) => {
+    const newLocked = ev.client_editable === false ? true : false; // newLocked=true means now locked
+    const newEditable = !newLocked;
+    await (supabase.from("block_events" as any) as any).update({ client_editable: newEditable }).eq("id", ev.id);
+    setEvents(prev => {
+      const next = { ...prev };
+      if (next[ev.block_id]) {
+        next[ev.block_id] = next[ev.block_id].map(e => e.id === ev.id ? { ...e, client_editable: newEditable } : e);
+      }
+      return next;
+    });
+    toast.success(newLocked ? "Event locked" : "Event unlocked");
+  };
+
   const resetEventForm = () => {
     setEventForm({ title: "", start_time: "", end_time: "", vendor_ids: [], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [], status: "drafting", client_visible: true, client_editable: true });
     setCreatingServiceVendor(false);
