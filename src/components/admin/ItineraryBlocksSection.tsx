@@ -2265,15 +2265,6 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Status</label>
-                <Select value={eventForm.status} onValueChange={(v) => setEventForm({ ...eventForm, status: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {STATUS_OPTIONS.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Client visibility</label>
                 <button
                   type="button"
@@ -2281,6 +2272,16 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                   className={`h-10 w-full rounded-md border text-sm flex items-center justify-center gap-2 transition-colors ${eventForm.client_visible ? "bg-primary/10 border-primary text-primary" : "bg-muted border-border text-muted-foreground"}`}
                 >
                   {eventForm.client_visible ? <><Eye className="w-4 h-4" /> Visible to client</> : <><EyeOff className="w-4 h-4" /> Hidden from client</>}
+                </button>
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Lock</label>
+                <button
+                  type="button"
+                  onClick={() => setEventForm({ ...eventForm, client_editable: !eventForm.client_editable })}
+                  className={`h-10 w-full rounded-md border text-sm flex items-center justify-center gap-2 transition-colors ${eventForm.client_editable ? "bg-muted border-border text-muted-foreground" : "bg-amber-500/10 border-amber-500/40 text-amber-700 dark:text-amber-400"}`}
+                >
+                  {eventForm.client_editable ? <><Unlock className="w-4 h-4" /> Unlocked</> : <><Lock className="w-4 h-4" /> Locked</>}
                 </button>
               </div>
             </div>
