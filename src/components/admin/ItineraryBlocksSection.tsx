@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
@@ -19,7 +19,7 @@ import CreateItineraryDialog from "./CreateItineraryDialog";
 import RichTextEditor from "./RichTextEditor";
 import EventCommentsPopover from "./EventCommentsPopover";
 import EventRemindersDialog from "./EventRemindersDialog";
-import { Sparkles, Eye, EyeOff, Bell } from "lucide-react";
+import { Sparkles, Eye, EyeOff, Bell, Lock, Unlock } from "lucide-react";
 
 const STATUS_OPTIONS = [
   { value: "drafting", label: "Drafting", color: "#94a3b8", bg: "rgba(148,163,184,0.15)" },
@@ -38,6 +38,14 @@ const fmt12 = (t?: string | null): string => {
   const period = h >= 12 ? "PM" : "AM";
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${m.toString().padStart(2, "0")} ${period}`;
+};
+
+const fmtDateLong = (d?: string | null): string => {
+  if (!d) return "No date";
+  const [y, mo, da] = d.split("-").map(Number);
+  if (!y || !mo || !da) return d;
+  const date = new Date(y, mo - 1, da);
+  return date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 };
 
 interface Vendor {
@@ -77,6 +85,7 @@ interface BlockEvent {
   item_date: string | null;
   status?: string | null;
   client_visible?: boolean | null;
+  client_editable?: boolean | null;
   internal_notes?: string | null;
 }
 
@@ -188,7 +197,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   // Event form
   const [showEventForm, setShowEventForm] = useState<string | null>(null); // block_id
   const [editingEvent, setEditingEvent] = useState<BlockEvent | null>(null);
-  const [eventForm, setEventForm] = useState({ title: "", start_time: "", end_time: "", vendor_ids: [] as string[], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [] as string[], status: "drafting", client_visible: true });
+  const [eventForm, setEventForm] = useState({ title: "", start_time: "", end_time: "", vendor_ids: [] as string[], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [] as string[], status: "drafting", client_visible: true, client_editable: true });
   const [creatingServiceVendor, setCreatingServiceVendor] = useState(false);
   const [newServiceVendor, setNewServiceVendor] = useState({ name: "", category: "" });
 
@@ -497,8 +506,22 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   };
 
   // Event CRUD
+  const toggleEventLock = async (ev: BlockEvent) => {
+    const newLocked = ev.client_editable === false ? true : false; // newLocked=true means now locked
+    const newEditable = !newLocked;
+    await (supabase.from("block_events" as any) as any).update({ client_editable: newEditable }).eq("id", ev.id);
+    setEvents(prev => {
+      const next = { ...prev };
+      if (next[ev.block_id]) {
+        next[ev.block_id] = next[ev.block_id].map(e => e.id === ev.id ? { ...e, client_editable: newEditable } : e);
+      }
+      return next;
+    });
+    toast.success(newLocked ? "Event locked" : "Event unlocked");
+  };
+
   const resetEventForm = () => {
-    setEventForm({ title: "", start_time: "", end_time: "", vendor_ids: [], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [], status: "drafting", client_visible: true });
+    setEventForm({ title: "", start_time: "", end_time: "", vendor_ids: [], description: "", location_name: "", item_date: "", cost: "", notes: "", confirmation_number: "", tag_ids: [], status: "drafting", client_visible: true, client_editable: true });
     setCreatingServiceVendor(false);
     setNewServiceVendor({ name: "", category: "" });
   };
@@ -525,6 +548,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       tag_ids: eventTags[ev.id] || [],
       status: ev.status || "drafting",
       client_visible: ev.client_visible !== false,
+      client_editable: ev.client_editable !== false,
     });
     setInlineEditEventId(ev.id);
   };
@@ -547,6 +571,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       confirmation_number: eventForm.confirmation_number.trim() || null,
       status: eventForm.status || "drafting",
       client_visible: eventForm.client_visible !== false,
+      client_editable: eventForm.client_editable !== false,
     };
 
     let eventId: string;
@@ -717,18 +742,12 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           <RichTextEditor content={eventForm.description} onChange={(html) => setEventForm({ ...eventForm, description: html })} placeholder="Description…" compact />
         </div>
         {/* Notes */}
-        <Textarea placeholder="Internal notes…" value={eventForm.notes} onChange={(e) => setEventForm({ ...eventForm, notes: e.target.value })} className="min-h-[40px] text-xs" />
-        {/* Status + Client visibility */}
+        <div>
+          <label className="text-[10px] text-muted-foreground mb-1 block">Internal Notes</label>
+          <RichTextEditor content={eventForm.notes} onChange={(html) => setEventForm({ ...eventForm, notes: html })} placeholder="Internal notes…" compact />
+        </div>
+        {/* Client visibility + Lock */}
         <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="text-[10px] text-muted-foreground mb-1 block">Status</label>
-            <Select value={eventForm.status} onValueChange={(v) => setEventForm({ ...eventForm, status: v })}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {STATUS_OPTIONS.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
           <div>
             <label className="text-[10px] text-muted-foreground mb-1 block">Client</label>
             <button
@@ -737,6 +756,16 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
               className={`h-8 w-full rounded-md border text-xs flex items-center justify-center gap-1.5 transition-colors ${eventForm.client_visible ? "bg-primary/10 border-primary text-primary" : "bg-muted border-border text-muted-foreground"}`}
             >
               {eventForm.client_visible ? <><Eye className="w-3 h-3" /> Visible</> : <><EyeOff className="w-3 h-3" /> Hidden</>}
+            </button>
+          </div>
+          <div>
+            <label className="text-[10px] text-muted-foreground mb-1 block">Lock</label>
+            <button
+              type="button"
+              onClick={() => setEventForm({ ...eventForm, client_editable: !eventForm.client_editable })}
+              className={`h-8 w-full rounded-md border text-xs flex items-center justify-center gap-1.5 transition-colors ${eventForm.client_editable ? "bg-muted border-border text-muted-foreground" : "bg-amber-500/10 border-amber-500/40 text-amber-700 dark:text-amber-400"}`}
+            >
+              {eventForm.client_editable ? <><Unlock className="w-3 h-3" /> Unlocked</> : <><Lock className="w-3 h-3" /> Locked</>}
             </button>
           </div>
         </div>
@@ -1122,13 +1151,29 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const usedVendorIds = new Set(Object.values(eventVendors).flat());
   const usedVendors = allVendors.filter(v => usedVendorIds.has(v.id));
 
-  // Flat view: all events across all blocks, sorted chronologically
-  const allFlatEvents = Object.values(events).flat().sort((a, b) => {
+  // Block id -> item_date map (for events without their own date)
+  const blockDateMap = useMemo(() => {
+    const m: Record<string, string | null> = {};
+    blocks.forEach(b => { m[b.id] = b.item_date || null; });
+    return m;
+  }, [blocks]);
+
+  const eventEffectiveDate = (e: BlockEvent): string => e.item_date || blockDateMap[e.block_id] || "";
+
+  const compareEvents = (a: BlockEvent, b: BlockEvent) => {
+    const da = eventEffectiveDate(a);
+    const db = eventEffectiveDate(b);
+    if (da && db && da !== db) return da.localeCompare(db);
+    if (da && !db) return -1;
+    if (!da && db) return 1;
     if (a.start_time && b.start_time) return a.start_time.localeCompare(b.start_time);
     if (a.start_time) return -1;
     if (b.start_time) return 1;
     return a.sort_order - b.sort_order;
-  });
+  };
+
+  // Flat view: all events across all blocks, sorted by date then time
+  const allFlatEvents = Object.values(events).flat().sort(compareEvents);
 
   // Get or create a default block for flat mode
   const getOrCreateDefaultBlock = async (): Promise<string> => {
@@ -1243,12 +1288,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const handleFlatDragEnd = useCallback(async (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-    const flatEvts = Object.values(events).flat().sort((a, b) => {
-      if (a.start_time && b.start_time) return a.start_time.localeCompare(b.start_time);
-      if (a.start_time) return -1;
-      if (b.start_time) return 1;
-      return a.sort_order - b.sort_order;
-    });
+    const flatEvts = Object.values(events).flat().sort(compareEvents);
     const oldIndex = flatEvts.findIndex(e => e.id === active.id);
     const newIndex = flatEvts.findIndex(e => e.id === over.id);
     if (oldIndex === -1 || newIndex === -1) return;
@@ -1681,79 +1721,103 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleFlatDragEnd}>
             <SortableContext items={allFlatEvents.map(e => e.id)} strategy={verticalListSortingStrategy}>
               <div className="divide-y divide-border/60">
-                {allFlatEvents.map((ev) => {
-                  const evVendorIds = eventVendors[ev.id] || [];
-                  const evVendorNames = evVendorIds.map(vid => getVendorName(vid)).filter(Boolean);
-                  const evTagIds = eventTags[ev.id] || [];
-                  const evTagList = evTagIds.map(tid => allTags.find(t => t.id === tid)).filter(Boolean) as EventTagRow[];
-                  return (
-                    <SortableEventRow key={ev.id} id={ev.id}>
-                      <div className="group/event flex items-center gap-2 py-1.5 px-2 hover:bg-muted/30 transition-colors cursor-pointer" onDoubleClick={() => openEditEvent(ev)}>
-                        {showBulkShift && (
-                          <div className="shrink-0"><Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} /></div>
-                        )}
-                        <div className="shrink-0 w-[80px]">
-                          {ev.start_time ? (
-                            <span className="text-[11px] font-mono text-foreground leading-tight">
-                              {fmt12(ev.start_time)}{ev.end_time ? <span className="text-muted-foreground">–<br/>{fmt12(ev.end_time)}</span> : ""}
+                {(() => {
+                  let lastDate: string | null = null;
+                  return allFlatEvents.map((ev) => {
+                    const evVendorIds = eventVendors[ev.id] || [];
+                    const evVendorNames = evVendorIds.map(vid => getVendorName(vid)).filter(Boolean);
+                    const evTagIds = eventTags[ev.id] || [];
+                    const evTagList = evTagIds.map(tid => allTags.find(t => t.id === tid)).filter(Boolean) as EventTagRow[];
+                    const evDate = eventEffectiveDate(ev) || "__none__";
+                    const showDateHeader = evDate !== lastDate;
+                    lastDate = evDate;
+                    return (
+                      <div key={ev.id}>
+                        {showDateHeader && (
+                          <div className="flex items-center gap-2 px-2 py-2 bg-muted/40 border-y border-border sticky top-0 z-[1]">
+                            <Clock className="w-3 h-3 text-accent" />
+                            <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground">
+                              {evDate === "__none__" ? "No date" : fmtDateLong(evDate)}
                             </span>
-                          ) : (
-                            <span className="text-[10px] text-muted-foreground/40">No time</span>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[13px] font-medium text-foreground leading-tight">{ev.title}</span>
-                            {(() => { const m = statusMeta(ev.status); return (
-                              <span className="text-[9px] font-semibold px-1.5 py-px rounded-full" style={{ backgroundColor: m.bg, color: m.color }}>{m.label}</span>
-                            ); })()}
-                            {ev.client_visible === false && (
-                              <span className="text-[9px] inline-flex items-center gap-0.5 text-muted-foreground bg-muted px-1.5 py-px rounded-full" title="Hidden from client"><EyeOff className="w-2 h-2" /></span>
-                            )}
-                            {evVendorNames.map((vn, i) => (
-                              <span key={i} className="inline-flex items-center gap-0.5 text-[9px] font-medium text-accent bg-accent/10 px-1.5 py-px rounded-full">
-                                <User className="w-2 h-2" /> {vn}
-                              </span>
-                            ))}
-                          </div>
-                          {ev.location_name && (
-                            <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2 h-2" /> {ev.location_name}</p>
-                          )}
-                          {ev.description && <div className="text-[11px] text-muted-foreground leading-tight blog-prose" dangerouslySetInnerHTML={{ __html: ev.description }} />}
-                          {ev.file_url && (
-                            <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[9px] text-primary hover:underline mt-0.5">
-                              <Paperclip className="w-2 h-2" /> {ev.file_name || "File"}
-                            </a>
-                          )}
-                        </div>
-                        {/* Labels — far right, color-coded */}
-                        {evTagList.length > 0 && (
-                          <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end max-w-[180px]">
-                            {evTagList.map(tag => (
-                              <span key={tag.id} className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap" style={{ backgroundColor: tag.color + "20", color: tag.color, borderWidth: 1, borderColor: tag.color + "30" }}>
-                                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
-                                {tag.name}
-                              </span>
-                            ))}
                           </div>
                         )}
-                        <div className="flex items-center gap-0 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
-                          <button onClick={(e) => { e.stopPropagation(); openEditEvent(ev); }} className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10" title="Edit">
-                            <Pencil className="w-3 h-3" />
-                          </button>
-                          <label className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10 cursor-pointer" title="Attach file">
-                            <Paperclip className="w-3 h-3" />
-                            <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
-                          </label>
-                          <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-destructive/10">
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
+                        <SortableEventRow id={ev.id}>
+                          <div className="group/event flex items-center gap-2 py-1.5 px-2 hover:bg-muted/30 transition-colors cursor-pointer" onDoubleClick={() => openEditEvent(ev)}>
+                            {showBulkShift && (
+                              <div className="shrink-0"><Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} /></div>
+                            )}
+                            <div className="shrink-0 w-[80px]">
+                              {ev.start_time ? (
+                                <span className="text-[11px] font-mono text-foreground leading-tight">
+                                  {fmt12(ev.start_time)}{ev.end_time ? <span className="text-muted-foreground">–<br/>{fmt12(ev.end_time)}</span> : ""}
+                                </span>
+                              ) : (
+                                <span className="text-[10px] text-muted-foreground/40">No time</span>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[13px] font-medium text-foreground leading-tight">{ev.title}</span>
+                                {ev.client_editable === false && (
+                                  <span className="text-[9px] inline-flex items-center gap-0.5 text-muted-foreground bg-muted px-1.5 py-px rounded-full" title="Locked"><Lock className="w-2 h-2" /></span>
+                                )}
+                                {ev.client_visible === false && (
+                                  <span className="text-[9px] inline-flex items-center gap-0.5 text-muted-foreground bg-muted px-1.5 py-px rounded-full" title="Hidden from client"><EyeOff className="w-2 h-2" /></span>
+                                )}
+                                {evVendorNames.map((vn, i) => (
+                                  <span key={i} className="inline-flex items-center gap-0.5 text-[9px] font-medium text-accent bg-accent/10 px-1.5 py-px rounded-full">
+                                    <User className="w-2 h-2" /> {vn}
+                                  </span>
+                                ))}
+                              </div>
+                              {ev.location_name && (
+                                <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2 h-2" /> {ev.location_name}</p>
+                              )}
+                              {ev.description && <div className="text-[11px] text-muted-foreground leading-tight blog-prose" dangerouslySetInnerHTML={{ __html: ev.description }} />}
+                              {ev.file_url && (
+                                <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[9px] text-primary hover:underline mt-0.5">
+                                  <Paperclip className="w-2 h-2" /> {ev.file_name || "File"}
+                                </a>
+                              )}
+                            </div>
+                            {/* Labels — far right, color-coded */}
+                            {evTagList.length > 0 && (
+                              <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end max-w-[180px]">
+                                {evTagList.map(tag => (
+                                  <span key={tag.id} className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap" style={{ backgroundColor: tag.color + "20", color: tag.color, borderWidth: 1, borderColor: tag.color + "30" }}>
+                                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
+                                    {tag.name}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            <div className="flex items-center gap-0 shrink-0">
+                              <button onClick={(e) => { e.stopPropagation(); toggleEventLock(ev); }} className={`p-1 rounded hover:bg-accent/10 transition-colors ${ev.client_editable === false ? "text-amber-600" : "text-muted-foreground hover:text-accent"}`} title={ev.client_editable === false ? "Unlock event" : "Lock event"}>
+                                {ev.client_editable === false ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                              </button>
+                              <button onClick={(e) => { e.stopPropagation(); setRemindersFor({ eventId: ev.id, blockId: ev.block_id, title: ev.title }); }} className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10 transition-colors" title="Reminders">
+                                <Bell className="w-3 h-3" />
+                              </button>
+                              <div className="flex items-center gap-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
+                                <button onClick={(e) => { e.stopPropagation(); openEditEvent(ev); }} className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10" title="Edit">
+                                  <Pencil className="w-3 h-3" />
+                                </button>
+                                <label className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10 cursor-pointer" title="Attach file">
+                                  <Paperclip className="w-3 h-3" />
+                                  <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
+                                </label>
+                                <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-destructive/10">
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                          {renderInlineEditForm(ev)}
+                        </SortableEventRow>
                       </div>
-                      {renderInlineEditForm(ev)}
-                    </SortableEventRow>
-                  );
-                })}
+                    );
+                  });
+                })()}
               </div>
             </SortableContext>
           </DndContext>
@@ -1915,9 +1979,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                       <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
                                           <span className="text-sm font-medium text-foreground">{ev.title}</span>
-                                          {(() => { const m = statusMeta(ev.status); return (
-                                            <span className="text-[9px] font-semibold px-1.5 py-px rounded-full" style={{ backgroundColor: m.bg, color: m.color }}>{m.label}</span>
-                                          ); })()}
+                                          {ev.client_editable === false && (
+                                            <span className="text-[9px] inline-flex items-center gap-0.5 text-muted-foreground bg-muted px-1.5 py-px rounded-full" title="Locked"><Lock className="w-2.5 h-2.5" /></span>
+                                          )}
                                           {ev.client_visible === false && (
                                             <span className="text-[9px] inline-flex items-center gap-0.5 text-muted-foreground bg-muted px-1.5 py-px rounded-full" title="Hidden from client"><EyeOff className="w-2.5 h-2.5" /></span>
                                           )}
@@ -1958,6 +2022,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                       {/* Actions */}
                                       <div className="flex items-center gap-0.5 shrink-0">
                                         <EventCommentsPopover eventId={ev.id} blockId={block.id} tripId={tripId} orgId={orgId} authorRole="admin" />
+                                        <button onClick={() => toggleEventLock(ev)} className={`transition-colors p-1 rounded-md hover:bg-accent/10 ${ev.client_editable === false ? "text-amber-600" : "text-muted-foreground hover:text-accent"}`} title={ev.client_editable === false ? "Unlock event" : "Lock event"}>
+                                          {ev.client_editable === false ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                                        </button>
                                         <button onClick={() => setRemindersFor({ eventId: ev.id, blockId: block.id, title: ev.title })} className="text-muted-foreground hover:text-accent transition-colors p-1 rounded-md hover:bg-accent/10" title="Reminders">
                                           <Bell className="w-3 h-3" />
                                         </button>
@@ -2233,15 +2300,6 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Status</label>
-                <Select value={eventForm.status} onValueChange={(v) => setEventForm({ ...eventForm, status: v })}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {STATUS_OPTIONS.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Client visibility</label>
                 <button
                   type="button"
@@ -2249,6 +2307,16 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                   className={`h-10 w-full rounded-md border text-sm flex items-center justify-center gap-2 transition-colors ${eventForm.client_visible ? "bg-primary/10 border-primary text-primary" : "bg-muted border-border text-muted-foreground"}`}
                 >
                   {eventForm.client_visible ? <><Eye className="w-4 h-4" /> Visible to client</> : <><EyeOff className="w-4 h-4" /> Hidden from client</>}
+                </button>
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Lock</label>
+                <button
+                  type="button"
+                  onClick={() => setEventForm({ ...eventForm, client_editable: !eventForm.client_editable })}
+                  className={`h-10 w-full rounded-md border text-sm flex items-center justify-center gap-2 transition-colors ${eventForm.client_editable ? "bg-muted border-border text-muted-foreground" : "bg-amber-500/10 border-amber-500/40 text-amber-700 dark:text-amber-400"}`}
+                >
+                  {eventForm.client_editable ? <><Unlock className="w-4 h-4" /> Unlocked</> : <><Lock className="w-4 h-4" /> Locked</>}
                 </button>
               </div>
             </div>
@@ -2280,7 +2348,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
             {/* Notes */}
             <div>
               <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><StickyNote className="w-3 h-3" /> Internal Notes</label>
-              <Textarea placeholder="Private notes for your team…" value={eventForm.notes} onChange={(e) => setEventForm({ ...eventForm, notes: e.target.value })} className="min-h-[50px] text-sm" />
+              <RichTextEditor content={eventForm.notes} onChange={(html) => setEventForm({ ...eventForm, notes: html })} placeholder="Private notes for your team…" compact />
             </div>
 
             {/* Labels */}
