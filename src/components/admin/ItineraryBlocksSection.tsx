@@ -720,7 +720,10 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           <RichTextEditor content={eventForm.description} onChange={(html) => setEventForm({ ...eventForm, description: html })} placeholder="Description…" compact />
         </div>
         {/* Notes */}
-        <Textarea placeholder="Internal notes…" value={eventForm.notes} onChange={(e) => setEventForm({ ...eventForm, notes: e.target.value })} className="min-h-[40px] text-xs" />
+        <div>
+          <label className="text-[10px] text-muted-foreground mb-1 block">Internal Notes</label>
+          <RichTextEditor content={eventForm.notes} onChange={(html) => setEventForm({ ...eventForm, notes: html })} placeholder="Internal notes…" compact />
+        </div>
         {/* Status + Client visibility */}
         <div className="grid grid-cols-2 gap-2">
           <div>
