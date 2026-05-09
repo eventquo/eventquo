@@ -1721,79 +1721,103 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleFlatDragEnd}>
             <SortableContext items={allFlatEvents.map(e => e.id)} strategy={verticalListSortingStrategy}>
               <div className="divide-y divide-border/60">
-                {allFlatEvents.map((ev) => {
-                  const evVendorIds = eventVendors[ev.id] || [];
-                  const evVendorNames = evVendorIds.map(vid => getVendorName(vid)).filter(Boolean);
-                  const evTagIds = eventTags[ev.id] || [];
-                  const evTagList = evTagIds.map(tid => allTags.find(t => t.id === tid)).filter(Boolean) as EventTagRow[];
-                  return (
-                    <SortableEventRow key={ev.id} id={ev.id}>
-                      <div className="group/event flex items-center gap-2 py-1.5 px-2 hover:bg-muted/30 transition-colors cursor-pointer" onDoubleClick={() => openEditEvent(ev)}>
-                        {showBulkShift && (
-                          <div className="shrink-0"><Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} /></div>
-                        )}
-                        <div className="shrink-0 w-[80px]">
-                          {ev.start_time ? (
-                            <span className="text-[11px] font-mono text-foreground leading-tight">
-                              {fmt12(ev.start_time)}{ev.end_time ? <span className="text-muted-foreground">–<br/>{fmt12(ev.end_time)}</span> : ""}
+                {(() => {
+                  let lastDate: string | null = null;
+                  return allFlatEvents.map((ev) => {
+                    const evVendorIds = eventVendors[ev.id] || [];
+                    const evVendorNames = evVendorIds.map(vid => getVendorName(vid)).filter(Boolean);
+                    const evTagIds = eventTags[ev.id] || [];
+                    const evTagList = evTagIds.map(tid => allTags.find(t => t.id === tid)).filter(Boolean) as EventTagRow[];
+                    const evDate = eventEffectiveDate(ev) || "__none__";
+                    const showDateHeader = evDate !== lastDate;
+                    lastDate = evDate;
+                    return (
+                      <div key={ev.id}>
+                        {showDateHeader && (
+                          <div className="flex items-center gap-2 px-2 py-2 bg-muted/40 border-y border-border sticky top-0 z-[1]">
+                            <Clock className="w-3 h-3 text-accent" />
+                            <span className="text-[11px] font-semibold uppercase tracking-wide text-foreground">
+                              {evDate === "__none__" ? "No date" : fmtDateLong(evDate)}
                             </span>
-                          ) : (
-                            <span className="text-[10px] text-muted-foreground/40">No time</span>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[13px] font-medium text-foreground leading-tight">{ev.title}</span>
-                            {ev.client_editable === false && (
-                              <span className="text-[9px] inline-flex items-center gap-0.5 text-muted-foreground bg-muted px-1.5 py-px rounded-full" title="Locked"><Lock className="w-2 h-2" /></span>
-                            )}
-                            {ev.client_visible === false && (
-                              <span className="text-[9px] inline-flex items-center gap-0.5 text-muted-foreground bg-muted px-1.5 py-px rounded-full" title="Hidden from client"><EyeOff className="w-2 h-2" /></span>
-                            )}
-                            {evVendorNames.map((vn, i) => (
-                              <span key={i} className="inline-flex items-center gap-0.5 text-[9px] font-medium text-accent bg-accent/10 px-1.5 py-px rounded-full">
-                                <User className="w-2 h-2" /> {vn}
-                              </span>
-                            ))}
-                          </div>
-                          {ev.location_name && (
-                            <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2 h-2" /> {ev.location_name}</p>
-                          )}
-                          {ev.description && <div className="text-[11px] text-muted-foreground leading-tight blog-prose" dangerouslySetInnerHTML={{ __html: ev.description }} />}
-                          {ev.file_url && (
-                            <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[9px] text-primary hover:underline mt-0.5">
-                              <Paperclip className="w-2 h-2" /> {ev.file_name || "File"}
-                            </a>
-                          )}
-                        </div>
-                        {/* Labels — far right, color-coded */}
-                        {evTagList.length > 0 && (
-                          <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end max-w-[180px]">
-                            {evTagList.map(tag => (
-                              <span key={tag.id} className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap" style={{ backgroundColor: tag.color + "20", color: tag.color, borderWidth: 1, borderColor: tag.color + "30" }}>
-                                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
-                                {tag.name}
-                              </span>
-                            ))}
                           </div>
                         )}
-                        <div className="flex items-center gap-0 shrink-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
-                          <button onClick={(e) => { e.stopPropagation(); openEditEvent(ev); }} className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10" title="Edit">
-                            <Pencil className="w-3 h-3" />
-                          </button>
-                          <label className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10 cursor-pointer" title="Attach file">
-                            <Paperclip className="w-3 h-3" />
-                            <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
-                          </label>
-                          <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-destructive/10">
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
+                        <SortableEventRow id={ev.id}>
+                          <div className="group/event flex items-center gap-2 py-1.5 px-2 hover:bg-muted/30 transition-colors cursor-pointer" onDoubleClick={() => openEditEvent(ev)}>
+                            {showBulkShift && (
+                              <div className="shrink-0"><Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} /></div>
+                            )}
+                            <div className="shrink-0 w-[80px]">
+                              {ev.start_time ? (
+                                <span className="text-[11px] font-mono text-foreground leading-tight">
+                                  {fmt12(ev.start_time)}{ev.end_time ? <span className="text-muted-foreground">–<br/>{fmt12(ev.end_time)}</span> : ""}
+                                </span>
+                              ) : (
+                                <span className="text-[10px] text-muted-foreground/40">No time</span>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[13px] font-medium text-foreground leading-tight">{ev.title}</span>
+                                {ev.client_editable === false && (
+                                  <span className="text-[9px] inline-flex items-center gap-0.5 text-muted-foreground bg-muted px-1.5 py-px rounded-full" title="Locked"><Lock className="w-2 h-2" /></span>
+                                )}
+                                {ev.client_visible === false && (
+                                  <span className="text-[9px] inline-flex items-center gap-0.5 text-muted-foreground bg-muted px-1.5 py-px rounded-full" title="Hidden from client"><EyeOff className="w-2 h-2" /></span>
+                                )}
+                                {evVendorNames.map((vn, i) => (
+                                  <span key={i} className="inline-flex items-center gap-0.5 text-[9px] font-medium text-accent bg-accent/10 px-1.5 py-px rounded-full">
+                                    <User className="w-2 h-2" /> {vn}
+                                  </span>
+                                ))}
+                              </div>
+                              {ev.location_name && (
+                                <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2 h-2" /> {ev.location_name}</p>
+                              )}
+                              {ev.description && <div className="text-[11px] text-muted-foreground leading-tight blog-prose" dangerouslySetInnerHTML={{ __html: ev.description }} />}
+                              {ev.file_url && (
+                                <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[9px] text-primary hover:underline mt-0.5">
+                                  <Paperclip className="w-2 h-2" /> {ev.file_name || "File"}
+                                </a>
+                              )}
+                            </div>
+                            {/* Labels — far right, color-coded */}
+                            {evTagList.length > 0 && (
+                              <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end max-w-[180px]">
+                                {evTagList.map(tag => (
+                                  <span key={tag.id} className="inline-flex items-center gap-0.5 text-[9px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap" style={{ backgroundColor: tag.color + "20", color: tag.color, borderWidth: 1, borderColor: tag.color + "30" }}>
+                                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
+                                    {tag.name}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            <div className="flex items-center gap-0 shrink-0">
+                              <button onClick={(e) => { e.stopPropagation(); toggleEventLock(ev); }} className={`p-1 rounded hover:bg-accent/10 transition-colors ${ev.client_editable === false ? "text-amber-600" : "text-muted-foreground hover:text-accent"}`} title={ev.client_editable === false ? "Unlock event" : "Lock event"}>
+                                {ev.client_editable === false ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                              </button>
+                              <button onClick={(e) => { e.stopPropagation(); setRemindersFor({ eventId: ev.id, blockId: ev.block_id, title: ev.title }); }} className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10 transition-colors" title="Reminders">
+                                <Bell className="w-3 h-3" />
+                              </button>
+                              <div className="flex items-center gap-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
+                                <button onClick={(e) => { e.stopPropagation(); openEditEvent(ev); }} className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10" title="Edit">
+                                  <Pencil className="w-3 h-3" />
+                                </button>
+                                <label className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10 cursor-pointer" title="Attach file">
+                                  <Paperclip className="w-3 h-3" />
+                                  <input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(ev.id, f); e.target.value = ""; }} />
+                                </label>
+                                <button onClick={() => deleteEvent(ev.id)} className="text-muted-foreground hover:text-destructive p-1 rounded hover:bg-destructive/10">
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                          {renderInlineEditForm(ev)}
+                        </SortableEventRow>
                       </div>
-                      {renderInlineEditForm(ev)}
-                    </SortableEventRow>
-                  );
-                })}
+                    );
+                  });
+                })()}
               </div>
             </SortableContext>
           </DndContext>
