@@ -2508,6 +2508,36 @@ export type Database = {
           },
         ]
       }
+      event_budget_categories: {
+        Row: {
+          created_at: string
+          id: string
+          is_default: boolean
+          name: string
+          org_id: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          name: string
+          org_id: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          name?: string
+          org_id?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       event_guest_fields: {
         Row: {
           created_at: string
@@ -8122,6 +8152,41 @@ export type Database = {
           },
         ]
       }
+      trip_category_targets: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          target_amount: number
+          trip_id: string
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          target_amount?: number
+          trip_id: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          target_amount?: number
+          trip_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_category_targets_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trip_clients: {
         Row: {
           client_id: string
@@ -8359,45 +8424,54 @@ export type Database = {
       trip_vendors: {
         Row: {
           balance_due_date: string | null
+          category: string | null
           charge_mgmt_fee: boolean
           confirmation_number: string | null
           cost: number | null
           created_at: string
           deposit_amount: number | null
+          estimated_budget: number | null
           extras: number | null
           id: string
+          item_name: string | null
           notes: string | null
           trip_id: string
           updated_at: string
-          vendor_id: string
+          vendor_id: string | null
         }
         Insert: {
           balance_due_date?: string | null
+          category?: string | null
           charge_mgmt_fee?: boolean
           confirmation_number?: string | null
           cost?: number | null
           created_at?: string
           deposit_amount?: number | null
+          estimated_budget?: number | null
           extras?: number | null
           id?: string
+          item_name?: string | null
           notes?: string | null
           trip_id: string
           updated_at?: string
-          vendor_id: string
+          vendor_id?: string | null
         }
         Update: {
           balance_due_date?: string | null
+          category?: string | null
           charge_mgmt_fee?: boolean
           confirmation_number?: string | null
           cost?: number | null
           created_at?: string
           deposit_amount?: number | null
+          estimated_budget?: number | null
           extras?: number | null
           id?: string
+          item_name?: string | null
           notes?: string | null
           trip_id?: string
           updated_at?: string
-          vendor_id?: string
+          vendor_id?: string | null
         }
         Relationships: [
           {
@@ -9675,6 +9749,10 @@ export type Database = {
       }
       rsvp_update: {
         Args: { _email: string; _guest_id: string; _updates: Json }
+        Returns: undefined
+      }
+      seed_default_budget_categories: {
+        Args: { _org_id: string }
         Returns: undefined
       }
       staff_has_trip_access: { Args: { p_trip_id: string }; Returns: boolean }
