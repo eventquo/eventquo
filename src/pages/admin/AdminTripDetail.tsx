@@ -14,7 +14,7 @@ import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, 
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
-import TripVendorsSection from "@/components/admin/TripVendorsSection";
+import EventBudgetSection from "@/components/admin/EventBudgetSection";
 import TripAgreementsSection from "@/components/admin/TripAgreementsSection";
 import TripFormsSection from "@/components/admin/TripFormsSection";
 import { useCardPreferences } from "@/hooks/useCardPreferences";
@@ -46,7 +46,7 @@ const EVENT_CARDS = [
   { key: "event_header", label: "Event Header" },
   { key: "event_todos", label: "Event To-Do List" },
   { key: "event_budget", label: "Event Budget" },
-  { key: "event_vendors", label: "Event Vendors" },
+  
   { key: "day_planner", label: "Itinerary Planner" },
   { key: "agreements", label: "Agreements" },
   { key: "forms", label: "Forms" },
@@ -1143,10 +1143,10 @@ const AdminTripDetail = () => {
       {/* Custom Fields */}
       <CustomFieldsCard entityType="event" entityId={tripId} entityClassification={trip?.event_type_id || undefined} />
 
-      {/* Event Vendors - only show for Wedding Planner persona */}
+      {/* Event Budget - only show for Wedding Planner persona */}
       {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_vendors") && personaConfig.presetName === "PlannerQuo" && (
       <div className="rounded-xl border bg-card p-6">
-        <TripVendorsSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
+        <EventBudgetSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
         <div className="mt-4 pt-4 border-t border-border">
           <Button size="sm" variant="outline" onClick={() => setShowBudgetReport(true)} className="gap-1.5 text-xs w-full sm:w-auto">
             <TrendingUp className="w-3.5 h-3.5" /> Full Budget Report
