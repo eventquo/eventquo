@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
     // ==== Fetch budget data ====
     const { data: tvs } = await serviceClient
       .from("trip_vendors")
-      .select("id, vendor_id, cost, extras, deposit_amount, balance_due_date, charge_mgmt_fee")
+      .select("id, vendor_id, item_name, category, cost, extras, deposit_amount, balance_due_date, charge_mgmt_fee")
       .eq("trip_id", tripId);
 
     let rows: VendorRow[] = [];
@@ -107,10 +107,10 @@ Deno.serve(async (req) => {
         pMap.set(p.trip_vendor_id, (pMap.get(p.trip_vendor_id) || 0) + (Number(p.amount) || 0));
       });
       rows = (tvs as any[]).map((tv) => {
-        const v = vMap.get(tv.vendor_id) as any;
+        const v = tv.vendor_id ? (vMap.get(tv.vendor_id) as any) : null;
         return {
-          vendor_name: v?.name || "Unknown",
-          vendor_category: v?.category || null,
+          vendor_name: tv.item_name || v?.name || "Untitled item",
+          vendor_category: tv.category || v?.category || null,
           contract_price: Number(tv.cost) || 0,
           extras: Number(tv.extras) || 0,
           deposit_amount: Number(tv.deposit_amount) || 0,
