@@ -184,16 +184,18 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
     fetchExistingTodos();
     (async () => {
       const { data: tvs } = await (supabase.from("trip_vendors" as any) as any)
-        .select("id, vendor_id, cost, extras, deposit_amount, balance_due_date, charge_mgmt_fee")
+        .select("id, vendor_id, item_name, category, estimated_budget, cost, extras, deposit_amount, balance_due_date, charge_mgmt_fee")
         .eq("trip_id", tripId);
 
       if (!tvs || tvs.length === 0) { setRows([]); setLoading(false); return; }
 
-      const vendorIds = (tvs as any[]).map((t: any) => t.vendor_id);
+      const vendorIds = (tvs as any[]).map((t: any) => t.vendor_id).filter(Boolean);
       const tvIds = (tvs as any[]).map((t: any) => t.id);
 
       const [{ data: vendors }, { data: payments }] = await Promise.all([
-        supabase.from("vendors").select("id, name, category, vendor_type").in("id", vendorIds),
+        vendorIds.length > 0
+          ? supabase.from("vendors").select("id, name, category, vendor_type").in("id", vendorIds)
+          : Promise.resolve({ data: [] as any[] }),
         (supabase.from("trip_vendor_payments" as any) as any).select("trip_vendor_id, amount").in("trip_vendor_id", tvIds),
       ]);
 
@@ -204,11 +206,11 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
       });
 
       const result: VendorRow[] = (tvs as any[]).map((tv: any) => {
-        const v = vendorMap.get(tv.vendor_id) as any;
+        const v = tv.vendor_id ? (vendorMap.get(tv.vendor_id) as any) : null;
         return {
           tv_id: tv.id,
-          vendor_name: v?.name || "Unknown",
-          vendor_category: v?.category || null,
+          vendor_name: tv.item_name || v?.name || "Untitled item",
+          vendor_category: tv.category || v?.category || null,
           vendor_type: v?.vendor_type || "service",
           contract_price: tv.cost || 0,
           extras: tv.extras || 0,
