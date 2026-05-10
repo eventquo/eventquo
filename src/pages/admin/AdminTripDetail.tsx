@@ -14,7 +14,7 @@ import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, 
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
-import TripVendorsSection from "@/components/admin/TripVendorsSection";
+import EventBudgetSection from "@/components/admin/EventBudgetSection";
 import TripAgreementsSection from "@/components/admin/TripAgreementsSection";
 import TripFormsSection from "@/components/admin/TripFormsSection";
 import { useCardPreferences } from "@/hooks/useCardPreferences";
