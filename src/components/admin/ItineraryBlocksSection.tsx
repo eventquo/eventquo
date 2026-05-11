@@ -1830,6 +1830,14 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                             {(showBulkShift || bulkEditMode) && (
                               <div className="shrink-0"><Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} /></div>
                             )}
+                            <div className="shrink-0 flex items-center gap-0">
+                              <button onClick={(e) => { e.stopPropagation(); toggleEventLock(ev); }} className={`p-1 rounded hover:bg-accent/10 transition-colors ${ev.client_editable === false ? "text-amber-600" : "text-muted-foreground hover:text-accent"}`} title={ev.client_editable === false ? "Unlock event" : "Lock event"}>
+                                {ev.client_editable === false ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+                              </button>
+                              <button onClick={(e) => { e.stopPropagation(); setRemindersFor({ eventId: ev.id, blockId: ev.block_id, title: ev.title }); }} className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10 transition-colors" title="Reminders">
+                                <Bell className="w-3 h-3" />
+                              </button>
+                            </div>
                             <div className="shrink-0 w-[80px]">
                               {ev.start_time ? (
                                 <span className="text-[11px] font-mono text-foreground leading-tight">
