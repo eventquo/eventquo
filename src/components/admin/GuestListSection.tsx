@@ -409,6 +409,35 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
                 )}
               </div>
             ))}
+            <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-foreground flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Group / Plus Ones</p>
+                  <p className="text-[11px] text-muted-foreground">Add additional people in this party. They count toward totals and can be tagged.</p>
+                </div>
+                <Badge variant="secondary" className="text-[10px]">Party of {1 + form.party_members.length}</Badge>
+              </div>
+              {form.party_members.map((m, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <Input
+                    value={m.name}
+                    onChange={e => setForm({ ...form, party_members: form.party_members.map((mm, ii) => ii === i ? { ...mm, name: e.target.value } : mm) })}
+                    placeholder="Member name"
+                    className="flex-1"
+                  />
+                  <Select value={m.category} onValueChange={v => setForm({ ...form, party_members: form.party_members.map((mm, ii) => ii === i ? { ...mm, category: v } : mm) })}>
+                    <SelectTrigger className="w-[130px]"><SelectValue /></SelectTrigger>
+                    <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive shrink-0" onClick={() => setForm({ ...form, party_members: form.party_members.filter((_, ii) => ii !== i) })}>
+                    <X className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              ))}
+              <Button size="sm" variant="outline" className="gap-1.5 w-full" onClick={() => setForm({ ...form, party_members: [...form.party_members, { name: "", category: form.category }] })}>
+                <UserPlus className="w-3.5 h-3.5" /> Add Member
+              </Button>
+            </div>
             <div>
               <label className="text-sm font-medium text-foreground">Notes</label>
               <Textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} rows={2} />
