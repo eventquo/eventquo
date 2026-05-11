@@ -7883,6 +7883,7 @@ export type Database = {
           id: string
           name: string
           org_id: string
+          scope: string
           sort_order: number
           updated_at: string
         }
@@ -7892,6 +7893,7 @@ export type Database = {
           id?: string
           name: string
           org_id: string
+          scope?: string
           sort_order?: number
           updated_at?: string
         }
@@ -7901,6 +7903,7 @@ export type Database = {
           id?: string
           name?: string
           org_id?: string
+          scope?: string
           sort_order?: number
           updated_at?: string
         }
@@ -7923,6 +7926,7 @@ export type Database = {
           id: string
           name: string
           org_id: string
+          scope: string
           updated_at: string
         }
         Insert: {
@@ -7933,6 +7937,7 @@ export type Database = {
           id?: string
           name: string
           org_id: string
+          scope?: string
           updated_at?: string
         }
         Update: {
@@ -7943,6 +7948,7 @@ export type Database = {
           id?: string
           name?: string
           org_id?: string
+          scope?: string
           updated_at?: string
         }
         Relationships: [
