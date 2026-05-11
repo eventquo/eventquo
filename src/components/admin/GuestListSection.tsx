@@ -303,7 +303,21 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
               {guests.map(g => (
                 <TableRow key={g.id} className="group">
                   <TableCell><StatusAvatar name={g.name} status={g.status} /></TableCell>
-                  <TableCell className="font-medium text-foreground">{g.name}</TableCell>
+                  <TableCell className="font-medium text-foreground">
+                    <div className="flex items-center gap-2">
+                      <span>{g.name}</span>
+                      {partySize(g) > 1 && (
+                        <Badge variant="secondary" className="text-[10px] gap-1" title={(g.party_members || []).map(m => `${m.name} (${m.category})`).join(", ")}>
+                          <Users className="w-3 h-3" /> Party of {partySize(g)}
+                        </Badge>
+                      )}
+                    </div>
+                    {partySize(g) > 1 && (g.party_members || []).length > 0 && (
+                      <p className="text-[10px] text-muted-foreground mt-0.5 truncate max-w-[280px]">
+                        + {(g.party_members || []).map(m => m.name).join(", ")}
+                      </p>
+                    )}
+                  </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{g.email || "—"}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className="text-[11px] capitalize gap-1.5">
