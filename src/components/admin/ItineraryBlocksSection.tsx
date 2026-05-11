@@ -2306,64 +2306,14 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
             {/* Labels */}
             <div>
               <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><Tag className="w-3 h-3" /> Labels</label>
-              {eventForm.tag_ids.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mb-2">
-                  {eventForm.tag_ids.map(tid => {
-                    const tag = allTags.find(t => t.id === tid);
-                    if (!tag) return null;
-                    return (
-                      <span key={tid} className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border" style={{ backgroundColor: tag.color + "20", borderColor: tag.color + "40", color: tag.color }}>
-                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tag.color }} />
-                        {tag.name}
-                        <button type="button" onClick={() => setEventForm(prev => ({ ...prev, tag_ids: prev.tag_ids.filter(id => id !== tid) }))} className="hover:opacity-60 ml-0.5">
-                          <X className="w-3 h-3" />
-                        </button>
-                      </span>
-                    );
-                  })}
-                </div>
-              )}
-              {allTags.filter(t => !eventForm.tag_ids.includes(t.id)).length > 0 && (
-                <Select value="" onValueChange={(v) => {
-                  if (v && v !== "none" && !eventForm.tag_ids.includes(v)) {
-                    setEventForm(prev => ({ ...prev, tag_ids: [...prev.tag_ids, v] }));
-                  }
-                }}>
-                  <SelectTrigger className="h-8 text-xs">
-                    <SelectValue placeholder="Add label…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">—</SelectItem>
-                    {allTags.filter(t => !eventForm.tag_ids.includes(t.id)).map(t => (
-                      <SelectItem key={t.id} value={t.id}>
-                        <span className="flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
-                          {t.name}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              {/* Create new label */}
-              <div className="flex items-center gap-1.5 mt-2">
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <button type="button" className="w-6 h-6 rounded-full border border-border shrink-0" style={{ backgroundColor: newLabelColor }} />
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-2" align="start">
-                    <div className="flex flex-wrap gap-1.5">
-                      {LABEL_COLORS.map(c => (
-                        <button key={c} type="button" onClick={() => setNewLabelColor(c)} className={`w-5 h-5 rounded-full border-2 transition-all ${newLabelColor === c ? "border-foreground scale-110" : "border-transparent"}`} style={{ backgroundColor: c }} />
-                      ))}
-                    </div>
-                  </PopoverContent>
-                </Popover>
-                <Input placeholder="New label name" value={newLabelName} onChange={(e) => setNewLabelName(e.target.value)} className="h-7 text-xs flex-1" />
-                <Button type="button" size="sm" variant="ghost" onClick={createLabel} disabled={!newLabelName.trim()} className="h-7 px-2 text-xs gap-1">
-                  <Plus className="w-3 h-3" /> Create
-                </Button>
-              </div>
+              <ItineraryLabelPicker
+                orgId={orgId}
+                selectedIds={eventForm.tag_ids}
+                onChange={(ids) => setEventForm(prev => ({ ...prev, tag_ids: ids }))}
+                labels={allTags}
+                groups={labelGroups}
+                onRefresh={refreshLabels}
+              />
             </div>
 
             <Button type="submit" disabled={saving} className="w-full">
