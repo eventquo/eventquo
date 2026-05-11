@@ -1239,7 +1239,11 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     if (da && db && da !== db) return da.localeCompare(db);
     if (da && !db) return -1;
     if (!da && db) return 1;
-    if (a.start_time && b.start_time) return a.start_time.localeCompare(b.start_time);
+    if (a.start_time && b.start_time) {
+      const cmp = a.start_time.localeCompare(b.start_time);
+      if (cmp !== 0) return cmp;
+      return a.sort_order - b.sort_order;
+    }
     if (a.start_time) return -1;
     if (b.start_time) return 1;
     return a.sort_order - b.sort_order;
