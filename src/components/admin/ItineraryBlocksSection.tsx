@@ -1068,7 +1068,50 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     fetchAll();
   };
 
-  // Apply cascade shift in selected mode
+  // === BULK EDIT actions on selected events ===
+  const bulkApplyLabel = async (labelId: string) => {
+    const ids = Array.from(selectedEvents);
+    if (ids.length === 0) { toast.error("Select events first"); return; }
+    setBulkBusy(true);
+    const rows = ids.map(eid => ({ block_event_id: eid, label_id: labelId }));
+    const { error } = await (supabase.from("block_event_tags" as any) as any).upsert(rows, { onConflict: "block_event_id,label_id", ignoreDuplicates: true });
+    if (error) {
+      // fallback per-row insert
+      for (const r of rows) { await (supabase.from("block_event_tags" as any) as any).insert(r); }
+    }
+    setBulkBusy(false);
+    setBulkLabelOpen(false);
+    setBulkLabelSearch("");
+    toast.success(`Label applied to ${ids.length} event${ids.length === 1 ? "" : "s"}`);
+    fetchAll();
+  };
+
+  const bulkSetStatus = async (status: string) => {
+    const ids = Array.from(selectedEvents);
+    if (ids.length === 0) { toast.error("Select events first"); return; }
+    setBulkBusy(true);
+    const { error } = await (supabase.from("block_events" as any) as any).update({ status }).in("id", ids);
+    setBulkBusy(false);
+    if (error) { toast.error("Failed to update status"); return; }
+    toast.success(`Status set on ${ids.length} event${ids.length === 1 ? "" : "s"}`);
+    fetchAll();
+  };
+
+  const bulkDeleteEvents = async () => {
+    const ids = Array.from(selectedEvents);
+    if (ids.length === 0) return;
+    if (!window.confirm(`Delete ${ids.length} event${ids.length === 1 ? "" : "s"}? This cannot be undone.`)) return;
+    setBulkBusy(true);
+    await (supabase.from("block_event_vendors" as any) as any).delete().in("block_event_id", ids);
+    await (supabase.from("block_event_tags" as any) as any).delete().in("block_event_id", ids);
+    const { error } = await (supabase.from("block_events" as any) as any).delete().in("id", ids);
+    setBulkBusy(false);
+    if (error) { toast.error("Failed to delete"); return; }
+    toast.success(`Deleted ${ids.length} event${ids.length === 1 ? "" : "s"}`);
+    setSelectedEvents(new Set());
+    fetchAll();
+  };
+
   const applyCascade = async (mode: "after" | "before" | "all" | "none") => {
     if (!cascadePrompt) return;
     if (mode === "none") { setCascadePrompt(null); return; }
