@@ -774,71 +774,18 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
             </button>
           </div>
         </div>
-        {/* Itinerary Labels — create or select in one dropdown */}
+        {/* Itinerary Labels — searchable picker with color groups */}
         <div>
           <label className="text-[10px] text-muted-foreground mb-1 block flex items-center gap-1"><Tag className="w-2.5 h-2.5" /> Labels</label>
-          {eventForm.tag_ids.length > 0 && (
-            <div className="flex flex-wrap gap-1 mb-1.5">
-              {eventForm.tag_ids.map(tid => {
-                const tag = allTags.find(t => t.id === tid);
-                if (!tag) return null;
-                return (
-                  <span key={tid} className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full border" style={{ backgroundColor: tag.color + "20", borderColor: tag.color + "40", color: tag.color }}>
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
-                    {tag.name}
-                    <button type="button" onClick={() => setEventForm(prev => ({ ...prev, tag_ids: prev.tag_ids.filter(id => id !== tid) }))} className="hover:opacity-60 ml-0.5"><X className="w-2.5 h-2.5" /></button>
-                  </span>
-                );
-              })}
-            </div>
-          )}
-          <Popover>
-            <PopoverTrigger asChild>
-              <button type="button" className="flex items-center gap-1.5 h-7 px-2 text-xs border border-input rounded-md hover:bg-muted/50 transition-colors w-full justify-start text-muted-foreground">
-                <Tag className="w-3 h-3" /> Select or create label…
-              </button>
-            </PopoverTrigger>
-            <PopoverContent className="w-56 p-2" align="start">
-              {/* Existing labels */}
-              {allTags.filter(t => !eventForm.tag_ids.includes(t.id)).length > 0 && (
-                <div className="space-y-0.5 mb-2 max-h-[120px] overflow-y-auto">
-                  {allTags.filter(t => !eventForm.tag_ids.includes(t.id)).map(t => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setEventForm(prev => ({ ...prev, tag_ids: [...prev.tag_ids, t.id] }))}
-                      className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs hover:bg-muted transition-colors text-left"
-                    >
-                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
-                      {t.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {/* Create new label inline */}
-              <div className="border-t border-border/50 pt-2 mt-1">
-                <p className="text-[10px] text-muted-foreground mb-1.5 font-medium">Create New Label</p>
-                <div className="flex items-center gap-1.5">
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <button type="button" className="w-5 h-5 rounded-full border border-border shrink-0" style={{ backgroundColor: newLabelColor }} />
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-2" align="start">
-                      <div className="flex flex-wrap gap-1.5">
-                        {LABEL_COLORS.map(c => (
-                          <button key={c} type="button" onClick={() => setNewLabelColor(c)} className={`w-5 h-5 rounded-full border-2 transition-all ${newLabelColor === c ? "border-foreground scale-110" : "border-transparent"}`} style={{ backgroundColor: c }} />
-                        ))}
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-                  <Input placeholder="Label name" value={newLabelName} onChange={(e) => setNewLabelName(e.target.value)} className="h-6 text-[10px] flex-1" />
-                  <Button type="button" size="sm" variant="ghost" onClick={createLabel} disabled={!newLabelName.trim()} className="h-6 px-2 text-[10px]">
-                    <Plus className="w-3 h-3" />
-                  </Button>
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
+          <ItineraryLabelPicker
+            orgId={orgId}
+            selectedIds={eventForm.tag_ids}
+            onChange={(ids) => setEventForm(prev => ({ ...prev, tag_ids: ids }))}
+            labels={allTags}
+            groups={labelGroups}
+            onRefresh={refreshLabels}
+            compact
+          />
         </div>
         <div className="flex gap-2 pt-1">
           <Button type="submit" size="sm" disabled={saving} className="flex-1 h-7 text-xs gap-1">
