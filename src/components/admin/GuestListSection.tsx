@@ -233,9 +233,11 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     toast.success("RSVP link copied");
   };
 
-  const confirmed = guests.filter(g => g.status === "confirmed").length;
-  const declined = guests.filter(g => g.status === "declined").length;
-  const pending = guests.filter(g => g.status === "pending").length;
+  const partySize = (g: Guest) => Math.max(1, g.party_size || (1 + (Array.isArray(g.party_members) ? g.party_members.length : 0)));
+  const totalPeople = guests.reduce((acc, g) => acc + partySize(g), 0);
+  const confirmed = guests.filter(g => g.status === "confirmed").reduce((a, g) => a + partySize(g), 0);
+  const declined = guests.filter(g => g.status === "declined").reduce((a, g) => a + partySize(g), 0);
+  const pending = guests.filter(g => g.status === "pending").reduce((a, g) => a + partySize(g), 0);
 
   return (
     <div className="space-y-6">
