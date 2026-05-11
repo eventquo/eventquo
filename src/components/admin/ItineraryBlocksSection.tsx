@@ -241,10 +241,14 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [csvImportCount, setCsvImportCount] = useState(0);
   const csvFileRef = useRef<HTMLInputElement>(null);
 
-  // Bulk time-shift
+  // Bulk time-shift / bulk edit
   const [showBulkShift, setShowBulkShift] = useState(false);
+  const [bulkEditMode, setBulkEditMode] = useState(false);
   const [selectedEvents, setSelectedEvents] = useState<Set<string>>(new Set());
   const [selectedBlocks, setSelectedBlocks] = useState<Set<string>>(new Set());
+  const [bulkLabelOpen, setBulkLabelOpen] = useState(false);
+  const [bulkLabelSearch, setBulkLabelSearch] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [shiftMinutes, setShiftMinutes] = useState(0);
   const [shiftDirection, setShiftDirection] = useState<"forward" | "backward">("forward");
 
@@ -1064,7 +1068,50 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     fetchAll();
   };
 
-  // Apply cascade shift in selected mode
+  // === BULK EDIT actions on selected events ===
+  const bulkApplyLabel = async (labelId: string) => {
+    const ids = Array.from(selectedEvents);
+    if (ids.length === 0) { toast.error("Select events first"); return; }
+    setBulkBusy(true);
+    const rows = ids.map(eid => ({ block_event_id: eid, label_id: labelId }));
+    const { error } = await (supabase.from("block_event_tags" as any) as any).upsert(rows, { onConflict: "block_event_id,label_id", ignoreDuplicates: true });
+    if (error) {
+      // fallback per-row insert
+      for (const r of rows) { await (supabase.from("block_event_tags" as any) as any).insert(r); }
+    }
+    setBulkBusy(false);
+    setBulkLabelOpen(false);
+    setBulkLabelSearch("");
+    toast.success(`Label applied to ${ids.length} event${ids.length === 1 ? "" : "s"}`);
+    fetchAll();
+  };
+
+  const bulkSetStatus = async (status: string) => {
+    const ids = Array.from(selectedEvents);
+    if (ids.length === 0) { toast.error("Select events first"); return; }
+    setBulkBusy(true);
+    const { error } = await (supabase.from("block_events" as any) as any).update({ status }).in("id", ids);
+    setBulkBusy(false);
+    if (error) { toast.error("Failed to update status"); return; }
+    toast.success(`Status set on ${ids.length} event${ids.length === 1 ? "" : "s"}`);
+    fetchAll();
+  };
+
+  const bulkDeleteEvents = async () => {
+    const ids = Array.from(selectedEvents);
+    if (ids.length === 0) return;
+    if (!window.confirm(`Delete ${ids.length} event${ids.length === 1 ? "" : "s"}? This cannot be undone.`)) return;
+    setBulkBusy(true);
+    await (supabase.from("block_event_vendors" as any) as any).delete().in("block_event_id", ids);
+    await (supabase.from("block_event_tags" as any) as any).delete().in("block_event_id", ids);
+    const { error } = await (supabase.from("block_events" as any) as any).delete().in("id", ids);
+    setBulkBusy(false);
+    if (error) { toast.error("Failed to delete"); return; }
+    toast.success(`Deleted ${ids.length} event${ids.length === 1 ? "" : "s"}`);
+    setSelectedEvents(new Set());
+    fetchAll();
+  };
+
   const applyCascade = async (mode: "after" | "before" | "all" | "none") => {
     if (!cascadePrompt) return;
     if (mode === "none") { setCascadePrompt(null); return; }
@@ -1701,8 +1748,8 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           </Button>
           {allFlatEvents.length > 0 && (
             <>
-              <Button size="sm" variant="ghost" onClick={() => setShowBulkShift(true)} className="gap-1.5 text-xs">
-                <Timer className="w-3.5 h-3.5" /> Shift Times
+              <Button size="sm" variant={bulkEditMode ? "default" : "ghost"} onClick={() => { setBulkEditMode(v => !v); if (bulkEditMode) { setSelectedEvents(new Set()); setSelectedBlocks(new Set()); } }} className="gap-1.5 text-xs">
+                <CheckSquare className="w-3.5 h-3.5" /> {bulkEditMode ? "Done" : "Bulk Edit"}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setShowPdfOptions(true)} disabled={generatingPdf} className="gap-1.5 text-xs">
                 <Download className="w-3.5 h-3.5" /> {generatingPdf ? "Generating…" : "Download PDF"}
@@ -1769,7 +1816,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                         )}
                         <SortableEventRow id={ev.id}>
                           <div className="group/event flex items-center gap-2 py-1.5 px-2 hover:bg-muted/30 transition-colors cursor-pointer" onDoubleClick={() => openEditEvent(ev)}>
-                            {showBulkShift && (
+                            {(showBulkShift || bulkEditMode) && (
                               <div className="shrink-0"><Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} /></div>
                             )}
                             <div className="shrink-0 w-[80px]">
@@ -1876,7 +1923,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                 <div className="relative bg-card border border-border rounded-xl overflow-hidden hover:border-accent/40 hover:shadow-sm transition-all duration-200">
                   <div className="px-4 py-3.5 flex items-center gap-3">
                     {/* Bulk-shift checkbox */}
-                    {showBulkShift && (
+                    {(showBulkShift || bulkEditMode) && (
                       <div className="shrink-0">
                         <Checkbox checked={selectedBlocks.has(block.id)} onCheckedChange={() => toggleBlockSelection(block.id)} />
                       </div>
@@ -1986,7 +2033,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                   <SortableEventRow key={ev.id} id={ev.id}>
                                     <div className="group/event flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-muted/40 transition-colors -mx-1 cursor-pointer" onDoubleClick={() => openEditEvent(ev)}>
                                       {/* Bulk-shift checkbox */}
-                                      {showBulkShift && (
+                                      {(showBulkShift || bulkEditMode) && (
                                         <div className="shrink-0 pt-1">
                                           <Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} />
                                         </div>
@@ -2494,6 +2541,52 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Floating Bulk Edit Action Bar */}
+      {bulkEditMode && selectedEvents.size > 0 && (
+        <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] sm:bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1rem)] sm:w-auto sm:max-w-[calc(100vw-2rem)] rounded-xl border bg-card shadow-lg px-3 sm:px-4 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:mr-auto">
+            <CheckSquare className="w-4 h-4 text-primary shrink-0" />
+            <span className="text-sm font-medium whitespace-nowrap">{selectedEvents.size} event{selectedEvents.size === 1 ? "" : "s"} selected</span>
+          </div>
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
+            <Popover open={bulkLabelOpen} onOpenChange={setBulkLabelOpen}>
+              <PopoverTrigger asChild>
+                <Button size="sm" variant="outline" disabled={bulkBusy} className="gap-1.5 text-xs justify-center">
+                  <Tag className="w-3.5 h-3.5" /> Apply Label
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-64 p-2" align="center" side="top">
+                <Input placeholder="Search labels…" value={bulkLabelSearch} onChange={(e) => setBulkLabelSearch(e.target.value)} className="h-8 text-xs mb-2" />
+                <div className="max-h-56 overflow-y-auto space-y-0.5">
+                  {allTags.filter(t => t.name.toLowerCase().includes(bulkLabelSearch.toLowerCase())).map(tag => (
+                    <button key={tag.id} onClick={() => bulkApplyLabel(tag.id)} disabled={bulkBusy} className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors text-left hover:bg-muted disabled:opacity-50">
+                      <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: tag.color || "#6b7280" }} />
+                      <span className="truncate flex-1">{tag.name}</span>
+                    </button>
+                  ))}
+                  {allTags.length === 0 && <p className="text-xs text-muted-foreground text-center py-2">No labels yet</p>}
+                </div>
+              </PopoverContent>
+            </Popover>
+            <Select onValueChange={(v) => bulkSetStatus(v)}>
+              <SelectTrigger className="h-9 text-xs w-full sm:w-[130px]"><SelectValue placeholder="Set Status" /></SelectTrigger>
+              <SelectContent>
+                {STATUS_OPTIONS.map(s => (<SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>))}
+              </SelectContent>
+            </Select>
+            <Button size="sm" variant="outline" disabled={bulkBusy} className="gap-1.5 text-xs justify-center" onClick={() => setShowBulkShift(true)}>
+              <Timer className="w-3.5 h-3.5" /> Shift Times
+            </Button>
+            <Button size="sm" variant="outline" disabled={bulkBusy} className="gap-1.5 text-xs justify-center text-destructive hover:text-destructive hover:bg-destructive/10" onClick={bulkDeleteEvents}>
+              <Trash2 className="w-3.5 h-3.5" /> Delete
+            </Button>
+            <Button size="sm" variant="ghost" className="gap-1.5 text-xs justify-center" onClick={() => { setSelectedEvents(new Set()); setSelectedBlocks(new Set()); }}>
+              <X className="w-3.5 h-3.5" /> Clear
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Bulk Time-Shift Dialog */}
       <Dialog open={showBulkShift} onOpenChange={(open) => { setShowBulkShift(open); if (!open) { setSelectedEvents(new Set()); setSelectedBlocks(new Set()); } }}>
