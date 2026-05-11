@@ -123,18 +123,37 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     return () => { supabase.removeChannel(channel); };
   }, [tripId, fetchGuests]);
 
-  const resetForm = () => setForm({ name: "", email: "", category: "General", notes: "", status: "pending", custom_fields: {} });
+  const resetForm = () => setForm({ name: "", email: "", category: "General", notes: "", status: "pending", custom_fields: {}, party_members: [] });
 
   const openEdit = (g: Guest) => {
     setEditGuest(g);
-    setForm({ name: g.name, email: g.email || "", category: g.category, notes: g.notes || "", status: g.status, custom_fields: g.custom_fields || {} });
+    setForm({
+      name: g.name,
+      email: g.email || "",
+      category: g.category,
+      notes: g.notes || "",
+      status: g.status,
+      custom_fields: g.custom_fields || {},
+      party_members: Array.isArray(g.party_members) ? g.party_members : [],
+    });
     setShowAdd(true);
   };
 
   const handleSave = async () => {
     if (!form.name.trim()) { toast.error("Name is required"); return; }
     setSaving(true);
-    const payload: any = { event_id: tripId, name: form.name.trim(), email: form.email.trim() || null, category: form.category, notes: form.notes.trim() || null, status: form.status, custom_fields: form.custom_fields };
+    const cleanMembers = form.party_members.filter(m => m.name.trim()).map(m => ({ name: m.name.trim(), category: m.category || "General" }));
+    const payload: any = {
+      event_id: tripId,
+      name: form.name.trim(),
+      email: form.email.trim() || null,
+      category: form.category,
+      notes: form.notes.trim() || null,
+      status: form.status,
+      custom_fields: form.custom_fields,
+      party_members: cleanMembers,
+      party_size: 1 + cleanMembers.length,
+    };
     if (editGuest) {
       await (supabase.from("event_guests" as any).update(payload).eq("id", editGuest.id) as any);
       toast.success("Guest updated");
