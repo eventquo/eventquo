@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Plus, Upload, Trash2, Pencil, Users, CheckCircle2, Clock, XCircle, Link as LinkIcon, Copy, Settings2 } from "lucide-react";
+import { Plus, Upload, Trash2, Pencil, Users, CheckCircle2, Clock, XCircle, Link as LinkIcon, Copy, Settings2, X, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 
 const CATEGORIES = ["General", "Family", "VIP", "Child", "Vendor", "Friend", "Colleague", "Plus One", "Accessibility"];
@@ -24,6 +24,8 @@ const CATEGORY_COLORS: Record<string, string> = {
   Accessibility: "#0ea5e9",
 };
 
+interface PartyMember { name: string; category: string; }
+
 interface Guest {
   id: string;
   event_id: string;
@@ -37,6 +39,8 @@ interface Guest {
   seat_index: number | null;
   plus_one_allowed?: boolean;
   plus_one_name?: string | null;
+  party_size?: number;
+  party_members?: PartyMember[];
 }
 
 interface GuestField {
@@ -86,7 +90,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
   const [showCsv, setShowCsv] = useState(false);
   const [showFieldManager, setShowFieldManager] = useState(false);
   const [editGuest, setEditGuest] = useState<Guest | null>(null);
-  const [form, setForm] = useState({ name: "", email: "", category: "General", notes: "", status: "pending" as string, custom_fields: {} as Record<string, string> });
+  const [form, setForm] = useState({ name: "", email: "", category: "General", notes: "", status: "pending" as string, custom_fields: {} as Record<string, string>, party_members: [] as PartyMember[] });
   const [saving, setSaving] = useState(false);
   const [csvText, setCsvText] = useState("");
   const [newFieldName, setNewFieldName] = useState("");
@@ -119,18 +123,37 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     return () => { supabase.removeChannel(channel); };
   }, [tripId, fetchGuests]);
 
-  const resetForm = () => setForm({ name: "", email: "", category: "General", notes: "", status: "pending", custom_fields: {} });
+  const resetForm = () => setForm({ name: "", email: "", category: "General", notes: "", status: "pending", custom_fields: {}, party_members: [] });
 
   const openEdit = (g: Guest) => {
     setEditGuest(g);
-    setForm({ name: g.name, email: g.email || "", category: g.category, notes: g.notes || "", status: g.status, custom_fields: g.custom_fields || {} });
+    setForm({
+      name: g.name,
+      email: g.email || "",
+      category: g.category,
+      notes: g.notes || "",
+      status: g.status,
+      custom_fields: g.custom_fields || {},
+      party_members: Array.isArray(g.party_members) ? g.party_members : [],
+    });
     setShowAdd(true);
   };
 
   const handleSave = async () => {
     if (!form.name.trim()) { toast.error("Name is required"); return; }
     setSaving(true);
-    const payload: any = { event_id: tripId, name: form.name.trim(), email: form.email.trim() || null, category: form.category, notes: form.notes.trim() || null, status: form.status, custom_fields: form.custom_fields };
+    const cleanMembers = form.party_members.filter(m => m.name.trim()).map(m => ({ name: m.name.trim(), category: m.category || "General" }));
+    const payload: any = {
+      event_id: tripId,
+      name: form.name.trim(),
+      email: form.email.trim() || null,
+      category: form.category,
+      notes: form.notes.trim() || null,
+      status: form.status,
+      custom_fields: form.custom_fields,
+      party_members: cleanMembers,
+      party_size: 1 + cleanMembers.length,
+    };
     if (editGuest) {
       await (supabase.from("event_guests" as any).update(payload).eq("id", editGuest.id) as any);
       toast.success("Guest updated");
@@ -210,16 +233,18 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     toast.success("RSVP link copied");
   };
 
-  const confirmed = guests.filter(g => g.status === "confirmed").length;
-  const declined = guests.filter(g => g.status === "declined").length;
-  const pending = guests.filter(g => g.status === "pending").length;
+  const partySize = (g: Guest) => Math.max(1, g.party_size || (1 + (Array.isArray(g.party_members) ? g.party_members.length : 0)));
+  const totalPeople = guests.reduce((acc, g) => acc + partySize(g), 0);
+  const confirmed = guests.filter(g => g.status === "confirmed").reduce((a, g) => a + partySize(g), 0);
+  const declined = guests.filter(g => g.status === "declined").reduce((a, g) => a + partySize(g), 0);
+  const pending = guests.filter(g => g.status === "pending").reduce((a, g) => a + partySize(g), 0);
 
   return (
     <div className="space-y-6">
       {/* Summary Header */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: "Total Invited", value: guests.length, icon: Users, color: "text-foreground" },
+          { label: "Total Guests", value: totalPeople, icon: Users, color: "text-foreground" },
           { label: "Confirmed", value: confirmed, icon: CheckCircle2, color: "text-emerald-600" },
           { label: "Pending", value: pending, icon: Clock, color: "text-muted-foreground" },
           { label: "Declined", value: declined, icon: XCircle, color: "text-red-500" },
@@ -278,7 +303,21 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
               {guests.map(g => (
                 <TableRow key={g.id} className="group">
                   <TableCell><StatusAvatar name={g.name} status={g.status} /></TableCell>
-                  <TableCell className="font-medium text-foreground">{g.name}</TableCell>
+                  <TableCell className="font-medium text-foreground">
+                    <div className="flex items-center gap-2">
+                      <span>{g.name}</span>
+                      {partySize(g) > 1 && (
+                        <Badge variant="secondary" className="text-[10px] gap-1" title={(g.party_members || []).map(m => `${m.name} (${m.category})`).join(", ")}>
+                          <Users className="w-3 h-3" /> Party of {partySize(g)}
+                        </Badge>
+                      )}
+                    </div>
+                    {partySize(g) > 1 && (g.party_members || []).length > 0 && (
+                      <p className="text-[10px] text-muted-foreground mt-0.5 truncate max-w-[280px]">
+                        + {(g.party_members || []).map(m => m.name).join(", ")}
+                      </p>
+                    )}
+                  </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{g.email || "—"}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className="text-[11px] capitalize gap-1.5">
@@ -370,6 +409,35 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
                 )}
               </div>
             ))}
+            <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-foreground flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Group / Plus Ones</p>
+                  <p className="text-[11px] text-muted-foreground">Add additional people in this party. They count toward totals and can be tagged.</p>
+                </div>
+                <Badge variant="secondary" className="text-[10px]">Party of {1 + form.party_members.length}</Badge>
+              </div>
+              {form.party_members.map((m, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <Input
+                    value={m.name}
+                    onChange={e => setForm({ ...form, party_members: form.party_members.map((mm, ii) => ii === i ? { ...mm, name: e.target.value } : mm) })}
+                    placeholder="Member name"
+                    className="flex-1"
+                  />
+                  <Select value={m.category} onValueChange={v => setForm({ ...form, party_members: form.party_members.map((mm, ii) => ii === i ? { ...mm, category: v } : mm) })}>
+                    <SelectTrigger className="w-[130px]"><SelectValue /></SelectTrigger>
+                    <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive shrink-0" onClick={() => setForm({ ...form, party_members: form.party_members.filter((_, ii) => ii !== i) })}>
+                    <X className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              ))}
+              <Button size="sm" variant="outline" className="gap-1.5 w-full" onClick={() => setForm({ ...form, party_members: [...form.party_members, { name: "", category: form.category }] })}>
+                <UserPlus className="w-3.5 h-3.5" /> Add Member
+              </Button>
+            </div>
             <div>
               <label className="text-sm font-medium text-foreground">Notes</label>
               <Textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} rows={2} />

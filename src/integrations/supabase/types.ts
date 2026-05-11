@@ -2598,6 +2598,8 @@ export type Database = {
           name: string
           notes: string | null
           org_id: string | null
+          party_members: Json
+          party_size: number
           plus_one_allowed: boolean
           plus_one_id: string | null
           plus_one_name: string | null
@@ -2617,6 +2619,8 @@ export type Database = {
           name: string
           notes?: string | null
           org_id?: string | null
+          party_members?: Json
+          party_size?: number
           plus_one_allowed?: boolean
           plus_one_id?: string | null
           plus_one_name?: string | null
@@ -2636,6 +2640,8 @@ export type Database = {
           name?: string
           notes?: string | null
           org_id?: string | null
+          party_members?: Json
+          party_size?: number
           plus_one_allowed?: boolean
           plus_one_id?: string | null
           plus_one_name?: string | null
