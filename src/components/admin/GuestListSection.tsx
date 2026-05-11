@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Plus, Upload, Trash2, Pencil, Users, CheckCircle2, Clock, XCircle, Link as LinkIcon, Copy, Settings2, X, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 
-const CATEGORIES = ["General", "Family", "VIP", "Child", "Vendor", "Friend", "Colleague", "Plus One", "Accessibility"];
+const CATEGORIES = ["General", "Family", "VIP", "Child", "Vendor", "Friend", "Colleague", "Accessibility"];
 
 const CATEGORY_COLORS: Record<string, string> = {
   VIP: "#eab308",
@@ -90,7 +90,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
   const [showCsv, setShowCsv] = useState(false);
   const [showFieldManager, setShowFieldManager] = useState(false);
   const [editGuest, setEditGuest] = useState<Guest | null>(null);
-  const [form, setForm] = useState({ name: "", email: "", category: "General", notes: "", status: "pending" as string, custom_fields: {} as Record<string, string>, party_members: [] as PartyMember[] });
+  const [form, setForm] = useState({ name: "", email: "", category: "General", notes: "", status: "pending" as string, custom_fields: {} as Record<string, string>, party_members: [] as PartyMember[], max_party_size: null as number | null });
   const [saving, setSaving] = useState(false);
   const [csvText, setCsvText] = useState("");
   const [newFieldName, setNewFieldName] = useState("");
@@ -123,7 +123,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     return () => { supabase.removeChannel(channel); };
   }, [tripId, fetchGuests]);
 
-  const resetForm = () => setForm({ name: "", email: "", category: "General", notes: "", status: "pending", custom_fields: {}, party_members: [] });
+  const resetForm = () => setForm({ name: "", email: "", category: "General", notes: "", status: "pending", custom_fields: {}, party_members: [], max_party_size: null });
 
   const openEdit = (g: Guest) => {
     setEditGuest(g);
@@ -135,6 +135,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
       status: g.status,
       custom_fields: g.custom_fields || {},
       party_members: Array.isArray(g.party_members) ? g.party_members : [],
+      max_party_size: (g as any).max_party_size ?? null,
     });
     setShowAdd(true);
   };
@@ -153,6 +154,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
       custom_fields: form.custom_fields,
       party_members: cleanMembers,
       party_size: 1 + cleanMembers.length,
+      max_party_size: form.max_party_size,
     };
     if (editGuest) {
       await (supabase.from("event_guests" as any).update(payload).eq("id", editGuest.id) as any);
@@ -176,20 +178,54 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
   };
 
   const handleCsvImport = async () => {
-    const lines = csvText.trim().split("\n").filter(Boolean);
-    if (lines.length === 0) { toast.error("No data found"); return; }
+    const rawLines = csvText.replace(/\r\n/g, "\n").split("\n").filter(l => l.trim().length > 0);
+    if (rawLines.length === 0) { toast.error("No data found"); return; }
     setSaving(true);
-    const header = lines[0].toLowerCase();
-    const hasHeader = header.includes("name") || header.includes("email");
-    const dataLines = hasHeader ? lines.slice(1) : lines;
-    const rows = dataLines.map(line => {
-      const parts = line.split(",").map(s => s.trim().replace(/^"|"$/g, ""));
-      return { event_id: tripId, name: parts[0] || "Guest", email: parts[1] || null, category: parts[2] || "General", status: "pending" as const, notes: parts[3] || null, custom_fields: {} };
-    }).filter(r => r.name);
-    if (rows.length > 0) {
-      await (supabase.from("event_guests" as any).insert(rows) as any);
-      toast.success(`${rows.length} guests imported`);
+    // Detect header (only on first line, never on indented lines)
+    const first = rawLines[0];
+    const isIndented = /^[\s\t+\-]/.test(first);
+    const hasHeader = !isIndented && (first.toLowerCase().includes("name") && (first.toLowerCase().includes("email") || first.toLowerCase().includes("category")));
+    const lines = hasHeader ? rawLines.slice(1) : rawLines;
+
+    type Row = { event_id: string; name: string; email: string | null; category: string; status: "pending"; notes: string | null; custom_fields: any; party_members: PartyMember[]; party_size: number };
+    const rows: Row[] = [];
+    let orphanWarn = false;
+    for (const raw of lines) {
+      const isMember = /^[\s\t]/.test(raw) || /^\s*[+\-]/.test(raw);
+      const cleaned = raw.replace(/^[\s\t]+/, "").replace(/^[+\-]\s*/, "");
+      const parts = cleaned.split(",").map(s => s.trim().replace(/^"|"$/g, ""));
+      if (isMember) {
+        if (rows.length === 0) { orphanWarn = true; continue; }
+        const last = rows[rows.length - 1];
+        const memberName = parts[0];
+        if (!memberName) continue;
+        const memberCat = parts[1] || last.category || "General";
+        last.party_members.push({ name: memberName, category: memberCat });
+        last.party_size = 1 + last.party_members.length;
+      } else {
+        if (!parts[0]) continue;
+        rows.push({
+          event_id: tripId,
+          name: parts[0],
+          email: parts[1] || null,
+          category: parts[2] || "General",
+          status: "pending",
+          notes: parts[3] || null,
+          custom_fields: {},
+          party_members: [],
+          party_size: 1,
+        });
+      }
     }
+    if (rows.length > 0) {
+      const { error } = await (supabase.from("event_guests" as any).insert(rows) as any);
+      if (error) { toast.error("Import failed: " + error.message); }
+      else {
+        const totalMembers = rows.reduce((s, r) => s + r.party_members.length, 0);
+        toast.success(`${rows.length} guest${rows.length === 1 ? "" : "s"} imported${totalMembers ? ` (+${totalMembers} group members)` : ""}`);
+      }
+    }
+    if (orphanWarn) toast.warning("Some group-member rows appeared before a primary guest and were skipped");
     setSaving(false);
     setShowCsv(false);
     setCsvText("");
@@ -293,7 +329,6 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
                 <TableHead>Email</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead>RSVP</TableHead>
-                <TableHead>+1</TableHead>
                 {fields.map(f => <TableHead key={f.id}>{f.field_name}</TableHead>)}
                 <TableHead>Notes</TableHead>
                 <TableHead className="w-[80px]"></TableHead>
@@ -326,19 +361,6 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
                     </Badge>
                   </TableCell>
                   <TableCell><StatusPill status={g.status} /></TableCell>
-                  <TableCell>
-                    <button
-                      onClick={async () => {
-                        const newVal = !g.plus_one_allowed;
-                        await (supabase.from("event_guests" as any).update({ plus_one_allowed: newVal }).eq("id", g.id) as any);
-                        setGuests(prev => prev.map(gg => gg.id === g.id ? { ...gg, plus_one_allowed: newVal } : gg));
-                      }}
-                      className={`text-[10px] px-2 py-0.5 rounded-full border transition-all ${g.plus_one_allowed ? "bg-accent/15 border-accent text-accent-foreground font-medium" : "border-border text-muted-foreground hover:border-muted-foreground/40"}`}
-                    >
-                      {g.plus_one_allowed ? "✓ Allowed" : "Off"}
-                    </button>
-                    {g.plus_one_name && <p className="text-[9px] text-muted-foreground mt-0.5">+1: {g.plus_one_name}</p>}
-                  </TableCell>
                   {fields.map(f => (
                     <TableCell key={f.id} className="text-sm text-muted-foreground">
                       {g.custom_fields?.[f.field_name] || "—"}
@@ -437,6 +459,19 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
               <Button size="sm" variant="outline" className="gap-1.5 w-full" onClick={() => setForm({ ...form, party_members: [...form.party_members, { name: "", category: form.category }] })}>
                 <UserPlus className="w-3.5 h-3.5" /> Add Member
               </Button>
+              <div className="flex items-center gap-2 pt-2 border-t">
+                <label className="text-[11px] text-muted-foreground flex-1">
+                  Max group size <span className="text-muted-foreground/70">(lets the main contact add up to this many on the RSVP page; leave blank to lock)</span>
+                </label>
+                <Input
+                  type="number"
+                  min={1}
+                  className="w-20 h-8 text-sm"
+                  value={form.max_party_size ?? ""}
+                  onChange={e => setForm({ ...form, max_party_size: e.target.value ? Math.max(1, parseInt(e.target.value)) : null })}
+                  placeholder="—"
+                />
+              </div>
             </div>
             <div>
               <label className="text-sm font-medium text-foreground">Notes</label>
@@ -455,14 +490,14 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Import Guests from CSV</DialogTitle>
-            <DialogDescription>Upload a CSV or paste data: Name, Email, Category, Notes (one per line).</DialogDescription>
+            <DialogDescription>One row per primary guest: <code>Name, Email, Category, Notes</code>. To add group members, indent (or prefix with <code>+</code>) on lines under the primary: <code>+ Member Name, Category</code>.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-2">
               <Upload className="w-4 h-4" /> Choose File
             </Button>
             <input ref={fileInputRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleFileUpload} />
-            <Textarea value={csvText} onChange={e => setCsvText(e.target.value)} rows={8} placeholder={`Name, Email, Category, Notes\nJohn Doe, john@email.com, VIP, Allergies: none`} className="font-mono text-xs" />
+            <Textarea value={csvText} onChange={e => setCsvText(e.target.value)} rows={10} placeholder={`Name, Email, Category, Notes\nChris Stewart, chris@email.com, Family, Allergies: peanuts\n+ Sarah Stewart, Family\n+ Kid 1, Child\n+ Kid 2, Child\nJane Doe, jane@email.com, VIP`} className="font-mono text-xs" />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCsv(false)}>Cancel</Button>
