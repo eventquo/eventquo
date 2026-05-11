@@ -90,7 +90,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
   const [showCsv, setShowCsv] = useState(false);
   const [showFieldManager, setShowFieldManager] = useState(false);
   const [editGuest, setEditGuest] = useState<Guest | null>(null);
-  const [form, setForm] = useState({ name: "", email: "", category: "General", notes: "", status: "pending" as string, custom_fields: {} as Record<string, string> });
+  const [form, setForm] = useState({ name: "", email: "", category: "General", notes: "", status: "pending" as string, custom_fields: {} as Record<string, string>, party_members: [] as PartyMember[] });
   const [saving, setSaving] = useState(false);
   const [csvText, setCsvText] = useState("");
   const [newFieldName, setNewFieldName] = useState("");
