@@ -178,20 +178,54 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
   };
 
   const handleCsvImport = async () => {
-    const lines = csvText.trim().split("\n").filter(Boolean);
-    if (lines.length === 0) { toast.error("No data found"); return; }
+    const rawLines = csvText.replace(/\r\n/g, "\n").split("\n").filter(l => l.trim().length > 0);
+    if (rawLines.length === 0) { toast.error("No data found"); return; }
     setSaving(true);
-    const header = lines[0].toLowerCase();
-    const hasHeader = header.includes("name") || header.includes("email");
-    const dataLines = hasHeader ? lines.slice(1) : lines;
-    const rows = dataLines.map(line => {
-      const parts = line.split(",").map(s => s.trim().replace(/^"|"$/g, ""));
-      return { event_id: tripId, name: parts[0] || "Guest", email: parts[1] || null, category: parts[2] || "General", status: "pending" as const, notes: parts[3] || null, custom_fields: {} };
-    }).filter(r => r.name);
-    if (rows.length > 0) {
-      await (supabase.from("event_guests" as any).insert(rows) as any);
-      toast.success(`${rows.length} guests imported`);
+    // Detect header (only on first line, never on indented lines)
+    const first = rawLines[0];
+    const isIndented = /^[\s\t+\-]/.test(first);
+    const hasHeader = !isIndented && (first.toLowerCase().includes("name") && (first.toLowerCase().includes("email") || first.toLowerCase().includes("category")));
+    const lines = hasHeader ? rawLines.slice(1) : rawLines;
+
+    type Row = { event_id: string; name: string; email: string | null; category: string; status: "pending"; notes: string | null; custom_fields: any; party_members: PartyMember[]; party_size: number };
+    const rows: Row[] = [];
+    let orphanWarn = false;
+    for (const raw of lines) {
+      const isMember = /^[\s\t]/.test(raw) || /^\s*[+\-]/.test(raw);
+      const cleaned = raw.replace(/^[\s\t]+/, "").replace(/^[+\-]\s*/, "");
+      const parts = cleaned.split(",").map(s => s.trim().replace(/^"|"$/g, ""));
+      if (isMember) {
+        if (rows.length === 0) { orphanWarn = true; continue; }
+        const last = rows[rows.length - 1];
+        const memberName = parts[0];
+        if (!memberName) continue;
+        const memberCat = parts[1] || last.category || "General";
+        last.party_members.push({ name: memberName, category: memberCat });
+        last.party_size = 1 + last.party_members.length;
+      } else {
+        if (!parts[0]) continue;
+        rows.push({
+          event_id: tripId,
+          name: parts[0],
+          email: parts[1] || null,
+          category: parts[2] || "General",
+          status: "pending",
+          notes: parts[3] || null,
+          custom_fields: {},
+          party_members: [],
+          party_size: 1,
+        });
+      }
     }
+    if (rows.length > 0) {
+      const { error } = await (supabase.from("event_guests" as any).insert(rows) as any);
+      if (error) { toast.error("Import failed: " + error.message); }
+      else {
+        const totalMembers = rows.reduce((s, r) => s + r.party_members.length, 0);
+        toast.success(`${rows.length} guest${rows.length === 1 ? "" : "s"} imported${totalMembers ? ` (+${totalMembers} group members)` : ""}`);
+      }
+    }
+    if (orphanWarn) toast.warning("Some group-member rows appeared before a primary guest and were skipped");
     setSaving(false);
     setShowCsv(false);
     setCsvText("");
