@@ -241,10 +241,14 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [csvImportCount, setCsvImportCount] = useState(0);
   const csvFileRef = useRef<HTMLInputElement>(null);
 
-  // Bulk time-shift
+  // Bulk time-shift / bulk edit
   const [showBulkShift, setShowBulkShift] = useState(false);
+  const [bulkEditMode, setBulkEditMode] = useState(false);
   const [selectedEvents, setSelectedEvents] = useState<Set<string>>(new Set());
   const [selectedBlocks, setSelectedBlocks] = useState<Set<string>>(new Set());
+  const [bulkLabelOpen, setBulkLabelOpen] = useState(false);
+  const [bulkLabelSearch, setBulkLabelSearch] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [shiftMinutes, setShiftMinutes] = useState(0);
   const [shiftDirection, setShiftDirection] = useState<"forward" | "backward">("forward");
 
