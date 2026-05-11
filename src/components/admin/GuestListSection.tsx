@@ -325,19 +325,6 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
                     </Badge>
                   </TableCell>
                   <TableCell><StatusPill status={g.status} /></TableCell>
-                  <TableCell>
-                    <button
-                      onClick={async () => {
-                        const newVal = !g.plus_one_allowed;
-                        await (supabase.from("event_guests" as any).update({ plus_one_allowed: newVal }).eq("id", g.id) as any);
-                        setGuests(prev => prev.map(gg => gg.id === g.id ? { ...gg, plus_one_allowed: newVal } : gg));
-                      }}
-                      className={`text-[10px] px-2 py-0.5 rounded-full border transition-all ${g.plus_one_allowed ? "bg-accent/15 border-accent text-accent-foreground font-medium" : "border-border text-muted-foreground hover:border-muted-foreground/40"}`}
-                    >
-                      {g.plus_one_allowed ? "✓ Allowed" : "Off"}
-                    </button>
-                    {g.plus_one_name && <p className="text-[9px] text-muted-foreground mt-0.5">+1: {g.plus_one_name}</p>}
-                  </TableCell>
                   {fields.map(f => (
                     <TableCell key={f.id} className="text-sm text-muted-foreground">
                       {g.custom_fields?.[f.field_name] || "—"}
