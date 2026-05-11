@@ -24,6 +24,8 @@ const CATEGORY_COLORS: Record<string, string> = {
   Accessibility: "#0ea5e9",
 };
 
+interface PartyMember { name: string; category: string; }
+
 interface Guest {
   id: string;
   event_id: string;
@@ -37,6 +39,8 @@ interface Guest {
   seat_index: number | null;
   plus_one_allowed?: boolean;
   plus_one_name?: string | null;
+  party_size?: number;
+  party_members?: PartyMember[];
 }
 
 interface GuestField {
