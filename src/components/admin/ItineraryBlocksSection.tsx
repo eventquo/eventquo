@@ -186,6 +186,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [eventVendors, setEventVendors] = useState<Record<string, string[]>>({});
   const [eventTags, setEventTags] = useState<Record<string, string[]>>({});
   const [allTags, setAllTags] = useState<EventTagRow[]>([]);
+  const [labelGroups, setLabelGroups] = useState<LabelGroupRow[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [tripVendorRecords, setTripVendorRecords] = useState<TripVendorRecord[]>(tripVendors);
   const [loading, setLoading] = useState(true);
