@@ -1407,7 +1407,14 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       }
     };
 
-    const newTimes = calcNewTime();
+    // If the moved event already shares the target's start time and date,
+    // preserve its existing times — only the sort_order should change so
+    // events at the same time appear in the user's dragged order.
+    const sameDate = eventEffectiveDate(movedEvent) === eventEffectiveDate(targetEvent);
+    const sameStart = !!movedEvent.start_time && movedEvent.start_time === targetEvent.start_time;
+    const newTimes = (sameDate && sameStart)
+      ? { start_time: movedEvent.start_time, end_time: movedEvent.end_time }
+      : calcNewTime();
 
     // Reorder the array
     const reordered = [...flatEvts];
