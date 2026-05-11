@@ -322,10 +322,11 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
 
   const fetchAll = async () => {
     setLoading(true);
-    const [{ data: b }, { data: v }, { data: tgs }, { data: tv }] = await Promise.all([
+    const [{ data: b }, { data: v }, { data: tgs }, { data: lg }, { data: tv }] = await Promise.all([
       supabase.from("itinerary_blocks" as any).select("*").eq("trip_id", tripId).order("start_time"),
       supabase.from("vendors").select("id, name, category, vendor_type").eq("org_id", orgId).order("name"),
-      (supabase.from("itinerary_labels" as any) as any).select("id, name, color").eq("org_id", orgId).order("name"),
+      (supabase.from("itinerary_labels" as any) as any).select("id, name, color, group_id").eq("org_id", orgId).order("name"),
+      (supabase.from("itinerary_label_groups" as any) as any).select("id, name, color").eq("org_id", orgId).order("sort_order").order("name"),
       (supabase.from("trip_vendors" as any) as any)
         .select("id, vendor_id, cost, confirmation_number")
         .eq("trip_id", tripId),
@@ -334,6 +335,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     setBlocks(blockData);
     setVendors((v as unknown as Vendor[]) || []);
     setAllTags((tgs as EventTagRow[]) || []);
+    setLabelGroups((lg as LabelGroupRow[]) || []);
     setTripVendorRecords((tv as TripVendorRecord[]) || tripVendors || []);
 
     // Fetch events for all blocks
