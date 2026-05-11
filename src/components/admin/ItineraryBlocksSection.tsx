@@ -93,6 +93,13 @@ interface EventTagRow {
   id: string;
   name: string;
   color: string;
+  group_id?: string | null;
+}
+
+interface LabelGroupRow {
+  id: string;
+  name: string;
+  color: string;
 }
 
 interface EventTagAssignment {
