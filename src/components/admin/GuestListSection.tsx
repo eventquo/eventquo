@@ -154,6 +154,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
       custom_fields: form.custom_fields,
       party_members: cleanMembers,
       party_size: 1 + cleanMembers.length,
+      max_party_size: form.max_party_size,
     };
     if (editGuest) {
       await (supabase.from("event_guests" as any).update(payload).eq("id", editGuest.id) as any);
