@@ -362,8 +362,11 @@ Deno.serve(async (req) => {
 
     throw new Error(`Unknown action: ${action}`);
   } catch (e) {
-    return new Response(JSON.stringify({ error: e.message }), {
-      status: 400,
+    console.error("[google-drive-proxy] Error:", e?.message, e?.stack);
+    // Return 200 so supabase-js client can read the error body via data.error
+    // (non-2xx responses surface only as a generic "Non 2XX" message)
+    return new Response(JSON.stringify({ error: e.message || String(e) }), {
+      status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
