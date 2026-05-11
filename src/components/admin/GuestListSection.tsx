@@ -490,14 +490,14 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Import Guests from CSV</DialogTitle>
-            <DialogDescription>Upload a CSV or paste data: Name, Email, Category, Notes (one per line).</DialogDescription>
+            <DialogDescription>One row per primary guest: <code>Name, Email, Category, Notes</code>. To add group members, indent (or prefix with <code>+</code>) on lines under the primary: <code>+ Member Name, Category</code>.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-2">
               <Upload className="w-4 h-4" /> Choose File
             </Button>
             <input ref={fileInputRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleFileUpload} />
-            <Textarea value={csvText} onChange={e => setCsvText(e.target.value)} rows={8} placeholder={`Name, Email, Category, Notes\nJohn Doe, john@email.com, VIP, Allergies: none`} className="font-mono text-xs" />
+            <Textarea value={csvText} onChange={e => setCsvText(e.target.value)} rows={10} placeholder={`Name, Email, Category, Notes\nChris Stewart, chris@email.com, Family, Allergies: peanuts\n+ Sarah Stewart, Family\n+ Kid 1, Child\n+ Kid 2, Child\nJane Doe, jane@email.com, VIP`} className="font-mono text-xs" />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCsv(false)}>Cancel</Button>
