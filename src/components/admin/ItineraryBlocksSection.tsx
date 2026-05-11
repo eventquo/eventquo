@@ -1705,8 +1705,8 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           </Button>
           {allFlatEvents.length > 0 && (
             <>
-              <Button size="sm" variant="ghost" onClick={() => setShowBulkShift(true)} className="gap-1.5 text-xs">
-                <Timer className="w-3.5 h-3.5" /> Shift Times
+              <Button size="sm" variant={bulkEditMode ? "default" : "ghost"} onClick={() => { setBulkEditMode(v => !v); if (bulkEditMode) { setSelectedEvents(new Set()); setSelectedBlocks(new Set()); } }} className="gap-1.5 text-xs">
+                <CheckSquare className="w-3.5 h-3.5" /> {bulkEditMode ? "Done" : "Bulk Edit"}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setShowPdfOptions(true)} disabled={generatingPdf} className="gap-1.5 text-xs">
                 <Download className="w-3.5 h-3.5" /> {generatingPdf ? "Generating…" : "Download PDF"}
