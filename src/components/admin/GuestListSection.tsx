@@ -244,7 +244,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
       {/* Summary Header */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: "Total Invited", value: guests.length, icon: Users, color: "text-foreground" },
+          { label: "Total Guests", value: totalPeople, icon: Users, color: "text-foreground" },
           { label: "Confirmed", value: confirmed, icon: CheckCircle2, color: "text-emerald-600" },
           { label: "Pending", value: pending, icon: Clock, color: "text-muted-foreground" },
           { label: "Declined", value: declined, icon: XCircle, color: "text-red-500" },
