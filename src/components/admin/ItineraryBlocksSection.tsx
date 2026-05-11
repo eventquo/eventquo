@@ -650,19 +650,13 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     setEditingEvent(null);
     fetchAll();
   };
-  const createLabel = async () => {
-    if (!newLabelName.trim()) return;
-    await (supabase.from("itinerary_labels" as any) as any).insert({
-      org_id: orgId,
-      name: newLabelName.trim(),
-      color: newLabelColor,
-    });
-    setNewLabelName("");
-    setNewLabelColor("#6366f1");
-    // Re-fetch labels
-    const { data: tgs } = await (supabase.from("itinerary_labels" as any) as any).select("id, name, color").eq("org_id", orgId).order("name");
+  const refreshLabels = async () => {
+    const [{ data: tgs }, { data: lg }] = await Promise.all([
+      (supabase.from("itinerary_labels" as any) as any).select("id, name, color, group_id").eq("org_id", orgId).order("name"),
+      (supabase.from("itinerary_label_groups" as any) as any).select("id, name, color").eq("org_id", orgId).order("sort_order").order("name"),
+    ]);
     setAllTags((tgs as EventTagRow[]) || []);
-    toast.success("Label created");
+    setLabelGroups((lg as LabelGroupRow[]) || []);
   };
 
   const deleteEvent = async (id: string) => {
