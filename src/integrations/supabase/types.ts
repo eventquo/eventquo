@@ -4387,13 +4387,15 @@ export type Database = {
           },
         ]
       }
-      itinerary_labels: {
+      itinerary_label_groups: {
         Row: {
           color: string
           created_at: string
           id: string
           name: string
           org_id: string
+          sort_order: number
+          updated_at: string
         }
         Insert: {
           color?: string
@@ -4401,6 +4403,8 @@ export type Database = {
           id?: string
           name: string
           org_id: string
+          sort_order?: number
+          updated_at?: string
         }
         Update: {
           color?: string
@@ -4408,8 +4412,52 @@ export type Database = {
           id?: string
           name?: string
           org_id?: string
+          sort_order?: number
+          updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "itinerary_label_groups_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      itinerary_labels: {
+        Row: {
+          color: string
+          created_at: string
+          group_id: string | null
+          id: string
+          name: string
+          org_id: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          group_id?: string | null
+          id?: string
+          name: string
+          org_id: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          group_id?: string | null
+          id?: string
+          name?: string
+          org_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "itinerary_labels_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "itinerary_label_groups"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "itinerary_labels_org_id_fkey"
             columns: ["org_id"]
