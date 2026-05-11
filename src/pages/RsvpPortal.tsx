@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Helmet } from "react-helmet-async";
@@ -6,8 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, XCircle, Clock, Loader2, PartyPopper, UserPlus } from "lucide-react";
+import { CheckCircle2, XCircle, Loader2, PartyPopper, UserPlus, Users, X } from "lucide-react";
 import { toast } from "sonner";
+
+interface PartyMember { name: string; category: string; }
 
 interface Guest {
   id: string;
@@ -18,9 +20,9 @@ interface Guest {
   status: "confirmed" | "pending" | "declined";
   notes: string | null;
   custom_fields: Record<string, string>;
-  plus_one_allowed?: boolean;
-  plus_one_name?: string | null;
-  plus_one_id?: string | null;
+  party_members?: PartyMember[] | null;
+  party_size?: number | null;
+  max_party_size?: number | null;
 }
 
 interface GuestField {
@@ -37,6 +39,8 @@ interface EventInfo {
   start_date: string | null;
 }
 
+const MEMBER_CATEGORIES = ["Adult", "Child", "Guest", "Family", "Plus One"];
+
 const RsvpPortal = () => {
   const { eventId } = useParams();
   const [step, setStep] = useState<"lookup" | "rsvp">("lookup");
@@ -49,13 +53,9 @@ const RsvpPortal = () => {
   const [name, setName] = useState("");
   const [status, setStatus] = useState<string>("pending");
   const [customValues, setCustomValues] = useState<Record<string, string>>({});
+  const [members, setMembers] = useState<PartyMember[]>([]);
+  const [maxPartySize, setMaxPartySize] = useState<number | null>(null);
 
-  // +1 state
-  const [bringingPlusOne, setBringingPlusOne] = useState(false);
-  const [plusOneName, setPlusOneName] = useState("");
-  const [plusOneCustomValues, setPlusOneCustomValues] = useState<Record<string, string>>({});
-
-  // Fetch event info
   useEffect(() => {
     if (!eventId) return;
     (async () => {
@@ -69,21 +69,22 @@ const RsvpPortal = () => {
   const lookupGuest = async () => {
     if (!email.trim() || !eventId) return;
     setLoading(true);
+    // Use the RPC for the basic record, then fetch full guest with party data
     const { data } = await supabase.rpc("rsvp_lookup" as any, {
       _event_id: eventId,
       _email: email.trim().toLowerCase(),
     });
     const found = (data as any)?.[0] as Guest | undefined;
     if (found) {
-      setGuest(found);
-      setName(found.name);
-      setStatus(found.status);
-      setCustomValues(found.custom_fields || {});
-      // Restore +1 state
-      if (found.plus_one_name) {
-        setBringingPlusOne(true);
-        setPlusOneName(found.plus_one_name);
-      }
+      // Pull party_members + max_party_size which the RPC doesn't return
+      const { data: extra } = await (supabase.from("event_guests" as any).select("party_members, party_size, max_party_size").eq("id", found.id).maybeSingle() as any);
+      const merged: Guest = { ...found, ...(extra || {}) };
+      setGuest(merged);
+      setName(merged.name);
+      setStatus(merged.status);
+      setCustomValues(merged.custom_fields || {});
+      setMembers(Array.isArray(merged.party_members) ? merged.party_members : []);
+      setMaxPartySize(merged.max_party_size ?? null);
       setStep("rsvp");
     } else {
       toast.error("No invitation found for this email. Please contact your event planner.");
@@ -91,68 +92,39 @@ const RsvpPortal = () => {
     setLoading(false);
   };
 
+  const canAddMore = maxPartySize == null ? false : (1 + members.length) < maxPartySize;
+  const memberSlots = members.length;
+
+  const updateMember = (i: number, patch: Partial<PartyMember>) => {
+    setMembers(prev => prev.map((m, ii) => ii === i ? { ...m, ...patch } : m));
+  };
+  const removeMember = (i: number) => setMembers(prev => prev.filter((_, ii) => ii !== i));
+  const addMember = () => setMembers(prev => [...prev, { name: "", category: "Guest" }]);
+
   const saveRsvp = async () => {
     if (!guest) return;
+    // Require names on all member slots
+    const blank = members.find(m => !m.name.trim());
+    if (blank) { toast.error("Please fill in every group member's name (or remove them)."); return; }
     setSaving(true);
-
-    const guestUpdates: any = {
+    const cleanMembers = members.map(m => ({ name: m.name.trim(), category: m.category || "Guest" }));
+    const updates: any = {
       name: name.trim() || guest.name,
       status,
       custom_fields: customValues,
+      party_members: cleanMembers,
     };
-
-    // Handle +1
-    if (guest.plus_one_allowed && status === "confirmed") {
-      if (bringingPlusOne && plusOneName.trim()) {
-        guestUpdates.plus_one_name = plusOneName.trim();
-
-        // Create or update the +1 guest record
-        if (guest.plus_one_id) {
-          // Update existing plus-one via RPC
-          await supabase.rpc("rsvp_update" as any, {
-            _guest_id: guest.plus_one_id,
-            _email: guest.email || email.trim().toLowerCase(),
-            _updates: JSON.stringify({
-              name: plusOneName.trim(),
-              status: "confirmed",
-              custom_fields: plusOneCustomValues,
-            }),
-          });
-        } else {
-          // Create new plus-one via RPC
-          const { data: newPlusOneId } = await supabase.rpc("rsvp_add_plus_one" as any, {
-            _event_id: guest.event_id,
-            _parent_guest_id: guest.id,
-            _email: guest.email || email.trim().toLowerCase(),
-            _plus_one_name: plusOneName.trim(),
-            _category: "Plus One",
-          });
-          if (newPlusOneId) {
-            guestUpdates.plus_one_id = newPlusOneId;
-          }
-        }
-      } else {
-        // Not bringing +1 — remove if previously created
-        if (guest.plus_one_id) {
-          await supabase.rpc("rsvp_remove_plus_one" as any, {
-            _parent_guest_id: guest.id,
-            _email: guest.email || email.trim().toLowerCase(),
-            _plus_one_id: guest.plus_one_id,
-          });
-          guestUpdates.plus_one_id = null;
-          guestUpdates.plus_one_name = null;
-        }
-      }
-    }
-
-    // Update main guest via RPC
-    await supabase.rpc("rsvp_update" as any, {
+    const { error } = await supabase.rpc("rsvp_update" as any, {
       _guest_id: guest.id,
       _email: guest.email || email.trim().toLowerCase(),
-      _updates: JSON.stringify(guestUpdates),
+      _updates: JSON.stringify(updates),
     });
-    setGuest({ ...guest, ...guestUpdates });
-    toast.success("RSVP updated!");
+    if (error) {
+      toast.error("Failed to save: " + error.message);
+    } else {
+      setGuest({ ...guest, ...updates, party_size: 1 + cleanMembers.length });
+      toast.success("RSVP updated!");
+    }
     setSaving(false);
   };
 
@@ -160,6 +132,8 @@ const RsvpPortal = () => {
     { value: "confirmed", label: "Yes, I'll be there!", icon: CheckCircle2, color: "text-emerald-600" },
     { value: "declined", label: "Sorry, I can't make it", icon: XCircle, color: "text-red-500" },
   ];
+
+  const showGroup = status === "confirmed" && (memberSlots > 0 || (maxPartySize != null && maxPartySize > 1));
 
   return (
     <>
@@ -170,7 +144,6 @@ const RsvpPortal = () => {
 
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="w-full max-w-md">
-          {/* Event Header */}
           {event && (
             <div className="text-center mb-8">
               <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary/10 mb-4">
@@ -205,7 +178,6 @@ const RsvpPortal = () => {
                 <p className="text-sm text-muted-foreground mt-1">Will you be attending?</p>
               </div>
 
-              {/* Status Toggle */}
               <div className="grid grid-cols-2 gap-3">
                 {statusOptions.map(opt => (
                   <button
@@ -221,13 +193,11 @@ const RsvpPortal = () => {
                 ))}
               </div>
 
-              {/* Name */}
               <div>
                 <label className="text-sm font-medium text-foreground">Your Name</label>
                 <Input value={name} onChange={e => setName(e.target.value)} />
               </div>
 
-              {/* Custom Fields */}
               {fields.map(f => (
                 <div key={f.id}>
                   <label className="text-sm font-medium text-foreground">{f.field_name}</label>
@@ -242,53 +212,47 @@ const RsvpPortal = () => {
                 </div>
               ))}
 
-              {/* Plus One Section */}
-              {guest.plus_one_allowed && status === "confirmed" && (
+              {showGroup && (
                 <div className="rounded-lg border border-border p-4 space-y-3 bg-muted/20">
-                  <div className="flex items-center gap-2">
-                    <UserPlus className="w-4 h-4 text-accent" />
-                    <span className="text-sm font-medium text-foreground">Plus One</span>
-                  </div>
-                  <div className="flex gap-3">
-                    <button
-                      onClick={() => setBringingPlusOne(true)}
-                      className={`flex-1 p-3 rounded-lg border-2 text-sm font-medium transition-all ${bringingPlusOne ? "border-primary bg-primary/5" : "border-border hover:border-muted-foreground/30"}`}
-                    >
-                      Yes, bringing a guest
-                    </button>
-                    <button
-                      onClick={() => { setBringingPlusOne(false); setPlusOneName(""); }}
-                      className={`flex-1 p-3 rounded-lg border-2 text-sm font-medium transition-all ${!bringingPlusOne ? "border-primary bg-primary/5" : "border-border hover:border-muted-foreground/30"}`}
-                    >
-                      No +1
-                    </button>
-                  </div>
-                  {bringingPlusOne && (
-                    <div className="space-y-3 pt-1">
-                      <div>
-                        <label className="text-sm font-medium text-foreground">Guest Name</label>
-                        <Input value={plusOneName} onChange={e => setPlusOneName(e.target.value)} placeholder="Full name" />
-                      </div>
-                      {/* Custom fields for +1 */}
-                      {fields.map(f => (
-                        <div key={`p1-${f.id}`}>
-                          <label className="text-sm font-medium text-foreground">{f.field_name}</label>
-                          {f.field_type === "select" ? (
-                            <Select value={plusOneCustomValues[f.field_name] || ""} onValueChange={v => setPlusOneCustomValues({ ...plusOneCustomValues, [f.field_name]: v })}>
-                              <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
-                              <SelectContent>{f.field_options.map(o => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
-                            </Select>
-                          ) : (
-                            <Input value={plusOneCustomValues[f.field_name] || ""} onChange={e => setPlusOneCustomValues({ ...plusOneCustomValues, [f.field_name]: e.target.value })} placeholder={f.field_name} />
-                          )}
-                        </div>
-                      ))}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Users className="w-4 h-4 text-accent" />
+                      <span className="text-sm font-medium text-foreground">Your Group</span>
                     </div>
+                    <Badge variant="secondary" className="text-[10px]">Party of {1 + members.length}{maxPartySize ? ` / ${maxPartySize}` : ""}</Badge>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Add the names of everyone coming with you (kids, partners, etc.). You'll be the main contact.
+                  </p>
+                  {members.map((m, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <Input
+                        value={m.name}
+                        onChange={e => updateMember(i, { name: e.target.value })}
+                        placeholder="Name"
+                        className="flex-1"
+                      />
+                      <Select value={m.category} onValueChange={v => updateMember(i, { category: v })}>
+                        <SelectTrigger className="w-[110px]"><SelectValue /></SelectTrigger>
+                        <SelectContent>{MEMBER_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                      </Select>
+                      <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive shrink-0" onClick={() => removeMember(i)}>
+                        <X className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                  {canAddMore && (
+                    <Button size="sm" variant="outline" className="gap-1.5 w-full" onClick={addMember}>
+                      <UserPlus className="w-3.5 h-3.5" /> Add Person
+                    </Button>
+                  )}
+                  {!canAddMore && maxPartySize != null && (1 + members.length) >= maxPartySize && (
+                    <p className="text-[11px] text-muted-foreground text-center">Group is full ({maxPartySize} people max).</p>
                   )}
                 </div>
               )}
 
-              <Button className="w-full" onClick={saveRsvp} disabled={saving || (bringingPlusOne && !plusOneName.trim() && guest.plus_one_allowed && status === "confirmed")}>
+              <Button className="w-full" onClick={saveRsvp} disabled={saving}>
                 {saving ? "Saving…" : "Save RSVP"}
               </Button>
 
