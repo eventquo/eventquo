@@ -72,7 +72,7 @@ const TagPicker = ({ entityType, entityId, compact = false }: Props) => {
     const { data: orgData } = await supabase.rpc("get_user_org_id");
     const orgId = orgData as string | null;
     if (!orgId) { toast.error("Could not determine organization"); setCreating(false); return; }
-    const { data: newTag, error } = await (supabase.from("tags" as any).insert({ name: search.trim(), org_id: orgId, color: "#6b7280" } as any).select("id, name, group_name, color").single() as any);
+    const { data: newTag, error } = await ((supabase.from("tags" as any) as any).insert({ name: search.trim(), org_id: orgId, color: "#6b7280", scope: entityType } as any).select("id, name, group_name, color").single());
     if (error || !newTag) { toast.error("Failed to create tag"); setCreating(false); return; }
     // Assign it immediately
     await (supabase.from(junctionTable as any) as any).insert({ [fkColumn]: entityId, tag_id: newTag.id });
