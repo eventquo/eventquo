@@ -17,6 +17,7 @@ import { SortableContext, verticalListSortingStrategy, useSortable } from "@dnd-
 import { CSS } from "@dnd-kit/utilities";
 import CreateItineraryDialog from "./CreateItineraryDialog";
 import RichTextEditor from "./RichTextEditor";
+import ItineraryLabelPicker from "./ItineraryLabelPicker";
 import EventCommentsPopover from "./EventCommentsPopover";
 import EventRemindersDialog from "./EventRemindersDialog";
 import { Sparkles, Eye, EyeOff, Bell, Lock, Unlock } from "lucide-react";
