@@ -1884,12 +1884,6 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                               </div>
                             )}
                             <div className="flex items-center gap-0 shrink-0">
-                              <button onClick={(e) => { e.stopPropagation(); toggleEventLock(ev); }} className={`p-1 rounded hover:bg-accent/10 transition-colors ${ev.client_editable === false ? "text-amber-600" : "text-muted-foreground hover:text-accent"}`} title={ev.client_editable === false ? "Unlock event" : "Lock event"}>
-                                {ev.client_editable === false ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-                              </button>
-                              <button onClick={(e) => { e.stopPropagation(); setRemindersFor({ eventId: ev.id, blockId: ev.block_id, title: ev.title }); }} className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10 transition-colors" title="Reminders">
-                                <Bell className="w-3 h-3" />
-                              </button>
                               <div className="flex items-center gap-0 opacity-0 group-hover/event:opacity-100 transition-opacity">
                                 <button onClick={(e) => { e.stopPropagation(); openEditEvent(ev); }} className="text-muted-foreground hover:text-accent p-1 rounded hover:bg-accent/10" title="Edit">
                                   <Pencil className="w-3 h-3" />
