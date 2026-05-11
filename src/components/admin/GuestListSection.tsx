@@ -123,7 +123,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     return () => { supabase.removeChannel(channel); };
   }, [tripId, fetchGuests]);
 
-  const resetForm = () => setForm({ name: "", email: "", category: "General", notes: "", status: "pending", custom_fields: {}, party_members: [] });
+  const resetForm = () => setForm({ name: "", email: "", category: "General", notes: "", status: "pending", custom_fields: {}, party_members: [], max_party_size: null });
 
   const openEdit = (g: Guest) => {
     setEditGuest(g);
@@ -135,6 +135,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
       status: g.status,
       custom_fields: g.custom_fields || {},
       party_members: Array.isArray(g.party_members) ? g.party_members : [],
+      max_party_size: (g as any).max_party_size ?? null,
     });
     setShowAdd(true);
   };
