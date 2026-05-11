@@ -865,11 +865,8 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           />
         </div>
         <div className="flex gap-2 pt-1">
-          <Button type="submit" size="sm" disabled={saving} className="flex-1 h-7 text-xs gap-1">
-            {saving ? "Saving…" : "Save"} <Save className="w-3 h-3" />
-          </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => { setInlineEditEventId(null); setEditingEvent(null); resetEventForm(); }} className="h-7 text-xs">
-            Cancel
+          <Button type="button" size="sm" onClick={() => { setInlineEditEventId(null); setEditingEvent(null); resetEventForm(); }} className="flex-1 h-7 text-xs gap-1">
+            Done
           </Button>
         </div>
       </form>
