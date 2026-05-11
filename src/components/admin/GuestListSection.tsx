@@ -459,6 +459,19 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
               <Button size="sm" variant="outline" className="gap-1.5 w-full" onClick={() => setForm({ ...form, party_members: [...form.party_members, { name: "", category: form.category }] })}>
                 <UserPlus className="w-3.5 h-3.5" /> Add Member
               </Button>
+              <div className="flex items-center gap-2 pt-2 border-t">
+                <label className="text-[11px] text-muted-foreground flex-1">
+                  Max group size <span className="text-muted-foreground/70">(lets the main contact add up to this many on the RSVP page; leave blank to lock)</span>
+                </label>
+                <Input
+                  type="number"
+                  min={1}
+                  className="w-20 h-8 text-sm"
+                  value={form.max_party_size ?? ""}
+                  onChange={e => setForm({ ...form, max_party_size: e.target.value ? Math.max(1, parseInt(e.target.value)) : null })}
+                  placeholder="—"
+                />
+              </div>
             </div>
             <div>
               <label className="text-sm font-medium text-foreground">Notes</label>
