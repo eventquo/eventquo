@@ -745,7 +745,11 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     return (
       <form onSubmit={saveEvent} className="mx-2 mb-2 p-3 rounded-lg border border-accent/30 bg-accent/5 space-y-2.5 animate-in slide-in-from-top-2 duration-200">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-accent">Edit Event</span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-accent">Edit Event</span>
+            {autoSaveStatus === "saving" && <span className="text-[10px] text-muted-foreground flex items-center gap-1"><Loader2 className="w-2.5 h-2.5 animate-spin" /> Saving…</span>}
+            {autoSaveStatus === "saved" && <span className="text-[10px] text-emerald-600">Saved</span>}
+          </div>
           <button type="button" onClick={() => { setInlineEditEventId(null); setEditingEvent(null); resetEventForm(); }} className="text-muted-foreground hover:text-foreground p-0.5">
             <X className="w-3.5 h-3.5" />
           </button>
