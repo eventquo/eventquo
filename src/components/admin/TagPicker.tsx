@@ -31,12 +31,12 @@ const TagPicker = ({ entityType, entityId, compact = false }: Props) => {
 
   const fetchData = useCallback(async () => {
     const [{ data: tags }, { data: assigned }] = await Promise.all([
-      supabase.from("tags" as any).select("id, name, group_name, color").order("name") as any,
+      (supabase.from("tags" as any) as any).select("id, name, group_name, color").eq("scope", entityType).order("name"),
       (supabase.from(junctionTable as any) as any).select("tag_id").eq(fkColumn, entityId),
     ]);
     setAllTags((tags as TagRow[]) || []);
     setAssignedTagIds(new Set((assigned || []).map((r: any) => r.tag_id)));
-  }, [entityId, entityType]);
+  }, [entityId, entityType, junctionTable, fkColumn]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
