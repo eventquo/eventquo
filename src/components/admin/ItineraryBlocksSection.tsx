@@ -1773,7 +1773,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                         )}
                         <SortableEventRow id={ev.id}>
                           <div className="group/event flex items-center gap-2 py-1.5 px-2 hover:bg-muted/30 transition-colors cursor-pointer" onDoubleClick={() => openEditEvent(ev)}>
-                            {showBulkShift && (
+                            {(showBulkShift || bulkEditMode) && (
                               <div className="shrink-0"><Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} /></div>
                             )}
                             <div className="shrink-0 w-[80px]">
@@ -1880,7 +1880,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                 <div className="relative bg-card border border-border rounded-xl overflow-hidden hover:border-accent/40 hover:shadow-sm transition-all duration-200">
                   <div className="px-4 py-3.5 flex items-center gap-3">
                     {/* Bulk-shift checkbox */}
-                    {showBulkShift && (
+                    {(showBulkShift || bulkEditMode) && (
                       <div className="shrink-0">
                         <Checkbox checked={selectedBlocks.has(block.id)} onCheckedChange={() => toggleBlockSelection(block.id)} />
                       </div>
@@ -1990,7 +1990,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                   <SortableEventRow key={ev.id} id={ev.id}>
                                     <div className="group/event flex items-start gap-3 py-2 px-3 rounded-lg hover:bg-muted/40 transition-colors -mx-1 cursor-pointer" onDoubleClick={() => openEditEvent(ev)}>
                                       {/* Bulk-shift checkbox */}
-                                      {showBulkShift && (
+                                      {(showBulkShift || bulkEditMode) && (
                                         <div className="shrink-0 pt-1">
                                           <Checkbox checked={selectedEvents.has(ev.id)} onCheckedChange={() => toggleEventSelection(ev.id)} />
                                         </div>
