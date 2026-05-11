@@ -665,6 +665,79 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     fetchAll();
   };
 
+  // ============== Auto-save while inline-editing an event ==============
+  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoSaveBaselineRef = useRef<string | null>(null);
+  const [autoSaveStatus, setAutoSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
+
+  useEffect(() => {
+    if (!inlineEditEventId || !editingEvent) {
+      autoSaveBaselineRef.current = null;
+      setAutoSaveStatus("idle");
+      return;
+    }
+    // Skip the first effect run after openEditEvent (initial form sync)
+    if (autoSaveBaselineRef.current !== editingEvent.id) {
+      autoSaveBaselineRef.current = editingEvent.id;
+      return;
+    }
+    if (!eventForm.title.trim()) return;
+
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    setAutoSaveStatus("saving");
+    autoSaveTimerRef.current = setTimeout(async () => {
+      const evId = editingEvent.id;
+      const blockId = editingEvent.block_id;
+      const payload = {
+        title: eventForm.title.trim(),
+        start_time: eventForm.start_time || null,
+        end_time: eventForm.end_time || null,
+        vendor_id: eventForm.vendor_ids[0] || null,
+        description: eventForm.description.trim() || null,
+        location_name: eventForm.location_name.trim() || null,
+        item_date: eventForm.item_date || null,
+        cost: eventForm.cost ? parseFloat(eventForm.cost) : null,
+        notes: eventForm.notes.trim() || null,
+        confirmation_number: eventForm.confirmation_number.trim() || null,
+        status: eventForm.status || "drafting",
+        client_visible: eventForm.client_visible !== false,
+        client_editable: eventForm.client_editable !== false,
+      };
+      try {
+        await (supabase.from("block_events" as any) as any).update(payload).eq("id", evId);
+        await Promise.all([
+          (supabase.from("block_event_vendors" as any) as any).delete().eq("block_event_id", evId),
+          (supabase.from("block_event_tags" as any) as any).delete().eq("block_event_id", evId),
+        ]);
+        const ins: Promise<any>[] = [];
+        if (eventForm.vendor_ids.length > 0) {
+          ins.push((supabase.from("block_event_vendors" as any) as any).insert(eventForm.vendor_ids.map(vid => ({ block_event_id: evId, vendor_id: vid }))));
+        }
+        if (eventForm.tag_ids.length > 0) {
+          ins.push((supabase.from("block_event_tags" as any) as any).insert(eventForm.tag_ids.map(tid => ({ block_event_id: evId, label_id: tid }))));
+        }
+        await Promise.all(ins);
+
+        // Optimistically update local state
+        setEvents(prev => {
+          const next = { ...prev };
+          const list = next[blockId] || [];
+          next[blockId] = list.map(e => e.id === evId ? ({ ...e, ...payload } as BlockEvent) : e);
+          return next;
+        });
+        setEventVendors(prev => ({ ...prev, [evId]: eventForm.vendor_ids }));
+        setEventTags(prev => ({ ...prev, [evId]: eventForm.tag_ids }));
+        setAutoSaveStatus("saved");
+        setTimeout(() => setAutoSaveStatus(s => s === "saved" ? "idle" : s), 1200);
+      } catch {
+        setAutoSaveStatus("idle");
+      }
+    }, 800);
+
+    return () => { if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current); };
+  }, [eventForm, inlineEditEventId, editingEvent]);
+
+
   const LABEL_COLORS = ["#ef4444","#f97316","#eab308","#22c55e","#06b6d4","#3b82f6","#6366f1","#a855f7","#ec4899","#78716c"];
 
   const renderInlineEditForm = (ev: BlockEvent) => {
