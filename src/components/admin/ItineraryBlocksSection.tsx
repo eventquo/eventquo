@@ -1557,6 +1557,79 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
 
   const handleCsvImport = async () => {
     if (!csvMappings.title) { toast.error("Title mapping is required"); return; }
+    // Detect unrecognized tags BEFORE importing
+    if (csvMappings.tags) {
+      const allCsvTags = extractCsvTagValues();
+      const knownNames = new Set(allTags.map(t => t.name.toLowerCase()));
+      const unknown = allCsvTags.filter(t => !knownNames.has(t.toLowerCase()));
+      if (unknown.length > 0) {
+        setCsvUnknownTags(unknown.map((t, i) => ({
+          original: t,
+          name: t,
+          group_id: null,
+          new_group_name: "",
+          color: TAG_COLOR_PRESETS[i % TAG_COLOR_PRESETS.length],
+        })));
+        setCsvStep("review-tags");
+        return;
+      }
+    }
+    await executeCsvImport(allTags);
+  };
+
+  const handleCreateUnknownTagsAndImport = async () => {
+    if (!orgId) { toast.error("Organization not loaded"); return; }
+    setCsvStep("importing");
+    try {
+      // Create new groups first (de-dup by name)
+      const newGroupNames = Array.from(new Set(
+        csvUnknownTags
+          .filter(t => !t.group_id && t.new_group_name.trim())
+          .map(t => t.new_group_name.trim())
+      ));
+      const groupIdByName: Record<string, string> = {};
+      labelGroups.forEach(g => { groupIdByName[g.name.toLowerCase()] = g.id; });
+      for (const gn of newGroupNames) {
+        if (groupIdByName[gn.toLowerCase()]) continue;
+        const { data: gRow, error: gErr } = await (supabase.from("itinerary_label_groups" as any) as any)
+          .insert({ org_id: orgId, name: gn, color: "#6b7280" })
+          .select("id, name, color")
+          .single();
+        if (gErr || !gRow) { throw gErr || new Error("Failed to create group"); }
+        groupIdByName[gn.toLowerCase()] = (gRow as any).id;
+      }
+
+      // Create new tags
+      const createdTags: EventTagRow[] = [];
+      for (const t of csvUnknownTags) {
+        const groupId = t.group_id || (t.new_group_name.trim() ? groupIdByName[t.new_group_name.trim().toLowerCase()] : null);
+        const { data: tRow, error: tErr } = await (supabase.from("itinerary_labels" as any) as any)
+          .insert({ org_id: orgId, name: t.name.trim(), color: t.color, group_id: groupId })
+          .select("id, name, color, group_id")
+          .single();
+        if (tErr || !tRow) { throw tErr || new Error("Failed to create tag"); }
+        createdTags.push(tRow as EventTagRow);
+      }
+
+      const merged = [...allTags, ...createdTags];
+      // Map original CSV tag string -> id
+      const originalToId: Record<string, string> = {};
+      csvUnknownTags.forEach(ut => {
+        const created = createdTags.find(c => c.name.toLowerCase() === ut.name.trim().toLowerCase());
+        if (created) originalToId[ut.original.toLowerCase()] = created.id;
+      });
+      await executeCsvImport(merged, originalToId);
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err?.message || "Failed to create tags");
+      setCsvStep("review-tags");
+    }
+  };
+
+  const executeCsvImport = async (
+    tagPool: EventTagRow[],
+    extraOriginalToId: Record<string, string> = {}
+  ) => {
     setCsvStep("importing");
     try {
       const blockId = await getOrCreateDefaultBlock();
@@ -1564,12 +1637,15 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       csvHeaders.forEach((h, i) => headerIdx[h] = i);
       const existingCount = Object.values(events).flat().length;
 
-      // Build vendor lookup for matching
       const vendorCol = csvMappings.vendor;
       let vendorLookup: Record<string, string> = {};
       if (vendorCol) {
         allVendors.forEach(v => { vendorLookup[v.name.toLowerCase()] = v.id; });
       }
+
+      // Tag name (lowercased) -> id lookup
+      const tagLookup: Record<string, string> = { ...extraOriginalToId };
+      tagPool.forEach(t => { tagLookup[t.name.toLowerCase()] = t.id; });
 
       let imported = 0;
       for (let i = 0; i < csvRows.length; i++) {
@@ -1590,6 +1666,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
         const tagsArr = tagsVal
           ? tagsVal.split(/[,;]/).map(t => t.trim()).filter(Boolean)
           : [];
+        const matchedTagIds = Array.from(new Set(
+          tagsArr.map(t => tagLookup[t.toLowerCase()]).filter(Boolean) as string[]
+        ));
         const dateVal = getVal("item_date");
         let normalizedDate: string | null = null;
         if (dateVal) {
@@ -1599,7 +1678,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           }
         }
 
-        await (supabase.from("block_events" as any) as any).insert({
+        const { data: insertedEvent } = await (supabase.from("block_events" as any) as any).insert({
           block_id: blockId,
           title,
           item_date: normalizedDate,
@@ -1612,19 +1691,26 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           vendor_id: matchedVendorId,
           tags: tagsArr,
           sort_order: existingCount + imported,
-        });
+        }).select("id").single();
+
+        const newEventId = (insertedEvent as any)?.id;
+        if (newEventId && matchedTagIds.length > 0) {
+          await (supabase.from("block_event_tags" as any) as any).insert(
+            matchedTagIds.map(tid => ({ block_event_id: newEventId, label_id: tid }))
+          );
+        }
         imported++;
       }
       setCsvImportCount(imported);
       setCsvStep("done");
 
-      // Switch to timeline if in blocks mode (events go to __default__ block)
       if (viewMode === "blocks") {
         setViewMode("flat");
         localStorage.setItem(`itinerary-view-${tripId}`, "flat");
       }
       fetchAll();
     } catch (err) {
+      console.error(err);
       toast.error("Import failed");
       setCsvStep("map");
     }
