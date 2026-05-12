@@ -34,6 +34,7 @@ interface Guest {
   category: string;
   status: "confirmed" | "pending" | "declined";
   notes: string | null;
+  mailing_address?: string | null;
   custom_fields: Record<string, string>;
   table_assignment_id: string | null;
   seat_index: number | null;
