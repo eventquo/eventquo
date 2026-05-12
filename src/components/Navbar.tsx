@@ -240,7 +240,7 @@ const Navbar = () => {
               key={link.to}
               to={link.to}
               className={`text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
-                location.pathname === link.to ? "text-accent" : "text-foreground"
+                location.pathname === link.to ? "text-accent text-slate-500" : "text-foreground"
               }`}
             >
               {link.label}
