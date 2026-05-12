@@ -65,6 +65,7 @@ const CustomFieldsSettings = () => {
   const [visibilityMode, setVisibilityMode] = useState<"always" | "type_match">("always");
   const [visibilityTypes, setVisibilityTypes] = useState<string[]>([]);
   const [fieldGroup, setFieldGroup] = useState("");
+  const [fieldWidth, setFieldWidth] = useState<"full" | "half" | "quarter">("full");
 
   // Classification options per entity type
   const [classificationOptions, setClassificationOptions] = useState<{ value: string; label: string }[]>([]);
