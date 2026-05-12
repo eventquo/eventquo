@@ -2820,11 +2820,11 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
 
       {/* CSV Import Dialog */}
       <Dialog open={showCsvImport} onOpenChange={(v) => { setShowCsvImport(v); if (!v) resetCsvImport(); }}>
-        <DialogContent className="sm:max-w-3xl p-0 flex flex-col h-full">
-          <DialogHeader className="px-6 pt-6">
+        <DialogContent className="sm:max-w-3xl p-0 flex flex-col max-h-[90vh] gap-0">
+          <DialogHeader className="px-6 pt-6 pb-4 border-b border-border shrink-0">
             <DialogTitle className="font-serif">Import Itinerary from CSV</DialogTitle>
           </DialogHeader>
-          <div className="flex-1 overflow-y-auto px-6 pb-4 space-y-4 pt-2">
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
             {csvStep === "upload" && (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">Upload a CSV file or paste your CSV/spreadsheet data below. Supported columns: Title, Start Time, End Time, Description, Notes, Cost, Confirmation #, Vendor Name.</p>
