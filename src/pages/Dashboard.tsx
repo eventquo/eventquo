@@ -113,6 +113,16 @@ const Dashboard = () => {
     return <Navigate to="/super-admin" replace />;
   }
   if (role === "admin") {
+    if (!adminOrgCheck.checked) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-cream">
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+        </div>
+      );
+    }
+    if (adminOrgCheck.needsPicker) {
+      return <Navigate to="/select-org" replace />;
+    }
     return <Navigate to="/admin" replace />;
   }
   // Note: wizard redirect for new orgs is handled in AdminDashboard
