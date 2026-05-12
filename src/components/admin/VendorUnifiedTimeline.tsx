@@ -200,7 +200,7 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
           <div className="w-7 h-7 rounded-lg bg-purple-500/10 flex items-center justify-center">
             <MessageSquare className="w-3.5 h-3.5 text-purple-600" />
           </div>
-          <p className="text-sm font-medium">Unified Timeline</p>
+          <p className="text-sm font-medium">{title}</p>
         </div>
         <div className="rounded-lg border-2 border-dashed p-6 text-center">
           <p className="text-sm text-muted-foreground">No activity yet. Link contacts or log communications to populate.</p>
