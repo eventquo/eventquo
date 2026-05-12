@@ -82,6 +82,7 @@ const CustomFieldsSettings = () => {
         field_options: Array.isArray(f.field_options) ? f.field_options : [],
         visibility_rule: f.visibility_rule && typeof f.visibility_rule === "object" ? f.visibility_rule : { mode: "always" },
         field_group: f.field_group || null,
+        field_width: f.field_width || "full",
       }))
     );
     setLoading(false);
