@@ -137,6 +137,7 @@ const CustomFieldsSettings = () => {
     setVisibilityMode("always");
     setVisibilityTypes([]);
     setFieldGroup("");
+    setFieldWidth("full");
     setShowDialog(true);
   };
 
@@ -149,6 +150,7 @@ const CustomFieldsSettings = () => {
     setVisibilityMode(field.visibility_rule?.mode || "always");
     setVisibilityTypes(field.visibility_rule?.types || []);
     setFieldGroup(field.field_group || "");
+    setFieldWidth(field.field_width || "full");
     setShowDialog(true);
   };
 
