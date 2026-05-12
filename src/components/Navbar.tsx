@@ -161,7 +161,7 @@ const Navbar = () => {
             <button
               onClick={() => { setFeaturesOpen(!featuresOpen); setModesOpen(false); }}
               className={`relative flex items-center gap-1 text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
-                location.pathname.startsWith("/features") || location.pathname === ROUTES.features ? "text-accent" : "text-foreground"
+                location.pathname.startsWith("/features") || location.pathname === ROUTES.features ? "text-accent text-slate-500" : "text-foreground"
               }`}
             >
               Features
