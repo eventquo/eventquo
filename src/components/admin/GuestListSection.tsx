@@ -557,14 +557,13 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[40px]">
+                <TableHead className="w-[50px]">
                   <Checkbox
                     checked={guests.length > 0 && selectedIds.size === guests.length}
                     onCheckedChange={toggleSelectAll}
                     aria-label="Select all"
                   />
                 </TableHead>
-                <TableHead className="w-[50px]"></TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Category</TableHead>
@@ -577,14 +576,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
             <TableBody>
               {guests.map(g => (
                 <TableRow key={g.id} className="group" data-state={selectedIds.has(g.id) ? "selected" : undefined}>
-                  <TableCell>
-                    <Checkbox
-                      checked={selectedIds.has(g.id)}
-                      onCheckedChange={() => toggleSelect(g.id)}
-                      aria-label={`Select ${g.name}`}
-                    />
-                  </TableCell>
-                  <TableCell><StatusAvatar name={g.name} status={g.status} /></TableCell>
+                  <TableCell><StatusAvatar name={g.name} status={g.status} selected={selectedIds.has(g.id)} onClick={() => toggleSelect(g.id)} /></TableCell>
                   <TableCell className="font-medium text-foreground">
                     <div className="flex items-center gap-2">
                       <span>{g.name}</span>
