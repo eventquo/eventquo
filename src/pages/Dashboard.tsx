@@ -22,6 +22,26 @@ const Dashboard = () => {
   const [events, setEvents] = useState<Event[]>([]);
   const [fetching, setFetching] = useState(true);
   const [settingUp, setSettingUp] = useState(false);
+  const [adminOrgCheck, setAdminOrgCheck] = useState<{ checked: boolean; needsPicker: boolean }>({ checked: false, needsPicker: false });
+
+  // For admins, check whether they belong to multiple orgs and need to pick one
+  useEffect(() => {
+    if (!user || role !== "admin") {
+      setAdminOrgCheck({ checked: true, needsPicker: false });
+      return;
+    }
+    (async () => {
+      const [{ data: orgs }, { data: profile }] = await Promise.all([
+        supabase.rpc("get_user_admin_orgs"),
+        supabase.from("profiles").select("active_org_id").eq("id", user.id).maybeSingle(),
+      ]);
+      const list = (orgs ?? []) as Array<{ org_id: string }>;
+      const activeId = (profile as any)?.active_org_id ?? null;
+      const activeIsValid = activeId && list.some((o) => o.org_id === activeId);
+      const needsPicker = list.length > 1 && !activeIsValid;
+      setAdminOrgCheck({ checked: true, needsPicker });
+    })();
+  }, [user, role]);
 
   // If user is logged in but has no role, run setup-account to create their org
   useEffect(() => {
