@@ -5905,6 +5905,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          active_org_id: string | null
           address: string | null
           always_include_signature: boolean
           avatar_url: string | null
@@ -5928,6 +5929,7 @@ export type Database = {
           website: string | null
         }
         Insert: {
+          active_org_id?: string | null
           address?: string | null
           always_include_signature?: boolean
           avatar_url?: string | null
@@ -5951,6 +5953,7 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          active_org_id?: string | null
           address?: string | null
           always_include_signature?: boolean
           avatar_url?: string | null
@@ -9730,6 +9733,16 @@ export type Database = {
         Returns: number
       }
       get_staff_org_id: { Args: never; Returns: string }
+      get_user_admin_orgs: {
+        Args: never
+        Returns: {
+          brand_color: string
+          logo_url: string
+          name: string
+          org_id: string
+          slug: string
+        }[]
+      }
       get_user_org_id: { Args: never; Returns: string }
       get_users_last_sign_in: {
         Args: { user_ids: string[] }
@@ -9818,6 +9831,7 @@ export type Database = {
         Args: { _org_id: string }
         Returns: undefined
       }
+      set_active_org_id: { Args: { _org_id: string }; Returns: undefined }
       staff_has_trip_access: { Args: { p_trip_id: string }; Returns: boolean }
       user_is_admin_of_org: {
         Args: { _org_id: string; _user_id: string }
