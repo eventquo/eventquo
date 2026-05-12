@@ -254,6 +254,19 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
               </div>
             </div>
 
+            {eventTypes.length > 0 && (
+              <div>
+                <label className="text-xs font-sans text-muted-foreground mb-1 block">Event Type</label>
+                <Select value={form.event_type_id} onValueChange={(v) => setForm({ ...form, event_type_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select event type" /></SelectTrigger>
+                  <SelectContent>
+                    {eventTypes.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             <Button type="submit" disabled={saving || selectedClients.length === 0} className="w-full">
               {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Create Event
