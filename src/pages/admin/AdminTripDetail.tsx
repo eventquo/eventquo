@@ -139,10 +139,6 @@ const AdminTripDetail = () => {
   const [showBudgetReport, setShowBudgetReport] = useState(false);
 
 
-  // Trip updates
-  const [tripUpdates, setTripUpdates] = useState<TripUpdate[]>([]);
-  const [showAddUpdate, setShowAddUpdate] = useState(false);
-  const [updateForm, setUpdateForm] = useState({ title: "", content: "" });
 
 
   // Card on file & markup
