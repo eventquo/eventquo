@@ -55,7 +55,7 @@ const EVENT_CARDS = [
   { key: "design_review", label: "Design Review" },
   { key: "event_files", label: "Event Files" },
   { key: "management_fee", label: "Management Fee" },
-  { key: "event_updates", label: "Event Updates" },
+  { key: "communications", label: "Communications" },
 ];
 
 interface Trip {
