@@ -2595,6 +2595,7 @@ export type Database = {
           event_id: string
           id: string
           invited_by_id: string | null
+          mailing_address: string | null
           max_party_size: number | null
           name: string
           notes: string | null
@@ -2617,6 +2618,7 @@ export type Database = {
           event_id: string
           id?: string
           invited_by_id?: string | null
+          mailing_address?: string | null
           max_party_size?: number | null
           name: string
           notes?: string | null
@@ -2639,6 +2641,7 @@ export type Database = {
           event_id?: string
           id?: string
           invited_by_id?: string | null
+          mailing_address?: string | null
           max_party_size?: number | null
           name?: string
           notes?: string | null

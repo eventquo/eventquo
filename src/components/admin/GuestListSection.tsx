@@ -34,6 +34,7 @@ interface Guest {
   category: string;
   status: "confirmed" | "pending" | "declined";
   notes: string | null;
+  mailing_address?: string | null;
   custom_fields: Record<string, string>;
   table_assignment_id: string | null;
   seat_index: number | null;
@@ -90,7 +91,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
   const [showCsv, setShowCsv] = useState(false);
   const [showFieldManager, setShowFieldManager] = useState(false);
   const [editGuest, setEditGuest] = useState<Guest | null>(null);
-  const [form, setForm] = useState({ name: "", email: "", category: "General", notes: "", status: "pending" as string, custom_fields: {} as Record<string, string>, party_members: [] as PartyMember[], max_party_size: null as number | null });
+  const [form, setForm] = useState({ name: "", email: "", category: "General", notes: "", mailing_address: "", status: "pending" as string, custom_fields: {} as Record<string, string>, party_members: [] as PartyMember[], max_party_size: null as number | null });
   const [saving, setSaving] = useState(false);
   const [csvText, setCsvText] = useState("");
   const [newFieldName, setNewFieldName] = useState("");
@@ -123,7 +124,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     return () => { supabase.removeChannel(channel); };
   }, [tripId, fetchGuests]);
 
-  const resetForm = () => setForm({ name: "", email: "", category: "General", notes: "", status: "pending", custom_fields: {}, party_members: [], max_party_size: null });
+  const resetForm = () => setForm({ name: "", email: "", category: "General", notes: "", mailing_address: "", status: "pending", custom_fields: {}, party_members: [], max_party_size: null });
 
   const openEdit = (g: Guest) => {
     setEditGuest(g);
@@ -132,6 +133,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
       email: g.email || "",
       category: g.category,
       notes: g.notes || "",
+      mailing_address: (g as any).mailing_address || "",
       status: g.status,
       custom_fields: g.custom_fields || {},
       party_members: Array.isArray(g.party_members) ? g.party_members : [],
@@ -150,6 +152,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
       email: form.email.trim() || null,
       category: form.category,
       notes: form.notes.trim() || null,
+      mailing_address: form.mailing_address.trim() || null,
       status: form.status,
       custom_fields: form.custom_fields,
       party_members: cleanMembers,
@@ -399,6 +402,10 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
             <div>
               <label className="text-sm font-medium text-foreground">Email</label>
               <Input value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="email@example.com" type="email" />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground">Mailing Address</label>
+              <Textarea value={form.mailing_address} onChange={e => setForm({ ...form, mailing_address: e.target.value })} rows={2} placeholder="Street, City, State, Zip, Country" />
             </div>
             <div>
               <label className="text-sm font-medium text-foreground">Category</label>
