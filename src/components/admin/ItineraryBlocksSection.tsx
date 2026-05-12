@@ -1519,37 +1519,44 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
 
   const TAG_COLOR_PRESETS = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#3b82f6", "#8b5cf6", "#ec4899", "#6b7280"];
 
+  const parseCsvText = (text: string) => {
+    // Detect delimiter (comma or tab)
+    const firstLine = text.split(/\r?\n/).find(l => l.trim()) || "";
+    const delimiter = firstLine.includes("\t") && !firstLine.includes(",") ? "\t" : ",";
+    const lines = text.split(/\r?\n/).filter(l => l.trim());
+    if (lines.length < 2) { toast.error("CSV must have a header row and at least one data row"); return; }
+    const splitLine = (line: string): string[] => {
+      const result: string[] = [];
+      let current = "";
+      let inQuotes = false;
+      for (const char of line) {
+        if (char === '"') { inQuotes = !inQuotes; }
+        else if (char === delimiter && !inQuotes) { result.push(current.trim()); current = ""; }
+        else { current += char; }
+      }
+      result.push(current.trim());
+      return result.map(c => c.replace(/^"|"$/g, ""));
+    };
+    const headers = splitLine(lines[0]);
+    const rows = lines.slice(1).map(splitLine);
+    setCsvHeaders(headers);
+    setCsvRows(rows);
+    const autoMap: Record<string, string> = {};
+    CSV_FIELDS.forEach(f => {
+      const match = headers.find(h => h.toLowerCase().replace(/[_\s#]/g, "") === f.label.toLowerCase().replace(/[_\s#]/g, ""));
+      if (match) autoMap[f.key] = match;
+    });
+    setCsvMappings(autoMap);
+    setCsvStep("map");
+  };
+
   const handleCsvFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
       const text = ev.target?.result as string;
-      const lines = text.split(/\r?\n/).filter(l => l.trim());
-      if (lines.length < 2) { toast.error("CSV must have a header row and at least one data row"); return; }
-      const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, ""));
-      const rows = lines.slice(1).map(line => {
-        const result: string[] = [];
-        let current = "";
-        let inQuotes = false;
-        for (const char of line) {
-          if (char === '"') { inQuotes = !inQuotes; }
-          else if (char === ',' && !inQuotes) { result.push(current.trim()); current = ""; }
-          else { current += char; }
-        }
-        result.push(current.trim());
-        return result;
-      });
-      setCsvHeaders(headers);
-      setCsvRows(rows);
-      // Auto-map by fuzzy match
-      const autoMap: Record<string, string> = {};
-      CSV_FIELDS.forEach(f => {
-        const match = headers.find(h => h.toLowerCase().replace(/[_\s#]/g, "") === f.label.toLowerCase().replace(/[_\s#]/g, ""));
-        if (match) autoMap[f.key] = match;
-      });
-      setCsvMappings(autoMap);
-      setCsvStep("map");
+      parseCsvText(text);
     };
     reader.readAsText(file);
     e.target.value = "";
