@@ -216,6 +216,7 @@ const App = () => (
                 <Route path="/signup-confirm" element={<SignupConfirm />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/complete-profile" element={<CompleteProfile />} />
+                <Route path="/select-org" element={<SelectOrg />} />
                 <Route path="/email-callback" element={<EmailCallback />} />
                 <Route path={ROUTES.demo} element={<BookDemo />} />
                 <Route path="/unsubscribe" element={<Unsubscribe />} />
