@@ -2925,15 +2925,13 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                           </select>
                         </div>
                       </div>
-                      {!t.group_id && t.new_group_name !== undefined && (
-                        (t.new_group_name || (t.group_id === null && (document.activeElement as HTMLElement)?.tagName)) && (
-                          <Input
-                            placeholder="New group name"
-                            value={t.new_group_name}
-                            onChange={(e) => setCsvUnknownTags(prev => prev.map((x, i) => i === idx ? { ...x, new_group_name: e.target.value } : x))}
-                            className="h-8 text-sm"
-                          />
-                        )
+                      {!t.group_id && t.new_group_name !== "" && (
+                        <Input
+                          placeholder="New group name"
+                          value={t.new_group_name.trim() === "" ? "" : t.new_group_name}
+                          onChange={(e) => setCsvUnknownTags(prev => prev.map((x, i) => i === idx ? { ...x, new_group_name: e.target.value || " " } : x))}
+                          className="h-8 text-sm"
+                        />
                       )}
                       <div>
                         <label className="text-[11px] font-medium text-muted-foreground">Color</label>
