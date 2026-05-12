@@ -38,6 +38,7 @@ const EmailSyncSettings = () => {
   const [webhookStatus, setWebhookStatus] = useState<"unknown" | "checking" | "active" | "inactive">("unknown");
   const [registeringWebhook, setRegisteringWebhook] = useState(false);
   const [syncingSentId, setSyncingSentId] = useState<string | null>(null);
+  const [backfillingId, setBackfillingId] = useState<string | null>(null);
   const [stats, setStats] = useState<EmailStats>({ total_sent: 0, total_received: 0, total_opens: 0, total_clicks: 0 });
 
   const fetchAccounts = async () => {
