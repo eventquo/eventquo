@@ -442,6 +442,21 @@ const EmailSyncSettings = () => {
                       <Button
                         variant="ghost"
                         size="sm"
+                        onClick={() => backfillAllMail(account.id)}
+                        disabled={backfillingId === account.id}
+                        className="gap-1.5"
+                        title="Backfill all past emails — matched messages will appear in each contact's communications timeline"
+                      >
+                        {backfillingId === account.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Inbox className="h-3.5 w-3.5" />
+                        )}
+                        <span className="hidden sm:inline">Backfill all</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => disconnectAccount(account.id)}
                         className="text-destructive hover:text-destructive"
                       >
