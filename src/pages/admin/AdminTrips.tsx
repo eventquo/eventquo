@@ -682,15 +682,15 @@ const AdminTrips = () => {
 
       {visibleSections.map((sectionKey) => {
         if (sectionKey === "search_bar") return (
-          <div key="search_bar" className="flex flex-col gap-2 mb-4">
-            <div className="flex gap-2">
-              <div className="relative flex-1 min-w-0">
+          <div key="search_bar" className="flex flex-col sm:flex-row sm:items-center gap-2 mb-4">
+            <div className="flex gap-2 flex-1 min-w-0">
+              <div className="relative flex-1 min-w-0 sm:max-w-xs">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10 text-base sm:text-sm" />
               </div>
               {eventTypes.length > 0 && (
                 <Select value={typeFilter} onValueChange={setTypeFilter}>
-                  <SelectTrigger className="w-32 sm:w-48 shrink-0">
+                  <SelectTrigger className="w-32 sm:w-40 shrink-0">
                     <SelectValue placeholder="All Types" />
                   </SelectTrigger>
                   <SelectContent>
@@ -707,7 +707,7 @@ const AdminTrips = () => {
                 </Select>
               )}
             </div>
-            <div className="flex">
+            <div className="flex sm:shrink-0">
               <TableViewSettings
                 columns={ALL_COLUMNS}
                 visibleColumns={visibleColumns}
