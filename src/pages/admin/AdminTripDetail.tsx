@@ -40,6 +40,7 @@ import DjMusicCuration from "@/components/admin/dj/DjMusicCuration";
 import DjEmceeScript from "@/components/admin/dj/DjEmceeScript";
 import DjPerformanceCues from "@/components/admin/dj/DjPerformanceCues";
 import EventFilesStorage from "@/components/admin/EventFilesStorage";
+import VendorUnifiedTimeline from "@/components/admin/VendorUnifiedTimeline";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
