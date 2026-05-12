@@ -858,9 +858,6 @@ const AdminTripDetail = () => {
       <div className="rounded-xl border bg-card p-4 sm:p-6">
         <div className="flex items-start justify-between flex-wrap gap-3 sm:gap-4">
           <div className="flex items-start gap-3 sm:gap-4 min-w-0">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-              <Calendar className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
-            </div>
             <div className="min-w-0">
               <h1 className="text-xl sm:text-2xl font-semibold text-foreground truncate">{trip.name}</h1>
               {trip.destination && <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {trip.destination}</p>}
