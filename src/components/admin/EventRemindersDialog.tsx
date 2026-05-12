@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Bell, Loader2, Mail, MessageSquare, Plus, Trash2 } from "lucide-react";
+import { Bell, Loader2, Mail, MessageSquare, Plus, Trash2, User, Users, Phone } from "lucide-react";
 import { toast } from "sonner";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface Reminder {
   id: string;
@@ -37,11 +38,19 @@ const OFFSET_PRESETS = [
   { label: "At start time", value: 0 },
 ];
 
+type RecipientMode = "myself" | "vendors" | "custom";
+
+interface VendorOpt { id: string; name: string; email: string | null; phone: string | null; }
+
 export default function EventRemindersDialog({ open, onOpenChange, tripId, orgId, eventId, blockId, eventTitle }: Props) {
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [loading, setLoading] = useState(false);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ channel: "email" as "email" | "sms", offset_minutes: -60, recipients: "", template: "" });
+  const [mode, setMode] = useState<RecipientMode>("myself");
+  const [vendors, setVendors] = useState<VendorOpt[]>([]);
+  const [selectedVendorIds, setSelectedVendorIds] = useState<Set<string>>(new Set());
+  const [me, setMe] = useState<{ email: string | null; phone: string | null }>({ email: null, phone: null });
 
   const load = async () => {
     if (!eventId && !blockId) return;
@@ -54,10 +63,39 @@ export default function EventRemindersDialog({ open, onOpenChange, tripId, orgId
 
   useEffect(() => { if (open) load(); }, [open, eventId, blockId]);
 
+  useEffect(() => {
+    if (!open) return;
+    (async () => {
+      const { data: tv } = await (supabase.from("trip_vendors" as any) as any)
+        .select("vendors(id, name, email, phone)")
+        .eq("trip_id", tripId);
+      const vs = (tv || []).map((r: any) => r.vendors).filter(Boolean) as VendorOpt[];
+      setVendors(vs);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: p } = await supabase.from("profiles").select("email, phone").eq("id", user.id).maybeSingle();
+        setMe({ email: (p as any)?.email ?? user.email ?? null, phone: (p as any)?.phone ?? null });
+      }
+    })();
+  }, [open, tripId]);
+
   const add = async () => {
     if (!orgId) return;
-    const recipients = form.recipients.split(/[,;\n]/).map(s => s.trim()).filter(Boolean);
-    if (recipients.length === 0) { toast.error("Add at least one recipient"); return; }
+    let recipients: string[] = [];
+    if (mode === "myself") {
+      const v = form.channel === "email" ? me.email : me.phone;
+      if (!v) { toast.error(`No ${form.channel === "email" ? "email" : "phone"} on your profile`); return; }
+      recipients = [v];
+    } else if (mode === "vendors") {
+      const picked = vendors.filter(v => selectedVendorIds.has(v.id));
+      recipients = picked
+        .map(v => (form.channel === "email" ? v.email : v.phone))
+        .filter((x): x is string => !!x && x.trim().length > 0);
+      if (recipients.length === 0) { toast.error(`Selected vendors have no ${form.channel === "email" ? "email" : "phone"}`); return; }
+    } else {
+      recipients = form.recipients.split(/[,;\n]/).map(s => s.trim()).filter(Boolean);
+      if (recipients.length === 0) { toast.error("Add at least one recipient"); return; }
+    }
     setAdding(true);
     const { error } = await (supabase.from("itinerary_reminders" as any) as any).insert({
       org_id: orgId, trip_id: tripId,
@@ -68,6 +106,7 @@ export default function EventRemindersDialog({ open, onOpenChange, tripId, orgId
     setAdding(false);
     if (error) { toast.error(error.message); return; }
     setForm({ channel: "email", offset_minutes: -60, recipients: "", template: "" });
+    setSelectedVendorIds(new Set());
     toast.success("Reminder scheduled");
     load();
   };
@@ -147,12 +186,72 @@ export default function EventRemindersDialog({ open, onOpenChange, tripId, orgId
                 </SelectContent>
               </Select>
             </div>
-            <Input
-              placeholder={form.channel === "email" ? "Recipient emails (comma-separated)" : "Phone numbers (E.164, comma-separated)"}
-              value={form.recipients}
-              onChange={e => setForm({ ...form, recipients: e.target.value })}
-              className="text-xs"
-            />
+            <div className="grid grid-cols-3 gap-1">
+              {([
+                { id: "myself", label: "Alert Myself", icon: User },
+                { id: "vendors", label: "Alert Vendors", icon: Users },
+                { id: "custom", label: "Custom", icon: Phone },
+              ] as { id: RecipientMode; label: string; icon: any }[]).map(opt => {
+                const Icon = opt.icon;
+                const active = mode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setMode(opt.id)}
+                    className={`text-[11px] px-2 py-1.5 rounded border flex items-center justify-center gap-1 transition ${active ? "bg-accent/10 border-accent text-accent" : "bg-muted/30 border-border text-muted-foreground hover:bg-muted"}`}
+                  >
+                    <Icon className="w-3 h-3" /> {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            {mode === "myself" && (
+              <p className="text-[11px] text-muted-foreground px-1">
+                Will send to: <span className="text-foreground font-medium">{(form.channel === "email" ? me.email : me.phone) || `No ${form.channel === "email" ? "email" : "phone"} on profile`}</span>
+              </p>
+            )}
+            {mode === "vendors" && (
+              vendors.length === 0 ? (
+                <p className="text-[11px] text-muted-foreground px-1">No vendors linked to this event.</p>
+              ) : (
+                <div className="max-h-40 overflow-y-auto border border-border rounded-md p-2 space-y-1.5">
+                  {vendors.map(v => {
+                    const contact = form.channel === "email" ? v.email : v.phone;
+                    const disabled = !contact;
+                    const checked = selectedVendorIds.has(v.id);
+                    return (
+                      <label
+                        key={v.id}
+                        className={`flex items-center gap-2 text-xs cursor-pointer ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+                      >
+                        <Checkbox
+                          checked={checked}
+                          disabled={disabled}
+                          onCheckedChange={(c) => {
+                            const s = new Set(selectedVendorIds);
+                            c ? s.add(v.id) : s.delete(v.id);
+                            setSelectedVendorIds(s);
+                          }}
+                        />
+                        <span className="font-medium text-foreground truncate">{v.name}</span>
+                        <span className="text-muted-foreground truncate ml-auto">
+                          {contact || `No ${form.channel === "email" ? "email" : "phone"}`}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )
+            )}
+            {mode === "custom" && (
+              <Input
+                placeholder={form.channel === "email" ? "Recipient emails (comma-separated)" : "Phone numbers (E.164, comma-separated)"}
+                value={form.recipients}
+                onChange={e => setForm({ ...form, recipients: e.target.value })}
+                className="text-xs"
+              />
+            )}
             <Textarea
               placeholder="Custom message (optional — defaults to event title + start time)"
               value={form.template}
