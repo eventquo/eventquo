@@ -591,28 +591,6 @@ const AdminTripDetail = () => {
 
 
 
-  // --- Trip updates ---
-  const addTripUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!tripId || !user) return;
-    setSaving(true);
-    await (supabase.from("trip_updates") as any).insert({
-      trip_id: tripId,
-      user_id: user.id,
-      title: updateForm.title.trim(),
-      content: updateForm.content.trim() || null,
-    });
-    setSaving(false);
-    setShowAddUpdate(false);
-    setUpdateForm({ title: "", content: "" });
-    fetchData();
-  };
-
-  const deleteTripUpdate = async (id: string) => {
-    await (supabase.from("trip_updates") as any).delete().eq("id", id);
-    fetchData();
-  };
-
   const handleCoverPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !tripId) return;
