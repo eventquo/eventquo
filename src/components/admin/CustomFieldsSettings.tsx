@@ -425,6 +425,31 @@ const CustomFieldsSettings = () => {
               </p>
             </div>
 
+            <div>
+              <Label>Width (desktop)</Label>
+              <div className="flex gap-1.5 mt-1">
+                {([
+                  { v: "full", label: "Full" },
+                  { v: "half", label: "1/2" },
+                  { v: "quarter", label: "1/4" },
+                ] as const).map((opt) => (
+                  <Button
+                    key={opt.v}
+                    type="button"
+                    size="sm"
+                    variant={fieldWidth === opt.v ? "default" : "outline"}
+                    onClick={() => setFieldWidth(opt.v)}
+                    className="flex-1"
+                  >
+                    {opt.label}
+                  </Button>
+                ))}
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1">
+                On mobile, all fields are full width.
+              </p>
+            </div>
+
             {/* Visibility Rule */}
             <div className="space-y-2 rounded-lg border border-border p-3">
               <div className="flex items-center gap-2">
