@@ -682,15 +682,15 @@ const AdminTrips = () => {
 
       {visibleSections.map((sectionKey) => {
         if (sectionKey === "search_bar") return (
-          <div key="search_bar" className="flex flex-col gap-2 mb-4">
-            <div className="flex gap-2">
-              <div className="relative flex-1 min-w-0">
+          <div key="search_bar" className="flex flex-col sm:flex-row sm:items-center gap-2 mb-4">
+            <div className="flex gap-2 flex-1 min-w-0">
+              <div className="relative flex-1 min-w-0 sm:max-w-xs">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10 text-base sm:text-sm" />
               </div>
               {eventTypes.length > 0 && (
                 <Select value={typeFilter} onValueChange={setTypeFilter}>
-                  <SelectTrigger className="w-32 sm:w-48 shrink-0">
+                  <SelectTrigger className="w-32 sm:w-40 shrink-0">
                     <SelectValue placeholder="All Types" />
                   </SelectTrigger>
                   <SelectContent>
@@ -707,7 +707,7 @@ const AdminTrips = () => {
                 </Select>
               )}
             </div>
-            <div className="flex">
+            <div className="flex sm:shrink-0">
               <TableViewSettings
                 columns={ALL_COLUMNS}
                 visibleColumns={visibleColumns}
@@ -727,13 +727,25 @@ const AdminTrips = () => {
 
         if (sectionKey === "calendar") return (
           <div key="calendar" className="mb-4">
-            <button
-              onClick={() => setShowCalendar(prev => { const next = !prev; try { localStorage.setItem("eq-events-calendar", String(next)); } catch {} return next; })}
-              className="flex items-center gap-1.5 text-xs font-sans text-muted-foreground hover:text-foreground transition-colors mb-2"
-            >
-              {showCalendar ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-              {showCalendar ? "Hide calendar" : "Show calendar"}
-            </button>
+            <div className="flex items-center justify-between gap-3 mb-2 flex-wrap">
+              <button
+                onClick={() => setShowCalendar(prev => { const next = !prev; try { localStorage.setItem("eq-events-calendar", String(next)); } catch {} return next; })}
+                className="flex items-center gap-1.5 text-xs font-sans text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {showCalendar ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                {showCalendar ? "Hide calendar" : "Show calendar"}
+              </button>
+              {showCalendar && eventTypes.length > 0 && (
+                <div className="flex items-center gap-3 flex-wrap justify-end ml-auto">
+                  {eventTypes.map((t) => (
+                    <span key={t.id} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: t.color }} />
+                      {t.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
             {showCalendar && (
               <EventCalendar
                 events={events.map(e => ({ ...e, event_type_id: e.event_type_id || null, destination: e.destination, clients: e.clients }))}
@@ -795,17 +807,7 @@ const AdminTrips = () => {
               </div>
             )}
 
-            {/* Event type legend & table */}
-            {eventTypes.length > 0 && (
-              <div className="flex items-center gap-3 mb-4 flex-wrap">
-                {eventTypes.map((t) => (
-                  <span key={t.id} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: t.color }} />
-                    {t.name}
-                  </span>
-                ))}
-              </div>
-            )}
+
 
             {/* Events Table */}
             {filtered.length === 0 ? (
