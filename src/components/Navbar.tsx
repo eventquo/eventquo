@@ -150,7 +150,7 @@ const Navbar = () => {
           <Link
             to="/"
             className={`text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
-              location.pathname === "/" ? "text-accent" : "text-foreground"
+              location.pathname === "/" ? "text-accent text-slate-500" : "text-foreground"
             }`}
           >
             Home
@@ -161,7 +161,7 @@ const Navbar = () => {
             <button
               onClick={() => { setFeaturesOpen(!featuresOpen); setModesOpen(false); }}
               className={`relative flex items-center gap-1 text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
-                location.pathname.startsWith("/features") || location.pathname === ROUTES.features ? "text-accent" : "text-foreground"
+                location.pathname.startsWith("/features") || location.pathname === ROUTES.features ? "text-accent text-slate-500" : "text-foreground"
               }`}
             >
               Features
@@ -173,7 +173,7 @@ const Navbar = () => {
                   to={ROUTES.features}
                   onClick={() => setFeaturesOpen(false)}
                   className={`block px-4 py-2.5 text-sm font-sans font-semibold hover:bg-muted transition-colors ${
-                    location.pathname === ROUTES.features ? "text-accent" : "text-foreground"
+                    location.pathname === ROUTES.features ? "text-accent text-slate-500" : "text-foreground"
                   }`}
                 >
                   All Features
@@ -185,7 +185,7 @@ const Navbar = () => {
                     to={fl.to}
                     onClick={() => setFeaturesOpen(false)}
                     className={`flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-sans font-medium hover:bg-muted transition-colors ${
-                      location.pathname === fl.to ? "text-accent" : "text-foreground"
+                      location.pathname === fl.to ? "text-accent text-slate-500" : "text-foreground"
                     }`}
                   >
                     <span>{fl.label}</span>
@@ -205,7 +205,7 @@ const Navbar = () => {
             <button
               onClick={() => { setModesOpen(!modesOpen); setFeaturesOpen(false); }}
               className={`flex items-center gap-1 text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
-                isModesActive ? "text-accent" : "text-foreground"
+                isModesActive ? "text-accent text-slate-500" : "text-foreground"
               }`}
             >
               Modes
@@ -223,7 +223,7 @@ const Navbar = () => {
                     }`}
                   >
                     <span className={`block text-sm font-sans ${i === 0 ? "font-semibold" : "font-medium"} ${
-                      location.pathname === ml.to.split("#")[0] ? "text-accent" : "text-foreground"
+                      location.pathname === ml.to.split("#")[0] ? "text-accent text-slate-500" : "text-foreground"
                     }`}>
                       {ml.label}
                     </span>
@@ -240,7 +240,7 @@ const Navbar = () => {
               key={link.to}
               to={link.to}
               className={`text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
-                location.pathname === link.to ? "text-accent" : "text-foreground"
+                location.pathname === link.to ? "text-accent text-slate-500" : "text-foreground"
               }`}
             >
               {link.label}
