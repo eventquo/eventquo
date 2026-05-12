@@ -403,7 +403,33 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
         </Button>
       </div>
 
-      {/* Guest Table */}
+      {/* Bulk action bar */}
+      {selectedIds.size > 0 && (
+        <div className="rounded-xl border bg-card p-3 flex items-center gap-2 flex-wrap sticky top-2 z-20 shadow-sm">
+          <div className="flex items-center gap-2 mr-auto">
+            <CheckSquare className="w-4 h-4 text-primary" />
+            <span className="text-sm font-medium">{selectedIds.size} selected</span>
+            <button onClick={() => setSelectedIds(new Set())} className="text-xs underline text-muted-foreground hover:text-foreground">Clear</button>
+          </div>
+          <Select onValueChange={(v) => bulkSetStatus(v as any)}>
+            <SelectTrigger className="w-[150px] h-8 text-xs"><SelectValue placeholder="Set RSVP…" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="confirmed">Confirmed</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="declined">Declined</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select onValueChange={(v) => bulkSetCategory(v)}>
+            <SelectTrigger className="w-[160px] h-8 text-xs"><SelectValue placeholder="Set Category…" /></SelectTrigger>
+            <SelectContent>
+              {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Button size="sm" variant="outline" className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5" onClick={bulkDelete}>
+            <Trash2 className="w-3.5 h-3.5" /> Delete
+          </Button>
+        </div>
+      )}
       {guests.length === 0 ? (
         <div className="rounded-xl border bg-card p-12 text-center">
           <Users className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
