@@ -534,7 +534,7 @@ const AdminTrips = () => {
 
   const renderTableHeader = () => (
     <thead>
-      <tr className="border-b border-border bg-muted">
+      <tr className="border-y-2 border-foreground/30 bg-foreground/5">
         <th className="px-3 py-3" style={{ width: 52, minWidth: 52 }}></th>
         {isCol("name") && (
           <th
