@@ -50,7 +50,9 @@ const GoogleDriveConnectionCard = () => {
   const handleConnect = async () => {
     setConnecting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("google-drive-oauth-start");
+      const { data, error } = await supabase.functions.invoke("google-drive-oauth-start", {
+        body: { org_id: orgId },
+      });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       window.location.href = data.url;
