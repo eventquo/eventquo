@@ -955,8 +955,10 @@ const AdminTripDetail = () => {
         {/* Date & Countdown + Contact Info Row */}
         <div className="mt-5 pt-5 border-t grid grid-cols-1 sm:grid-cols-3 gap-5">
           <div className="flex items-start gap-4">
-            <div className="p-2.5 bg-primary/10 rounded-lg"><Calendar className="w-5 h-5 text-primary" /></div>
-            <div>
+            <div className={`p-2.5 rounded-lg ${doubleBookings.length > 0 ? "bg-destructive/10" : "bg-primary/10"}`}>
+              <Calendar className={`w-5 h-5 ${doubleBookings.length > 0 ? "text-destructive" : "text-primary"}`} />
+            </div>
+            <div className="flex-1 min-w-0">
               {trip.start_date ? (
                 <>
                   <p className="text-base font-semibold text-foreground">
@@ -982,6 +984,35 @@ const AdminTripDetail = () => {
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {Math.ceil((new Date(trip.end_date + 'T00:00:00').getTime() - new Date(trip.start_date + 'T00:00:00').getTime()) / (1000 * 60 * 60 * 24)) + 1} days / {Math.ceil((new Date(trip.end_date + 'T00:00:00').getTime() - new Date(trip.start_date + 'T00:00:00').getTime()) / (1000 * 60 * 60 * 24))} nights
                     </p>
+                  )}
+                  {doubleBookings.length > 0 && !doubleBookingDismissed && (
+                    <div className="mt-2 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-2">
+                      <AlertTriangle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
+                      <div className="flex-1 min-w-0 text-xs">
+                        <p className="font-semibold text-destructive">Double booking alert</p>
+                        <p className="text-destructive/80 mt-0.5">
+                          Overlaps with{" "}
+                          {doubleBookings.slice(0, 3).map((db, i) => (
+                            <span key={db.id}>
+                              <Link to={`/admin/trips/${db.id}`} className="underline">{db.name}</Link>
+                              {i < Math.min(doubleBookings.length, 3) - 1 ? ", " : ""}
+                            </span>
+                          ))}
+                          {doubleBookings.length > 3 && ` +${doubleBookings.length - 3} more`}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (tripId) localStorage.setItem(`db-alert-dismissed-${tripId}`, "1");
+                          setDoubleBookingDismissed(true);
+                        }}
+                        className="text-destructive hover:opacity-70 shrink-0"
+                        aria-label="Dismiss"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   )}
                 </>
               ) : (
