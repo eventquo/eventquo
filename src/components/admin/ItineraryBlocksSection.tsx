@@ -1497,7 +1497,27 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     setCsvRows([]);
     setCsvMappings({});
     setCsvImportCount(0);
+    setCsvUnknownTags([]);
   };
+
+  // Extract all distinct tag values from the parsed CSV rows
+  const extractCsvTagValues = (): string[] => {
+    const tagsCol = csvMappings.tags;
+    if (!tagsCol) return [];
+    const headerIdx: Record<string, number> = {};
+    csvHeaders.forEach((h, i) => headerIdx[h] = i);
+    const idx = headerIdx[tagsCol];
+    if (idx === undefined) return [];
+    const set = new Set<string>();
+    csvRows.forEach(row => {
+      const raw = row[idx]?.trim();
+      if (!raw) return;
+      raw.split(/[,;]/).map(t => t.trim()).filter(Boolean).forEach(t => set.add(t));
+    });
+    return Array.from(set);
+  };
+
+  const TAG_COLOR_PRESETS = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#3b82f6", "#8b5cf6", "#ec4899", "#6b7280"];
 
   const handleCsvFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
