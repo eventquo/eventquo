@@ -182,26 +182,39 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     fetchGuests();
   };
 
+  // CSV mapping state
+  const [csvStep, setCsvStep] = useState<"paste" | "map">("paste");
+  const [pendingRows, setPendingRows] = useState<any[]>([]);
+  const [pendingCustomMap, setPendingCustomMap] = useState<Record<number, string>>({}); // colIndex -> existing field_name (already matched)
+  const [unknownCols, setUnknownCols] = useState<Array<{ header: string; index: number; samples: string[] }>>([]);
+  const [colDecisions, setColDecisions] = useState<Record<number, { action: "skip" | "existing" | "new"; existingFieldId?: string; newName?: string; newType?: "text" | "select"; newOptions?: string }>>({});
+
+  const parseCsvLine = (line: string): string[] => {
+    const out: string[] = [];
+    let cur = "";
+    let inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+        else { inQ = !inQ; }
+      } else if (ch === "," && !inQ) { out.push(cur.trim()); cur = ""; }
+      else { cur += ch; }
+    }
+    out.push(cur.trim());
+    return out;
+  };
+
+  const normalizeStatus = (val: string | null): "pending" | "confirmed" | "declined" => {
+    const v = (val || "").toLowerCase().trim();
+    if (["confirmed", "confirm", "yes", "y", "attending", "going", "accepted", "accept", "rsvp'd"].includes(v)) return "confirmed";
+    if (["declined", "decline", "no", "n", "not attending", "regrets", "rejected"].includes(v)) return "declined";
+    return "pending";
+  };
+
   const handleCsvImport = async () => {
     const rawLines = csvText.replace(/\r\n/g, "\n").split("\n").filter(l => l.trim().length > 0);
     if (rawLines.length === 0) { toast.error("No data found"); return; }
-    setSaving(true);
-
-    const parseCsvLine = (line: string): string[] => {
-      const out: string[] = [];
-      let cur = "";
-      let inQ = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (ch === '"') {
-          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
-          else { inQ = !inQ; }
-        } else if (ch === "," && !inQ) { out.push(cur.trim()); cur = ""; }
-        else { cur += ch; }
-      }
-      out.push(cur.trim());
-      return out;
-    };
 
     // Detect header
     const first = rawLines[0];
@@ -209,32 +222,31 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     const firstLower = first.toLowerCase();
     const hasHeader = !isIndented && firstLower.includes("name") && (firstLower.includes("email") || firstLower.includes("category") || firstLower.includes("rsvp"));
 
-    // Build column index map. Defaults assume legacy order: Name, Email, Category, Notes, Mailing Address
     const colIdx: Record<string, number> = { name: 0, email: 1, category: 2, rsvp: -1, notes: 3, mailing_address: 4 };
+    const customColMap: Record<number, string> = {}; // colIndex -> existing field_name
+    const unknown: Array<{ header: string; index: number }> = [];
+
     if (hasHeader) {
-      const headerCols = parseCsvLine(first).map(h => h.toLowerCase().trim());
-      // reset to -1 then map
+      const headerCols = parseCsvLine(first).map(h => h.trim());
       Object.keys(colIdx).forEach(k => { colIdx[k] = -1; });
-      headerCols.forEach((h, i) => {
+      const fieldByLower = new Map(fields.map(f => [f.field_name.toLowerCase().trim(), f]));
+      headerCols.forEach((rawH, i) => {
+        const h = rawH.toLowerCase();
+        if (!rawH) return;
         if (h === "name" || h === "full name" || h === "guest" || h === "guest name") colIdx.name = i;
         else if (h === "email" || h === "email address") colIdx.email = i;
         else if (h === "category" || h === "type" || h === "group") colIdx.category = i;
         else if (h === "rsvp" || h === "status" || h === "rsvp status") colIdx.rsvp = i;
         else if (h === "notes" || h === "note" || h === "comments") colIdx.notes = i;
         else if (h.includes("mailing") || h === "address") colIdx.mailing_address = i;
+        else if (fieldByLower.has(h)) customColMap[i] = fieldByLower.get(h)!.field_name;
+        else unknown.push({ header: rawH, index: i });
       });
       if (colIdx.name === -1) colIdx.name = 0;
     }
     const lines = hasHeader ? rawLines.slice(1) : rawLines;
 
-    const normalizeStatus = (val: string | null): "pending" | "confirmed" | "declined" => {
-      const v = (val || "").toLowerCase().trim();
-      if (["confirmed", "confirm", "yes", "y", "attending", "going", "accepted", "accept", "rsvp'd"].includes(v)) return "confirmed";
-      if (["declined", "decline", "no", "n", "not attending", "regrets", "rejected"].includes(v)) return "declined";
-      return "pending";
-    };
-
-    type Row = { event_id: string; name: string; email: string | null; category: string; status: "pending" | "confirmed" | "declined"; notes: string | null; mailing_address: string | null; custom_fields: any; party_members: PartyMember[]; party_size: number };
+    type Row = { event_id: string; name: string; email: string | null; category: string; status: "pending" | "confirmed" | "declined"; notes: string | null; mailing_address: string | null; custom_fields: any; party_members: PartyMember[]; party_size: number; _parts: string[] };
     const rows: Row[] = [];
     let orphanWarn = false;
     const get = (parts: string[], idx: number) => idx >= 0 && idx < parts.length ? parts[idx] : "";
@@ -264,23 +276,123 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
           custom_fields: {},
           party_members: [],
           party_size: 1,
+          _parts: parts,
         });
       }
     }
-    if (rows.length > 0) {
-      const { error } = await (supabase.from("event_guests" as any).insert(rows) as any);
-      if (error) { toast.error("Import failed: " + error.message); }
-      else {
-        const totalMembers = rows.reduce((s, r) => s + r.party_members.length, 0);
-        toast.success(`${rows.length} guest${rows.length === 1 ? "" : "s"} imported${totalMembers ? ` (+${totalMembers} group members)` : ""}`);
-      }
-    }
     if (orphanWarn) toast.warning("Some group-member rows appeared before a primary guest and were skipped");
+
+    // If unknown columns exist, prompt mapping step
+    if (unknown.length > 0) {
+      const enriched = unknown.map(u => ({
+        ...u,
+        samples: rows.map(r => r._parts[u.index]).filter(Boolean).slice(0, 3),
+      }));
+      const decisions: typeof colDecisions = {};
+      enriched.forEach(u => { decisions[u.index] = { action: "new", newName: u.header, newType: "text", newOptions: "" }; });
+      setPendingRows(rows);
+      setPendingCustomMap(customColMap);
+      setUnknownCols(enriched);
+      setColDecisions(decisions);
+      setCsvStep("map");
+      return;
+    }
+
+    // No unknowns — apply already-matched custom fields and insert
+    await finalizeCsvImport(rows, customColMap, []);
+  };
+
+  const finalizeCsvImport = async (
+    rows: Array<{ _parts: string[]; custom_fields: any; [k: string]: any }>,
+    customColMap: Record<number, string>,
+    newFieldRecords: Array<{ index: number; field_name: string }>,
+  ) => {
+    setSaving(true);
+    const fullMap: Record<number, string> = { ...customColMap };
+    newFieldRecords.forEach(n => { fullMap[n.index] = n.field_name; });
+
+    const cleaned = rows.map(r => {
+      const cf: Record<string, string> = {};
+      Object.entries(fullMap).forEach(([idxStr, fieldName]) => {
+        const v = r._parts[Number(idxStr)];
+        if (v && v.trim()) cf[fieldName] = v.trim();
+      });
+      const { _parts, ...rest } = r;
+      return { ...rest, custom_fields: cf };
+    });
+
+    if (cleaned.length > 0) {
+      const { error } = await (supabase.from("event_guests" as any).insert(cleaned) as any);
+      if (error) {
+        toast.error("Import failed: " + error.message);
+        setSaving(false);
+        return;
+      }
+      const totalMembers = cleaned.reduce((s: number, r: any) => s + (r.party_members?.length || 0), 0);
+      const newCount = newFieldRecords.length;
+      toast.success(
+        `${cleaned.length} guest${cleaned.length === 1 ? "" : "s"} imported` +
+        (totalMembers ? ` (+${totalMembers} group members)` : "") +
+        (newCount ? ` · ${newCount} new field${newCount === 1 ? "" : "s"}` : ""),
+      );
+    }
     setSaving(false);
     setShowCsv(false);
     setCsvText("");
+    setCsvStep("paste");
+    setPendingRows([]);
+    setPendingCustomMap({});
+    setUnknownCols([]);
+    setColDecisions({});
+    fetchFields();
     fetchGuests();
   };
+
+  const confirmCsvMapping = async () => {
+    setSaving(true);
+    const newFieldRecords: Array<{ index: number; field_name: string }> = [];
+    const existingByLower = new Map(fields.map(f => [f.field_name.toLowerCase().trim(), f]));
+    const customColMap = { ...pendingCustomMap };
+
+    // Process decisions
+    for (const u of unknownCols) {
+      const dec = colDecisions[u.index];
+      if (!dec || dec.action === "skip") continue;
+      if (dec.action === "existing") {
+        if (dec.existingFieldId) {
+          const f = fields.find(x => x.id === dec.existingFieldId);
+          if (f) customColMap[u.index] = f.field_name;
+        }
+      } else if (dec.action === "new") {
+        const name = (dec.newName || u.header).trim();
+        if (!name) continue;
+        // Reuse if name already exists
+        const existing = existingByLower.get(name.toLowerCase());
+        if (existing) {
+          customColMap[u.index] = existing.field_name;
+          continue;
+        }
+        const opts = dec.newType === "select" ? (dec.newOptions || "").split(",").map(s => s.trim()).filter(Boolean) : [];
+        const { data, error } = await (supabase.from("event_guest_fields" as any).insert({
+          event_id: tripId,
+          field_name: name,
+          field_type: dec.newType || "text",
+          field_options: opts,
+          sort_order: fields.length + newFieldRecords.length,
+        }).select().single() as any);
+        if (error) {
+          toast.error(`Failed to create field "${name}": ${error.message}`);
+          setSaving(false);
+          return;
+        }
+        existingByLower.set(name.toLowerCase(), data);
+        newFieldRecords.push({ index: u.index, field_name: data.field_name });
+      }
+    }
+
+    await finalizeCsvImport(pendingRows, customColMap, newFieldRecords);
+  };
+
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -620,52 +732,120 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
       </Dialog>
 
       {/* CSV Import Dialog */}
-      <Dialog open={showCsv} onOpenChange={setShowCsv}>
-        <DialogContent className="max-w-md">
+      <Dialog open={showCsv} onOpenChange={(o) => { setShowCsv(o); if (!o) { setCsvStep("paste"); setPendingRows([]); setUnknownCols([]); setColDecisions({}); } }}>
+        <DialogContent className={csvStep === "map" ? "max-w-2xl" : "max-w-md"}>
           <DialogHeader>
-            <DialogTitle>Import Guests from CSV</DialogTitle>
-            <DialogDescription>One row per primary guest: <code>Name, Email, Category, Notes, Mailing Address</code>. Wrap any field that contains commas in double quotes. To add group members, indent (or prefix with <code>+</code>) on lines under the primary: <code>+ Member Name, Category</code>.</DialogDescription>
+            <DialogTitle>{csvStep === "map" ? "Unrecognized Columns" : "Import Guests from CSV"}</DialogTitle>
+            <DialogDescription>
+              {csvStep === "map"
+                ? "Some CSV columns don't match standard guest fields. For each one, map to an existing custom field, create a new one, or skip it."
+                : <>One row per primary guest: <code>Name, Email, Category, Notes, Mailing Address</code>. Wrap any field that contains commas in double quotes. To add group members, indent (or prefix with <code>+</code>) on lines under the primary: <code>+ Member Name, Category</code>.</>}
+            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-2">
-                <Upload className="w-4 h-4" /> Choose File
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-2"
-                onClick={() => {
-                  const sample = [
-                    `Name, Email, Category, RSVP, Notes, Mailing Address`,
-                    `Chris Stewart, chris@email.com, Family, Confirmed, Allergies: peanuts, "123 Main St, Apt 4, Brooklyn, NY 11201, USA"`,
-                    `+ Sarah Stewart, Family`,
-                    `+ Kid 1, Child`,
-                    `+ Kid 2, Child`,
-                    `Jane Doe, jane@email.com, VIP, Pending, , "500 Park Ave, New York, NY 10022, USA"`,
-                    `Shona Welsh, , A List, Confirmed, ,`,
-                    `Mark Lee, mark@email.com, Friend, Declined, ,`,
-                  ].join("\n");
-                  const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = "guest-list-example.csv";
-                  document.body.appendChild(a);
-                  a.click();
-                  document.body.removeChild(a);
-                  URL.revokeObjectURL(url);
-                }}
-              >
-                <Download className="w-4 h-4" /> Download example
-              </Button>
+
+          {csvStep === "paste" ? (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-2">
+                  <Upload className="w-4 h-4" /> Choose File
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-2"
+                  onClick={() => {
+                    const sample = [
+                      `Name, Email, Category, RSVP, Notes, Mailing Address`,
+                      `Chris Stewart, chris@email.com, Family, Confirmed, Allergies: peanuts, "123 Main St, Apt 4, Brooklyn, NY 11201, USA"`,
+                      `+ Sarah Stewart, Family`,
+                      `+ Kid 1, Child`,
+                      `+ Kid 2, Child`,
+                      `Jane Doe, jane@email.com, VIP, Pending, , "500 Park Ave, New York, NY 10022, USA"`,
+                      `Shona Welsh, , A List, Confirmed, ,`,
+                      `Mark Lee, mark@email.com, Friend, Declined, ,`,
+                    ].join("\n");
+                    const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "guest-list-example.csv";
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                  }}
+                >
+                  <Download className="w-4 h-4" /> Download example
+                </Button>
+              </div>
+              <input ref={fileInputRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleFileUpload} />
+              <Textarea value={csvText} onChange={e => setCsvText(e.target.value)} rows={10} placeholder={`Name, Email, Category, RSVP, Notes, Mailing Address\nChris Stewart, chris@email.com, Family, Confirmed, Allergies: peanuts, "123 Main St, Brooklyn, NY 11201"\n+ Sarah Stewart, Family\n+ Kid 1, Child\nJane Doe, jane@email.com, VIP, Pending, , "500 Park Ave, New York, NY 10022"`} className="font-mono text-xs" />
             </div>
-            <input ref={fileInputRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleFileUpload} />
-            <Textarea value={csvText} onChange={e => setCsvText(e.target.value)} rows={10} placeholder={`Name, Email, Category, RSVP, Notes, Mailing Address\nChris Stewart, chris@email.com, Family, Confirmed, Allergies: peanuts, "123 Main St, Brooklyn, NY 11201"\n+ Sarah Stewart, Family\n+ Kid 1, Child\nJane Doe, jane@email.com, VIP, Pending, , "500 Park Ave, New York, NY 10022"`} className="font-mono text-xs" />
-          </div>
+          ) : (
+            <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+              {unknownCols.map(u => {
+                const dec = colDecisions[u.index] || { action: "new", newName: u.header, newType: "text" as const, newOptions: "" };
+                return (
+                  <div key={u.index} className="border rounded-lg p-3 space-y-3 bg-muted/20">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-foreground">"{u.header}"</p>
+                        {u.samples.length > 0 && (
+                          <p className="text-[11px] text-muted-foreground truncate">e.g. {u.samples.join(", ")}</p>
+                        )}
+                      </div>
+                      <Select value={dec.action} onValueChange={(v: any) => setColDecisions(p => ({ ...p, [u.index]: { ...dec, action: v } }))}>
+                        <SelectTrigger className="w-36 h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="new">Create new field</SelectItem>
+                          <SelectItem value="existing" disabled={fields.length === 0}>Map to existing</SelectItem>
+                          <SelectItem value="skip">Skip</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {dec.action === "existing" && (
+                      <Select value={dec.existingFieldId || ""} onValueChange={(v) => setColDecisions(p => ({ ...p, [u.index]: { ...dec, existingFieldId: v } }))}>
+                        <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Pick a field…" /></SelectTrigger>
+                        <SelectContent>
+                          {fields.map(f => <SelectItem key={f.id} value={f.id}>{f.field_name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    )}
+
+                    {dec.action === "new" && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <Input className="h-8 text-xs" value={dec.newName ?? u.header} onChange={e => setColDecisions(p => ({ ...p, [u.index]: { ...dec, newName: e.target.value } }))} placeholder="Field name" />
+                        <Select value={dec.newType || "text"} onValueChange={(v: any) => setColDecisions(p => ({ ...p, [u.index]: { ...dec, newType: v } }))}>
+                          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="text">Text</SelectItem>
+                            <SelectItem value="select">Dropdown</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {dec.newType === "select" && (
+                          <Input className="h-8 text-xs sm:col-span-2" value={dec.newOptions || ""} onChange={e => setColDecisions(p => ({ ...p, [u.index]: { ...dec, newOptions: e.target.value } }))} placeholder="Options (comma-separated)" />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCsv(false)}>Cancel</Button>
-            <Button onClick={handleCsvImport} disabled={saving || !csvText.trim()}>{saving ? "Importing…" : "Import"}</Button>
+            {csvStep === "map" ? (
+              <>
+                <Button variant="outline" onClick={() => setCsvStep("paste")}>Back</Button>
+                <Button onClick={confirmCsvMapping} disabled={saving}>{saving ? "Importing…" : "Confirm & Import"}</Button>
+              </>
+            ) : (
+              <>
+                <Button variant="outline" onClick={() => setShowCsv(false)}>Cancel</Button>
+                <Button onClick={handleCsvImport} disabled={saving || !csvText.trim()}>{saving ? "Importing…" : "Import"}</Button>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
