@@ -18,6 +18,7 @@ export interface CustomField {
   sort_order: number;
   visibility_rule: VisibilityRule;
   field_group: string | null;
+  field_width: "full" | "half" | "quarter";
 }
 
 export const isFieldVisible = (field: CustomField, entityClassification?: string): boolean => {
