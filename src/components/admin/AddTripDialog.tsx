@@ -28,10 +28,12 @@ interface Props {
 }
 
 const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }: Props) => {
-  const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "" });
+  const { orgId } = useOrgId();
+  const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "" });
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [saving, setSaving] = useState(false);
   const [clients, setClients] = useState<Client[]>([]);
+  const [eventTypes, setEventTypes] = useState<EventType[]>([]);
   const [selectedClients, setSelectedClients] = useState<Client[]>([]);
   const [clientSearch, setClientSearch] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
@@ -50,6 +52,15 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
   }, [open]);
 
   useEffect(() => {
+    if (!open || !orgId) return;
+    const fetchTypes = async () => {
+      const { data } = await (supabase.from("event_types" as any).select("id, name").eq("org_id", orgId).order("sort_order").order("name") as any);
+      setEventTypes((data as any) || []);
+    };
+    fetchTypes();
+  }, [open, orgId]);
+
+  useEffect(() => {
     if (open && clientId && clients.length > 0) {
       const c = clients.find((cl) => cl.id === clientId);
       if (c && !selectedClients.some((s) => s.id === c.id)) {
@@ -65,7 +76,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
   }, [open, initialDate]);
 
   const resetForm = () => {
-    setForm({ name: "", destination: "", start_date: "", end_date: "", package_type: "" });
+    setForm({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "" });
     setIsMultiDay(false);
     setSelectedClients([]);
     setClientSearch("");
