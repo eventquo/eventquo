@@ -99,6 +99,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
   const [newFieldType, setNewFieldType] = useState("text");
   const [newFieldOptions, setNewFieldOptions] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const fetchGuests = useCallback(async () => {
     const { data } = await (supabase.from("event_guests" as any).select("*").eq("event_id", tripId).order("created_at") as any);
