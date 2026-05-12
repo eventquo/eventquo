@@ -732,52 +732,120 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
       </Dialog>
 
       {/* CSV Import Dialog */}
-      <Dialog open={showCsv} onOpenChange={setShowCsv}>
-        <DialogContent className="max-w-md">
+      <Dialog open={showCsv} onOpenChange={(o) => { setShowCsv(o); if (!o) { setCsvStep("paste"); setPendingRows([]); setUnknownCols([]); setColDecisions({}); } }}>
+        <DialogContent className={csvStep === "map" ? "max-w-2xl" : "max-w-md"}>
           <DialogHeader>
-            <DialogTitle>Import Guests from CSV</DialogTitle>
-            <DialogDescription>One row per primary guest: <code>Name, Email, Category, Notes, Mailing Address</code>. Wrap any field that contains commas in double quotes. To add group members, indent (or prefix with <code>+</code>) on lines under the primary: <code>+ Member Name, Category</code>.</DialogDescription>
+            <DialogTitle>{csvStep === "map" ? "Unrecognized Columns" : "Import Guests from CSV"}</DialogTitle>
+            <DialogDescription>
+              {csvStep === "map"
+                ? "Some CSV columns don't match standard guest fields. For each one, map to an existing custom field, create a new one, or skip it."
+                : <>One row per primary guest: <code>Name, Email, Category, Notes, Mailing Address</code>. Wrap any field that contains commas in double quotes. To add group members, indent (or prefix with <code>+</code>) on lines under the primary: <code>+ Member Name, Category</code>.</>}
+            </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-2">
-                <Upload className="w-4 h-4" /> Choose File
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-2"
-                onClick={() => {
-                  const sample = [
-                    `Name, Email, Category, RSVP, Notes, Mailing Address`,
-                    `Chris Stewart, chris@email.com, Family, Confirmed, Allergies: peanuts, "123 Main St, Apt 4, Brooklyn, NY 11201, USA"`,
-                    `+ Sarah Stewart, Family`,
-                    `+ Kid 1, Child`,
-                    `+ Kid 2, Child`,
-                    `Jane Doe, jane@email.com, VIP, Pending, , "500 Park Ave, New York, NY 10022, USA"`,
-                    `Shona Welsh, , A List, Confirmed, ,`,
-                    `Mark Lee, mark@email.com, Friend, Declined, ,`,
-                  ].join("\n");
-                  const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = "guest-list-example.csv";
-                  document.body.appendChild(a);
-                  a.click();
-                  document.body.removeChild(a);
-                  URL.revokeObjectURL(url);
-                }}
-              >
-                <Download className="w-4 h-4" /> Download example
-              </Button>
+
+          {csvStep === "paste" ? (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} className="gap-2">
+                  <Upload className="w-4 h-4" /> Choose File
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-2"
+                  onClick={() => {
+                    const sample = [
+                      `Name, Email, Category, RSVP, Notes, Mailing Address`,
+                      `Chris Stewart, chris@email.com, Family, Confirmed, Allergies: peanuts, "123 Main St, Apt 4, Brooklyn, NY 11201, USA"`,
+                      `+ Sarah Stewart, Family`,
+                      `+ Kid 1, Child`,
+                      `+ Kid 2, Child`,
+                      `Jane Doe, jane@email.com, VIP, Pending, , "500 Park Ave, New York, NY 10022, USA"`,
+                      `Shona Welsh, , A List, Confirmed, ,`,
+                      `Mark Lee, mark@email.com, Friend, Declined, ,`,
+                    ].join("\n");
+                    const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "guest-list-example.csv";
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                  }}
+                >
+                  <Download className="w-4 h-4" /> Download example
+                </Button>
+              </div>
+              <input ref={fileInputRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleFileUpload} />
+              <Textarea value={csvText} onChange={e => setCsvText(e.target.value)} rows={10} placeholder={`Name, Email, Category, RSVP, Notes, Mailing Address\nChris Stewart, chris@email.com, Family, Confirmed, Allergies: peanuts, "123 Main St, Brooklyn, NY 11201"\n+ Sarah Stewart, Family\n+ Kid 1, Child\nJane Doe, jane@email.com, VIP, Pending, , "500 Park Ave, New York, NY 10022"`} className="font-mono text-xs" />
             </div>
-            <input ref={fileInputRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleFileUpload} />
-            <Textarea value={csvText} onChange={e => setCsvText(e.target.value)} rows={10} placeholder={`Name, Email, Category, RSVP, Notes, Mailing Address\nChris Stewart, chris@email.com, Family, Confirmed, Allergies: peanuts, "123 Main St, Brooklyn, NY 11201"\n+ Sarah Stewart, Family\n+ Kid 1, Child\nJane Doe, jane@email.com, VIP, Pending, , "500 Park Ave, New York, NY 10022"`} className="font-mono text-xs" />
-          </div>
+          ) : (
+            <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+              {unknownCols.map(u => {
+                const dec = colDecisions[u.index] || { action: "new", newName: u.header, newType: "text" as const, newOptions: "" };
+                return (
+                  <div key={u.index} className="border rounded-lg p-3 space-y-3 bg-muted/20">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-foreground">"{u.header}"</p>
+                        {u.samples.length > 0 && (
+                          <p className="text-[11px] text-muted-foreground truncate">e.g. {u.samples.join(", ")}</p>
+                        )}
+                      </div>
+                      <Select value={dec.action} onValueChange={(v: any) => setColDecisions(p => ({ ...p, [u.index]: { ...dec, action: v } }))}>
+                        <SelectTrigger className="w-36 h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="new">Create new field</SelectItem>
+                          <SelectItem value="existing" disabled={fields.length === 0}>Map to existing</SelectItem>
+                          <SelectItem value="skip">Skip</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {dec.action === "existing" && (
+                      <Select value={dec.existingFieldId || ""} onValueChange={(v) => setColDecisions(p => ({ ...p, [u.index]: { ...dec, existingFieldId: v } }))}>
+                        <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Pick a field…" /></SelectTrigger>
+                        <SelectContent>
+                          {fields.map(f => <SelectItem key={f.id} value={f.id}>{f.field_name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    )}
+
+                    {dec.action === "new" && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <Input className="h-8 text-xs" value={dec.newName ?? u.header} onChange={e => setColDecisions(p => ({ ...p, [u.index]: { ...dec, newName: e.target.value } }))} placeholder="Field name" />
+                        <Select value={dec.newType || "text"} onValueChange={(v: any) => setColDecisions(p => ({ ...p, [u.index]: { ...dec, newType: v } }))}>
+                          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="text">Text</SelectItem>
+                            <SelectItem value="select">Dropdown</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {dec.newType === "select" && (
+                          <Input className="h-8 text-xs sm:col-span-2" value={dec.newOptions || ""} onChange={e => setColDecisions(p => ({ ...p, [u.index]: { ...dec, newOptions: e.target.value } }))} placeholder="Options (comma-separated)" />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCsv(false)}>Cancel</Button>
-            <Button onClick={handleCsvImport} disabled={saving || !csvText.trim()}>{saving ? "Importing…" : "Import"}</Button>
+            {csvStep === "map" ? (
+              <>
+                <Button variant="outline" onClick={() => setCsvStep("paste")}>Back</Button>
+                <Button onClick={confirmCsvMapping} disabled={saving}>{saving ? "Importing…" : "Confirm & Import"}</Button>
+              </>
+            ) : (
+              <>
+                <Button variant="outline" onClick={() => setShowCsv(false)}>Cancel</Button>
+                <Button onClick={handleCsvImport} disabled={saving || !csvText.trim()}>{saving ? "Importing…" : "Import"}</Button>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
