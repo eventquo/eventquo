@@ -102,12 +102,6 @@ interface Vendor {
   website: string | null;
 }
 
-interface TripUpdate {
-  id: string;
-  title: string;
-  content: string | null;
-  created_at: string;
-}
 
 
 
