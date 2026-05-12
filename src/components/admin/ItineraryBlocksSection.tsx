@@ -2882,6 +2882,95 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
               </div>
             )}
 
+            {csvStep === "review-tags" && (
+              <div className="space-y-3">
+                <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 p-3">
+                  <p className="text-sm font-medium text-foreground">
+                    {csvUnknownTags.length} unrecognized tag{csvUnknownTags.length === 1 ? "" : "s"} found
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Set a name, group, and color for each. They'll be created and applied to your imported events.
+                  </p>
+                </div>
+                <div className="space-y-3 max-h-[400px] overflow-y-auto pr-1">
+                  {csvUnknownTags.map((t, idx) => (
+                    <div key={idx} className="rounded-lg border border-border p-3 space-y-2 bg-muted/30">
+                      <p className="text-[11px] text-muted-foreground">From CSV: <span className="font-mono text-foreground">{t.original}</span></p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[11px] font-medium text-muted-foreground">Tag Name</label>
+                          <Input
+                            value={t.name}
+                            onChange={(e) => setCsvUnknownTags(prev => prev.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))}
+                            className="h-8 text-sm mt-0.5"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-medium text-muted-foreground">Group</label>
+                          <select
+                            value={t.group_id || (t.new_group_name ? "__new__" : "")}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              setCsvUnknownTags(prev => prev.map((x, i) => i === idx ? {
+                                ...x,
+                                group_id: v === "__new__" || v === "" ? null : v,
+                                new_group_name: v === "__new__" ? x.new_group_name : "",
+                              } : x));
+                            }}
+                            className="w-full h-8 px-2 mt-0.5 border border-input rounded-md text-sm bg-background"
+                          >
+                            <option value="">— No group —</option>
+                            {labelGroups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                            <option value="__new__">+ Create new group…</option>
+                          </select>
+                        </div>
+                      </div>
+                      {!t.group_id && t.new_group_name !== undefined && (
+                        (t.new_group_name || (t.group_id === null && (document.activeElement as HTMLElement)?.tagName)) && (
+                          <Input
+                            placeholder="New group name"
+                            value={t.new_group_name}
+                            onChange={(e) => setCsvUnknownTags(prev => prev.map((x, i) => i === idx ? { ...x, new_group_name: e.target.value } : x))}
+                            className="h-8 text-sm"
+                          />
+                        )
+                      )}
+                      <div>
+                        <label className="text-[11px] font-medium text-muted-foreground">Color</label>
+                        <div className="flex gap-1.5 mt-1 flex-wrap">
+                          {TAG_COLOR_PRESETS.map(c => (
+                            <button
+                              key={c}
+                              type="button"
+                              onClick={() => setCsvUnknownTags(prev => prev.map((x, i) => i === idx ? { ...x, color: c } : x))}
+                              className={`w-6 h-6 rounded-full transition-all ${t.color === c ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : "hover:scale-110"}`}
+                              style={{ backgroundColor: c }}
+                            />
+                          ))}
+                          <input
+                            type="color"
+                            value={t.color}
+                            onChange={(e) => setCsvUnknownTags(prev => prev.map((x, i) => i === idx ? { ...x, color: e.target.value } : x))}
+                            className="w-6 h-6 rounded cursor-pointer border border-border"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" className="flex-1" onClick={() => setCsvStep("map")}>Back</Button>
+                  <Button
+                    className="flex-1"
+                    onClick={handleCreateUnknownTagsAndImport}
+                    disabled={csvUnknownTags.some(t => !t.name.trim())}
+                  >
+                    Create {csvUnknownTags.length} tag{csvUnknownTags.length === 1 ? "" : "s"} & import
+                  </Button>
+                </div>
+              </div>
+            )}
+
             {csvStep === "importing" && (
               <div className="text-center py-8">
                 <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-3" />
