@@ -807,17 +807,7 @@ const AdminTrips = () => {
               </div>
             )}
 
-            {/* Event type legend & table */}
-            {eventTypes.length > 0 && (
-              <div className="flex items-center gap-3 mb-4 flex-wrap">
-                {eventTypes.map((t) => (
-                  <span key={t.id} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: t.color }} />
-                    {t.name}
-                  </span>
-                ))}
-              </div>
-            )}
+
 
             {/* Events Table */}
             {filtered.length === 0 ? (
