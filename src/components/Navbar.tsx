@@ -185,7 +185,7 @@ const Navbar = () => {
                     to={fl.to}
                     onClick={() => setFeaturesOpen(false)}
                     className={`flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-sans font-medium hover:bg-muted transition-colors ${
-                      location.pathname === fl.to ? "text-accent" : "text-foreground"
+                      location.pathname === fl.to ? "text-accent text-slate-500" : "text-foreground"
                     }`}
                   >
                     <span>{fl.label}</span>
