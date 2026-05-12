@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import {
   Mail, Send, Eye, MousePointerClick, Loader2, Search, ArrowLeft,
   CheckCheck, Plus, Trash2, Tag, X, ChevronDown, Check, Reply, Forward,
-  UserPlus,
+  UserPlus, RefreshCw,
 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
@@ -498,6 +498,31 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const [deleting, setDeleting] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [replyMode, setReplyMode] = useState<"reply" | "forward" | null>(null);
+  const [syncingInbox, setSyncingInbox] = useState(false);
+
+  const handleSyncEntireInbox = async () => {
+    if (syncingInbox) return;
+    setSyncingInbox(true);
+    const toastId = toast.loading("Syncing your entire inbox… this may take a minute.");
+    try {
+      const { data, error } = await supabase.functions.invoke("sync-inbox-full", {
+        body: { days: 365 },
+      });
+      if (error) throw error;
+      const summary = (data?.summary || []) as Array<{ inserted?: number; duplicates?: number; fetched?: number }>;
+      const inserted = summary.reduce((s, r) => s + (r.inserted || 0), 0);
+      const duplicates = summary.reduce((s, r) => s + (r.duplicates || 0), 0);
+      toast.success(
+        `Synced ${inserted} new email${inserted === 1 ? "" : "s"}${duplicates ? ` (${duplicates} already imported)` : ""}. Matched messages now appear under their contacts.`,
+        { id: toastId },
+      );
+      fetchEmails();
+    } catch (e: any) {
+      toast.error(`Sync failed: ${e?.message || "Unknown error"}`, { id: toastId });
+    } finally {
+      setSyncingInbox(false);
+    }
+  };
   const [creatingContact, setCreatingContact] = useState(false);
 
   // Tags state
@@ -815,6 +840,25 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                         <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                         Compose
                       </Button>
+                    )}
+                    {hasConnectedInbox && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-9 sm:h-8 text-xs gap-1.5 rounded-lg"
+                            onClick={handleSyncEntireInbox}
+                            disabled={syncingInbox}
+                          >
+                            {syncingInbox ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                            <span className="hidden sm:inline">Sync Inbox</span>
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">
+                          Pull all messages from your mailbox. Emails matched to existing contacts will appear in their communications timeline.
+                        </TooltipContent>
+                      </Tooltip>
                     )}
                     <div className="flex-1" />
                     <div className="inline-flex items-center rounded-full border border-border bg-muted p-0.5">
