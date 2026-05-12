@@ -1499,6 +1499,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     setCsvMappings({});
     setCsvImportCount(0);
     setCsvUnknownTags([]);
+    setCsvPasteText("");
   };
 
   // Extract all distinct tag values from the parsed CSV rows
