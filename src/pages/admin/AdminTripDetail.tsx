@@ -228,6 +228,44 @@ const AdminTripDetail = () => {
 
   useEffect(() => { fetchData(); }, [tripId]);
 
+  // Detect double bookings (other events in same org with overlapping dates)
+  useEffect(() => {
+    if (!trip?.start_date || !orgId || !tripId) {
+      setDoubleBookings([]);
+      return;
+    }
+    const start = trip.start_date;
+    const end = trip.end_date || trip.start_date;
+    (async () => {
+      const { data } = await supabase
+        .from("trips")
+        .select("id, name, start_date, end_date")
+        .eq("org_id", orgId)
+        .neq("id", tripId)
+        .lte("start_date", end)
+        .gte("end_date", start);
+      const conflicts = (data || []).map((r: any) => ({ id: r.id, name: r.name }));
+      // Also catch trips with null end_date covered by lte alone
+      const { data: nullEnd } = await supabase
+        .from("trips")
+        .select("id, name, start_date, end_date")
+        .eq("org_id", orgId)
+        .neq("id", tripId)
+        .is("end_date", null)
+        .gte("start_date", start)
+        .lte("start_date", end);
+      const merged = [...conflicts, ...((nullEnd || []).map((r: any) => ({ id: r.id, name: r.name })))];
+      const unique = Array.from(new Map(merged.map(c => [c.id, c])).values());
+      setDoubleBookings(unique);
+    })();
+  }, [trip?.start_date, trip?.end_date, orgId, tripId]);
+
+  // Restore dismissed flag from localStorage
+  useEffect(() => {
+    if (!tripId) return;
+    setDoubleBookingDismissed(localStorage.getItem(`db-alert-dismissed-${tripId}`) === "1");
+  }, [tripId]);
+
   // Fetch planner name
   useEffect(() => {
     if (!user) return;
