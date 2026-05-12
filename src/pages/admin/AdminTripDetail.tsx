@@ -1397,10 +1397,6 @@ const AdminTripDetail = () => {
                 <span className="text-sm font-semibold text-foreground">{tripFiles.length}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Updates</span>
-                <span className="text-sm font-semibold text-foreground">{tripUpdates.length}</span>
-              </div>
-              <div className="flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">Contacts</span>
                 <span className="text-sm font-semibold text-foreground">{1 + associatedContacts.length}</span>
               </div>
