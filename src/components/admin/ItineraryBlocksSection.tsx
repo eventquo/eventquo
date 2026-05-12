@@ -2914,7 +2914,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                               setCsvUnknownTags(prev => prev.map((x, i) => i === idx ? {
                                 ...x,
                                 group_id: v === "__new__" || v === "" ? null : v,
-                                new_group_name: v === "__new__" ? x.new_group_name : "",
+                                new_group_name: v === "__new__" ? (x.new_group_name || " ") : "",
                               } : x));
                             }}
                             className="w-full h-8 px-2 mt-0.5 border border-input rounded-md text-sm bg-background"
