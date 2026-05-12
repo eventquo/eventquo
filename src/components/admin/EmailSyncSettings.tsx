@@ -38,6 +38,7 @@ const EmailSyncSettings = () => {
   const [webhookStatus, setWebhookStatus] = useState<"unknown" | "checking" | "active" | "inactive">("unknown");
   const [registeringWebhook, setRegisteringWebhook] = useState(false);
   const [syncingSentId, setSyncingSentId] = useState<string | null>(null);
+  const [backfillingId, setBackfillingId] = useState<string | null>(null);
   const [stats, setStats] = useState<EmailStats>({ total_sent: 0, total_received: 0, total_opens: 0, total_clicks: 0 });
 
   const fetchAccounts = async () => {
@@ -202,6 +203,32 @@ const EmailSyncSettings = () => {
       toast.error("Failed to sync sent mail");
     } finally {
       setSyncingSentId(null);
+    }
+  };
+
+  const backfillAllMail = async (accountId: string) => {
+    if (!confirm("Backfill all emails from the last 12 months? This may take a few minutes. Messages matching existing contacts will appear in their communications timeline by date.")) return;
+    setBackfillingId(accountId);
+    const toastId = toast.loading("Backfilling all communications…");
+    try {
+      const { data, error } = await supabase.functions.invoke("sync-inbox-full", {
+        body: { account_id: accountId, days: 365 },
+      });
+      if (error) throw error;
+      const summary = (data as any)?.summary?.[0];
+      const inserted = summary?.inserted ?? 0;
+      const duplicates = summary?.duplicates ?? 0;
+      toast.success(
+        `Backfill complete — ${inserted} new email${inserted === 1 ? "" : "s"} imported${duplicates ? `, ${duplicates} already existed` : ""}.`,
+        { id: toastId },
+      );
+      fetchAccounts();
+      fetchStats();
+    } catch (err: any) {
+      console.error("Backfill error:", err);
+      toast.error(`Backfill failed: ${err?.message || "Unknown error"}`, { id: toastId });
+    } finally {
+      setBackfillingId(null);
     }
   };
 
@@ -411,6 +438,21 @@ const EmailSyncSettings = () => {
                           <RefreshCw className="h-3.5 w-3.5" />
                         )}
                         <span className="hidden sm:inline">Sync sent mail</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => backfillAllMail(account.id)}
+                        disabled={backfillingId === account.id}
+                        className="gap-1.5"
+                        title="Backfill all past emails — matched messages will appear in each contact's communications timeline"
+                      >
+                        {backfillingId === account.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Inbox className="h-3.5 w-3.5" />
+                        )}
+                        <span className="hidden sm:inline">Backfill all</span>
                       </Button>
                       <Button
                         variant="ghost"
