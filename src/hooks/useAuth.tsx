@@ -277,6 +277,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signOut = async () => {
     clearOrgIdCache();
+    try { sessionStorage.removeItem("org_picked"); } catch {}
     try {
       const { clearCrmListState } = await import("@/hooks/useCrmListState");
       clearCrmListState();

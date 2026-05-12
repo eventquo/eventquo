@@ -54,6 +54,7 @@ const SelectOrg = () => {
       return;
     }
     clearOrgIdCache();
+    sessionStorage.setItem("org_picked", "1");
     navigate("/admin", { replace: true });
   };
 

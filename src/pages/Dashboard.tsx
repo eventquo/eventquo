@@ -31,14 +31,11 @@ const Dashboard = () => {
       return;
     }
     (async () => {
-      const [{ data: orgs }, { data: profile }] = await Promise.all([
-        supabase.rpc("get_user_admin_orgs"),
-        supabase.from("profiles").select("active_org_id").eq("id", user.id).maybeSingle(),
-      ]);
+      const { data: orgs } = await supabase.rpc("get_user_admin_orgs");
       const list = (orgs ?? []) as Array<{ org_id: string }>;
-      const activeId = (profile as any)?.active_org_id ?? null;
-      const activeIsValid = activeId && list.some((o) => o.org_id === activeId);
-      const needsPicker = list.length > 1 && !activeIsValid;
+      // For multi-org admins, always show picker once per browser session
+      const pickedThisSession = sessionStorage.getItem("org_picked") === "1";
+      const needsPicker = list.length > 1 && !pickedThisSession;
       setAdminOrgCheck({ checked: true, needsPicker });
     })();
   }, [user, role]);
