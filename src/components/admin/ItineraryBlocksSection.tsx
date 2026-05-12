@@ -240,6 +240,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [csvMappings, setCsvMappings] = useState<Record<string, string>>({});
   const [csvImportCount, setCsvImportCount] = useState(0);
   const csvFileRef = useRef<HTMLInputElement>(null);
+  const [csvPasteText, setCsvPasteText] = useState("");
   const [csvUnknownTags, setCsvUnknownTags] = useState<Array<{ original: string; name: string; group_id: string | null; new_group_name: string; color: string }>>([]);
 
   // Bulk time-shift / bulk edit
