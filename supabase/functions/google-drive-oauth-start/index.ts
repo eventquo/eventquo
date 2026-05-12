@@ -21,15 +21,39 @@ Deno.serve(async (req) => {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) throw new Error("Unauthorized");
 
-    // Verify admin role
-    const { data: role } = await supabase
-      .from("user_roles")
-      .select("org_id")
-      .eq("user_id", user.id)
-      .eq("role", "admin")
-      .maybeSingle();
+    // Verify admin role (handle users with admin in multiple orgs).
+    // Use the org_id passed by the client when provided (e.g. when a super
+    // admin is setting up an account), otherwise use the first admin org.
+    let bodyOrgId: string | null = null;
+    try {
+      const body = await req.json().catch(() => ({}));
+      bodyOrgId = body?.org_id ?? null;
+    } catch (_) {
+      bodyOrgId = null;
+    }
 
-    if (!role) throw new Error("Admin access required");
+    const { data: roles } = await supabase
+      .from("user_roles")
+      .select("org_id, role")
+      .eq("user_id", user.id)
+      .in("role", ["admin", "super_admin"]);
+
+    if (!roles || roles.length === 0) throw new Error("Admin access required");
+
+    let chosenOrgId: string | null = null;
+    if (bodyOrgId) {
+      const match = roles.find((r: any) => r.org_id === bodyOrgId);
+      const isSuper = roles.some((r: any) => r.role === "super_admin");
+      if (match || isSuper) chosenOrgId = bodyOrgId;
+    }
+    if (!chosenOrgId) {
+      const adminRow = roles.find((r: any) => r.role === "admin" && r.org_id);
+      chosenOrgId = adminRow?.org_id ?? null;
+    }
+
+    if (!chosenOrgId) throw new Error("No organization found for this user");
+
+    const role = { org_id: chosenOrgId };
 
     const clientId = Deno.env.get("GOOGLE_CLIENT_ID");
     if (!clientId) throw new Error("Google Client ID not configured");
