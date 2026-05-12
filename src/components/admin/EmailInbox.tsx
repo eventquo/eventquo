@@ -841,6 +841,25 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                         Compose
                       </Button>
                     )}
+                    {hasConnectedInbox && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-9 sm:h-8 text-xs gap-1.5 rounded-lg"
+                            onClick={handleSyncEntireInbox}
+                            disabled={syncingInbox}
+                          >
+                            {syncingInbox ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                            <span className="hidden sm:inline">Sync Inbox</span>
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">
+                          Pull all messages from your mailbox. Emails matched to existing contacts will appear in their communications timeline.
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
                     <div className="flex-1" />
                     <div className="inline-flex items-center rounded-full border border-border bg-muted p-0.5">
                       <button
