@@ -178,6 +178,8 @@ const AdminTripDetail = () => {
   }, []);
 
   const [saving, setSaving] = useState(false);
+  const [doubleBookings, setDoubleBookings] = useState<{ id: string; name: string }[]>([]);
+  const [doubleBookingDismissed, setDoubleBookingDismissed] = useState(false);
 
   const fetchData = async () => {
     if (!tripId) return;
@@ -225,6 +227,44 @@ const AdminTripDetail = () => {
 
 
   useEffect(() => { fetchData(); }, [tripId]);
+
+  // Detect double bookings (other events in same org with overlapping dates)
+  useEffect(() => {
+    if (!trip?.start_date || !orgId || !tripId) {
+      setDoubleBookings([]);
+      return;
+    }
+    const start = trip.start_date;
+    const end = trip.end_date || trip.start_date;
+    (async () => {
+      const { data } = await supabase
+        .from("trips")
+        .select("id, name, start_date, end_date")
+        .eq("org_id", orgId)
+        .neq("id", tripId)
+        .lte("start_date", end)
+        .gte("end_date", start);
+      const conflicts = (data || []).map((r: any) => ({ id: r.id, name: r.name }));
+      // Also catch trips with null end_date covered by lte alone
+      const { data: nullEnd } = await supabase
+        .from("trips")
+        .select("id, name, start_date, end_date")
+        .eq("org_id", orgId)
+        .neq("id", tripId)
+        .is("end_date", null)
+        .gte("start_date", start)
+        .lte("start_date", end);
+      const merged = [...conflicts, ...((nullEnd || []).map((r: any) => ({ id: r.id, name: r.name })))];
+      const unique = Array.from(new Map(merged.map(c => [c.id, c])).values());
+      setDoubleBookings(unique);
+    })();
+  }, [trip?.start_date, trip?.end_date, orgId, tripId]);
+
+  // Restore dismissed flag from localStorage
+  useEffect(() => {
+    if (!tripId) return;
+    setDoubleBookingDismissed(localStorage.getItem(`db-alert-dismissed-${tripId}`) === "1");
+  }, [tripId]);
 
   // Fetch planner name
   useEffect(() => {
@@ -858,9 +898,6 @@ const AdminTripDetail = () => {
       <div className="rounded-xl border bg-card p-4 sm:p-6">
         <div className="flex items-start justify-between flex-wrap gap-3 sm:gap-4">
           <div className="flex items-start gap-3 sm:gap-4 min-w-0">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-              <Calendar className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
-            </div>
             <div className="min-w-0">
               <h1 className="text-xl sm:text-2xl font-semibold text-foreground truncate">{trip.name}</h1>
               {trip.destination && <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {trip.destination}</p>}
@@ -918,8 +955,10 @@ const AdminTripDetail = () => {
         {/* Date & Countdown + Contact Info Row */}
         <div className="mt-5 pt-5 border-t grid grid-cols-1 sm:grid-cols-3 gap-5">
           <div className="flex items-start gap-4">
-            <div className="p-2.5 bg-primary/10 rounded-lg"><Calendar className="w-5 h-5 text-primary" /></div>
-            <div>
+            <div className={`p-2.5 rounded-lg ${doubleBookings.length > 0 ? "bg-destructive/10" : "bg-primary/10"}`}>
+              <Calendar className={`w-5 h-5 ${doubleBookings.length > 0 ? "text-destructive" : "text-primary"}`} />
+            </div>
+            <div className="flex-1 min-w-0">
               {trip.start_date ? (
                 <>
                   <p className="text-base font-semibold text-foreground">
@@ -945,6 +984,35 @@ const AdminTripDetail = () => {
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {Math.ceil((new Date(trip.end_date + 'T00:00:00').getTime() - new Date(trip.start_date + 'T00:00:00').getTime()) / (1000 * 60 * 60 * 24)) + 1} days / {Math.ceil((new Date(trip.end_date + 'T00:00:00').getTime() - new Date(trip.start_date + 'T00:00:00').getTime()) / (1000 * 60 * 60 * 24))} nights
                     </p>
+                  )}
+                  {doubleBookings.length > 0 && !doubleBookingDismissed && (
+                    <div className="mt-2 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-2">
+                      <AlertTriangle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
+                      <div className="flex-1 min-w-0 text-xs">
+                        <p className="font-semibold text-destructive">Double booking alert</p>
+                        <p className="text-destructive/80 mt-0.5">
+                          Overlaps with{" "}
+                          {doubleBookings.slice(0, 3).map((db, i) => (
+                            <span key={db.id}>
+                              <Link to={`/admin/trips/${db.id}`} className="underline">{db.name}</Link>
+                              {i < Math.min(doubleBookings.length, 3) - 1 ? ", " : ""}
+                            </span>
+                          ))}
+                          {doubleBookings.length > 3 && ` +${doubleBookings.length - 3} more`}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (tripId) localStorage.setItem(`db-alert-dismissed-${tripId}`, "1");
+                          setDoubleBookingDismissed(true);
+                        }}
+                        className="text-destructive hover:opacity-70 shrink-0"
+                        aria-label="Dismiss"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   )}
                 </>
               ) : (
