@@ -152,6 +152,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
       email: form.email.trim() || null,
       category: form.category,
       notes: form.notes.trim() || null,
+      mailing_address: form.mailing_address.trim() || null,
       status: form.status,
       custom_fields: form.custom_fields,
       party_members: cleanMembers,
