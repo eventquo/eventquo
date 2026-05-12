@@ -205,7 +205,7 @@ const Navbar = () => {
             <button
               onClick={() => { setModesOpen(!modesOpen); setFeaturesOpen(false); }}
               className={`flex items-center gap-1 text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
-                isModesActive ? "text-accent" : "text-foreground"
+                isModesActive ? "text-accent text-slate-500" : "text-foreground"
               }`}
             >
               Modes
