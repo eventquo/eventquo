@@ -223,7 +223,7 @@ const Navbar = () => {
                     }`}
                   >
                     <span className={`block text-sm font-sans ${i === 0 ? "font-semibold" : "font-medium"} ${
-                      location.pathname === ml.to.split("#")[0] ? "text-accent" : "text-foreground"
+                      location.pathname === ml.to.split("#")[0] ? "text-accent text-slate-500" : "text-foreground"
                     }`}>
                       {ml.label}
                     </span>
