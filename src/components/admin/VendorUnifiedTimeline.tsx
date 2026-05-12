@@ -216,7 +216,7 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
           <MessageSquare className="w-3.5 h-3.5 text-purple-600" />
         </div>
         <div>
-          <p className="text-sm font-medium">Unified Timeline</p>
+          <p className="text-sm font-medium">{title}</p>
           <p className="text-xs text-muted-foreground">{entries.length} entries across {contactIds.length} contact{contactIds.length !== 1 ? "s" : ""}</p>
         </div>
       </div>
