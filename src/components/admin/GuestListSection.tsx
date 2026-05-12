@@ -557,12 +557,14 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
                 className="gap-2"
                 onClick={() => {
                   const sample = [
-                    `Name, Email, Category, Notes, Mailing Address`,
-                    `Chris Stewart, chris@email.com, Family, Allergies: peanuts, "123 Main St, Apt 4, Brooklyn, NY 11201, USA"`,
+                    `Name, Email, Category, RSVP, Notes, Mailing Address`,
+                    `Chris Stewart, chris@email.com, Family, Confirmed, Allergies: peanuts, "123 Main St, Apt 4, Brooklyn, NY 11201, USA"`,
                     `+ Sarah Stewart, Family`,
                     `+ Kid 1, Child`,
                     `+ Kid 2, Child`,
-                    `Jane Doe, jane@email.com, VIP, , "500 Park Ave, New York, NY 10022, USA"`,
+                    `Jane Doe, jane@email.com, VIP, Pending, , "500 Park Ave, New York, NY 10022, USA"`,
+                    `Shona Welsh, , A List, Confirmed, ,`,
+                    `Mark Lee, mark@email.com, Friend, Declined, ,`,
                   ].join("\n");
                   const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
                   const url = URL.createObjectURL(blob);
@@ -579,7 +581,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
               </Button>
             </div>
             <input ref={fileInputRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleFileUpload} />
-            <Textarea value={csvText} onChange={e => setCsvText(e.target.value)} rows={10} placeholder={`Name, Email, Category, Notes, Mailing Address\nChris Stewart, chris@email.com, Family, Allergies: peanuts, "123 Main St, Brooklyn, NY 11201"\n+ Sarah Stewart, Family\n+ Kid 1, Child\n+ Kid 2, Child\nJane Doe, jane@email.com, VIP, , "500 Park Ave, New York, NY 10022"`} className="font-mono text-xs" />
+            <Textarea value={csvText} onChange={e => setCsvText(e.target.value)} rows={10} placeholder={`Name, Email, Category, RSVP, Notes, Mailing Address\nChris Stewart, chris@email.com, Family, Confirmed, Allergies: peanuts, "123 Main St, Brooklyn, NY 11201"\n+ Sarah Stewart, Family\n+ Kid 1, Child\nJane Doe, jane@email.com, VIP, Pending, , "500 Park Ave, New York, NY 10022"`} className="font-mono text-xs" />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCsv(false)}>Cancel</Button>
