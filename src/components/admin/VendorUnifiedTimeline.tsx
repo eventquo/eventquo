@@ -19,6 +19,7 @@ interface VendorUnifiedTimelineProps {
   contactNameMap: Record<string, string>;
   vendorId?: string;
   vendorName?: string;
+  title?: string;
 }
 
 const commTypeIcon: Record<string, typeof Mail> = {
