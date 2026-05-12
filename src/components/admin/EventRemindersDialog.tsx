@@ -81,8 +81,21 @@ export default function EventRemindersDialog({ open, onOpenChange, tripId, orgId
 
   const add = async () => {
     if (!orgId) return;
-    const recipients = form.recipients.split(/[,;\n]/).map(s => s.trim()).filter(Boolean);
-    if (recipients.length === 0) { toast.error("Add at least one recipient"); return; }
+    let recipients: string[] = [];
+    if (mode === "myself") {
+      const v = form.channel === "email" ? me.email : me.phone;
+      if (!v) { toast.error(`No ${form.channel === "email" ? "email" : "phone"} on your profile`); return; }
+      recipients = [v];
+    } else if (mode === "vendors") {
+      const picked = vendors.filter(v => selectedVendorIds.has(v.id));
+      recipients = picked
+        .map(v => (form.channel === "email" ? v.email : v.phone))
+        .filter((x): x is string => !!x && x.trim().length > 0);
+      if (recipients.length === 0) { toast.error(`Selected vendors have no ${form.channel === "email" ? "email" : "phone"}`); return; }
+    } else {
+      recipients = form.recipients.split(/[,;\n]/).map(s => s.trim()).filter(Boolean);
+      if (recipients.length === 0) { toast.error("Add at least one recipient"); return; }
+    }
     setAdding(true);
     const { error } = await (supabase.from("itinerary_reminders" as any) as any).insert({
       org_id: orgId, trip_id: tripId,
@@ -93,6 +106,7 @@ export default function EventRemindersDialog({ open, onOpenChange, tripId, orgId
     setAdding(false);
     if (error) { toast.error(error.message); return; }
     setForm({ channel: "email", offset_minutes: -60, recipients: "", template: "" });
+    setSelectedVendorIds(new Set());
     toast.success("Reminder scheduled");
     load();
   };
