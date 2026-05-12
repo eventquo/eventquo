@@ -190,13 +190,29 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     const hasHeader = !isIndented && (first.toLowerCase().includes("name") && (first.toLowerCase().includes("email") || first.toLowerCase().includes("category")));
     const lines = hasHeader ? rawLines.slice(1) : rawLines;
 
-    type Row = { event_id: string; name: string; email: string | null; category: string; status: "pending"; notes: string | null; custom_fields: any; party_members: PartyMember[]; party_size: number };
+    const parseCsvLine = (line: string): string[] => {
+      const out: string[] = [];
+      let cur = "";
+      let inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+          else { inQ = !inQ; }
+        } else if (ch === "," && !inQ) { out.push(cur.trim()); cur = ""; }
+        else { cur += ch; }
+      }
+      out.push(cur.trim());
+      return out;
+    };
+
+    type Row = { event_id: string; name: string; email: string | null; category: string; status: "pending"; notes: string | null; mailing_address: string | null; custom_fields: any; party_members: PartyMember[]; party_size: number };
     const rows: Row[] = [];
     let orphanWarn = false;
     for (const raw of lines) {
       const isMember = /^[\s\t]/.test(raw) || /^\s*[+\-]/.test(raw);
       const cleaned = raw.replace(/^[\s\t]+/, "").replace(/^[+\-]\s*/, "");
-      const parts = cleaned.split(",").map(s => s.trim().replace(/^"|"$/g, ""));
+      const parts = parseCsvLine(cleaned);
       if (isMember) {
         if (rows.length === 0) { orphanWarn = true; continue; }
         const last = rows[rows.length - 1];
@@ -214,6 +230,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
           category: parts[2] || "General",
           status: "pending",
           notes: parts[3] || null,
+          mailing_address: parts[4] || null,
           custom_fields: {},
           party_members: [],
           party_size: 1,
