@@ -212,3 +212,7 @@
   border-radius: 0.75rem;
   overflow-x: auto;
 }
+
+/* Fix invisible hover on table title links: --accent in light mode is near-white,
+   so hover:text-accent disappears. Override hover text color to a readable accent. */
+:root .hover\:text-accent:hover { color: hsl(338 68% 48%); }
