@@ -2811,11 +2811,11 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
 
       {/* CSV Import Dialog */}
       <Dialog open={showCsvImport} onOpenChange={(v) => { setShowCsvImport(v); if (!v) resetCsvImport(); }}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
+        <DialogContent className="sm:max-w-3xl p-0 flex flex-col h-full">
+          <DialogHeader className="px-6 pt-6">
             <DialogTitle className="font-serif">Import Itinerary from CSV</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 pt-2">
+          <div className="flex-1 overflow-y-auto px-6 pb-4 space-y-4 pt-2">
             {csvStep === "upload" && (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">Upload a CSV file with your itinerary. Supported columns: Title, Start Time, End Time, Description, Notes, Cost, Confirmation #, Vendor Name.</p>
@@ -2860,7 +2860,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
             {csvStep === "map" && (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">Found {csvRows.length} rows. Map your CSV columns:</p>
-                <div className="space-y-2.5 max-h-[350px] overflow-y-auto">
+                <div className="space-y-2.5">
                   {CSV_FIELDS.map(f => (
                     <div key={f.key} className="flex items-center gap-3">
                       <span className="text-sm font-medium min-w-[110px]">{f.label}{f.required && <span className="text-destructive ml-0.5">*</span>}</span>
@@ -2876,9 +2876,11 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">Vendor names will be matched to your existing vendors. Unmatched vendors will be skipped.</p>
-                <Button className="w-full" onClick={handleCsvImport} disabled={!csvMappings.title}>
-                  Import {csvRows.length} Events
-                </Button>
+                <div className="sticky bottom-0 -mx-6 px-6 py-3 bg-background border-t border-border">
+                  <Button className="w-full" onClick={handleCsvImport} disabled={!csvMappings.title}>
+                    Import {csvRows.length} Events
+                  </Button>
+                </div>
               </div>
             )}
 
@@ -2892,7 +2894,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                     Set a name, group, and color for each. They'll be created and applied to your imported events.
                   </p>
                 </div>
-                <div className="space-y-3 max-h-[400px] overflow-y-auto pr-1">
+                <div className="space-y-3 pr-1">
                   {csvUnknownTags.map((t, idx) => (
                     <div key={idx} className="rounded-lg border border-border p-3 space-y-2 bg-muted/30">
                       <p className="text-[11px] text-muted-foreground">From CSV: <span className="font-mono text-foreground">{t.original}</span></p>
@@ -2956,7 +2958,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                     </div>
                   ))}
                 </div>
-                <div className="flex gap-2">
+                <div className="sticky bottom-0 -mx-6 px-6 py-3 bg-background border-t border-border flex gap-2">
                   <Button variant="outline" className="flex-1" onClick={() => setCsvStep("map")}>Back</Button>
                   <Button
                     className="flex-1"
