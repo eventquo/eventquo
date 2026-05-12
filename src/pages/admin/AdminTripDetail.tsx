@@ -191,11 +191,9 @@ const AdminTripDetail = () => {
 
   const fetchData = async () => {
     if (!tripId) return;
-    const [{ data: t }, { data: v }, { data: u }, { data: tf }] = await Promise.all([
+    const [{ data: t }, { data: v }, { data: tf }] = await Promise.all([
       supabase.from("trips").select("*").eq("id", tripId).maybeSingle(),
-      
       supabase.from("vendors").select("id, name, category, address, latitude, longitude, phone, email, website").order("name"),
-      supabase.from("trip_updates").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any,
       supabase.from("trip_files" as any).select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any,
     ]);
     setTrip(t as Trip | null);
