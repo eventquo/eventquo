@@ -4,12 +4,19 @@ import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, R
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2, X, Search, UserPlus } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useOrgId } from "@/hooks/useOrgId";
 
 interface Client {
   id: string;
   first_name: string;
   last_name: string;
   email: string | null;
+}
+
+interface EventType {
+  id: string;
+  name: string;
 }
 
 interface Props {
@@ -21,10 +28,12 @@ interface Props {
 }
 
 const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }: Props) => {
-  const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "" });
+  const { orgId } = useOrgId();
+  const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "" });
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [saving, setSaving] = useState(false);
   const [clients, setClients] = useState<Client[]>([]);
+  const [eventTypes, setEventTypes] = useState<EventType[]>([]);
   const [selectedClients, setSelectedClients] = useState<Client[]>([]);
   const [clientSearch, setClientSearch] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
@@ -43,6 +52,15 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
   }, [open]);
 
   useEffect(() => {
+    if (!open || !orgId) return;
+    const fetchTypes = async () => {
+      const { data } = await (supabase.from("event_types" as any).select("id, name").eq("org_id", orgId).order("sort_order").order("name") as any);
+      setEventTypes((data as any) || []);
+    };
+    fetchTypes();
+  }, [open, orgId]);
+
+  useEffect(() => {
     if (open && clientId && clients.length > 0) {
       const c = clients.find((cl) => cl.id === clientId);
       if (c && !selectedClients.some((s) => s.id === c.id)) {
@@ -58,7 +76,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
   }, [open, initialDate]);
 
   const resetForm = () => {
-    setForm({ name: "", destination: "", start_date: "", end_date: "", package_type: "" });
+    setForm({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "" });
     setIsMultiDay(false);
     setSelectedClients([]);
     setClientSearch("");
@@ -99,8 +117,9 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
       start_date: eventDate,
       end_date: isMultiDay ? (form.end_date || null) : (eventDate),
       package_type: form.package_type || null,
+      event_type_id: form.event_type_id || null,
       status: "inquiry" as any,
-    }).select("id").single();
+    } as any).select("id").single();
 
     if (trip && !error) {
       const rows = selectedClients.map((c) => ({
@@ -191,7 +210,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
               {selectedClients.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mb-2">
                   {selectedClients.map((c) => (
-                    <span key={c.id} className="inline-flex items-center gap-1 px-2.5 py-1 bg-accent/10 text-accent text-xs font-sans rounded-full border border-accent/20">
+                    <span key={c.id} className="inline-flex items-center gap-1 px-2.5 py-1 bg-accent text-accent-foreground text-xs font-sans rounded-full border border-accent">
                       {c.first_name} {c.last_name}
                       <button type="button" onClick={() => removeClient(c.id)} className="hover:text-destructive">
                         <X className="w-3 h-3" />
@@ -235,6 +254,19 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
               </div>
             </div>
 
+            {eventTypes.length > 0 && (
+              <div>
+                <label className="text-xs font-sans text-muted-foreground mb-1 block">Event Type</label>
+                <Select value={form.event_type_id} onValueChange={(v) => setForm({ ...form, event_type_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select event type" /></SelectTrigger>
+                  <SelectContent>
+                    {eventTypes.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             <Button type="submit" disabled={saving || selectedClients.length === 0} className="w-full">
               {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Create Event
