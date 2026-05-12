@@ -178,6 +178,8 @@ const AdminTripDetail = () => {
   }, []);
 
   const [saving, setSaving] = useState(false);
+  const [doubleBookings, setDoubleBookings] = useState<{ id: string; name: string }[]>([]);
+  const [doubleBookingDismissed, setDoubleBookingDismissed] = useState(false);
 
   const fetchData = async () => {
     if (!tripId) return;
