@@ -173,7 +173,7 @@ const Navbar = () => {
                   to={ROUTES.features}
                   onClick={() => setFeaturesOpen(false)}
                   className={`block px-4 py-2.5 text-sm font-sans font-semibold hover:bg-muted transition-colors ${
-                    location.pathname === ROUTES.features ? "text-accent" : "text-foreground"
+                    location.pathname === ROUTES.features ? "text-accent text-slate-500" : "text-foreground"
                   }`}
                 >
                   All Features
