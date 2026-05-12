@@ -234,12 +234,13 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
 
   // CSV Import
   const [showCsvImport, setShowCsvImport] = useState(false);
-  const [csvStep, setCsvStep] = useState<"upload" | "map" | "importing" | "done">("upload");
+  const [csvStep, setCsvStep] = useState<"upload" | "map" | "review-tags" | "importing" | "done">("upload");
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [csvRows, setCsvRows] = useState<string[][]>([]);
   const [csvMappings, setCsvMappings] = useState<Record<string, string>>({});
   const [csvImportCount, setCsvImportCount] = useState(0);
   const csvFileRef = useRef<HTMLInputElement>(null);
+  const [csvUnknownTags, setCsvUnknownTags] = useState<Array<{ original: string; name: string; group_id: string | null; new_group_name: string; color: string }>>([]);
 
   // Bulk time-shift / bulk edit
   const [showBulkShift, setShowBulkShift] = useState(false);
@@ -1496,7 +1497,27 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     setCsvRows([]);
     setCsvMappings({});
     setCsvImportCount(0);
+    setCsvUnknownTags([]);
   };
+
+  // Extract all distinct tag values from the parsed CSV rows
+  const extractCsvTagValues = (): string[] => {
+    const tagsCol = csvMappings.tags;
+    if (!tagsCol) return [];
+    const headerIdx: Record<string, number> = {};
+    csvHeaders.forEach((h, i) => headerIdx[h] = i);
+    const idx = headerIdx[tagsCol];
+    if (idx === undefined) return [];
+    const set = new Set<string>();
+    csvRows.forEach(row => {
+      const raw = row[idx]?.trim();
+      if (!raw) return;
+      raw.split(/[,;]/).map(t => t.trim()).filter(Boolean).forEach(t => set.add(t));
+    });
+    return Array.from(set);
+  };
+
+  const TAG_COLOR_PRESETS = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#3b82f6", "#8b5cf6", "#ec4899", "#6b7280"];
 
   const handleCsvFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1536,6 +1557,79 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
 
   const handleCsvImport = async () => {
     if (!csvMappings.title) { toast.error("Title mapping is required"); return; }
+    // Detect unrecognized tags BEFORE importing
+    if (csvMappings.tags) {
+      const allCsvTags = extractCsvTagValues();
+      const knownNames = new Set(allTags.map(t => t.name.toLowerCase()));
+      const unknown = allCsvTags.filter(t => !knownNames.has(t.toLowerCase()));
+      if (unknown.length > 0) {
+        setCsvUnknownTags(unknown.map((t, i) => ({
+          original: t,
+          name: t,
+          group_id: null,
+          new_group_name: "",
+          color: TAG_COLOR_PRESETS[i % TAG_COLOR_PRESETS.length],
+        })));
+        setCsvStep("review-tags");
+        return;
+      }
+    }
+    await executeCsvImport(allTags);
+  };
+
+  const handleCreateUnknownTagsAndImport = async () => {
+    if (!orgId) { toast.error("Organization not loaded"); return; }
+    setCsvStep("importing");
+    try {
+      // Create new groups first (de-dup by name)
+      const newGroupNames = Array.from(new Set(
+        csvUnknownTags
+          .filter(t => !t.group_id && t.new_group_name.trim())
+          .map(t => t.new_group_name.trim())
+      ));
+      const groupIdByName: Record<string, string> = {};
+      labelGroups.forEach(g => { groupIdByName[g.name.toLowerCase()] = g.id; });
+      for (const gn of newGroupNames) {
+        if (groupIdByName[gn.toLowerCase()]) continue;
+        const { data: gRow, error: gErr } = await (supabase.from("itinerary_label_groups" as any) as any)
+          .insert({ org_id: orgId, name: gn, color: "#6b7280" })
+          .select("id, name, color")
+          .single();
+        if (gErr || !gRow) { throw gErr || new Error("Failed to create group"); }
+        groupIdByName[gn.toLowerCase()] = (gRow as any).id;
+      }
+
+      // Create new tags
+      const createdTags: EventTagRow[] = [];
+      for (const t of csvUnknownTags) {
+        const groupId = t.group_id || (t.new_group_name.trim() ? groupIdByName[t.new_group_name.trim().toLowerCase()] : null);
+        const { data: tRow, error: tErr } = await (supabase.from("itinerary_labels" as any) as any)
+          .insert({ org_id: orgId, name: t.name.trim(), color: t.color, group_id: groupId })
+          .select("id, name, color, group_id")
+          .single();
+        if (tErr || !tRow) { throw tErr || new Error("Failed to create tag"); }
+        createdTags.push(tRow as EventTagRow);
+      }
+
+      const merged = [...allTags, ...createdTags];
+      // Map original CSV tag string -> id
+      const originalToId: Record<string, string> = {};
+      csvUnknownTags.forEach(ut => {
+        const created = createdTags.find(c => c.name.toLowerCase() === ut.name.trim().toLowerCase());
+        if (created) originalToId[ut.original.toLowerCase()] = created.id;
+      });
+      await executeCsvImport(merged, originalToId);
+    } catch (err: any) {
+      console.error(err);
+      toast.error(err?.message || "Failed to create tags");
+      setCsvStep("review-tags");
+    }
+  };
+
+  const executeCsvImport = async (
+    tagPool: EventTagRow[],
+    extraOriginalToId: Record<string, string> = {}
+  ) => {
     setCsvStep("importing");
     try {
       const blockId = await getOrCreateDefaultBlock();
@@ -1543,12 +1637,15 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       csvHeaders.forEach((h, i) => headerIdx[h] = i);
       const existingCount = Object.values(events).flat().length;
 
-      // Build vendor lookup for matching
       const vendorCol = csvMappings.vendor;
       let vendorLookup: Record<string, string> = {};
       if (vendorCol) {
         allVendors.forEach(v => { vendorLookup[v.name.toLowerCase()] = v.id; });
       }
+
+      // Tag name (lowercased) -> id lookup
+      const tagLookup: Record<string, string> = { ...extraOriginalToId };
+      tagPool.forEach(t => { tagLookup[t.name.toLowerCase()] = t.id; });
 
       let imported = 0;
       for (let i = 0; i < csvRows.length; i++) {
@@ -1569,6 +1666,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
         const tagsArr = tagsVal
           ? tagsVal.split(/[,;]/).map(t => t.trim()).filter(Boolean)
           : [];
+        const matchedTagIds = Array.from(new Set(
+          tagsArr.map(t => tagLookup[t.toLowerCase()]).filter(Boolean) as string[]
+        ));
         const dateVal = getVal("item_date");
         let normalizedDate: string | null = null;
         if (dateVal) {
@@ -1578,7 +1678,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           }
         }
 
-        await (supabase.from("block_events" as any) as any).insert({
+        const { data: insertedEvent } = await (supabase.from("block_events" as any) as any).insert({
           block_id: blockId,
           title,
           item_date: normalizedDate,
@@ -1591,19 +1691,26 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           vendor_id: matchedVendorId,
           tags: tagsArr,
           sort_order: existingCount + imported,
-        });
+        }).select("id").single();
+
+        const newEventId = (insertedEvent as any)?.id;
+        if (newEventId && matchedTagIds.length > 0) {
+          await (supabase.from("block_event_tags" as any) as any).insert(
+            matchedTagIds.map(tid => ({ block_event_id: newEventId, label_id: tid }))
+          );
+        }
         imported++;
       }
       setCsvImportCount(imported);
       setCsvStep("done");
 
-      // Switch to timeline if in blocks mode (events go to __default__ block)
       if (viewMode === "blocks") {
         setViewMode("flat");
         localStorage.setItem(`itinerary-view-${tripId}`, "flat");
       }
       fetchAll();
     } catch (err) {
+      console.error(err);
       toast.error("Import failed");
       setCsvStep("map");
     }
@@ -2772,6 +2879,93 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                 <Button className="w-full" onClick={handleCsvImport} disabled={!csvMappings.title}>
                   Import {csvRows.length} Events
                 </Button>
+              </div>
+            )}
+
+            {csvStep === "review-tags" && (
+              <div className="space-y-3">
+                <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 p-3">
+                  <p className="text-sm font-medium text-foreground">
+                    {csvUnknownTags.length} unrecognized tag{csvUnknownTags.length === 1 ? "" : "s"} found
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Set a name, group, and color for each. They'll be created and applied to your imported events.
+                  </p>
+                </div>
+                <div className="space-y-3 max-h-[400px] overflow-y-auto pr-1">
+                  {csvUnknownTags.map((t, idx) => (
+                    <div key={idx} className="rounded-lg border border-border p-3 space-y-2 bg-muted/30">
+                      <p className="text-[11px] text-muted-foreground">From CSV: <span className="font-mono text-foreground">{t.original}</span></p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="text-[11px] font-medium text-muted-foreground">Tag Name</label>
+                          <Input
+                            value={t.name}
+                            onChange={(e) => setCsvUnknownTags(prev => prev.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))}
+                            className="h-8 text-sm mt-0.5"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-medium text-muted-foreground">Group</label>
+                          <select
+                            value={t.group_id || (t.new_group_name ? "__new__" : "")}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              setCsvUnknownTags(prev => prev.map((x, i) => i === idx ? {
+                                ...x,
+                                group_id: v === "__new__" || v === "" ? null : v,
+                                new_group_name: v === "__new__" ? (x.new_group_name || " ") : "",
+                              } : x));
+                            }}
+                            className="w-full h-8 px-2 mt-0.5 border border-input rounded-md text-sm bg-background"
+                          >
+                            <option value="">— No group —</option>
+                            {labelGroups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                            <option value="__new__">+ Create new group…</option>
+                          </select>
+                        </div>
+                      </div>
+                      {!t.group_id && t.new_group_name !== "" && (
+                        <Input
+                          placeholder="New group name"
+                          value={t.new_group_name.trim() === "" ? "" : t.new_group_name}
+                          onChange={(e) => setCsvUnknownTags(prev => prev.map((x, i) => i === idx ? { ...x, new_group_name: e.target.value || " " } : x))}
+                          className="h-8 text-sm"
+                        />
+                      )}
+                      <div>
+                        <label className="text-[11px] font-medium text-muted-foreground">Color</label>
+                        <div className="flex gap-1.5 mt-1 flex-wrap">
+                          {TAG_COLOR_PRESETS.map(c => (
+                            <button
+                              key={c}
+                              type="button"
+                              onClick={() => setCsvUnknownTags(prev => prev.map((x, i) => i === idx ? { ...x, color: c } : x))}
+                              className={`w-6 h-6 rounded-full transition-all ${t.color === c ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : "hover:scale-110"}`}
+                              style={{ backgroundColor: c }}
+                            />
+                          ))}
+                          <input
+                            type="color"
+                            value={t.color}
+                            onChange={(e) => setCsvUnknownTags(prev => prev.map((x, i) => i === idx ? { ...x, color: e.target.value } : x))}
+                            className="w-6 h-6 rounded cursor-pointer border border-border"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" className="flex-1" onClick={() => setCsvStep("map")}>Back</Button>
+                  <Button
+                    className="flex-1"
+                    onClick={handleCreateUnknownTagsAndImport}
+                    disabled={csvUnknownTags.some(t => !t.name.trim())}
+                  >
+                    Create {csvUnknownTags.length} tag{csvUnknownTags.length === 1 ? "" : "s"} & import
+                  </Button>
+                </div>
               </div>
             )}
 
