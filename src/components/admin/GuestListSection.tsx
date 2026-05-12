@@ -404,6 +404,10 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
               <Input value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="email@example.com" type="email" />
             </div>
             <div>
+              <label className="text-sm font-medium text-foreground">Mailing Address</label>
+              <Textarea value={form.mailing_address} onChange={e => setForm({ ...form, mailing_address: e.target.value })} rows={2} placeholder="Street, City, State, Zip, Country" />
+            </div>
+            <div>
               <label className="text-sm font-medium text-foreground">Category</label>
               <Select value={form.category} onValueChange={v => setForm({ ...form, category: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
