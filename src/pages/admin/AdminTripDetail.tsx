@@ -40,6 +40,7 @@ import DjMusicCuration from "@/components/admin/dj/DjMusicCuration";
 import DjEmceeScript from "@/components/admin/dj/DjEmceeScript";
 import DjPerformanceCues from "@/components/admin/dj/DjPerformanceCues";
 import EventFilesStorage from "@/components/admin/EventFilesStorage";
+import VendorUnifiedTimeline from "@/components/admin/VendorUnifiedTimeline";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
@@ -54,7 +55,7 @@ const EVENT_CARDS = [
   { key: "design_review", label: "Design Review" },
   { key: "event_files", label: "Event Files" },
   { key: "management_fee", label: "Management Fee" },
-  { key: "event_updates", label: "Event Updates" },
+  { key: "communications", label: "Communications" },
 ];
 
 interface Trip {
@@ -101,12 +102,6 @@ interface Vendor {
   website: string | null;
 }
 
-interface TripUpdate {
-  id: string;
-  title: string;
-  content: string | null;
-  created_at: string;
-}
 
 
 
@@ -144,10 +139,6 @@ const AdminTripDetail = () => {
   const [showBudgetReport, setShowBudgetReport] = useState(false);
 
 
-  // Trip updates
-  const [tripUpdates, setTripUpdates] = useState<TripUpdate[]>([]);
-  const [showAddUpdate, setShowAddUpdate] = useState(false);
-  const [updateForm, setUpdateForm] = useState({ title: "", content: "" });
 
 
   // Card on file & markup
@@ -190,11 +181,9 @@ const AdminTripDetail = () => {
 
   const fetchData = async () => {
     if (!tripId) return;
-    const [{ data: t }, { data: v }, { data: u }, { data: tf }] = await Promise.all([
+    const [{ data: t }, { data: v }, { data: tf }] = await Promise.all([
       supabase.from("trips").select("*").eq("id", tripId).maybeSingle(),
-      
       supabase.from("vendors").select("id, name, category, address, latitude, longitude, phone, email, website").order("name"),
-      supabase.from("trip_updates").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any,
       supabase.from("trip_files" as any).select("*").eq("trip_id", tripId).order("created_at", { ascending: false }) as any,
     ]);
     setTrip(t as Trip | null);
@@ -215,7 +204,7 @@ const AdminTripDetail = () => {
       const contacts = (tc || []).map((r: any) => r.clients).filter(Boolean).filter((c: ClientInfo) => c.id !== t?.client_id) as ClientInfo[];
       setAssociatedContacts(contacts);
     }
-    setTripUpdates((u as TripUpdate[]) || []);
+    
     setTripFiles((tf as TripFile[]) || []);
 
     // Fetch booking links
@@ -601,28 +590,6 @@ const AdminTripDetail = () => {
 
 
 
-
-  // --- Trip updates ---
-  const addTripUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!tripId || !user) return;
-    setSaving(true);
-    await (supabase.from("trip_updates") as any).insert({
-      trip_id: tripId,
-      user_id: user.id,
-      title: updateForm.title.trim(),
-      content: updateForm.content.trim() || null,
-    });
-    setSaving(false);
-    setShowAddUpdate(false);
-    setUpdateForm({ title: "", content: "" });
-    fetchData();
-  };
-
-  const deleteTripUpdate = async (id: string) => {
-    await (supabase.from("trip_updates") as any).delete().eq("id", id);
-    fetchData();
-  };
 
   const handleCoverPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1303,41 +1270,22 @@ const AdminTripDetail = () => {
           </div>
         )}
 
-        {/* Event Updates */}
-        {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_updates") && (
-        <div className="rounded-xl border bg-card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><Bell className="w-4 h-4 text-primary" /></span> Event Updates
-            </h2>
-            <Button size="sm" variant="outline" onClick={() => setShowAddUpdate(true)} className="gap-2">
-              <Plus className="w-4 h-4" /> Add Update
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground mb-4">Updates posted here are visible to the contact on their event page.</p>
-          {tripUpdates.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No updates yet.</p>
-          ) : (
-            <div className="space-y-3">
-              {tripUpdates.map((u) => (
-                <div key={u.id} className="bg-muted/30 rounded-lg p-4">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h4 className="font-medium text-foreground">{u.title}</h4>
-                      {u.content && <p className="text-sm text-muted-foreground mt-1">{u.content}</p>}
-                      <p className="text-xs text-muted-foreground mt-2">
-                        {new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-                      </p>
-                    </div>
-                    <button onClick={() => deleteTripUpdate(u.id)} className="text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-4 h-4" /></button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        )}
       </div>
+
+      {/* Communications — unified timeline of notes/emails/calls across all linked contacts */}
+      {isCardVisible("communications") && (
+        <VendorUnifiedTimeline
+          title="Communications"
+          contactIds={[
+            ...(clientInfo ? [clientInfo.id] : []),
+            ...associatedContacts.map(c => c.id),
+          ]}
+          contactNameMap={{
+            ...(clientInfo ? { [clientInfo.id]: `${clientInfo.first_name} ${clientInfo.last_name}`.trim() } : {}),
+            ...Object.fromEntries(associatedContacts.map(c => [c.id, `${c.first_name} ${c.last_name}`.trim()])),
+          }}
+        />
+      )}
 
       {/* Booking Link History — hidden when booked or complete */}
       {bookingLinks.length > 0 && trip.status !== "booked" && trip.status !== "complete" && (
@@ -1415,10 +1363,6 @@ const AdminTripDetail = () => {
                 <span className="text-sm font-semibold text-foreground">{tripFiles.length}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Updates</span>
-                <span className="text-sm font-semibold text-foreground">{tripUpdates.length}</span>
-              </div>
-              <div className="flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">Contacts</span>
                 <span className="text-sm font-semibold text-foreground">{1 + associatedContacts.length}</span>
               </div>
@@ -1448,22 +1392,6 @@ const AdminTripDetail = () => {
       </div>{/* end flex layout */}
       </>
       )}
-
-      {/* Add Update Dialog */}
-      <Dialog open={showAddUpdate} onOpenChange={setShowAddUpdate}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-semibold">Add Event Update</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={addTripUpdate} className="space-y-3">
-            <Input placeholder="Update title *" required value={updateForm.title} onChange={(e) => setUpdateForm({ ...updateForm, title: e.target.value })} />
-            <Textarea placeholder="Details (optional)" value={updateForm.content} onChange={(e) => setUpdateForm({ ...updateForm, content: e.target.value })} rows={4} />
-            <Button type="submit" disabled={saving} className="w-full">
-              {saving ? "Posting…" : "Post Update"}
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
 
       {/* Edit Trip Dialog */}
       <Dialog open={showEditTrip} onOpenChange={setShowEditTrip}>

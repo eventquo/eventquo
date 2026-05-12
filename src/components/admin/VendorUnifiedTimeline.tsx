@@ -19,6 +19,7 @@ interface VendorUnifiedTimelineProps {
   contactNameMap: Record<string, string>;
   vendorId?: string;
   vendorName?: string;
+  title?: string;
 }
 
 const commTypeIcon: Record<string, typeof Mail> = {
@@ -39,7 +40,7 @@ const commTypeLabel: Record<string, string> = {
   linkedin: "💼 LinkedIn",
 };
 
-const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorName }: VendorUnifiedTimelineProps) => {
+const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorName, title = "Unified Timeline" }: VendorUnifiedTimelineProps) => {
   const [entries, setEntries] = useState<TimelineEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -199,7 +200,7 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
           <div className="w-7 h-7 rounded-lg bg-purple-500/10 flex items-center justify-center">
             <MessageSquare className="w-3.5 h-3.5 text-purple-600" />
           </div>
-          <p className="text-sm font-medium">Unified Timeline</p>
+          <p className="text-sm font-medium">{title}</p>
         </div>
         <div className="rounded-lg border-2 border-dashed p-6 text-center">
           <p className="text-sm text-muted-foreground">No activity yet. Link contacts or log communications to populate.</p>
@@ -215,7 +216,7 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
           <MessageSquare className="w-3.5 h-3.5 text-purple-600" />
         </div>
         <div>
-          <p className="text-sm font-medium">Unified Timeline</p>
+          <p className="text-sm font-medium">{title}</p>
           <p className="text-xs text-muted-foreground">{entries.length} entries across {contactIds.length} contact{contactIds.length !== 1 ? "s" : ""}</p>
         </div>
       </div>
