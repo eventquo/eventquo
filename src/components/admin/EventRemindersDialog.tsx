@@ -38,11 +38,19 @@ const OFFSET_PRESETS = [
   { label: "At start time", value: 0 },
 ];
 
+type RecipientMode = "myself" | "vendors" | "custom";
+
+interface VendorOpt { id: string; name: string; email: string | null; phone: string | null; }
+
 export default function EventRemindersDialog({ open, onOpenChange, tripId, orgId, eventId, blockId, eventTitle }: Props) {
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [loading, setLoading] = useState(false);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ channel: "email" as "email" | "sms", offset_minutes: -60, recipients: "", template: "" });
+  const [mode, setMode] = useState<RecipientMode>("myself");
+  const [vendors, setVendors] = useState<VendorOpt[]>([]);
+  const [selectedVendorIds, setSelectedVendorIds] = useState<Set<string>>(new Set());
+  const [me, setMe] = useState<{ email: string | null; phone: string | null }>({ email: null, phone: null });
 
   const load = async () => {
     if (!eventId && !blockId) return;
@@ -54,6 +62,22 @@ export default function EventRemindersDialog({ open, onOpenChange, tripId, orgId
   };
 
   useEffect(() => { if (open) load(); }, [open, eventId, blockId]);
+
+  useEffect(() => {
+    if (!open) return;
+    (async () => {
+      const { data: tv } = await (supabase.from("trip_vendors" as any) as any)
+        .select("vendors(id, name, email, phone)")
+        .eq("trip_id", tripId);
+      const vs = (tv || []).map((r: any) => r.vendors).filter(Boolean) as VendorOpt[];
+      setVendors(vs);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: p } = await supabase.from("profiles").select("email, phone").eq("id", user.id).maybeSingle();
+        setMe({ email: (p as any)?.email ?? user.email ?? null, phone: (p as any)?.phone ?? null });
+      }
+    })();
+  }, [open, tripId]);
 
   const add = async () => {
     if (!orgId) return;
