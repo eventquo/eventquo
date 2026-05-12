@@ -281,6 +281,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const { clearCrmListState } = await import("@/hooks/useCrmListState");
       clearCrmListState();
     } catch {}
+    // Clear active org so the picker shows again next sign-in for multi-org users
+    try {
+      if (user) {
+        await supabase.rpc("set_active_org_id", { _org_id: null as unknown as string });
+      }
+    } catch {}
     await supabase.auth.signOut();
     window.location.href = "/auth";
   };
