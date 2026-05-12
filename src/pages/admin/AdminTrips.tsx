@@ -727,13 +727,25 @@ const AdminTrips = () => {
 
         if (sectionKey === "calendar") return (
           <div key="calendar" className="mb-4">
-            <button
-              onClick={() => setShowCalendar(prev => { const next = !prev; try { localStorage.setItem("eq-events-calendar", String(next)); } catch {} return next; })}
-              className="flex items-center gap-1.5 text-xs font-sans text-muted-foreground hover:text-foreground transition-colors mb-2"
-            >
-              {showCalendar ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-              {showCalendar ? "Hide calendar" : "Show calendar"}
-            </button>
+            <div className="flex items-center justify-between gap-3 mb-2 flex-wrap">
+              <button
+                onClick={() => setShowCalendar(prev => { const next = !prev; try { localStorage.setItem("eq-events-calendar", String(next)); } catch {} return next; })}
+                className="flex items-center gap-1.5 text-xs font-sans text-muted-foreground hover:text-foreground transition-colors"
+              >
+                {showCalendar ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                {showCalendar ? "Hide calendar" : "Show calendar"}
+              </button>
+              {showCalendar && eventTypes.length > 0 && (
+                <div className="flex items-center gap-3 flex-wrap justify-end ml-auto">
+                  {eventTypes.map((t) => (
+                    <span key={t.id} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: t.color }} />
+                      {t.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
             {showCalendar && (
               <EventCalendar
                 events={events.map(e => ({ ...e, event_type_id: e.event_type_id || null, destination: e.destination, clients: e.clients }))}
