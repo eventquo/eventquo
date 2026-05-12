@@ -2894,7 +2894,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                     Set a name, group, and color for each. They'll be created and applied to your imported events.
                   </p>
                 </div>
-                <div className="space-y-3 max-h-[400px] overflow-y-auto pr-1">
+                <div className="space-y-3 pr-1">
                   {csvUnknownTags.map((t, idx) => (
                     <div key={idx} className="rounded-lg border border-border p-3 space-y-2 bg-muted/30">
                       <p className="text-[11px] text-muted-foreground">From CSV: <span className="font-mono text-foreground">{t.original}</span></p>
