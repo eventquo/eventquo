@@ -1304,41 +1304,22 @@ const AdminTripDetail = () => {
           </div>
         )}
 
-        {/* Event Updates */}
-        {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_updates") && (
-        <div className="rounded-xl border bg-card p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10"><Bell className="w-4 h-4 text-primary" /></span> Event Updates
-            </h2>
-            <Button size="sm" variant="outline" onClick={() => setShowAddUpdate(true)} className="gap-2">
-              <Plus className="w-4 h-4" /> Add Update
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground mb-4">Updates posted here are visible to the contact on their event page.</p>
-          {tripUpdates.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No updates yet.</p>
-          ) : (
-            <div className="space-y-3">
-              {tripUpdates.map((u) => (
-                <div key={u.id} className="bg-muted/30 rounded-lg p-4">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h4 className="font-medium text-foreground">{u.title}</h4>
-                      {u.content && <p className="text-sm text-muted-foreground mt-1">{u.content}</p>}
-                      <p className="text-xs text-muted-foreground mt-2">
-                        {new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
-                      </p>
-                    </div>
-                    <button onClick={() => deleteTripUpdate(u.id)} className="text-muted-foreground hover:text-destructive transition-colors"><Trash2 className="w-4 h-4" /></button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        )}
       </div>
+
+      {/* Communications — unified timeline of notes/emails/calls across all linked contacts */}
+      {isCardVisible("communications") && (
+        <VendorUnifiedTimeline
+          title="Communications"
+          contactIds={[
+            ...(clientInfo ? [clientInfo.id] : []),
+            ...associatedContacts.map(c => c.id),
+          ]}
+          contactNameMap={{
+            ...(clientInfo ? { [clientInfo.id]: `${clientInfo.first_name} ${clientInfo.last_name}`.trim() } : {}),
+            ...Object.fromEntries(associatedContacts.map(c => [c.id, `${c.first_name} ${c.last_name}`.trim()])),
+          }}
+        />
+      )}
 
       {/* Booking Link History — hidden when booked or complete */}
       {bookingLinks.length > 0 && trip.status !== "booked" && trip.status !== "complete" && (
