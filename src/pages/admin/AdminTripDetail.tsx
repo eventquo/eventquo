@@ -1393,22 +1393,6 @@ const AdminTripDetail = () => {
       </>
       )}
 
-      {/* Add Update Dialog */}
-      <Dialog open={showAddUpdate} onOpenChange={setShowAddUpdate}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-semibold">Add Event Update</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={addTripUpdate} className="space-y-3">
-            <Input placeholder="Update title *" required value={updateForm.title} onChange={(e) => setUpdateForm({ ...updateForm, title: e.target.value })} />
-            <Textarea placeholder="Details (optional)" value={updateForm.content} onChange={(e) => setUpdateForm({ ...updateForm, content: e.target.value })} rows={4} />
-            <Button type="submit" disabled={saving} className="w-full">
-              {saving ? "Posting…" : "Post Update"}
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
-
       {/* Edit Trip Dialog */}
       <Dialog open={showEditTrip} onOpenChange={setShowEditTrip}>
         <DialogContent className="max-w-md">
