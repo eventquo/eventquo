@@ -210,7 +210,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
               {selectedClients.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mb-2">
                   {selectedClients.map((c) => (
-                    <span key={c.id} className="inline-flex items-center gap-1 px-2.5 py-1 bg-accent/10 text-accent text-xs font-sans rounded-full border border-accent/20">
+                    <span key={c.id} className="inline-flex items-center gap-1 px-2.5 py-1 bg-accent text-accent-foreground text-xs font-sans rounded-full border border-accent">
                       {c.first_name} {c.last_name}
                       <button type="button" onClick={() => removeClient(c.id)} className="hover:text-destructive">
                         <X className="w-3 h-3" />
