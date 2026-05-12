@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Plus, Upload, Trash2, Pencil, Users, CheckCircle2, Clock, XCircle, Link as LinkIcon, Copy, Settings2, X, UserPlus, Download, CheckSquare } from "lucide-react";
+import { Plus, Upload, Trash2, Pencil, Users, CheckCircle2, Clock, XCircle, Link as LinkIcon, Copy, Settings2, X, UserPlus, Download, CheckSquare, Check } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 
@@ -60,12 +60,17 @@ const STATUS_COLORS: Record<string, string> = {
   declined: "bg-red-400",
 };
 
-const StatusAvatar = ({ name, status }: { name: string; status: string }) => {
+const StatusAvatar = ({ name, status, selected, onClick }: { name: string; status: string; selected?: boolean; onClick?: () => void }) => {
   const initials = name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
   return (
-    <div className={`w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-semibold shrink-0 ${STATUS_COLORS[status] || "bg-slate-400"}`}>
-      {initials}
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-semibold shrink-0 transition-colors ${selected ? "bg-primary text-primary-foreground" : (STATUS_COLORS[status] || "bg-slate-400")} ${onClick ? "cursor-pointer hover:opacity-90" : ""}`}
+      aria-label={selected ? `Deselect ${name}` : `Select ${name}`}
+    >
+      {selected ? <Check className="w-4 h-4" /> : initials}
+    </button>
   );
 };
 
@@ -552,14 +557,13 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[40px]">
+                <TableHead className="w-[50px]">
                   <Checkbox
                     checked={guests.length > 0 && selectedIds.size === guests.length}
                     onCheckedChange={toggleSelectAll}
                     aria-label="Select all"
                   />
                 </TableHead>
-                <TableHead className="w-[50px]"></TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Category</TableHead>
@@ -572,14 +576,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
             <TableBody>
               {guests.map(g => (
                 <TableRow key={g.id} className="group" data-state={selectedIds.has(g.id) ? "selected" : undefined}>
-                  <TableCell>
-                    <Checkbox
-                      checked={selectedIds.has(g.id)}
-                      onCheckedChange={() => toggleSelect(g.id)}
-                      aria-label={`Select ${g.name}`}
-                    />
-                  </TableCell>
-                  <TableCell><StatusAvatar name={g.name} status={g.status} /></TableCell>
+                  <TableCell><StatusAvatar name={g.name} status={g.status} selected={selectedIds.has(g.id)} onClick={() => toggleSelect(g.id)} /></TableCell>
                   <TableCell className="font-medium text-foreground">
                     <div className="flex items-center gap-2">
                       <span>{g.name}</span>
