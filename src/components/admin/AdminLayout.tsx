@@ -131,23 +131,18 @@ const AdminLayout = () => {
       }
     });
     const fetchOrgLogo = async () => {
-      const { data: roleData } = await supabase
-        .from("user_roles")
-        .select("org_id")
-        .eq("user_id", user.id)
-        .eq("role", "admin")
-        .maybeSingle();
-      if (roleData?.org_id) {
+      const { data: activeOrgId } = await supabase.rpc("get_user_org_id");
+      if (activeOrgId) {
         const { data: org } = await supabase
           .from("organizations")
           .select("logo_url, monogram_url, plan")
-          .eq("id", roleData.org_id)
+          .eq("id", activeOrgId)
           .maybeSingle();
 
         // Check if white_label override is enabled
         const { data: overrideData } = await (supabase.from("org_feature_overrides" as any) as any)
           .select("enabled")
-          .eq("org_id", roleData.org_id)
+          .eq("org_id", activeOrgId)
           .eq("override_key", "white_label")
           .maybeSingle();
 
