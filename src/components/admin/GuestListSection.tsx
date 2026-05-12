@@ -186,11 +186,6 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     const rawLines = csvText.replace(/\r\n/g, "\n").split("\n").filter(l => l.trim().length > 0);
     if (rawLines.length === 0) { toast.error("No data found"); return; }
     setSaving(true);
-    // Detect header (only on first line, never on indented lines)
-    const first = rawLines[0];
-    const isIndented = /^[\s\t+\-]/.test(first);
-    const hasHeader = !isIndented && (first.toLowerCase().includes("name") && (first.toLowerCase().includes("email") || first.toLowerCase().includes("category")));
-    const lines = hasHeader ? rawLines.slice(1) : rawLines;
 
     const parseCsvLine = (line: string): string[] => {
       const out: string[] = [];
@@ -208,9 +203,41 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
       return out;
     };
 
-    type Row = { event_id: string; name: string; email: string | null; category: string; status: "pending"; notes: string | null; mailing_address: string | null; custom_fields: any; party_members: PartyMember[]; party_size: number };
+    // Detect header
+    const first = rawLines[0];
+    const isIndented = /^[\s\t+\-]/.test(first);
+    const firstLower = first.toLowerCase();
+    const hasHeader = !isIndented && firstLower.includes("name") && (firstLower.includes("email") || firstLower.includes("category") || firstLower.includes("rsvp"));
+
+    // Build column index map. Defaults assume legacy order: Name, Email, Category, Notes, Mailing Address
+    const colIdx: Record<string, number> = { name: 0, email: 1, category: 2, rsvp: -1, notes: 3, mailing_address: 4 };
+    if (hasHeader) {
+      const headerCols = parseCsvLine(first).map(h => h.toLowerCase().trim());
+      // reset to -1 then map
+      Object.keys(colIdx).forEach(k => { colIdx[k] = -1; });
+      headerCols.forEach((h, i) => {
+        if (h === "name" || h === "full name" || h === "guest" || h === "guest name") colIdx.name = i;
+        else if (h === "email" || h === "email address") colIdx.email = i;
+        else if (h === "category" || h === "type" || h === "group") colIdx.category = i;
+        else if (h === "rsvp" || h === "status" || h === "rsvp status") colIdx.rsvp = i;
+        else if (h === "notes" || h === "note" || h === "comments") colIdx.notes = i;
+        else if (h.includes("mailing") || h === "address") colIdx.mailing_address = i;
+      });
+      if (colIdx.name === -1) colIdx.name = 0;
+    }
+    const lines = hasHeader ? rawLines.slice(1) : rawLines;
+
+    const normalizeStatus = (val: string | null): "pending" | "confirmed" | "declined" => {
+      const v = (val || "").toLowerCase().trim();
+      if (["confirmed", "confirm", "yes", "y", "attending", "going", "accepted", "accept", "rsvp'd"].includes(v)) return "confirmed";
+      if (["declined", "decline", "no", "n", "not attending", "regrets", "rejected"].includes(v)) return "declined";
+      return "pending";
+    };
+
+    type Row = { event_id: string; name: string; email: string | null; category: string; status: "pending" | "confirmed" | "declined"; notes: string | null; mailing_address: string | null; custom_fields: any; party_members: PartyMember[]; party_size: number };
     const rows: Row[] = [];
     let orphanWarn = false;
+    const get = (parts: string[], idx: number) => idx >= 0 && idx < parts.length ? parts[idx] : "";
     for (const raw of lines) {
       const isMember = /^[\s\t]/.test(raw) || /^\s*[+\-]/.test(raw);
       const cleaned = raw.replace(/^[\s\t]+/, "").replace(/^[+\-]\s*/, "");
@@ -224,15 +251,16 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
         last.party_members.push({ name: memberName, category: memberCat });
         last.party_size = 1 + last.party_members.length;
       } else {
-        if (!parts[0]) continue;
+        const name = get(parts, colIdx.name);
+        if (!name) continue;
         rows.push({
           event_id: tripId,
-          name: parts[0],
-          email: parts[1] || null,
-          category: parts[2] || "General",
-          status: "pending",
-          notes: parts[3] || null,
-          mailing_address: parts[4] || null,
+          name,
+          email: get(parts, colIdx.email) || null,
+          category: get(parts, colIdx.category) || "General",
+          status: normalizeStatus(get(parts, colIdx.rsvp)),
+          notes: get(parts, colIdx.notes) || null,
+          mailing_address: get(parts, colIdx.mailing_address) || null,
           custom_fields: {},
           party_members: [],
           party_size: 1,
