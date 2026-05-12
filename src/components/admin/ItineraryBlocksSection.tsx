@@ -2958,7 +2958,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                     </div>
                   ))}
                 </div>
-                <div className="flex gap-2">
+                <div className="sticky bottom-0 -mx-6 px-6 py-3 bg-background border-t border-border flex gap-2">
                   <Button variant="outline" className="flex-1" onClick={() => setCsvStep("map")}>Back</Button>
                   <Button
                     className="flex-1"
