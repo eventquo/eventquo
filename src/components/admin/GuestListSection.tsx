@@ -60,12 +60,17 @@ const STATUS_COLORS: Record<string, string> = {
   declined: "bg-red-400",
 };
 
-const StatusAvatar = ({ name, status }: { name: string; status: string }) => {
+const StatusAvatar = ({ name, status, selected, onClick }: { name: string; status: string; selected?: boolean; onClick?: () => void }) => {
   const initials = name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
   return (
-    <div className={`w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-semibold shrink-0 ${STATUS_COLORS[status] || "bg-slate-400"}`}>
-      {initials}
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`w-9 h-9 rounded-full flex items-center justify-center text-white text-xs font-semibold shrink-0 transition-colors ${selected ? "bg-primary text-primary-foreground" : (STATUS_COLORS[status] || "bg-slate-400")} ${onClick ? "cursor-pointer hover:opacity-90" : ""}`}
+      aria-label={selected ? `Deselect ${name}` : `Select ${name}`}
+    >
+      {selected ? <Check className="w-4 h-4" /> : initials}
+    </button>
   );
 };
 
