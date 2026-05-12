@@ -2719,6 +2719,30 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                   </Button>
                   <input ref={csvFileRef} type="file" accept=".csv" className="hidden" onChange={handleCsvFile} />
                 </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full gap-2"
+                  onClick={() => {
+                    const sample = [
+                      "Title,Date,Start Time,End Time,Description,Notes,Cost,Confirmation #,Vendor Name,Tags",
+                      "Ceremony,2025-06-14,14:00,14:30,Main ceremony in the garden,Arrive 30 min early,0,,Garden Venue,ceremony;outdoor",
+                      "Cocktail Hour,2025-06-14,14:30,15:30,Drinks and appetizers on the terrace,,1500,CONF-1234,Bartending Co,reception",
+                      "Reception,2025-06-14,18:00,23:00,Dinner and dancing,Cake cut at 9pm,5000,DJ-9876,DJ Company,reception;dancing",
+                    ].join("\n");
+                    const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "itinerary-example.csv";
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                  }}
+                >
+                  <Download className="w-4 h-4" /> Download example CSV
+                </Button>
                 <div className="rounded-lg bg-muted/50 p-3">
                   <p className="text-xs font-medium text-muted-foreground mb-1">Example CSV format:</p>
                   <pre className="text-[11px] text-muted-foreground overflow-x-auto">Title,Start Time,End Time,Description,Vendor Name{"\n"}Ceremony,14:00,14:30,Main ceremony,Venue Name{"\n"}Cocktail Hour,14:30,15:30,Drinks and appetizers,{"\n"}Reception,18:00,23:00,Dinner and dancing,DJ Company</pre>
