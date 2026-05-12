@@ -40,7 +40,7 @@ const commTypeLabel: Record<string, string> = {
   linkedin: "💼 LinkedIn",
 };
 
-const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorName }: VendorUnifiedTimelineProps) => {
+const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorName, title = "Unified Timeline" }: VendorUnifiedTimelineProps) => {
   const [entries, setEntries] = useState<TimelineEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
