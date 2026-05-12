@@ -117,8 +117,9 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
       start_date: eventDate,
       end_date: isMultiDay ? (form.end_date || null) : (eventDate),
       package_type: form.package_type || null,
+      event_type_id: form.event_type_id || null,
       status: "inquiry" as any,
-    }).select("id").single();
+    } as any).select("id").single();
 
     if (trip && !error) {
       const rows = selectedClients.map((c) => ({
