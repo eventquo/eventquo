@@ -498,6 +498,31 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const [deleting, setDeleting] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [replyMode, setReplyMode] = useState<"reply" | "forward" | null>(null);
+  const [syncingInbox, setSyncingInbox] = useState(false);
+
+  const handleSyncEntireInbox = async () => {
+    if (syncingInbox) return;
+    setSyncingInbox(true);
+    const toastId = toast.loading("Syncing your entire inbox… this may take a minute.");
+    try {
+      const { data, error } = await supabase.functions.invoke("sync-inbox-full", {
+        body: { days: 365 },
+      });
+      if (error) throw error;
+      const summary = (data?.summary || []) as Array<{ inserted?: number; duplicates?: number; fetched?: number }>;
+      const inserted = summary.reduce((s, r) => s + (r.inserted || 0), 0);
+      const duplicates = summary.reduce((s, r) => s + (r.duplicates || 0), 0);
+      toast.success(
+        `Synced ${inserted} new email${inserted === 1 ? "" : "s"}${duplicates ? ` (${duplicates} already imported)` : ""}. Matched messages now appear under their contacts.`,
+        { id: toastId },
+      );
+      fetchEmails();
+    } catch (e: any) {
+      toast.error(`Sync failed: ${e?.message || "Unknown error"}`, { id: toastId });
+    } finally {
+      setSyncingInbox(false);
+    }
+  };
   const [creatingContact, setCreatingContact] = useState(false);
 
   // Tags state
