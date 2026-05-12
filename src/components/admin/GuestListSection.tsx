@@ -325,6 +325,46 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
   const declined = guests.filter(g => g.status === "declined").reduce((a, g) => a + partySize(g), 0);
   const pending = guests.filter(g => g.status === "pending").reduce((a, g) => a + partySize(g), 0);
 
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id); else n.add(id);
+      return n;
+    });
+  };
+  const toggleSelectAll = () => {
+    if (selectedIds.size === guests.length) setSelectedIds(new Set());
+    else setSelectedIds(new Set(guests.map(g => g.id)));
+  };
+  const bulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+    if (!window.confirm(`Remove ${selectedIds.size} guest${selectedIds.size === 1 ? "" : "s"}?`)) return;
+    const ids = [...selectedIds];
+    const { error } = await (supabase.from("event_guests" as any).delete().in("id", ids) as any);
+    if (error) toast.error("Delete failed: " + error.message);
+    else toast.success(`${ids.length} guest${ids.length === 1 ? "" : "s"} removed`);
+    setSelectedIds(new Set());
+    fetchGuests();
+  };
+  const bulkSetStatus = async (status: "pending" | "confirmed" | "declined") => {
+    if (selectedIds.size === 0) return;
+    const ids = [...selectedIds];
+    const { error } = await (supabase.from("event_guests" as any).update({ status }).in("id", ids) as any);
+    if (error) toast.error("Update failed: " + error.message);
+    else toast.success(`Marked ${ids.length} as ${status}`);
+    setSelectedIds(new Set());
+    fetchGuests();
+  };
+  const bulkSetCategory = async (category: string) => {
+    if (selectedIds.size === 0) return;
+    const ids = [...selectedIds];
+    const { error } = await (supabase.from("event_guests" as any).update({ category }).in("id", ids) as any);
+    if (error) toast.error("Update failed: " + error.message);
+    else toast.success(`Updated ${ids.length} to ${category}`);
+    setSelectedIds(new Set());
+    fetchGuests();
+  };
+
   return (
     <div className="space-y-6">
       {/* Summary Header */}
