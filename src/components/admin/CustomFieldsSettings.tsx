@@ -180,6 +180,7 @@ const CustomFieldsSettings = () => {
           field_options: cleanOptions,
           visibility_rule: visibilityRule,
           field_group: fieldGroup.trim(),
+          field_width: fieldWidth,
         })
         .eq("id", editing.id);
       if (error) toast.error("Failed to update field");
@@ -195,6 +196,7 @@ const CustomFieldsSettings = () => {
         sort_order: tabFields.length,
         visibility_rule: visibilityRule,
         field_group: fieldGroup.trim(),
+        field_width: fieldWidth,
       });
       if (error) toast.error("Failed to create field");
       else toast.success("Field created");
