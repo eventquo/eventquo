@@ -28,6 +28,7 @@ interface CustomField {
   sort_order: number;
   visibility_rule: VisibilityRule;
   field_group: string | null;
+  field_width: "full" | "half" | "quarter";
 }
 
 const FIELD_TYPES = [
@@ -64,6 +65,7 @@ const CustomFieldsSettings = () => {
   const [visibilityMode, setVisibilityMode] = useState<"always" | "type_match">("always");
   const [visibilityTypes, setVisibilityTypes] = useState<string[]>([]);
   const [fieldGroup, setFieldGroup] = useState("");
+  const [fieldWidth, setFieldWidth] = useState<"full" | "half" | "quarter">("full");
 
   // Classification options per entity type
   const [classificationOptions, setClassificationOptions] = useState<{ value: string; label: string }[]>([]);
@@ -80,6 +82,7 @@ const CustomFieldsSettings = () => {
         field_options: Array.isArray(f.field_options) ? f.field_options : [],
         visibility_rule: f.visibility_rule && typeof f.visibility_rule === "object" ? f.visibility_rule : { mode: "always" },
         field_group: f.field_group || null,
+        field_width: f.field_width || "full",
       }))
     );
     setLoading(false);
@@ -134,6 +137,7 @@ const CustomFieldsSettings = () => {
     setVisibilityMode("always");
     setVisibilityTypes([]);
     setFieldGroup("");
+    setFieldWidth("full");
     setShowDialog(true);
   };
 
@@ -146,6 +150,7 @@ const CustomFieldsSettings = () => {
     setVisibilityMode(field.visibility_rule?.mode || "always");
     setVisibilityTypes(field.visibility_rule?.types || []);
     setFieldGroup(field.field_group || "");
+    setFieldWidth(field.field_width || "full");
     setShowDialog(true);
   };
 
@@ -175,6 +180,7 @@ const CustomFieldsSettings = () => {
           field_options: cleanOptions,
           visibility_rule: visibilityRule,
           field_group: fieldGroup.trim(),
+          field_width: fieldWidth,
         })
         .eq("id", editing.id);
       if (error) toast.error("Failed to update field");
@@ -190,6 +196,7 @@ const CustomFieldsSettings = () => {
         sort_order: tabFields.length,
         visibility_rule: visibilityRule,
         field_group: fieldGroup.trim(),
+        field_width: fieldWidth,
       });
       if (error) toast.error("Failed to create field");
       else toast.success("Field created");
@@ -415,6 +422,31 @@ const CustomFieldsSettings = () => {
               />
               <p className="text-[11px] text-muted-foreground mt-1">
                 Fields with the same group name will be grouped together.
+              </p>
+            </div>
+
+            <div>
+              <Label>Width (desktop)</Label>
+              <div className="flex gap-1.5 mt-1">
+                {([
+                  { v: "full", label: "Full" },
+                  { v: "half", label: "1/2" },
+                  { v: "quarter", label: "1/4" },
+                ] as const).map((opt) => (
+                  <Button
+                    key={opt.v}
+                    type="button"
+                    size="sm"
+                    variant={fieldWidth === opt.v ? "default" : "outline"}
+                    onClick={() => setFieldWidth(opt.v)}
+                    className="flex-1"
+                  >
+                    {opt.label}
+                  </Button>
+                ))}
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1">
+                On mobile, all fields are full width.
               </p>
             </div>
 

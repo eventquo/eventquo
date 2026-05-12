@@ -1,0 +1,1 @@
+ALTER TABLE public.custom_fields ADD COLUMN IF NOT EXISTS field_width TEXT NOT NULL DEFAULT 'full';

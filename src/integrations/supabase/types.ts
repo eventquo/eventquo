@@ -1699,6 +1699,7 @@ export type Database = {
           field_name: string
           field_options: Json | null
           field_type: string
+          field_width: string
           id: string
           is_required: boolean
           org_id: string
@@ -1713,6 +1714,7 @@ export type Database = {
           field_name: string
           field_options?: Json | null
           field_type: string
+          field_width?: string
           id?: string
           is_required?: boolean
           org_id: string
@@ -1727,6 +1729,7 @@ export type Database = {
           field_name?: string
           field_options?: Json | null
           field_type?: string
+          field_width?: string
           id?: string
           is_required?: boolean
           org_id?: string

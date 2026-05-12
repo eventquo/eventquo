@@ -18,6 +18,7 @@ export interface CustomField {
   sort_order: number;
   visibility_rule: VisibilityRule;
   field_group: string | null;
+  field_width: "full" | "half" | "quarter";
 }
 
 export const isFieldVisible = (field: CustomField, entityClassification?: string): boolean => {
@@ -53,6 +54,7 @@ export const useCustomFields = (entityType: "contact" | "vendor" | "event") => {
         ...f,
         field_options: Array.isArray(f.field_options) ? f.field_options : [],
         visibility_rule: f.visibility_rule && typeof f.visibility_rule === "object" ? f.visibility_rule : { mode: "always" },
+        field_width: f.field_width || "full",
       }))
     );
     setLoading(false);
