@@ -2827,14 +2827,32 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           <div className="flex-1 overflow-y-auto px-6 pb-4 space-y-4 pt-2">
             {csvStep === "upload" && (
               <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">Upload a CSV file with your itinerary. Supported columns: Title, Start Time, End Time, Description, Notes, Cost, Confirmation #, Vendor Name.</p>
-                <div className="border-2 border-dashed border-border rounded-xl p-8 text-center">
+                <p className="text-sm text-muted-foreground">Upload a CSV file or paste your CSV/spreadsheet data below. Supported columns: Title, Start Time, End Time, Description, Notes, Cost, Confirmation #, Vendor Name.</p>
+                <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
                   <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
                   <Button variant="outline" onClick={() => csvFileRef.current?.click()} className="gap-2">
                     <Upload className="w-4 h-4" /> Choose CSV File
                   </Button>
-                  <input ref={csvFileRef} type="file" accept=".csv" className="hidden" onChange={handleCsvFile} />
+                  <input ref={csvFileRef} type="file" accept=".csv,.tsv,.txt" className="hidden" onChange={handleCsvFile} />
                 </div>
+                <div className="flex items-center gap-3">
+                  <div className="h-px flex-1 bg-border" />
+                  <span className="text-xs text-muted-foreground uppercase tracking-wide">Or paste</span>
+                  <div className="h-px flex-1 bg-border" />
+                </div>
+                <Textarea
+                  value={csvPasteText}
+                  onChange={(e) => setCsvPasteText(e.target.value)}
+                  placeholder={"Paste CSV here (including header row)\nTitle,Start Time,End Time,...\nCeremony,14:00,14:30,..."}
+                  className="font-mono text-xs min-h-[140px]"
+                />
+                <Button
+                  className="w-full"
+                  disabled={!csvPasteText.trim()}
+                  onClick={() => parseCsvText(csvPasteText)}
+                >
+                  Parse pasted data
+                </Button>
                 <Button
                   variant="ghost"
                   size="sm"
