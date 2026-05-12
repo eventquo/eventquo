@@ -214,7 +214,7 @@ const AdminTripDetail = () => {
       const contacts = (tc || []).map((r: any) => r.clients).filter(Boolean).filter((c: ClientInfo) => c.id !== t?.client_id) as ClientInfo[];
       setAssociatedContacts(contacts);
     }
-    setTripUpdates((u as TripUpdate[]) || []);
+    
     setTripFiles((tf as TripFile[]) || []);
 
     // Fetch booking links
