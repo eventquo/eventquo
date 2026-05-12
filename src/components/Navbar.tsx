@@ -150,7 +150,7 @@ const Navbar = () => {
           <Link
             to="/"
             className={`text-sm font-sans font-medium tracking-widest uppercase transition-colors hover:text-accent ${
-              location.pathname === "/" ? "text-accent" : "text-foreground"
+              location.pathname === "/" ? "text-accent text-slate-500" : "text-foreground"
             }`}
           >
             Home
