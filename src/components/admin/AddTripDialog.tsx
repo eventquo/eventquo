@@ -4,12 +4,19 @@ import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, R
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2, X, Search, UserPlus } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useOrgId } from "@/hooks/useOrgId";
 
 interface Client {
   id: string;
   first_name: string;
   last_name: string;
   email: string | null;
+}
+
+interface EventType {
+  id: string;
+  name: string;
 }
 
 interface Props {
