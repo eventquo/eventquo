@@ -35,6 +35,7 @@ const Contact = lazy(() => import("./pages/Contact"));
 const Auth = lazy(() => import("./pages/Auth"));
 const CompleteProfile = lazy(() => import("./pages/CompleteProfile"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+const SelectOrg = lazy(() => import("./pages/SelectOrg"));
 const ClientTrips = lazy(() => import("./pages/ClientTrips"));
 const ClientTripDetail = lazy(() => import("./pages/ClientTripDetail"));
 const ClientLayout = lazy(() => import("./components/client/ClientLayout"));
