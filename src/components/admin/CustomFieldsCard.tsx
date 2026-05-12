@@ -209,22 +209,31 @@ const GroupCard = ({ groupName, fields, values, saveValue }: GroupCardProps) => 
     <div className="rounded-xl border bg-card p-5 space-y-4">
       <h3 className="font-medium text-sm">{groupName}</h3>
 
-      <div className="space-y-3">
-        {fields.map((field) => (
-          <div key={field.id}>
-            <div className="flex items-center justify-between mb-1">
-              <p className="text-xs text-muted-foreground">
-                {field.field_name}
-                {field.is_required && <span className="text-destructive ml-0.5">*</span>}
-              </p>
-              {savingIds.has(field.id) && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
-              {!savingIds.has(field.id) && savedIds.has(field.id) && (
-                <Check className="w-3 h-3 text-accent" />
-              )}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        {fields.map((field) => {
+          const width = (field as any).field_width || "full";
+          const colSpan =
+            width === "quarter"
+              ? "md:col-span-1"
+              : width === "half"
+              ? "md:col-span-2"
+              : "md:col-span-4";
+          return (
+            <div key={field.id} className={`col-span-1 ${colSpan} min-w-0`}>
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs text-muted-foreground truncate">
+                  {field.field_name}
+                  {field.is_required && <span className="text-destructive ml-0.5">*</span>}
+                </p>
+                {savingIds.has(field.id) && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
+                {!savingIds.has(field.id) && savedIds.has(field.id) && (
+                  <Check className="w-3 h-3 text-accent" />
+                )}
+              </div>
+              {renderField(field)}
             </div>
-            {renderField(field)}
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
