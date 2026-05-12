@@ -7,7 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Plus, Upload, Trash2, Pencil, Users, CheckCircle2, Clock, XCircle, Link as LinkIcon, Copy, Settings2, X, UserPlus, Download } from "lucide-react";
+import { Plus, Upload, Trash2, Pencil, Users, CheckCircle2, Clock, XCircle, Link as LinkIcon, Copy, Settings2, X, UserPlus, Download, CheckSquare } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 
 const CATEGORIES = ["General", "Family", "VIP", "Child", "Vendor", "Friend", "Colleague", "Accessibility"];
@@ -98,6 +99,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
   const [newFieldType, setNewFieldType] = useState("text");
   const [newFieldOptions, setNewFieldOptions] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const fetchGuests = useCallback(async () => {
     const { data } = await (supabase.from("event_guests" as any).select("*").eq("event_id", tripId).order("created_at") as any);
@@ -184,11 +186,6 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     const rawLines = csvText.replace(/\r\n/g, "\n").split("\n").filter(l => l.trim().length > 0);
     if (rawLines.length === 0) { toast.error("No data found"); return; }
     setSaving(true);
-    // Detect header (only on first line, never on indented lines)
-    const first = rawLines[0];
-    const isIndented = /^[\s\t+\-]/.test(first);
-    const hasHeader = !isIndented && (first.toLowerCase().includes("name") && (first.toLowerCase().includes("email") || first.toLowerCase().includes("category")));
-    const lines = hasHeader ? rawLines.slice(1) : rawLines;
 
     const parseCsvLine = (line: string): string[] => {
       const out: string[] = [];
@@ -206,9 +203,41 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
       return out;
     };
 
-    type Row = { event_id: string; name: string; email: string | null; category: string; status: "pending"; notes: string | null; mailing_address: string | null; custom_fields: any; party_members: PartyMember[]; party_size: number };
+    // Detect header
+    const first = rawLines[0];
+    const isIndented = /^[\s\t+\-]/.test(first);
+    const firstLower = first.toLowerCase();
+    const hasHeader = !isIndented && firstLower.includes("name") && (firstLower.includes("email") || firstLower.includes("category") || firstLower.includes("rsvp"));
+
+    // Build column index map. Defaults assume legacy order: Name, Email, Category, Notes, Mailing Address
+    const colIdx: Record<string, number> = { name: 0, email: 1, category: 2, rsvp: -1, notes: 3, mailing_address: 4 };
+    if (hasHeader) {
+      const headerCols = parseCsvLine(first).map(h => h.toLowerCase().trim());
+      // reset to -1 then map
+      Object.keys(colIdx).forEach(k => { colIdx[k] = -1; });
+      headerCols.forEach((h, i) => {
+        if (h === "name" || h === "full name" || h === "guest" || h === "guest name") colIdx.name = i;
+        else if (h === "email" || h === "email address") colIdx.email = i;
+        else if (h === "category" || h === "type" || h === "group") colIdx.category = i;
+        else if (h === "rsvp" || h === "status" || h === "rsvp status") colIdx.rsvp = i;
+        else if (h === "notes" || h === "note" || h === "comments") colIdx.notes = i;
+        else if (h.includes("mailing") || h === "address") colIdx.mailing_address = i;
+      });
+      if (colIdx.name === -1) colIdx.name = 0;
+    }
+    const lines = hasHeader ? rawLines.slice(1) : rawLines;
+
+    const normalizeStatus = (val: string | null): "pending" | "confirmed" | "declined" => {
+      const v = (val || "").toLowerCase().trim();
+      if (["confirmed", "confirm", "yes", "y", "attending", "going", "accepted", "accept", "rsvp'd"].includes(v)) return "confirmed";
+      if (["declined", "decline", "no", "n", "not attending", "regrets", "rejected"].includes(v)) return "declined";
+      return "pending";
+    };
+
+    type Row = { event_id: string; name: string; email: string | null; category: string; status: "pending" | "confirmed" | "declined"; notes: string | null; mailing_address: string | null; custom_fields: any; party_members: PartyMember[]; party_size: number };
     const rows: Row[] = [];
     let orphanWarn = false;
+    const get = (parts: string[], idx: number) => idx >= 0 && idx < parts.length ? parts[idx] : "";
     for (const raw of lines) {
       const isMember = /^[\s\t]/.test(raw) || /^\s*[+\-]/.test(raw);
       const cleaned = raw.replace(/^[\s\t]+/, "").replace(/^[+\-]\s*/, "");
@@ -222,15 +251,16 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
         last.party_members.push({ name: memberName, category: memberCat });
         last.party_size = 1 + last.party_members.length;
       } else {
-        if (!parts[0]) continue;
+        const name = get(parts, colIdx.name);
+        if (!name) continue;
         rows.push({
           event_id: tripId,
-          name: parts[0],
-          email: parts[1] || null,
-          category: parts[2] || "General",
-          status: "pending",
-          notes: parts[3] || null,
-          mailing_address: parts[4] || null,
+          name,
+          email: get(parts, colIdx.email) || null,
+          category: get(parts, colIdx.category) || "General",
+          status: normalizeStatus(get(parts, colIdx.rsvp)),
+          notes: get(parts, colIdx.notes) || null,
+          mailing_address: get(parts, colIdx.mailing_address) || null,
           custom_fields: {},
           party_members: [],
           party_size: 1,
@@ -295,6 +325,46 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
   const declined = guests.filter(g => g.status === "declined").reduce((a, g) => a + partySize(g), 0);
   const pending = guests.filter(g => g.status === "pending").reduce((a, g) => a + partySize(g), 0);
 
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id); else n.add(id);
+      return n;
+    });
+  };
+  const toggleSelectAll = () => {
+    if (selectedIds.size === guests.length) setSelectedIds(new Set());
+    else setSelectedIds(new Set(guests.map(g => g.id)));
+  };
+  const bulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+    if (!window.confirm(`Remove ${selectedIds.size} guest${selectedIds.size === 1 ? "" : "s"}?`)) return;
+    const ids = [...selectedIds];
+    const { error } = await (supabase.from("event_guests" as any).delete().in("id", ids) as any);
+    if (error) toast.error("Delete failed: " + error.message);
+    else toast.success(`${ids.length} guest${ids.length === 1 ? "" : "s"} removed`);
+    setSelectedIds(new Set());
+    fetchGuests();
+  };
+  const bulkSetStatus = async (status: "pending" | "confirmed" | "declined") => {
+    if (selectedIds.size === 0) return;
+    const ids = [...selectedIds];
+    const { error } = await (supabase.from("event_guests" as any).update({ status }).in("id", ids) as any);
+    if (error) toast.error("Update failed: " + error.message);
+    else toast.success(`Marked ${ids.length} as ${status}`);
+    setSelectedIds(new Set());
+    fetchGuests();
+  };
+  const bulkSetCategory = async (category: string) => {
+    if (selectedIds.size === 0) return;
+    const ids = [...selectedIds];
+    const { error } = await (supabase.from("event_guests" as any).update({ category }).in("id", ids) as any);
+    if (error) toast.error("Update failed: " + error.message);
+    else toast.success(`Updated ${ids.length} to ${category}`);
+    setSelectedIds(new Set());
+    fetchGuests();
+  };
+
   return (
     <div className="space-y-6">
       {/* Summary Header */}
@@ -333,7 +403,33 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
         </Button>
       </div>
 
-      {/* Guest Table */}
+      {/* Bulk action bar */}
+      {selectedIds.size > 0 && (
+        <div className="rounded-xl border bg-card p-3 flex items-center gap-2 flex-wrap sticky top-2 z-20 shadow-sm">
+          <div className="flex items-center gap-2 mr-auto">
+            <CheckSquare className="w-4 h-4 text-primary" />
+            <span className="text-sm font-medium">{selectedIds.size} selected</span>
+            <button onClick={() => setSelectedIds(new Set())} className="text-xs underline text-muted-foreground hover:text-foreground">Clear</button>
+          </div>
+          <Select onValueChange={(v) => bulkSetStatus(v as any)}>
+            <SelectTrigger className="w-[150px] h-8 text-xs"><SelectValue placeholder="Set RSVP…" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="confirmed">Confirmed</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="declined">Declined</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select onValueChange={(v) => bulkSetCategory(v)}>
+            <SelectTrigger className="w-[160px] h-8 text-xs"><SelectValue placeholder="Set Category…" /></SelectTrigger>
+            <SelectContent>
+              {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Button size="sm" variant="outline" className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5" onClick={bulkDelete}>
+            <Trash2 className="w-3.5 h-3.5" /> Delete
+          </Button>
+        </div>
+      )}
       {guests.length === 0 ? (
         <div className="rounded-xl border bg-card p-12 text-center">
           <Users className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
@@ -344,6 +440,13 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-[40px]">
+                  <Checkbox
+                    checked={guests.length > 0 && selectedIds.size === guests.length}
+                    onCheckedChange={toggleSelectAll}
+                    aria-label="Select all"
+                  />
+                </TableHead>
                 <TableHead className="w-[50px]"></TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
@@ -356,7 +459,14 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
             </TableHeader>
             <TableBody>
               {guests.map(g => (
-                <TableRow key={g.id} className="group">
+                <TableRow key={g.id} className="group" data-state={selectedIds.has(g.id) ? "selected" : undefined}>
+                  <TableCell>
+                    <Checkbox
+                      checked={selectedIds.has(g.id)}
+                      onCheckedChange={() => toggleSelect(g.id)}
+                      aria-label={`Select ${g.name}`}
+                    />
+                  </TableCell>
                   <TableCell><StatusAvatar name={g.name} status={g.status} /></TableCell>
                   <TableCell className="font-medium text-foreground">
                     <div className="flex items-center gap-2">
@@ -527,12 +637,14 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
                 className="gap-2"
                 onClick={() => {
                   const sample = [
-                    `Name, Email, Category, Notes, Mailing Address`,
-                    `Chris Stewart, chris@email.com, Family, Allergies: peanuts, "123 Main St, Apt 4, Brooklyn, NY 11201, USA"`,
+                    `Name, Email, Category, RSVP, Notes, Mailing Address`,
+                    `Chris Stewart, chris@email.com, Family, Confirmed, Allergies: peanuts, "123 Main St, Apt 4, Brooklyn, NY 11201, USA"`,
                     `+ Sarah Stewart, Family`,
                     `+ Kid 1, Child`,
                     `+ Kid 2, Child`,
-                    `Jane Doe, jane@email.com, VIP, , "500 Park Ave, New York, NY 10022, USA"`,
+                    `Jane Doe, jane@email.com, VIP, Pending, , "500 Park Ave, New York, NY 10022, USA"`,
+                    `Shona Welsh, , A List, Confirmed, ,`,
+                    `Mark Lee, mark@email.com, Friend, Declined, ,`,
                   ].join("\n");
                   const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
                   const url = URL.createObjectURL(blob);
@@ -549,7 +661,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
               </Button>
             </div>
             <input ref={fileInputRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleFileUpload} />
-            <Textarea value={csvText} onChange={e => setCsvText(e.target.value)} rows={10} placeholder={`Name, Email, Category, Notes, Mailing Address\nChris Stewart, chris@email.com, Family, Allergies: peanuts, "123 Main St, Brooklyn, NY 11201"\n+ Sarah Stewart, Family\n+ Kid 1, Child\n+ Kid 2, Child\nJane Doe, jane@email.com, VIP, , "500 Park Ave, New York, NY 10022"`} className="font-mono text-xs" />
+            <Textarea value={csvText} onChange={e => setCsvText(e.target.value)} rows={10} placeholder={`Name, Email, Category, RSVP, Notes, Mailing Address\nChris Stewart, chris@email.com, Family, Confirmed, Allergies: peanuts, "123 Main St, Brooklyn, NY 11201"\n+ Sarah Stewart, Family\n+ Kid 1, Child\nJane Doe, jane@email.com, VIP, Pending, , "500 Park Ave, New York, NY 10022"`} className="font-mono text-xs" />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCsv(false)}>Cancel</Button>
