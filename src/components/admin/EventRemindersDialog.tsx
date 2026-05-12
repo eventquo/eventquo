@@ -186,12 +186,72 @@ export default function EventRemindersDialog({ open, onOpenChange, tripId, orgId
                 </SelectContent>
               </Select>
             </div>
-            <Input
-              placeholder={form.channel === "email" ? "Recipient emails (comma-separated)" : "Phone numbers (E.164, comma-separated)"}
-              value={form.recipients}
-              onChange={e => setForm({ ...form, recipients: e.target.value })}
-              className="text-xs"
-            />
+            <div className="grid grid-cols-3 gap-1">
+              {([
+                { id: "myself", label: "Alert Myself", icon: User },
+                { id: "vendors", label: "Alert Vendors", icon: Users },
+                { id: "custom", label: "Custom", icon: Phone },
+              ] as { id: RecipientMode; label: string; icon: any }[]).map(opt => {
+                const Icon = opt.icon;
+                const active = mode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setMode(opt.id)}
+                    className={`text-[11px] px-2 py-1.5 rounded border flex items-center justify-center gap-1 transition ${active ? "bg-accent/10 border-accent text-accent" : "bg-muted/30 border-border text-muted-foreground hover:bg-muted"}`}
+                  >
+                    <Icon className="w-3 h-3" /> {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            {mode === "myself" && (
+              <p className="text-[11px] text-muted-foreground px-1">
+                Will send to: <span className="text-foreground font-medium">{(form.channel === "email" ? me.email : me.phone) || `No ${form.channel === "email" ? "email" : "phone"} on profile`}</span>
+              </p>
+            )}
+            {mode === "vendors" && (
+              vendors.length === 0 ? (
+                <p className="text-[11px] text-muted-foreground px-1">No vendors linked to this event.</p>
+              ) : (
+                <div className="max-h-40 overflow-y-auto border border-border rounded-md p-2 space-y-1.5">
+                  {vendors.map(v => {
+                    const contact = form.channel === "email" ? v.email : v.phone;
+                    const disabled = !contact;
+                    const checked = selectedVendorIds.has(v.id);
+                    return (
+                      <label
+                        key={v.id}
+                        className={`flex items-center gap-2 text-xs cursor-pointer ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
+                      >
+                        <Checkbox
+                          checked={checked}
+                          disabled={disabled}
+                          onCheckedChange={(c) => {
+                            const s = new Set(selectedVendorIds);
+                            c ? s.add(v.id) : s.delete(v.id);
+                            setSelectedVendorIds(s);
+                          }}
+                        />
+                        <span className="font-medium text-foreground truncate">{v.name}</span>
+                        <span className="text-muted-foreground truncate ml-auto">
+                          {contact || `No ${form.channel === "email" ? "email" : "phone"}`}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )
+            )}
+            {mode === "custom" && (
+              <Input
+                placeholder={form.channel === "email" ? "Recipient emails (comma-separated)" : "Phone numbers (E.164, comma-separated)"}
+                value={form.recipients}
+                onChange={e => setForm({ ...form, recipients: e.target.value })}
+                className="text-xs"
+              />
+            )}
             <Textarea
               placeholder="Custom message (optional — defaults to event title + start time)"
               value={form.template}
