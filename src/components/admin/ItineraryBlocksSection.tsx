@@ -2860,7 +2860,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
             {csvStep === "map" && (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">Found {csvRows.length} rows. Map your CSV columns:</p>
-                <div className="space-y-2.5 max-h-[350px] overflow-y-auto">
+                <div className="space-y-2.5">
                   {CSV_FIELDS.map(f => (
                     <div key={f.key} className="flex items-center gap-3">
                       <span className="text-sm font-medium min-w-[110px]">{f.label}{f.required && <span className="text-destructive ml-0.5">*</span>}</span>
@@ -2876,9 +2876,11 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                   ))}
                 </div>
                 <p className="text-xs text-muted-foreground">Vendor names will be matched to your existing vendors. Unmatched vendors will be skipped.</p>
-                <Button className="w-full" onClick={handleCsvImport} disabled={!csvMappings.title}>
-                  Import {csvRows.length} Events
-                </Button>
+                <div className="sticky bottom-0 -mx-6 px-6 py-3 bg-background border-t border-border">
+                  <Button className="w-full" onClick={handleCsvImport} disabled={!csvMappings.title}>
+                    Import {csvRows.length} Events
+                  </Button>
+                </div>
               </div>
             )}
 
