@@ -9171,12 +9171,14 @@ export type Database = {
           instagram: string | null
           is_read: boolean | null
           latitude: number | null
+          lead_source: string | null
           linkedin: string | null
           longitude: number | null
           name: string
           notes: string | null
           org_id: string | null
           phone: string | null
+          primary_contact: string | null
           tiktok: string | null
           updated_at: string
           user_id: string | null
@@ -9197,12 +9199,14 @@ export type Database = {
           instagram?: string | null
           is_read?: boolean | null
           latitude?: number | null
+          lead_source?: string | null
           linkedin?: string | null
           longitude?: number | null
           name: string
           notes?: string | null
           org_id?: string | null
           phone?: string | null
+          primary_contact?: string | null
           tiktok?: string | null
           updated_at?: string
           user_id?: string | null
@@ -9223,12 +9227,14 @@ export type Database = {
           instagram?: string | null
           is_read?: boolean | null
           latitude?: number | null
+          lead_source?: string | null
           linkedin?: string | null
           longitude?: number | null
           name?: string
           notes?: string | null
           org_id?: string | null
           phone?: string | null
+          primary_contact?: string | null
           tiktok?: string | null
           updated_at?: string
           user_id?: string | null
