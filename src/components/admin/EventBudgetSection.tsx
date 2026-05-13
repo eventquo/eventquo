@@ -124,13 +124,16 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
     setVendors(((vendorsRes.data as any[]) || []) as Vendor[]);
     setTargets(((targetsRes.data as any[]) || []) as CategoryTarget[]);
 
+    let paidTotal = 0;
     if (its.length > 0) {
       const ids = its.map(i => i.id);
       const { data: pays } = await (supabase.from("trip_vendor_payments" as any) as any)
         .select("trip_vendor_id, amount").in("trip_vendor_id", ids);
       const map = new Map<string, number>();
       ((pays as any[]) || []).forEach(p => {
-        map.set(p.trip_vendor_id, (map.get(p.trip_vendor_id) || 0) + (p.amount || 0));
+        const amt = p.amount || 0;
+        map.set(p.trip_vendor_id, (map.get(p.trip_vendor_id) || 0) + amt);
+        paidTotal += amt;
       });
       setPayments(Array.from(map.entries()).map(([trip_vendor_id, total_paid]) => ({ trip_vendor_id, total_paid })));
     } else {
@@ -139,7 +142,7 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
 
     const total = its.reduce((s, t) => s + (t.cost || 0) + (t.extras || 0), 0);
     const count = its.filter(t => (t.cost && t.cost > 0) || (t.extras && t.extras > 0)).length;
-    onTotalsChange?.(total, count);
+    onTotalsChange?.(total, count, paidTotal);
 
     setLoading(false);
   };
