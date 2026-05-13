@@ -131,6 +131,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     setDuplicateAction("skip");
     setPreparedRows([]);
     setExistingByEmail({});
+    setUnknownCategories([]);
   };
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
