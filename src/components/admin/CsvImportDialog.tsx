@@ -139,13 +139,11 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       setCsvHeaders(headers);
       setCsvRows(rows);
 
+      const norm = (s: string) => s.toLowerCase().replace(/[_\s-]/g, "");
       const autoMap: Record<string, string> = {};
       fieldMappings.forEach((fm) => {
-        const match = headers.find(
-          (h) => h.toLowerCase().replace(/[_\s]/g, "") === fm.label.toLowerCase().replace(/[_\s]/g, "")
-        ) || headers.find(
-          (h) => h.toLowerCase().replace(/[_\s]/g, "") === fm.dbColumn.toLowerCase().replace(/[_\s]/g, "")
-        );
+        const candidates = [fm.label, fm.dbColumn, ...(fm.aliases || [])].map(norm);
+        const match = headers.find((h) => candidates.includes(norm(h)));
         if (match) autoMap[fm.dbColumn] = match;
       });
       setMappings(autoMap);
