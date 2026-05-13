@@ -167,6 +167,7 @@ const AdminTripDetail = () => {
   const [uploadingCover, setUploadingCover] = useState(false);
   const [eventBudgetTotal, setEventBudgetTotal] = useState(0);
   const [eventBudgetPaid, setEventBudgetPaid] = useState(0);
+  const [eventBudgetEstimated, setEventBudgetEstimated] = useState(0);
   const [eventVendorCount, setEventVendorCount] = useState(0);
   const [orgFees, setOrgFees] = useState<{ tax_rate: number; management_fee_rate: number } | null>(null);
   const [mgmtFeeData, setMgmtFeeData] = useState<{ totalFee: number; itemCount: number; items: { id: string; title: string; cost: number; fee: number; category: string }[] } | null>(null);
@@ -879,15 +880,21 @@ const AdminTripDetail = () => {
             budget={trip.budget || 0}
             spent={eventBudgetTotal}
             paid={eventBudgetPaid}
+            estimated={eventBudgetEstimated}
             title="Event Budget"
+            onBudgetChange={async (newBudget) => {
+              await supabase.from("trips").update({ budget: newBudget }).eq("id", tripId!);
+              setTrip((prev) => prev ? { ...prev, budget: newBudget } : prev);
+            }}
           />
           <div className="rounded-xl border bg-card p-6">
             <EventBudgetSection
               tripId={tripId!}
-              onTotalsChange={(total, count, paid) => {
+              onTotalsChange={(total, count, paid, estimated) => {
                 setEventBudgetTotal(total);
                 setEventVendorCount(count);
                 setEventBudgetPaid(paid);
+                setEventBudgetEstimated(estimated);
               }}
             />
             <div className="mt-4 pt-4 border-t border-border">

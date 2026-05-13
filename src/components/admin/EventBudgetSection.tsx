@@ -59,7 +59,7 @@ interface PaymentSummary {
 interface Props {
   tripId: string;
   onVendorsChange?: () => void;
-  onTotalsChange?: (total: number, count: number, paid: number) => void;
+  onTotalsChange?: (total: number, count: number, paid: number, estimated: number) => void;
 }
 
 const UNCATEGORIZED = "Uncategorized";
@@ -141,8 +141,9 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
     }
 
     const total = its.reduce((s, t) => s + (t.cost || 0) + (t.extras || 0), 0);
+    const estimatedTotal = its.reduce((s, t) => s + (t.estimated_budget || 0), 0);
     const count = its.filter(t => (t.cost && t.cost > 0) || (t.extras && t.extras > 0)).length;
-    onTotalsChange?.(total, count, paidTotal);
+    onTotalsChange?.(total, count, paidTotal, estimatedTotal);
 
     setLoading(false);
   };
