@@ -82,6 +82,27 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
   const [targetDraft, setTargetDraft] = useState("");
   const [showCatManager, setShowCatManager] = useState(false);
   const [showCsvImport, setShowCsvImport] = useState(false);
+  const [showQuickVendor, setShowQuickVendor] = useState(false);
+  const [quickVendor, setQuickVendor] = useState({ name: "", category: "", vendor_type: "service" });
+  const [savingVendor, setSavingVendor] = useState(false);
+
+  const createQuickVendor = async () => {
+    if (!quickVendor.name.trim()) { toast.error("Vendor name is required"); return; }
+    setSavingVendor(true);
+    const { data, error } = await (supabase.from("vendors") as any).insert({
+      name: quickVendor.name.trim(),
+      category: quickVendor.category.trim() || null,
+      vendor_type: quickVendor.vendor_type,
+      org_id: orgId,
+    }).select("id, name, category, vendor_type").single();
+    setSavingVendor(false);
+    if (error || !data) { toast.error(`Failed: ${error?.message || "Unknown"}`); return; }
+    setVendors(prev => [...prev, data as Vendor].sort((a, b) => a.name.localeCompare(b.name)));
+    setForm(f => ({ ...f, vendor_id: data.id }));
+    setQuickVendor({ name: "", category: "", vendor_type: "service" });
+    setShowQuickVendor(false);
+    toast.success("Vendor added");
+  };
 
   const blank = {
     item_name: "",
