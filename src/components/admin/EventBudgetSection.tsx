@@ -403,11 +403,11 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
                                 </div>
                                 <div className="flex justify-between sm:block">
                                   <span className="text-muted-foreground">Paid</span>
-                                  <span className="sm:ml-1 text-accent">{fmt(paid)}</span>
+                                  <span className="sm:ml-1 text-action font-semibold">{fmt(paid)}</span>
                                 </div>
                                 <div className="flex justify-between sm:block">
                                   <span className="text-muted-foreground">Balance</span>
-                                  <span className={`sm:ml-1 font-semibold ${balance <= 0 ? 'text-accent' : isOverdue ? 'text-destructive' : 'text-foreground'}`}>{fmt(balance)}</span>
+                                  <span className={`sm:ml-1 font-semibold ${balance <= 0 ? 'text-action' : isOverdue ? 'text-destructive' : 'text-foreground'}`}>{fmt(balance)}</span>
                                 </div>
                               </div>
                               {it.balance_due_date && (
