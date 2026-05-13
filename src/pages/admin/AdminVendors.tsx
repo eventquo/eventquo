@@ -69,7 +69,6 @@ const LucideIcon = ({ name, ...props }: { name: string; className?: string; styl
 
 const ALL_COLUMNS: ColumnDef[] = [
   { key: "name", label: "Name", defaultVisible: true, sortable: true },
-  { key: "type", label: "Type", defaultVisible: true, sortable: true },
   { key: "category", label: "Category", defaultVisible: true, sortable: true },
   { key: "email", label: "Email", defaultVisible: true, sortable: true },
   { key: "phone", label: "Phone", defaultVisible: true, sortable: false },
@@ -79,7 +78,6 @@ const ALL_COLUMNS: ColumnDef[] = [
 ];
 
 const GROUP_BY_OPTIONS: GroupByOption[] = [
-  { key: "vendor_type", label: "Type" },
   { key: "category", label: "Category" },
   { key: "has_portal_access", label: "Portal Access" },
 ];
