@@ -17,6 +17,15 @@ interface CsvImportDialogProps {
   exampleCsv?: { headers: string[]; rows: string[][]; filename?: string };
   /** Optional extra instructions shown in the upload step */
   instructions?: string[];
+  /** Optional category resolver — when provided, prompts the user to create unknown category values with icon + color before import */
+  categoryConfig?: {
+    /** dbColumn the category lives in (e.g. "category") */
+    field: string;
+    /** Names of existing categories (case-insensitive comparison) */
+    existing: string[];
+    /** Called with new categories to create before import proceeds */
+    onCreateCategories: (cats: { name: string; icon: string; color: string }[]) => Promise<void>;
+  };
   /** Optional tag config — when provided, shows a tag picker in the mapping step */
   tagConfig?: {
     /** Table that holds all tags, e.g. "tags" or "sa_tags" */
