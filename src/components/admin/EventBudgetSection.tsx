@@ -274,8 +274,8 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
     <div>
       <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
         <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10">
-            <Wallet className="w-4 h-4 text-accent" />
+          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10">
+            <Wallet className="w-4 h-4 text-primary" />
           </span>
           Event Budget
         </h2>
@@ -360,7 +360,7 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
                     )}
                     <span className="px-2 py-1 rounded-md bg-muted/50 text-muted-foreground font-mono">Est {fmt(subEst)}</span>
                     <span className="px-2 py-1 rounded-md bg-foreground/5 text-foreground font-mono">Actual {fmt(subAct)}</span>
-                    <span className="px-2 py-1 rounded-md bg-accent/10 text-accent font-mono">Paid {fmt(subPaid)}</span>
+                    <span className="px-2 py-1 rounded-md bg-action/10 text-action font-mono font-semibold">Paid {fmt(subPaid)}</span>
                     <Button size="sm" variant="ghost" onClick={() => openAdd(cat === UNCATEGORIZED ? "" : cat)} className="h-7 px-2 text-xs">
                       <Plus className="w-3 h-3" />
                     </Button>
