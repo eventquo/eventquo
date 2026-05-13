@@ -360,7 +360,7 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
                     )}
                     <span className="px-2 py-1 rounded-md bg-muted/50 text-muted-foreground font-mono">Est {fmt(subEst)}</span>
                     <span className="px-2 py-1 rounded-md bg-foreground/5 text-foreground font-mono">Actual {fmt(subAct)}</span>
-                    <span className="px-2 py-1 rounded-md bg-accent/10 text-accent font-mono">Paid {fmt(subPaid)}</span>
+                    <span className="px-2 py-1 rounded-md bg-[hsl(var(--action))/0.12] text-[hsl(var(--action))] font-mono font-semibold">Paid {fmt(subPaid)}</span>
                     <Button size="sm" variant="ghost" onClick={() => openAdd(cat === UNCATEGORIZED ? "" : cat)} className="h-7 px-2 text-xs">
                       <Plus className="w-3 h-3" />
                     </Button>
