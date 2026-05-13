@@ -846,6 +846,22 @@ const AdminVendors = () => {
             return { org_id: data as string, color: "#6b7280" };
           },
         }}
+        categoryConfig={{
+          field: "category",
+          existing: vendorCategories.map(c => c.name),
+          onCreateCategories: async (cats) => {
+            if (!orgId || cats.length === 0) return;
+            const rows = cats.map((c, i) => ({
+              org_id: orgId,
+              name: c.name,
+              icon: c.icon,
+              color: c.color,
+              sort_order: vendorCategories.length + i,
+            }));
+            await (supabase.from("vendor_categories" as any).insert(rows as any) as any);
+            await fetchVendors();
+          },
+        }}
       />
       <FilterSidebar
         open={showFilters}
