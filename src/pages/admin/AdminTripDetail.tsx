@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
 import EventBudgetSection from "@/components/admin/EventBudgetSection";
+import EventBudgetBar from "@/components/admin/EventBudgetBar";
 import TripAgreementsSection from "@/components/admin/TripAgreementsSection";
 import TripFormsSection from "@/components/admin/TripFormsSection";
 import { useCardPreferences } from "@/hooks/useCardPreferences";
@@ -165,6 +166,7 @@ const AdminTripDetail = () => {
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [eventBudgetTotal, setEventBudgetTotal] = useState(0);
+  const [eventBudgetPaid, setEventBudgetPaid] = useState(0);
   const [eventVendorCount, setEventVendorCount] = useState(0);
   const [orgFees, setOrgFees] = useState<{ tax_rate: number; management_fee_rate: number } | null>(null);
   const [mgmtFeeData, setMgmtFeeData] = useState<{ totalFee: number; itemCount: number; items: { id: string; title: string; cost: number; fee: number; category: string }[] } | null>(null);
@@ -690,7 +692,7 @@ const AdminTripDetail = () => {
   };
 
 
-  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek" | "sessions" | "tech_rider" | "music" | "emcee" | "cues" | "cloud_files">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek" | "sessions" | "tech_rider" | "music" | "emcee" | "cues" | "cloud_files" | "budget">("details");
   const [hasStorageConnection, setHasStorageConnection] = useState(false);
 
   // Check if any storage integration is connected
@@ -741,6 +743,7 @@ const AdminTripDetail = () => {
             const bc = trip.status === "booked" || trip.status === "complete";
             const allTabs = [
               ...(isEventTabEnabled("details") ? [{ key: "details" as const, label: "Event Details", icon: Calendar }] : []),
+              ...(bc && isCardVisible("event_budget") && personaConfig.presetName === "PlannerQuo" ? [{ key: "budget" as const, label: "Budget", icon: DollarSign }] : []),
               ...(bc && orgAddons.event_todos && isEventTabEnabled("todos") ? [{ key: "todos" as const, label: "To-Dos", icon: CheckSquare }] : []),
               ...(isEventTabEnabled("guests") ? [{ key: "guests" as const, label: "Guest List", icon: Users }] : []),
               ...(bc && orgAddons.event_seating && isEventTabEnabled("floorplans") ? [{ key: "floorplans" as const, label: "Floor Plans", icon: LayoutGrid }] : []),
@@ -870,6 +873,30 @@ const AdminTripDetail = () => {
         <div className="rounded-xl border bg-card p-6">
           <EventFilesStorage tripId={tripId!} tripName={trip.name} />
         </div>
+      ) : activeTab === "budget" && (trip.status === "booked" || trip.status === "complete") ? (
+        <div className="space-y-4">
+          <EventBudgetBar
+            budget={trip.budget || 0}
+            spent={eventBudgetTotal}
+            paid={eventBudgetPaid}
+            title="Event Budget"
+          />
+          <div className="rounded-xl border bg-card p-6">
+            <EventBudgetSection
+              tripId={tripId!}
+              onTotalsChange={(total, count, paid) => {
+                setEventBudgetTotal(total);
+                setEventVendorCount(count);
+                setEventBudgetPaid(paid);
+              }}
+            />
+            <div className="mt-4 pt-4 border-t border-border">
+              <Button size="sm" variant="outline" onClick={() => setShowBudgetReport(true)} className="gap-1.5 text-xs w-full sm:w-auto">
+                <TrendingUp className="w-3.5 h-3.5" /> Full Budget Report
+              </Button>
+            </div>
+          </div>
+        </div>
       ) : (
       <>
 
@@ -885,7 +912,6 @@ const AdminTripDetail = () => {
         onPositionChange={async (pos: number) => {
           await supabase.from("trips").update({ cover_photo_position: pos } as any).eq("id", tripId);
         }}
-        budgetInfo={isCardVisible("event_budget") && personaConfig.presetName === "PlannerQuo" ? { budget: trip.budget || 0, spent: eventBudgetTotal, title: "Event Budget" } : null}
       />
       )}
 
@@ -1178,17 +1204,7 @@ const AdminTripDetail = () => {
       {/* Custom Fields */}
       <CustomFieldsCard entityType="event" entityId={tripId} entityClassification={trip?.event_type_id || undefined} />
 
-      {/* Event Budget - only show for Wedding Planner persona */}
-      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_vendors") && personaConfig.presetName === "PlannerQuo" && (
-      <div className="rounded-xl border bg-card p-6">
-        <EventBudgetSection tripId={tripId!} onTotalsChange={(total, count) => { setEventBudgetTotal(total); setEventVendorCount(count); }} />
-        <div className="mt-4 pt-4 border-t border-border">
-          <Button size="sm" variant="outline" onClick={() => setShowBudgetReport(true)} className="gap-1.5 text-xs w-full sm:w-auto">
-            <TrendingUp className="w-3.5 h-3.5" /> Full Budget Report
-          </Button>
-        </div>
-      </div>
-      )}
+      {/* Event Budget moved to its own "Budget" tab */}
 
       {/* Add-on Charge Dialog */}
       <Dialog open={showAddonDialog} onOpenChange={setShowAddonDialog}>
