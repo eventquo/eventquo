@@ -274,7 +274,6 @@ const AdminVendors = () => {
           (v.category || "").toLowerCase().includes(q);
         if (!matchesSearch) return false;
       }
-      if (filters.vendor_type && v.vendor_type !== filters.vendor_type) return false;
       if (filters.category && v.category !== filters.category) return false;
       if (filters.name && !v.name.toLowerCase().includes(filters.name.toLowerCase())) return false;
       if (filters.email && !(v.email?.toLowerCase().includes(filters.email.toLowerCase()))) return false;
@@ -298,7 +297,6 @@ const AdminVendors = () => {
         let aVal: any, bVal: any;
         switch (sort.key) {
           case "name": aVal = a.name.toLowerCase(); bVal = b.name.toLowerCase(); break;
-          case "type": aVal = a.vendor_type; bVal = b.vendor_type; break;
           case "category": aVal = (a.category || "").toLowerCase(); bVal = (b.category || "").toLowerCase(); break;
           case "email": aVal = (a.email || "").toLowerCase(); bVal = (b.email || "").toLowerCase(); break;
           case "address": aVal = (a.address || "").toLowerCase(); bVal = (b.address || "").toLowerCase(); break;
@@ -318,7 +316,6 @@ const AdminVendors = () => {
   // Grouping
   const getGroupValue = (v: Vendor, key: string): string => {
     switch (key) {
-      case "vendor_type": return v.vendor_type === "location" ? "Location" : "Service";
       case "category": return v.category || "Uncategorized";
       case "has_portal_access": return v.has_portal_access ? "Portal Access" : "No Portal Access";
       default: return "Other";
