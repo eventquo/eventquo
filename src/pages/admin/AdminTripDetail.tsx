@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
 import EventBudgetSection from "@/components/admin/EventBudgetSection";
+import EventBudgetBar from "@/components/admin/EventBudgetBar";
 import TripAgreementsSection from "@/components/admin/TripAgreementsSection";
 import TripFormsSection from "@/components/admin/TripFormsSection";
 import { useCardPreferences } from "@/hooks/useCardPreferences";
