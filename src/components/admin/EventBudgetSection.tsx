@@ -81,6 +81,7 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
   const [editingTargetFor, setEditingTargetFor] = useState<string | null>(null);
   const [targetDraft, setTargetDraft] = useState("");
   const [showCatManager, setShowCatManager] = useState(false);
+  const [showCsvImport, setShowCsvImport] = useState(false);
 
   const blank = {
     item_name: "",
