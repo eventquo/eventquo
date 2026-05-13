@@ -610,10 +610,10 @@ const AdminVendors = () => {
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
           { label: "Total Vendors", value: vendors.length, icon: Users, filterKey: null, filterVal: null, iconBg: "bg-icon-sky", iconColor: "text-primary" },
-          { label: "Services", value: vendors.filter(v => v.vendor_type === "service").length, icon: HandHeart, filterKey: "vendor_type", filterVal: "service", iconBg: "bg-icon-rose", iconColor: "text-primary" },
-          { label: "Locations", value: vendors.filter(v => v.vendor_type === "location").length, icon: Building2, filterKey: "vendor_type", filterVal: "location", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+          { label: "Categories", value: new Set(vendors.map(v => v.category).filter(Boolean)).size, icon: Package, filterKey: null, filterVal: null, iconBg: "bg-icon-rose", iconColor: "text-primary" },
+          { label: "Portal Access", value: vendors.filter(v => v.has_portal_access).length, icon: Building2, filterKey: "has_portal_access", filterVal: "true", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
         ].map((stat) => {
-          const isActive = stat.filterKey ? filters[stat.filterKey] === stat.filterVal : !filters.vendor_type;
+          const isActive = stat.filterKey ? filters[stat.filterKey] === stat.filterVal : Object.keys(filters).length === 0;
           return (
             <button
               key={stat.label}
