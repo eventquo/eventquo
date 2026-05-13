@@ -528,6 +528,9 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
                       ))}
                     </SelectContent>
                   </Select>
+                  <Button type="button" size="icon" variant="outline" className="h-9 w-9 shrink-0" onClick={() => setShowQuickVendor(true)} title="Add new vendor">
+                    <Plus className="w-3.5 h-3.5" />
+                  </Button>
                   {form.vendor_id && (
                     <Button type="button" size="icon" variant="ghost" className="h-9 w-9 shrink-0" onClick={() => setForm({ ...form, vendor_id: "" })} title="Unlink">
                       <Unlink className="w-3.5 h-3.5" />
