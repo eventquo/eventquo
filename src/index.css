@@ -18,8 +18,8 @@
     --primary: 200 10% 10%;
     --primary-foreground: 26 19% 86%;
 
-    --secondary: 30 18% 86%;
-    --secondary-foreground: 200 10% 10%;
+    --secondary: 30 12% 55%;
+    --secondary-foreground: 0 0% 100%;
 
     --muted: 30 18% 88%;
     --muted-foreground: 200 8% 35%;
@@ -93,8 +93,8 @@
     --popover-foreground: 30 21% 93%;
     --primary: 26 19% 86%;
     --primary-foreground: 200 10% 10%;
-    --secondary: 200 10% 15%;
-    --secondary-foreground: 30 21% 93%;
+    --secondary: 30 12% 55%;
+    --secondary-foreground: 0 0% 100%;
     --muted: 200 10% 15%;
     --muted-foreground: 200 8% 60%;
     --accent: 338 68% 68%;
