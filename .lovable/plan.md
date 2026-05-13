@@ -1,55 +1,70 @@
-# Smart CSV Import — Unknown Column Mapping
+# Budget CSV Import
 
-## Behavior
+Add a CSV importer to the Event Budget section that accepts both **file upload** and **paste**, modeled after the existing Itinerary and Expense importers. It will be smart about Planning Pod–style exports (the format you uploaded) while also supporting plain budget CSVs.
 
-1. User pastes/uploads a CSV in the **Import Guests from CSV** dialog (Guest List section).
-2. Parser identifies the standard columns (`name`, `email`, `category`, `rsvp`, `notes`, `mailing_address`) plus any column whose header already matches an existing custom guest field (`event_guest_fields.field_name`, case-insensitive).
-3. If any **unrecognized** headers remain, instead of importing immediately, show a **"Unrecognized Columns"** step before the insert.
-4. For each unrecognized column, the user picks one of three actions:
-   - **Map to existing custom field** — pick from a dropdown of the event's current `event_guest_fields`.
-   - **Create new custom field** — inline form: field name (prefilled with CSV header), type (`text` or `select`), options (comma-separated, only when `select`).
-   - **Skip** (column ignored).
-5. On confirm:
-   - Any "create new" fields are inserted into `event_guest_fields` first, then the in-memory field list is refreshed.
-   - The CSV rows are inserted into `event_guests`, with mapped/new column values written into `custom_fields` JSONB, keyed by the chosen field's `field_name`.
-6. Toast summarizes: `N guests imported, M new fields created`.
+## Where it lives
 
-## UX details
+- New button **"Import CSV"** next to the existing "+ Add Item" button in `EventBudgetSection.tsx` (event-scoped, so items import directly into the current event's budget).
+- New component: `src/components/admin/BudgetCsvImportDialog.tsx` (mirrors `ExpenseCsvImportDialog` patterns).
 
-- Mapping step lives inside the existing CSV dialog (replaces the textarea view with a "Review columns" view; "Back" returns to paste step).
-- A small preview shows up to 3 sample values per unknown column so the user can decide type/options.
-- If no unknown columns are found, behavior is unchanged (direct import).
-- If the user only has standard columns mapped and one or more rows have empty values for a custom field, that's fine — value just isn't written.
+## Planning Pod format handling
 
-## Technical scope
+Looking at your file, it has these quirks the importer must handle:
 
-**File edited:** `src/components/admin/GuestListSection.tsx` only.
+```text
+Line Item, Estimated, Negotiated, Actual, Paid To Date, Balance Due
+Bridal Dress …,         1500, 0, 0, 0, 0     ← real item
+TOTAL,                  3100, 0, 0, 0, 0     ← subtotal row (skip)
+Beauty/Grooming,           0, 0, 0, 0, 0     ← category header (all zeros, no $ values)
+TOTAL,                     0, 0, 0, 0, 0     ← empty subtotal (skip)
+Bride's Hair,            150, 0, 0, 0, 0     ← items belonging to "Beauty/Grooming"
+```
 
-**Parsing changes (`handleCsvImport`):**
-- Build a per-row parts array up front (already done).
-- Extend the header-to-key matcher to also match against existing `fields[].field_name` (case-insensitive). Track which headers landed in standard slots, which mapped to existing custom fields, and which are unmatched.
-- If `unmatched.length > 0`, stop the insert flow and open a new mapping sub-state (`csvStep: "map"`) with parsed `rows` + `unmatched` columns + sample values held in component state.
-- Otherwise continue straight to insert (current behavior, plus writing already-mapped custom field values).
+Rules the parser will apply:
 
-**New state:**
-- `csvStep: "paste" | "map"`
-- `pendingRows`: parsed rows (with raw `parts` array kept) waiting for mapping decision
-- `unknownCols`: `Array<{ header: string; index: number; samples: string[] }>`
-- `colDecisions`: `Record<string, { action: "skip" | "existing" | "new"; existingFieldId?: string; newName?: string; newType?: "text" | "select"; newOptions?: string }>`
+1. **Skip rows where `Line Item = "TOTAL"`** (case-insensitive).
+2. **Detect category headers**: a row whose Estimated/Negotiated/Actual/Paid/Balance are all `0` AND whose name matches an existing org budget category (case-insensitive, fuzzy) OR is followed immediately by a `TOTAL` row with all zeros. That row becomes the active category for subsequent items, and is **not** imported as an item.
+3. **Strip giant inline notes** like the long "Due Dates Title…" blob in row 96 — keep first 500 chars, drop the rest into the item's `notes` field rather than `item_name`.
+4. **Auto-map category** to the closest existing `event_budget_categories` row for the org. If no match, create the category (or let the user pick a default in the mapping step).
 
-**New handler `confirmCsvMapping`:**
-1. For decisions with `action: "new"`, insert into `event_guest_fields` (one batch) and capture returned rows so we know the canonical `field_name`.
-2. Build a final `customColMap: Record<colIndex, fieldName>` combining existing-mapping + new-field results.
-3. Walk `pendingRows`, populate `custom_fields[fieldName]` from `parts[colIndex]` for every row.
-4. Insert into `event_guests` (existing logic).
-5. `fetchFields()` + `fetchGuests()`, reset CSV state, close dialog.
+## Column mapping (configurable)
 
-**No database migration required** — `event_guest_fields` and `event_guests.custom_fields` already exist and are used elsewhere in the same file.
+Auto-detect by header name, then let the user override in a mapping step:
 
-## Edge cases
+| CSV column            | Maps to (`trip_vendors`)              |
+|-----------------------|---------------------------------------|
+| Line Item / Item / Description | `item_name` (required)        |
+| Estimated / Budget    | `estimated_budget`                    |
+| Negotiated / Quoted   | (preferred for `cost` if present)     |
+| Actual / Final        | `cost` (fallback if no Negotiated)    |
+| Paid To Date / Paid   | `deposit_amount`                      |
+| Category              | `category` (if column exists, overrides section-header detection) |
+| Vendor                | match by name to existing vendor → `vendor_id`; else stored in notes |
+| Notes                 | `notes`                               |
+| Confirmation #        | `confirmation_number`                 |
 
-- Header that is already an existing custom field name → auto-mapped, never shown in the unknown list.
-- Empty / whitespace-only headers → ignored silently.
-- Duplicate headers in CSV → only the first occurrence is mappable; later duplicates are ignored.
-- "Create new" with a name that collides with an existing field name → reuse the existing field instead of creating a duplicate.
-- User cancels the mapping dialog → no rows inserted, no fields created.
+## Importer flow (4 steps, same UX pattern as Itinerary/Expense)
+
+1. **Upload / Paste** — drag-drop `.csv/.tsv/.txt`, click to browse, OR paste into a textarea and click "Parse pasted data". Delimiter auto-detected (`,` or `\t`).
+2. **Map** — show detected columns with dropdowns to remap; show category auto-match preview with editable category per row group; toggles:
+   - "Skip TOTAL / subtotal rows" (on by default)
+   - "Treat all-zero rows as category headers" (on by default)
+   - "Create missing categories" (on by default)
+   - Default category fallback dropdown
+3. **Preview** — table of parsed items: name, category, estimated, cost, paid. Counts: imported / skipped / category-headers-detected. Show first 50 + "…and N more".
+4. **Import** — batch insert into `trip_vendors` (chunks of 50) with `trip_id`, `org_id`, `item_name`, `category`, `estimated_budget`, `cost`, `deposit_amount`, `notes`, `charge_mgmt_fee: true` (default). Any new categories inserted into `event_budget_categories` first.
+
+After import: refresh the budget section and toast `Imported N items into M categories`.
+
+## Files
+
+- **New**: `src/components/admin/BudgetCsvImportDialog.tsx`
+- **Edit**: `src/components/admin/EventBudgetSection.tsx` — add "Import CSV" button + state to open dialog + `onImported` refresh.
+
+No DB migration needed — uses existing `trip_vendors` and `event_budget_categories` tables.
+
+## Open questions before I build
+
+1. For the **Negotiated vs Actual** columns — should "Negotiated" populate `cost` when present (your file has Negotiated all-zero so Actual would win), or should I always prefer "Actual"?
+2. For the long inline blob in row 96 ("Due Dates Title…") — keep the short item name and stash the blob in `notes`, OR skip rows where the name exceeds e.g. 200 chars and let the user re-add manually?
+3. If a category in the CSV (like "Beauty/Grooming") doesn't exist yet for the org — **auto-create** it, or require the user to pre-create categories and map unknowns to "Uncategorized"?
