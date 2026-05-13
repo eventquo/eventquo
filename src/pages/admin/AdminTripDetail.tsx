@@ -873,6 +873,30 @@ const AdminTripDetail = () => {
         <div className="rounded-xl border bg-card p-6">
           <EventFilesStorage tripId={tripId!} tripName={trip.name} />
         </div>
+      ) : activeTab === "budget" && (trip.status === "booked" || trip.status === "complete") ? (
+        <div className="space-y-4">
+          <EventBudgetBar
+            budget={trip.budget || 0}
+            spent={eventBudgetTotal}
+            paid={eventBudgetPaid}
+            title="Event Budget"
+          />
+          <div className="rounded-xl border bg-card p-6">
+            <EventBudgetSection
+              tripId={tripId!}
+              onTotalsChange={(total, count, paid) => {
+                setEventBudgetTotal(total);
+                setEventVendorCount(count);
+                setEventBudgetPaid(paid);
+              }}
+            />
+            <div className="mt-4 pt-4 border-t border-border">
+              <Button size="sm" variant="outline" onClick={() => setShowBudgetReport(true)} className="gap-1.5 text-xs w-full sm:w-auto">
+                <TrendingUp className="w-3.5 h-3.5" /> Full Budget Report
+              </Button>
+            </div>
+          </div>
+        </div>
       ) : (
       <>
 
@@ -888,7 +912,6 @@ const AdminTripDetail = () => {
         onPositionChange={async (pos: number) => {
           await supabase.from("trips").update({ cover_photo_position: pos } as any).eq("id", tripId);
         }}
-        budgetInfo={isCardVisible("event_budget") && personaConfig.presetName === "PlannerQuo" ? { budget: trip.budget || 0, spent: eventBudgetTotal, title: "Event Budget" } : null}
       />
       )}
 
