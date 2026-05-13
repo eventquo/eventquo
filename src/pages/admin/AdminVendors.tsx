@@ -858,11 +858,27 @@ const AdminVendors = () => {
         onImported={fetchVendors}
         table="vendors"
         title="Import Vendors from CSV"
+        instructions={[
+          "Rating accepts numbers from 0 to 5 (e.g. 4.5).",
+          "Lead Source and Primary Contact are saved on the vendor record.",
+        ]}
+        exampleCsv={{
+          filename: "vendors-template.csv",
+          headers: ["Vendor Name","Category","Tags","Rating","Lead Source","Primary Contact","Email","Phone","Address"],
+          rows: [
+            ["Ace of Events","Event Planners","Corporate, Premium","5","Referral","Ani","ani@aceofevents.com","555-0123",""],
+            ["Bright Event Rentals","Rentals","Furniture, Linens","5","Trade Show","John Doe","jdoe@brightrentals.com","555-1111","101 Rental Road"],
+            ["Creative Cakes","Bakery","Dessert","5","Instagram","Betty Baker","betty@creativecakes.com","555-4444","303 Sugar Lane"],
+          ],
+        }}
         fieldMappings={[
-          { dbColumn: "name", label: "Name", required: true },
-          { dbColumn: "category", label: "Category" },
+          { dbColumn: "name", label: "Name", required: true, aliases: ["Vendor Name", "Company", "Business Name"] },
+          { dbColumn: "primary_contact", label: "Primary Contact", aliases: ["Contact", "Contact Name"] },
           { dbColumn: "email", label: "Email" },
           { dbColumn: "phone", label: "Phone" },
+          { dbColumn: "category", label: "Category" },
+          { dbColumn: "lead_source", label: "Lead Source", aliases: ["Source"] },
+          { dbColumn: "google_rating", label: "Rating", aliases: ["Stars", "Score"] },
           { dbColumn: "website", label: "Website" },
           { dbColumn: "address", label: "Address" },
           { dbColumn: "hours", label: "Hours" },
