@@ -2,9 +2,30 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Upload, FileText, AlertCircle, CheckCircle2, X, Plus, Loader2 } from "lucide-react";
+import { Upload, FileText, AlertCircle, CheckCircle2, X, Plus, Loader2, Package, icons as LucideIcons } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+
+const CATEGORY_ICONS = [
+  "package", "calendar", "heart", "party-popper", "cake", "music", "camera", "mic",
+  "sparkles", "gem", "wine", "gift", "star", "crown", "flower-2", "palette",
+  "tent", "building-2", "trees", "mountain", "umbrella", "wand-2", "glasses",
+  "utensils", "car", "plane", "hotel", "scissors", "video", "printer",
+  "shirt", "headphones", "lamp", "armchair", "store", "truck", "hand-heart", "map-pin",
+];
+
+const CATEGORY_COLORS = [
+  "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6",
+  "#06b6d4", "#3b82f6", "#6366f1", "#8b5cf6", "#ec4899",
+  "#c9a96e", "#6b7280",
+];
+
+const CategoryIcon = ({ name }: { name: string }) => {
+  const pascal = name.split("-").map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join("");
+  const Comp = (LucideIcons as any)[pascal];
+  if (!Comp) return <Package className="w-4 h-4" />;
+  return <Comp className="w-4 h-4" />;
+};
 
 interface CsvImportDialogProps {
   open: boolean;
