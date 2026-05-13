@@ -245,10 +245,29 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     setPreparedRows(validRows);
     setFailedRows(skippedRequired);
 
+    // Check for unknown categories first
+    if (categoryConfig) {
+      const used = new Set<string>();
+      for (const r of validRows) {
+        const v = (r[categoryConfig.field] as string)?.trim();
+        if (v) used.add(v);
+      }
+      const existingLower = new Set(categoryConfig.existing.map((c) => c.toLowerCase()));
+      const unknown = Array.from(used).filter((c) => !existingLower.has(c.toLowerCase()));
+      if (unknown.length > 0) {
+        setUnknownCategories(unknown.map((name) => ({ name, icon: "package", color: "#6b7280", skip: false })));
+        setStep("categories");
+        return;
+      }
+    }
+
+    await checkDuplicatesAndProceed(validRows);
+  };
+
+  const checkDuplicatesAndProceed = async (validRows: Record<string, any>[]) => {
     // Check for duplicates by email
     const emailsInCsv = validRows.map((r) => (r.email as string)?.toLowerCase()).filter(Boolean);
     if (emailsInCsv.length > 0) {
-      // Fetch existing emails from the table
       const { data: existing } = await (supabase.from(table) as any)
         .select("id, email")
         .in("email", emailsInCsv);
@@ -268,6 +287,38 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
 
     // No duplicates — proceed directly
     await proceedImport(validRows, {});
+  };
+
+  const handleCategoriesContinue = async () => {
+    if (!categoryConfig) {
+      await checkDuplicatesAndProceed(preparedRows);
+      return;
+    }
+    const toCreate = unknownCategories.filter((c) => !c.skip).map(({ name, icon, color }) => ({ name, icon, color }));
+    const skipNames = new Set(unknownCategories.filter((c) => c.skip).map((c) => c.name.toLowerCase()));
+
+    // Strip skipped categories from the rows
+    const cleaned = preparedRows.map((r) => {
+      const v = (r[categoryConfig.field] as string)?.trim();
+      if (v && skipNames.has(v.toLowerCase())) {
+        const next = { ...r };
+        delete next[categoryConfig.field];
+        return next;
+      }
+      return r;
+    });
+
+    if (toCreate.length > 0) {
+      try {
+        await categoryConfig.onCreateCategories(toCreate);
+      } catch (err: any) {
+        toast.error("Failed to create categories: " + (err?.message || "Unknown error"));
+        return;
+      }
+    }
+
+    setPreparedRows(cleaned);
+    await checkDuplicatesAndProceed(cleaned);
   };
 
   const proceedImport = async (
