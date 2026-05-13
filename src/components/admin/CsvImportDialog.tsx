@@ -12,7 +12,11 @@ interface CsvImportDialogProps {
   onImported: () => void;
   table: "clients" | "vendors";
   title: string;
-  fieldMappings: { dbColumn: string; label: string; required?: boolean; selectOptions?: { value: string; label: string }[] }[];
+  fieldMappings: { dbColumn: string; label: string; required?: boolean; selectOptions?: { value: string; label: string }[]; aliases?: string[] }[];
+  /** Optional example CSV content shown in the upload step + downloadable as a template */
+  exampleCsv?: { headers: string[]; rows: string[][]; filename?: string };
+  /** Optional extra instructions shown in the upload step */
+  instructions?: string[];
   /** Optional tag config — when provided, shows a tag picker in the mapping step */
   tagConfig?: {
     /** Table that holds all tags, e.g. "tags" or "sa_tags" */
@@ -66,7 +70,7 @@ interface TagOption {
   color: string;
 }
 
-const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMappings, tagConfig }: CsvImportDialogProps) => {
+const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMappings, tagConfig, exampleCsv, instructions }: CsvImportDialogProps) => {
   const [step, setStep] = useState<"upload" | "map" | "duplicates" | "importing" | "done">("upload");
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [csvRows, setCsvRows] = useState<string[][]>([]);
@@ -135,13 +139,11 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
       setCsvHeaders(headers);
       setCsvRows(rows);
 
+      const norm = (s: string) => s.toLowerCase().replace(/[_\s-]/g, "");
       const autoMap: Record<string, string> = {};
       fieldMappings.forEach((fm) => {
-        const match = headers.find(
-          (h) => h.toLowerCase().replace(/[_\s]/g, "") === fm.label.toLowerCase().replace(/[_\s]/g, "")
-        ) || headers.find(
-          (h) => h.toLowerCase().replace(/[_\s]/g, "") === fm.dbColumn.toLowerCase().replace(/[_\s]/g, "")
-        );
+        const candidates = [fm.label, fm.dbColumn, ...(fm.aliases || [])].map(norm);
+        const match = headers.find((h) => candidates.includes(norm(h)));
         if (match) autoMap[fm.dbColumn] = match;
       });
       setMappings(autoMap);
@@ -394,6 +396,69 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
               <p className="text-sm font-sans text-muted-foreground">Click or drag a CSV file here</p>
             </div>
             <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleFile} />
+
+            {/* Instructions */}
+            <div className="rounded-sm border border-border bg-muted/30 p-3 space-y-1.5">
+              <p className="text-xs font-sans font-medium text-foreground">Tips</p>
+              <ul className="text-xs text-muted-foreground space-y-1 list-disc pl-4">
+                <li>The first row must contain column headers.</li>
+                <li>Required fields are marked with <span className="text-destructive">*</span> on the next step.</li>
+                {tagConfig && <li>Multiple tags in one column? Separate them with commas (e.g. <code className="px-1 rounded bg-background">Premium, Referral</code>).</li>}
+                <li>Existing records are matched by email — you can choose to skip or update duplicates.</li>
+                <li>Common header names like <code className="px-1 rounded bg-background">Vendor Name</code>, <code className="px-1 rounded bg-background">Primary Contact</code>, <code className="px-1 rounded bg-background">Rating</code> auto-map to the correct field.</li>
+                {instructions?.map((line, i) => <li key={i}>{line}</li>)}
+              </ul>
+            </div>
+
+            {/* Example CSV + template download */}
+            {exampleCsv && (
+              <details className="rounded-sm border border-border">
+                <summary className="cursor-pointer select-none px-3 py-2 text-xs font-sans font-medium text-foreground hover:bg-muted/30 flex items-center justify-between gap-2">
+                  <span>Show example CSV</span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const escape = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+                      const lines = [exampleCsv.headers, ...exampleCsv.rows].map((r) => r.map(escape).join(","));
+                      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = exampleCsv.filename || "template.csv";
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="text-[11px] text-primary font-medium hover:underline"
+                  >
+                    Download template
+                  </button>
+                </summary>
+                <div className="overflow-x-auto border-t border-border">
+                  <table className="w-full text-[11px]">
+                    <thead className="bg-muted/40">
+                      <tr>
+                        {exampleCsv.headers.map((h) => (
+                          <th key={h} className="text-left font-sans font-medium text-foreground px-2 py-1 whitespace-nowrap">{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {exampleCsv.rows.map((row, i) => (
+                        <tr key={i} className="border-t border-border">
+                          {row.map((cell, j) => (
+                            <td key={j} className="px-2 py-1 text-muted-foreground whitespace-nowrap">{cell}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            )}
           </div>
         )}
 

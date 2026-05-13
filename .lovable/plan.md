@@ -1,54 +1,58 @@
 ## Goal
 
-Move the Event Budget out of the Event Details page into its own tab, and replace the single-color progress bar with a stacked Paid / Yet-to-Pay bar that lives inside the new tab.
+Make the Vendor CSV import handle every column in the Planning Pod export (`Vendor Name, Category, Tags, Rating, Lead Source, Primary Contact, Email, Phone, Address`) and improve the upload step with instructions, an example CSV, and a downloadable template.
 
-## Changes
+## CSV columns → vendor fields
 
-### 1. New "Budget" tab on the event detail page
-File: `src/pages/admin/AdminTripDetail.tsx`
+| CSV column | Destination |
+|---|---|
+| Vendor Name | `vendors.name` (required) |
+| Category | `vendors.category` |
+| Tags | comma-split into `vendor_tags` (already supported by `tagConfig`, just needs a "Tags" mapping) |
+| Rating | `vendors.google_rating` (numeric, label as "Rating") |
+| Lead Source | new column `vendors.lead_source` |
+| Primary Contact | new column `vendors.primary_contact` |
+| Email | `vendors.email` |
+| Phone | `vendors.phone` |
+| Address | `vendors.address` |
 
-- Add `"budget"` to the `activeTab` union type.
-- Add a tab entry in the `allTabs` array (after Details, with a `DollarSign` icon, label "Budget"), gated by `isEventTabEnabled("event_budget")` and current `event_budget` card visibility / `PlannerQuo` persona rule (same gating as today).
-- Add a new `activeTab === "budget"` branch in the conditional render that shows:
-  - The new stacked budget bar (see #3) at the top.
-  - `<EventBudgetSection tripId={...} onTotalsChange={...}>` inside a `rounded-xl border bg-card p-6` wrapper.
-  - The "Full Budget Report" button currently rendered inline.
-- Remove the inline `EventBudgetSection` block (lines ~1182–1191) from the Details view so the budget no longer appears on Event Details.
-- Remove the `budgetInfo={...}` prop passed to `<CoverPhotoHeader>` so the live bar no longer shows on Event Details.
+## Database migration
 
-### 2. Track Paid vs Unpaid totals
-File: `src/components/admin/EventBudgetSection.tsx`
+Add two text columns to `public.vendors`:
+- `lead_source text`
+- `primary_contact text`
 
-- Extend `onTotalsChange` callback signature to `(total, count, paid) => void`. `paid` = sum of `deposit_amount` across items.
-- Update the existing `useEffect` that already computes `total` (line ~140) to also compute `paid` and pass it through.
-- Update the call site in `AdminTripDetail.tsx` to store `eventBudgetPaid` in state alongside `eventBudgetTotal`.
+(`google_rating numeric` already exists and will be reused for Rating.)
 
-### 3. Stacked Paid / Yet-to-Pay bar component
-New file: `src/components/admin/EventBudgetBar.tsx`
+## Code changes
 
-- Props: `{ budget: number; spent: number; paid: number; title?: string }`.
-- Render a single horizontal bar with two stacked segments inside a muted track:
-  - Paid segment: solid `bg-primary`, width = `paid / budget * 100%`.
-  - Yet-to-be-paid segment: lighter shade `bg-primary/30`, width = `(spent - paid) / budget * 100%`.
-  - Track background `bg-muted` represents "left to allocate".
-  - If `spent > budget`, swap to `bg-destructive` for the overflowing portion.
-- Show a small legend underneath: "Paid $X • Yet to pay $Y • $Z left" (or "$N over" when over budget) and a percentage label.
-- Use semantic tokens only (`primary`, `primary/30`, `muted`, `destructive`, `foreground`, `muted-foreground`).
+### 1. `src/pages/admin/AdminVendors.tsx`
+Expand `fieldMappings` passed to `<CsvImportDialog>`:
+```
+name (required), primary_contact, email, phone, category,
+lead_source, google_rating (label "Rating"),
+website, address, hours, notes
+```
+Tags continue to flow through `tagConfig`.
 
-Render this component at the top of the Budget tab in `AdminTripDetail.tsx`.
+### 2. `src/components/admin/CsvImportDialog.tsx`
+Enhance the upload step (and only this step) with:
 
-### 4. Cleanup of the old single-color bar
-File: `src/components/admin/CoverPhotoHeader.tsx`
+- A short instructions block:
+  - First row must be headers
+  - Required columns marked with *
+  - Tags can be comma-separated in a single "Tags" column
+  - Duplicates are matched by email
+- A collapsible "Show example" panel rendering a small `<table>` preview of 2–3 sample rows (passed in via a new optional `exampleCsv` prop: `{ headers: string[]; rows: string[][] }`).
+- A "Download template CSV" button that builds a Blob from `exampleCsv` and triggers a download (uses the existing Blob-download pattern).
+- Also auto-map "Vendor Name" → `name` and "Rating" → `google_rating` by adding a small alias table to the existing auto-map loop, so headers like "Vendor Name" or "Primary Contact" snap to the right field automatically.
 
-- Leave the `BudgetInfo` prop interface in place for now (still used elsewhere if any), but since `AdminTripDetail` no longer passes it, the bar will no-op there. No visual change needed unless we want to delete the dead code — optional cleanup.
+Add the new props to the interface and forward them; behavior is unchanged when `exampleCsv` is omitted (clients import dialog stays as-is unless we pass one).
+
+### 3. Pass an `exampleCsv` from `AdminVendors.tsx`
+Sample headers and 2 rows mirroring the Planning Pod format so users can download a working template.
 
 ## Out of scope
-
-- No changes to budget data model, RLS, CSV import, or `EventBudgetSection` table UI.
-- No changes to the top sticky "Event Budget" progress bar on other pages — only the event detail page bar is moved/restyled.
-
-## Files touched
-
-- `src/pages/admin/AdminTripDetail.tsx` — new tab, remove inline budget + cover bar prop
-- `src/components/admin/EventBudgetSection.tsx` — extend `onTotalsChange` with `paid`
-- `src/components/admin/EventBudgetBar.tsx` — new stacked bar component
+- No changes to the mapping/import/duplicate logic itself.
+- No changes to clients import (unless we later choose to pass an example there too).
+- Rating value isn't validated beyond what the existing numeric coercion does.
