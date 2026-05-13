@@ -240,15 +240,6 @@ const AdminVendors = () => {
   }, [vendors, vendorCategories]);
 
   const filterFields: FilterFieldConfig[] = useMemo(() => [
-    {
-      key: "vendor_type",
-      label: "Type",
-      type: "select",
-      options: [
-        { value: "service", label: "Service" },
-        { value: "location", label: "Location" },
-      ],
-    },
     ...(categoryOptions.length > 0 ? [{
       key: "category",
       label: "Category",
