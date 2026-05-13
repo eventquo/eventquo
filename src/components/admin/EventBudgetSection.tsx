@@ -82,6 +82,27 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
   const [targetDraft, setTargetDraft] = useState("");
   const [showCatManager, setShowCatManager] = useState(false);
   const [showCsvImport, setShowCsvImport] = useState(false);
+  const [showQuickVendor, setShowQuickVendor] = useState(false);
+  const [quickVendor, setQuickVendor] = useState({ name: "", category: "", vendor_type: "service" });
+  const [savingVendor, setSavingVendor] = useState(false);
+
+  const createQuickVendor = async () => {
+    if (!quickVendor.name.trim()) { toast.error("Vendor name is required"); return; }
+    setSavingVendor(true);
+    const { data, error } = await (supabase.from("vendors") as any).insert({
+      name: quickVendor.name.trim(),
+      category: quickVendor.category.trim() || null,
+      vendor_type: quickVendor.vendor_type,
+      org_id: orgId,
+    }).select("id, name, category, vendor_type").single();
+    setSavingVendor(false);
+    if (error || !data) { toast.error(`Failed: ${error?.message || "Unknown"}`); return; }
+    setVendors(prev => [...prev, data as Vendor].sort((a, b) => a.name.localeCompare(b.name)));
+    setForm(f => ({ ...f, vendor_id: data.id }));
+    setQuickVendor({ name: "", category: "", vendor_type: "service" });
+    setShowQuickVendor(false);
+    toast.success("Vendor added");
+  };
 
   const blank = {
     item_name: "",
@@ -507,6 +528,9 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
                       ))}
                     </SelectContent>
                   </Select>
+                  <Button type="button" size="icon" variant="outline" className="h-9 w-9 shrink-0" onClick={() => setShowQuickVendor(true)} title="Add new vendor">
+                    <Plus className="w-3.5 h-3.5" />
+                  </Button>
                   {form.vendor_id && (
                     <Button type="button" size="icon" variant="ghost" className="h-9 w-9 shrink-0" onClick={() => setForm({ ...form, vendor_id: "" })} title="Unlink">
                       <Unlink className="w-3.5 h-3.5" />
@@ -577,6 +601,42 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
         categories={categories}
         onChange={fetchAll}
       />
+
+      <Dialog open={showQuickVendor} onOpenChange={setShowQuickVendor}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Vendor</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 mt-2">
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Name *</label>
+              <Input value={quickVendor.name} onChange={(e) => setQuickVendor({ ...quickVendor, name: e.target.value })} autoFocus />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Category</label>
+                <Input value={quickVendor.category} onChange={(e) => setQuickVendor({ ...quickVendor, category: e.target.value })} placeholder="e.g. Catering" />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Type</label>
+                <Select value={quickVendor.vendor_type} onValueChange={(v) => setQuickVendor({ ...quickVendor, vendor_type: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="service">Service</SelectItem>
+                    <SelectItem value="location">Location</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setShowQuickVendor(false)} disabled={savingVendor}>Cancel</Button>
+              <Button onClick={createQuickVendor} disabled={savingVendor || !quickVendor.name.trim()}>
+                {savingVendor ? "Saving…" : "Add Vendor"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
