@@ -410,13 +410,6 @@ const AdminVendors = () => {
             </Link>
           </td>
         )}
-        {isCol("type") && (
-          <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
-            <Badge variant={v.vendor_type === "location" ? "default" : "secondary"} className="text-[10px] gap-1">
-              {v.vendor_type === "location" ? <><MapPin className="w-3 h-3" /> Location</> : <><HandHeart className="w-3 h-3" /> Service</>}
-            </Badge>
-          </td>
-        )}
         {isCol("category") && (
           <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
             {catConfig ? (
