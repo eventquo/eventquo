@@ -12,7 +12,11 @@ interface CsvImportDialogProps {
   onImported: () => void;
   table: "clients" | "vendors";
   title: string;
-  fieldMappings: { dbColumn: string; label: string; required?: boolean; selectOptions?: { value: string; label: string }[] }[];
+  fieldMappings: { dbColumn: string; label: string; required?: boolean; selectOptions?: { value: string; label: string }[]; aliases?: string[] }[];
+  /** Optional example CSV content shown in the upload step + downloadable as a template */
+  exampleCsv?: { headers: string[]; rows: string[][]; filename?: string };
+  /** Optional extra instructions shown in the upload step */
+  instructions?: string[];
   /** Optional tag config — when provided, shows a tag picker in the mapping step */
   tagConfig?: {
     /** Table that holds all tags, e.g. "tags" or "sa_tags" */
