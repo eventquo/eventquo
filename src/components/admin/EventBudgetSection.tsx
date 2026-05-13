@@ -274,8 +274,8 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
     <div>
       <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
         <h2 className="text-sm font-sans font-semibold tracking-widest uppercase text-foreground flex items-center gap-2">
-          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-accent/10">
-            <Wallet className="w-4 h-4 text-accent" />
+          <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10">
+            <Wallet className="w-4 h-4 text-primary" />
           </span>
           Event Budget
         </h2>
