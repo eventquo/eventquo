@@ -496,16 +496,6 @@ const AdminVendors = () => {
               {renderResizeHandle("name", 180)}
             </th>
           )}
-          {isCol("type") && (
-            <th
-              style={thStyle("type", 110)}
-              className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c => c.key === "type")?.sortable && "cursor-pointer hover:text-foreground select-none")}
-              onClick={() => handleHeaderSort("type")}
-            >
-              <span className="flex items-center gap-1.5 pr-2">Type {renderSortIcon("type")}</span>
-              {renderResizeHandle("type", 110)}
-            </th>
-          )}
           {isCol("category") && (
             <th
               style={thStyle("category", 140)}
