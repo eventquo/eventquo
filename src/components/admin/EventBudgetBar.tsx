@@ -21,24 +21,24 @@ const EventBudgetBar = ({ budget, spent, paid, title = "Event Budget" }: Props) 
   const overPct = isOver && safeBudget > 0 ? Math.min(((spent - safeBudget) / safeBudget) * 100, 100) : 0;
 
   return (
-    <div className="rounded-xl border bg-card p-4 sm:p-5">
-      <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
-        <div className="flex items-center gap-2">
-          <DollarSign className="w-4 h-4 text-primary" />
-          <span className="text-sm font-semibold text-foreground">{title}</span>
+    <div className="rounded-xl border bg-card p-5 sm:p-6">
+      <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
+        <div className="flex items-center gap-2.5">
+          <DollarSign className="w-5 h-5 text-primary" />
+          <span className="text-base sm:text-lg font-semibold text-foreground">{title}</span>
         </div>
-        <div className="text-sm font-semibold text-foreground">
-          {fmt(spent)} <span className="text-muted-foreground font-normal">of {fmt(safeBudget)}</span>
+        <div className="text-base sm:text-lg font-semibold text-foreground">
+          {fmt(spent)} <span className="text-muted-foreground font-normal text-sm sm:text-base">of {fmt(safeBudget)}</span>
         </div>
       </div>
 
-      <div className="w-full bg-muted rounded-full h-3 overflow-hidden flex">
+      <div className="w-full bg-muted rounded-full h-4 sm:h-5 overflow-hidden flex">
         <div
           className="h-full bg-primary transition-all"
           style={{ width: `${paidPct}%` }}
         />
         <div
-          className="h-full bg-primary/30 transition-all"
+          className="h-full bg-primary/60 transition-all"
           style={{ width: `${unpaidPct}%` }}
         />
         {isOver && (
@@ -49,19 +49,19 @@ const EventBudgetBar = ({ budget, spent, paid, title = "Event Budget" }: Props) 
         )}
       </div>
 
-      <div className="mt-3 flex items-center flex-wrap gap-x-4 gap-y-1 text-xs">
-        <div className="flex items-center gap-1.5">
-          <span className="inline-block w-2.5 h-2.5 rounded-sm bg-primary" />
+      <div className="mt-4 flex items-center flex-wrap gap-x-6 gap-y-2 text-sm sm:text-base">
+        <div className="flex items-center gap-2">
+          <span className="inline-block w-3.5 h-3.5 rounded-sm bg-primary" />
           <span className="text-muted-foreground">Paid</span>
           <span className="font-semibold text-foreground">{fmt(paid)}</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className="inline-block w-2.5 h-2.5 rounded-sm bg-primary/30" />
+        <div className="flex items-center gap-2">
+          <span className="inline-block w-3.5 h-3.5 rounded-sm bg-primary/60" />
           <span className="text-muted-foreground">Yet to pay</span>
           <span className="font-semibold text-foreground">{fmt(unpaid)}</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <span className={`inline-block w-2.5 h-2.5 rounded-sm ${isOver ? "bg-destructive" : "bg-muted-foreground/30"}`} />
+        <div className="flex items-center gap-2">
+          <span className={`inline-block w-3.5 h-3.5 rounded-sm ${isOver ? "bg-destructive" : "bg-muted-foreground/40"}`} />
           <span className="text-muted-foreground">{isOver ? "Over budget" : "Left"}</span>
           <span className={`font-semibold ${isOver ? "text-destructive" : "text-foreground"}`}>
             {fmt(remaining)}
