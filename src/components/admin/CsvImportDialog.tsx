@@ -662,6 +662,96 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
           </div>
         )}
 
+        {step === "categories" && categoryConfig && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 text-sm text-amber-600">
+              <AlertCircle className="w-4 h-4" />
+              <span className="font-medium">
+                {unknownCategories.length} new categor{unknownCategories.length === 1 ? "y" : "ies"} found
+              </span>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Pick an icon and color for each new category, or skip it (vendors with that category will be imported uncategorized).
+            </p>
+            <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+              {unknownCategories.map((cat, idx) => {
+                const update = (patch: Partial<typeof cat>) =>
+                  setUnknownCategories((prev) => prev.map((c, i) => (i === idx ? { ...c, ...patch } : c)));
+                return (
+                  <div
+                    key={cat.name}
+                    className={`border border-border rounded-md p-3 space-y-2.5 ${cat.skip ? "opacity-50" : ""}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="w-7 h-7 rounded-md flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: `${cat.color}20`, color: cat.color }}
+                        >
+                          <CategoryIcon name={cat.icon} />
+                        </span>
+                        <span className="text-sm font-medium text-foreground truncate">{cat.name}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => update({ skip: !cat.skip })}
+                        className="text-[11px] font-sans font-medium text-primary hover:underline shrink-0"
+                      >
+                        {cat.skip ? "Create instead" : "Skip"}
+                      </button>
+                    </div>
+                    {!cat.skip && (
+                      <>
+                        <div>
+                          <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-1">Icon</p>
+                          <div className="grid grid-cols-9 gap-1 max-h-24 overflow-y-auto p-0.5">
+                            {CATEGORY_ICONS.map((iconName) => (
+                              <button
+                                key={iconName}
+                                type="button"
+                                onClick={() => update({ icon: iconName })}
+                                className={`w-7 h-7 rounded-md flex items-center justify-center transition-all border ${
+                                  cat.icon === iconName
+                                    ? "border-primary bg-primary/10 text-primary"
+                                    : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
+                                }`}
+                              >
+                                <CategoryIcon name={iconName} />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-1">Color</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {CATEGORY_COLORS.map((c) => (
+                              <button
+                                key={c}
+                                type="button"
+                                onClick={() => update({ color: c })}
+                                className="w-6 h-6 rounded-full border-2 transition-all"
+                                style={{
+                                  backgroundColor: c,
+                                  borderColor: cat.color === c ? "hsl(var(--foreground))" : "transparent",
+                                  transform: cat.color === c ? "scale(1.15)" : "scale(1)",
+                                }}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" size="sm" onClick={() => setStep("map")}>Back</Button>
+              <Button size="sm" onClick={handleCategoriesContinue}>Continue</Button>
+            </div>
+          </div>
+        )}
+
         {step === "duplicates" && (
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-sm text-amber-600">
