@@ -784,17 +784,6 @@ const AdminVendors = () => {
             ) : (
               <Input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
             )}
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Vendor Type</label>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => setForm({ ...form, vendor_type: "service" })} className={`flex-1 px-3 py-2 text-sm rounded-md border transition-colors ${form.vendor_type === "service" ? "bg-accent text-accent-foreground border-accent" : "bg-background text-muted-foreground border-border"}`}>
-                  <HandHeart className="w-3.5 h-3.5 inline mr-1.5" />Service
-                </button>
-                <button type="button" onClick={() => setForm({ ...form, vendor_type: "location" })} className={`flex-1 px-3 py-2 text-sm rounded-md border transition-colors ${form.vendor_type === "location" ? "bg-accent text-accent-foreground border-accent" : "bg-background text-muted-foreground border-border"}`}>
-                  <MapPin className="w-3.5 h-3.5 inline mr-1.5" />Location
-                </button>
-              </div>
-            </div>
             <Input type="email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             <Input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             <Input placeholder="Website" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
