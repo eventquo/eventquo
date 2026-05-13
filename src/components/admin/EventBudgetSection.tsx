@@ -667,42 +667,6 @@ const CategoryManager = ({
         </div>
       </DialogContent>
     </Dialog>
-
-    <Dialog open={showQuickVendor} onOpenChange={setShowQuickVendor}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Add Vendor</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3 mt-2">
-          <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Name *</label>
-            <Input value={quickVendor.name} onChange={(e) => setQuickVendor({ ...quickVendor, name: e.target.value })} autoFocus />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Category</label>
-              <Input value={quickVendor.category} onChange={(e) => setQuickVendor({ ...quickVendor, category: e.target.value })} placeholder="e.g. Catering" />
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Type</label>
-              <Select value={quickVendor.vendor_type} onValueChange={(v) => setQuickVendor({ ...quickVendor, vendor_type: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="service">Service</SelectItem>
-                  <SelectItem value="location">Location</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => setShowQuickVendor(false)} disabled={savingVendor}>Cancel</Button>
-            <Button onClick={createQuickVendor} disabled={savingVendor || !quickVendor.name.trim()}>
-              {savingVendor ? "Saving…" : "Add Vendor"}
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 };
 
