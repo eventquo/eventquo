@@ -692,7 +692,7 @@ const AdminTripDetail = () => {
   };
 
 
-  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek" | "sessions" | "tech_rider" | "music" | "emcee" | "cues" | "cloud_files">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek" | "sessions" | "tech_rider" | "music" | "emcee" | "cues" | "cloud_files" | "budget">("details");
   const [hasStorageConnection, setHasStorageConnection] = useState(false);
 
   // Check if any storage integration is connected
