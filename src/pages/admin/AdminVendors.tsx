@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Link, useSearchParams } from "react-router-dom";
-import { Plus, Search, Trash2, Star, Upload, MapPin, HandHeart, Filter, Users, Building2, Check, ArrowUp, ArrowDown, Package, ChevronDown, ChevronRight } from "lucide-react";
+import { Plus, Search, Trash2, Star, Upload, Filter, Users, Building2, Check, ArrowUp, ArrowDown, Package, ChevronDown, ChevronRight } from "lucide-react";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
 import VendorsAnalytics from "@/components/admin/analytics/VendorsAnalytics";
 import VendorsActivity from "@/components/admin/activity/VendorsActivity";
@@ -24,7 +24,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
-import { Badge } from "@/components/ui/badge";
+
 import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
 import BulkActionBar from "@/components/admin/BulkActionBar";
 import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths } from "@/components/admin/TableViewSettings";
@@ -69,7 +69,6 @@ const LucideIcon = ({ name, ...props }: { name: string; className?: string; styl
 
 const ALL_COLUMNS: ColumnDef[] = [
   { key: "name", label: "Name", defaultVisible: true, sortable: true },
-  { key: "type", label: "Type", defaultVisible: true, sortable: true },
   { key: "category", label: "Category", defaultVisible: true, sortable: true },
   { key: "email", label: "Email", defaultVisible: true, sortable: true },
   { key: "phone", label: "Phone", defaultVisible: true, sortable: false },
@@ -79,7 +78,6 @@ const ALL_COLUMNS: ColumnDef[] = [
 ];
 
 const GROUP_BY_OPTIONS: GroupByOption[] = [
-  { key: "vendor_type", label: "Type" },
   { key: "category", label: "Category" },
   { key: "has_portal_access", label: "Portal Access" },
 ];
@@ -242,15 +240,6 @@ const AdminVendors = () => {
   }, [vendors, vendorCategories]);
 
   const filterFields: FilterFieldConfig[] = useMemo(() => [
-    {
-      key: "vendor_type",
-      label: "Type",
-      type: "select",
-      options: [
-        { value: "service", label: "Service" },
-        { value: "location", label: "Location" },
-      ],
-    },
     ...(categoryOptions.length > 0 ? [{
       key: "category",
       label: "Category",
@@ -285,7 +274,6 @@ const AdminVendors = () => {
           (v.category || "").toLowerCase().includes(q);
         if (!matchesSearch) return false;
       }
-      if (filters.vendor_type && v.vendor_type !== filters.vendor_type) return false;
       if (filters.category && v.category !== filters.category) return false;
       if (filters.name && !v.name.toLowerCase().includes(filters.name.toLowerCase())) return false;
       if (filters.email && !(v.email?.toLowerCase().includes(filters.email.toLowerCase()))) return false;
@@ -309,7 +297,6 @@ const AdminVendors = () => {
         let aVal: any, bVal: any;
         switch (sort.key) {
           case "name": aVal = a.name.toLowerCase(); bVal = b.name.toLowerCase(); break;
-          case "type": aVal = a.vendor_type; bVal = b.vendor_type; break;
           case "category": aVal = (a.category || "").toLowerCase(); bVal = (b.category || "").toLowerCase(); break;
           case "email": aVal = (a.email || "").toLowerCase(); bVal = (b.email || "").toLowerCase(); break;
           case "address": aVal = (a.address || "").toLowerCase(); bVal = (b.address || "").toLowerCase(); break;
@@ -329,7 +316,6 @@ const AdminVendors = () => {
   // Grouping
   const getGroupValue = (v: Vendor, key: string): string => {
     switch (key) {
-      case "vendor_type": return v.vendor_type === "location" ? "Location" : "Service";
       case "category": return v.category || "Uncategorized";
       case "has_portal_access": return v.has_portal_access ? "Portal Access" : "No Portal Access";
       default: return "Other";
@@ -424,13 +410,6 @@ const AdminVendors = () => {
             </Link>
           </td>
         )}
-        {isCol("type") && (
-          <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
-            <Badge variant={v.vendor_type === "location" ? "default" : "secondary"} className="text-[10px] gap-1">
-              {v.vendor_type === "location" ? <><MapPin className="w-3 h-3" /> Location</> : <><HandHeart className="w-3 h-3" /> Service</>}
-            </Badge>
-          </td>
-        )}
         {isCol("category") && (
           <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
             {catConfig ? (
@@ -515,16 +494,6 @@ const AdminVendors = () => {
             >
               <span className="flex items-center gap-1.5 pr-2">Name {renderSortIcon("name")}</span>
               {renderResizeHandle("name", 180)}
-            </th>
-          )}
-          {isCol("type") && (
-            <th
-              style={thStyle("type", 110)}
-              className={cn("text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell overflow-hidden", ALL_COLUMNS.find(c => c.key === "type")?.sortable && "cursor-pointer hover:text-foreground select-none")}
-              onClick={() => handleHeaderSort("type")}
-            >
-              <span className="flex items-center gap-1.5 pr-2">Type {renderSortIcon("type")}</span>
-              {renderResizeHandle("type", 110)}
             </th>
           )}
           {isCol("category") && (
@@ -641,10 +610,10 @@ const AdminVendors = () => {
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
           { label: "Total Vendors", value: vendors.length, icon: Users, filterKey: null, filterVal: null, iconBg: "bg-icon-sky", iconColor: "text-primary" },
-          { label: "Services", value: vendors.filter(v => v.vendor_type === "service").length, icon: HandHeart, filterKey: "vendor_type", filterVal: "service", iconBg: "bg-icon-rose", iconColor: "text-primary" },
-          { label: "Locations", value: vendors.filter(v => v.vendor_type === "location").length, icon: Building2, filterKey: "vendor_type", filterVal: "location", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+          { label: "Categories", value: new Set(vendors.map(v => v.category).filter(Boolean)).size, icon: Package, filterKey: null, filterVal: null, iconBg: "bg-icon-rose", iconColor: "text-primary" },
+          { label: "Portal Access", value: vendors.filter(v => v.has_portal_access).length, icon: Building2, filterKey: "has_portal_access", filterVal: "true", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
         ].map((stat) => {
-          const isActive = stat.filterKey ? filters[stat.filterKey] === stat.filterVal : !filters.vendor_type;
+          const isActive = stat.filterKey ? filters[stat.filterKey] === stat.filterVal : Object.keys(filters).length === 0;
           return (
             <button
               key={stat.label}
@@ -701,11 +670,6 @@ const AdminVendors = () => {
       {activeFilterCount > 0 && (
         <div className="flex items-center gap-2 mb-3 flex-wrap">
           <span className="text-xs text-muted-foreground font-sans">Active filters:</span>
-          {filters.vendor_type && (
-            <span className="px-2 py-0.5 text-[10px] font-sans font-semibold tracking-widest uppercase bg-accent/10 text-accent border border-accent/20 rounded-full">
-              Type: {filters.vendor_type}
-            </span>
-          )}
           {filters.category && (
             <span className="px-2 py-0.5 text-[10px] font-sans font-semibold bg-accent/10 text-accent border border-accent/20 rounded-full">
               Category: {filters.category}
@@ -780,7 +744,7 @@ const AdminVendors = () => {
         tagConfig={{ table: "vendor_tags", fkColumn: "vendor_id" }}
         csvData={selectedVendors.map(v => ({
           "Name": v.name, "Category": v.category || "", "Email": v.email || "",
-          "Phone": v.phone || "", "Address": v.address || "", "Type": v.vendor_type,
+          "Phone": v.phone || "", "Address": v.address || "",
           "Rating": v.google_rating?.toString() || "", "Notes": v.notes || "",
         }))}
         csvFilename="vendors-export.csv"
@@ -820,17 +784,6 @@ const AdminVendors = () => {
             ) : (
               <Input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
             )}
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Vendor Type</label>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => setForm({ ...form, vendor_type: "service" })} className={`flex-1 px-3 py-2 text-sm rounded-md border transition-colors ${form.vendor_type === "service" ? "bg-accent text-accent-foreground border-accent" : "bg-background text-muted-foreground border-border"}`}>
-                  <HandHeart className="w-3.5 h-3.5 inline mr-1.5" />Service
-                </button>
-                <button type="button" onClick={() => setForm({ ...form, vendor_type: "location" })} className={`flex-1 px-3 py-2 text-sm rounded-md border transition-colors ${form.vendor_type === "location" ? "bg-accent text-accent-foreground border-accent" : "bg-background text-muted-foreground border-border"}`}>
-                  <MapPin className="w-3.5 h-3.5 inline mr-1.5" />Location
-                </button>
-              </div>
-            </div>
             <Input type="email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             <Input placeholder="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
             <Input placeholder="Website" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
@@ -891,6 +844,22 @@ const AdminVendors = () => {
           createExtras: async () => {
             const { data } = await supabase.rpc("get_user_org_id");
             return { org_id: data as string, color: "#6b7280" };
+          },
+        }}
+        categoryConfig={{
+          field: "category",
+          existing: vendorCategories.map(c => c.name),
+          onCreateCategories: async (cats) => {
+            if (!orgId || cats.length === 0) return;
+            const rows = cats.map((c, i) => ({
+              org_id: orgId,
+              name: c.name,
+              icon: c.icon,
+              color: c.color,
+              sort_order: vendorCategories.length + i,
+            }));
+            await (supabase.from("vendor_categories" as any).insert(rows as any) as any);
+            await fetchVendors();
           },
         }}
       />

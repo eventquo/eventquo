@@ -2,9 +2,30 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Upload, FileText, AlertCircle, CheckCircle2, X, Plus, Loader2 } from "lucide-react";
+import { Upload, FileText, AlertCircle, CheckCircle2, X, Plus, Loader2, Package, icons as LucideIcons } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+
+const CATEGORY_ICONS = [
+  "package", "calendar", "heart", "party-popper", "cake", "music", "camera", "mic",
+  "sparkles", "gem", "wine", "gift", "star", "crown", "flower-2", "palette",
+  "tent", "building-2", "trees", "mountain", "umbrella", "wand-2", "glasses",
+  "utensils", "car", "plane", "hotel", "scissors", "video", "printer",
+  "shirt", "headphones", "lamp", "armchair", "store", "truck", "hand-heart", "map-pin",
+];
+
+const CATEGORY_COLORS = [
+  "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6",
+  "#06b6d4", "#3b82f6", "#6366f1", "#8b5cf6", "#ec4899",
+  "#c9a96e", "#6b7280",
+];
+
+const CategoryIcon = ({ name }: { name: string }) => {
+  const pascal = name.split("-").map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join("");
+  const Comp = (LucideIcons as any)[pascal];
+  if (!Comp) return <Package className="w-4 h-4" />;
+  return <Comp className="w-4 h-4" />;
+};
 
 interface CsvImportDialogProps {
   open: boolean;
@@ -17,6 +38,15 @@ interface CsvImportDialogProps {
   exampleCsv?: { headers: string[]; rows: string[][]; filename?: string };
   /** Optional extra instructions shown in the upload step */
   instructions?: string[];
+  /** Optional category resolver — when provided, prompts the user to create unknown category values with icon + color before import */
+  categoryConfig?: {
+    /** dbColumn the category lives in (e.g. "category") */
+    field: string;
+    /** Names of existing categories (case-insensitive comparison) */
+    existing: string[];
+    /** Called with new categories to create before import proceeds */
+    onCreateCategories: (cats: { name: string; icon: string; color: string }[]) => Promise<void>;
+  };
   /** Optional tag config — when provided, shows a tag picker in the mapping step */
   tagConfig?: {
     /** Table that holds all tags, e.g. "tags" or "sa_tags" */
@@ -70,8 +100,8 @@ interface TagOption {
   color: string;
 }
 
-const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMappings, tagConfig, exampleCsv, instructions }: CsvImportDialogProps) => {
-  const [step, setStep] = useState<"upload" | "map" | "duplicates" | "importing" | "done">("upload");
+const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMappings, tagConfig, exampleCsv, instructions, categoryConfig }: CsvImportDialogProps) => {
+  const [step, setStep] = useState<"upload" | "map" | "categories" | "duplicates" | "importing" | "done">("upload");
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [csvRows, setCsvRows] = useState<string[][]>([]);
   const [mappings, setMappings] = useState<Record<string, string>>({});
@@ -79,6 +109,8 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   const [useStatic, setUseStatic] = useState<Record<string, boolean>>({});
   const [results, setResults] = useState({ success: 0, failed: 0, updated: 0 });
   const [failedRows, setFailedRows] = useState<{ row: Record<string, any>; reason: string }[]>([]);
+  // Unknown category review
+  const [unknownCategories, setUnknownCategories] = useState<{ name: string; icon: string; color: string; skip: boolean }[]>([]);
   // Duplicate detection state
   const [duplicateEmails, setDuplicateEmails] = useState<string[]>([]);
   const [duplicateAction, setDuplicateAction] = useState<"skip" | "update">("skip");
@@ -120,6 +152,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     setDuplicateAction("skip");
     setPreparedRows([]);
     setExistingByEmail({});
+    setUnknownCategories([]);
   };
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -233,10 +266,29 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
     setPreparedRows(validRows);
     setFailedRows(skippedRequired);
 
+    // Check for unknown categories first
+    if (categoryConfig) {
+      const used = new Set<string>();
+      for (const r of validRows) {
+        const v = (r[categoryConfig.field] as string)?.trim();
+        if (v) used.add(v);
+      }
+      const existingLower = new Set(categoryConfig.existing.map((c) => c.toLowerCase()));
+      const unknown = Array.from(used).filter((c) => !existingLower.has(c.toLowerCase()));
+      if (unknown.length > 0) {
+        setUnknownCategories(unknown.map((name) => ({ name, icon: "package", color: "#6b7280", skip: false })));
+        setStep("categories");
+        return;
+      }
+    }
+
+    await checkDuplicatesAndProceed(validRows);
+  };
+
+  const checkDuplicatesAndProceed = async (validRows: Record<string, any>[]) => {
     // Check for duplicates by email
     const emailsInCsv = validRows.map((r) => (r.email as string)?.toLowerCase()).filter(Boolean);
     if (emailsInCsv.length > 0) {
-      // Fetch existing emails from the table
       const { data: existing } = await (supabase.from(table) as any)
         .select("id, email")
         .in("email", emailsInCsv);
@@ -256,6 +308,38 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
 
     // No duplicates — proceed directly
     await proceedImport(validRows, {});
+  };
+
+  const handleCategoriesContinue = async () => {
+    if (!categoryConfig) {
+      await checkDuplicatesAndProceed(preparedRows);
+      return;
+    }
+    const toCreate = unknownCategories.filter((c) => !c.skip).map(({ name, icon, color }) => ({ name, icon, color }));
+    const skipNames = new Set(unknownCategories.filter((c) => c.skip).map((c) => c.name.toLowerCase()));
+
+    // Strip skipped categories from the rows
+    const cleaned = preparedRows.map((r) => {
+      const v = (r[categoryConfig.field] as string)?.trim();
+      if (v && skipNames.has(v.toLowerCase())) {
+        const next = { ...r };
+        delete next[categoryConfig.field];
+        return next;
+      }
+      return r;
+    });
+
+    if (toCreate.length > 0) {
+      try {
+        await categoryConfig.onCreateCategories(toCreate);
+      } catch (err: any) {
+        toast.error("Failed to create categories: " + (err?.message || "Unknown error"));
+        return;
+      }
+    }
+
+    setPreparedRows(cleaned);
+    await checkDuplicatesAndProceed(cleaned);
   };
 
   const proceedImport = async (
@@ -595,6 +679,96 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
             <div className="flex gap-2 justify-end">
               <Button variant="outline" size="sm" onClick={() => { reset(); }}>Cancel</Button>
               <Button size="sm" onClick={handleImport}>Import {csvRows.length} Rows</Button>
+            </div>
+          </div>
+        )}
+
+        {step === "categories" && categoryConfig && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 text-sm text-amber-600">
+              <AlertCircle className="w-4 h-4" />
+              <span className="font-medium">
+                {unknownCategories.length} new categor{unknownCategories.length === 1 ? "y" : "ies"} found
+              </span>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Pick an icon and color for each new category, or skip it (vendors with that category will be imported uncategorized).
+            </p>
+            <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+              {unknownCategories.map((cat, idx) => {
+                const update = (patch: Partial<typeof cat>) =>
+                  setUnknownCategories((prev) => prev.map((c, i) => (i === idx ? { ...c, ...patch } : c)));
+                return (
+                  <div
+                    key={cat.name}
+                    className={`border border-border rounded-md p-3 space-y-2.5 ${cat.skip ? "opacity-50" : ""}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="w-7 h-7 rounded-md flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: `${cat.color}20`, color: cat.color }}
+                        >
+                          <CategoryIcon name={cat.icon} />
+                        </span>
+                        <span className="text-sm font-medium text-foreground truncate">{cat.name}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => update({ skip: !cat.skip })}
+                        className="text-[11px] font-sans font-medium text-primary hover:underline shrink-0"
+                      >
+                        {cat.skip ? "Create instead" : "Skip"}
+                      </button>
+                    </div>
+                    {!cat.skip && (
+                      <>
+                        <div>
+                          <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-1">Icon</p>
+                          <div className="grid grid-cols-9 gap-1 max-h-24 overflow-y-auto p-0.5">
+                            {CATEGORY_ICONS.map((iconName) => (
+                              <button
+                                key={iconName}
+                                type="button"
+                                onClick={() => update({ icon: iconName })}
+                                className={`w-7 h-7 rounded-md flex items-center justify-center transition-all border ${
+                                  cat.icon === iconName
+                                    ? "border-primary bg-primary/10 text-primary"
+                                    : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
+                                }`}
+                              >
+                                <CategoryIcon name={iconName} />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-1">Color</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {CATEGORY_COLORS.map((c) => (
+                              <button
+                                key={c}
+                                type="button"
+                                onClick={() => update({ color: c })}
+                                className="w-6 h-6 rounded-full border-2 transition-all"
+                                style={{
+                                  backgroundColor: c,
+                                  borderColor: cat.color === c ? "hsl(var(--foreground))" : "transparent",
+                                  transform: cat.color === c ? "scale(1.15)" : "scale(1)",
+                                }}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" size="sm" onClick={() => setStep("map")}>Back</Button>
+              <Button size="sm" onClick={handleCategoriesContinue}>Continue</Button>
             </div>
           </div>
         )}
