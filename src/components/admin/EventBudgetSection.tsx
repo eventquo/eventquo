@@ -446,7 +446,7 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
                 <p className="text-muted-foreground">Actual</p>
                 <p className="text-base font-semibold text-foreground">{fmt(totals.actual)}</p>
                 {totals.estimated > 0 && (
-                  <p className={`text-[10px] mt-0.5 ${totals.actual > totals.estimated ? 'text-destructive' : 'text-accent'}`}>
+                  <p className={`text-[10px] mt-0.5 ${totals.actual > totals.estimated ? 'text-destructive' : 'text-action'}`}>
                     {totals.actual > totals.estimated
                       ? `${fmt(totals.actual - totals.estimated)} over`
                       : `${fmt(totals.estimated - totals.actual)} under`}
@@ -455,11 +455,11 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
               </div>
               <div>
                 <p className="text-muted-foreground">Paid</p>
-                <p className="text-base font-semibold text-accent">{fmt(totals.paid)}</p>
+                <p className="text-base font-semibold text-action">{fmt(totals.paid)}</p>
               </div>
               <div>
                 <p className="text-muted-foreground">Balance</p>
-                <p className={`text-base font-semibold ${totals.balance <= 0 ? 'text-accent' : 'text-foreground'}`}>{fmt(totals.balance)}</p>
+                <p className={`text-base font-semibold ${totals.balance <= 0 ? 'text-action' : 'text-foreground'}`}>{fmt(totals.balance)}</p>
               </div>
             </div>
           </div>
