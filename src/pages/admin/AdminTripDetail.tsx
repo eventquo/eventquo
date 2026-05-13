@@ -166,6 +166,7 @@ const AdminTripDetail = () => {
   const [uploadingFile, setUploadingFile] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [eventBudgetTotal, setEventBudgetTotal] = useState(0);
+  const [eventBudgetPaid, setEventBudgetPaid] = useState(0);
   const [eventVendorCount, setEventVendorCount] = useState(0);
   const [orgFees, setOrgFees] = useState<{ tax_rate: number; management_fee_rate: number } | null>(null);
   const [mgmtFeeData, setMgmtFeeData] = useState<{ totalFee: number; itemCount: number; items: { id: string; title: string; cost: number; fee: number; category: string }[] } | null>(null);
