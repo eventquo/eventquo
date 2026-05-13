@@ -59,7 +59,7 @@ interface PaymentSummary {
 interface Props {
   tripId: string;
   onVendorsChange?: () => void;
-  onTotalsChange?: (total: number, count: number, paid: number) => void;
+  onTotalsChange?: (total: number, count: number, paid: number, estimated: number) => void;
 }
 
 const UNCATEGORIZED = "Uncategorized";
