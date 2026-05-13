@@ -79,8 +79,8 @@ interface TagOption {
   color: string;
 }
 
-const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMappings, tagConfig, exampleCsv, instructions }: CsvImportDialogProps) => {
-  const [step, setStep] = useState<"upload" | "map" | "duplicates" | "importing" | "done">("upload");
+const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMappings, tagConfig, exampleCsv, instructions, categoryConfig }: CsvImportDialogProps) => {
+  const [step, setStep] = useState<"upload" | "map" | "categories" | "duplicates" | "importing" | "done">("upload");
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [csvRows, setCsvRows] = useState<string[][]>([]);
   const [mappings, setMappings] = useState<Record<string, string>>({});
@@ -88,6 +88,8 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
   const [useStatic, setUseStatic] = useState<Record<string, boolean>>({});
   const [results, setResults] = useState({ success: 0, failed: 0, updated: 0 });
   const [failedRows, setFailedRows] = useState<{ row: Record<string, any>; reason: string }[]>([]);
+  // Unknown category review
+  const [unknownCategories, setUnknownCategories] = useState<{ name: string; icon: string; color: string; skip: boolean }[]>([]);
   // Duplicate detection state
   const [duplicateEmails, setDuplicateEmails] = useState<string[]>([]);
   const [duplicateAction, setDuplicateAction] = useState<"skip" | "update">("skip");
