@@ -9,11 +9,12 @@ import {
   ResponsiveDialogHeader as DialogHeader,
   ResponsiveDialogTitle as DialogTitle,
 } from "@/components/ui/responsive-dialog";
-import { Plus, Trash2, Pencil, Wallet, Tag, ChevronDown, ChevronRight, Link2, Unlink, Settings2 } from "lucide-react";
+import { Plus, Trash2, Pencil, Wallet, Tag, ChevronDown, ChevronRight, Link2, Unlink, Settings2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { useOrgId } from "@/hooks/useOrgId";
 import VendorPaymentsManager from "./VendorPaymentsManager";
+import BudgetCsvImportDialog from "./BudgetCsvImportDialog";
 
 interface Vendor {
   id: string;
@@ -80,6 +81,7 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
   const [editingTargetFor, setEditingTargetFor] = useState<string | null>(null);
   const [targetDraft, setTargetDraft] = useState("");
   const [showCatManager, setShowCatManager] = useState(false);
+  const [showCsvImport, setShowCsvImport] = useState(false);
 
   const blank = {
     item_name: "",
@@ -277,11 +279,23 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
           <Button size="sm" variant="ghost" onClick={() => setShowCatManager(true)} className="gap-1.5 text-xs">
             <Settings2 className="w-3.5 h-3.5" /> Categories
           </Button>
+          <Button size="sm" variant="ghost" onClick={() => setShowCsvImport(true)} className="gap-1.5 text-xs">
+            <Upload className="w-3.5 h-3.5" /> Import CSV
+          </Button>
           <Button size="sm" variant="ghost" onClick={() => openAdd()} className="gap-1.5 text-xs">
             <Plus className="w-3.5 h-3.5" /> Add Item
           </Button>
         </div>
       </div>
+
+      <BudgetCsvImportDialog
+        open={showCsvImport}
+        onOpenChange={setShowCsvImport}
+        onImported={() => { fetchAll(); onVendorsChange?.(); }}
+        tripId={tripId}
+        categories={categories}
+        vendors={vendors}
+      />
 
       {items.length === 0 ? (
         <div className="border border-dashed border-border rounded-xl p-10 text-center">
