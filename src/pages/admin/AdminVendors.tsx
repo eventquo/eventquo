@@ -24,7 +24,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
-import { Badge } from "@/components/ui/badge";
+
 import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
 import BulkActionBar from "@/components/admin/BulkActionBar";
 import TableViewSettings, { ColumnDef, GroupByOption, SortConfig, ColumnWidths } from "@/components/admin/TableViewSettings";
