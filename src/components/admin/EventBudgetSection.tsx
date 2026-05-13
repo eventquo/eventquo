@@ -9,11 +9,12 @@ import {
   ResponsiveDialogHeader as DialogHeader,
   ResponsiveDialogTitle as DialogTitle,
 } from "@/components/ui/responsive-dialog";
-import { Plus, Trash2, Pencil, Wallet, Tag, ChevronDown, ChevronRight, Link2, Unlink, Settings2 } from "lucide-react";
+import { Plus, Trash2, Pencil, Wallet, Tag, ChevronDown, ChevronRight, Link2, Unlink, Settings2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { useOrgId } from "@/hooks/useOrgId";
 import VendorPaymentsManager from "./VendorPaymentsManager";
+import BudgetCsvImportDialog from "./BudgetCsvImportDialog";
 
 interface Vendor {
   id: string;
