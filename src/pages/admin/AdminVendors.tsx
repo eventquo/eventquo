@@ -744,7 +744,7 @@ const AdminVendors = () => {
         tagConfig={{ table: "vendor_tags", fkColumn: "vendor_id" }}
         csvData={selectedVendors.map(v => ({
           "Name": v.name, "Category": v.category || "", "Email": v.email || "",
-          "Phone": v.phone || "", "Address": v.address || "", "Type": v.vendor_type,
+          "Phone": v.phone || "", "Address": v.address || "",
           "Rating": v.google_rating?.toString() || "", "Notes": v.notes || "",
         }))}
         csvFilename="vendors-export.csv"
