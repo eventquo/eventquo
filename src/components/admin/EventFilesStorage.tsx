@@ -854,6 +854,14 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
                   <FolderOpen className="w-10 h-10 text-amber-500 mb-2" />
                   <span className="text-xs font-medium text-foreground text-center line-clamp-2">{folder.name}</span>
                 </button>
+                <div className="absolute bottom-1 left-1 right-1 flex items-center justify-between px-1">
+                  <span className="text-[9px] text-muted-foreground" title="All visible">All</span>
+                  <Switch
+                    checked={visibleIds.has(folder.id)}
+                    onCheckedChange={(v) => handleVisibilityToggle({ id: folder.id, name: folder.name, mimeType: "application/vnd.google-apps.folder" }, v)}
+                    className="scale-75"
+                  />
+                </div>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 p-1 hover:bg-muted rounded transition-opacity"><MoreHorizontal className="w-3 h-3" /></button>
