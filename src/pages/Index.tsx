@@ -21,16 +21,36 @@ const features = [
 const tierData = [
   {
     key: "package_one" as const,
-    features: ["Up to 5 active events", "50 contacts", "Basic itinerary builder", "Email support"],
+    features: [
+      "Up to 3 active projects",
+      "1 team seat",
+      "Client portal & to-do lists",
+      "Booking links & payments",
+      "Email sync (Gmail/IMAP)",
+    ],
   },
   {
     key: "package_two" as const,
     popular: true,
-    features: ["Up to 25 active events", "500 contacts", "Client portal", "Payment tracking", "Priority support"],
+    features: [
+      "Unlimited active projects",
+      "3 team seats",
+      "CAD Seating Planner & Floorplans",
+      "Vendor Portals & Ratings",
+      "Omnichannel Inbox (SMS & Dialer)",
+      "Design Approvals",
+    ],
   },
   {
     key: "package_three" as const,
-    features: ["Unlimited events & contacts", "Advanced analytics", "White-label options", "Dedicated support"],
+    features: [
+      "Unlimited projects · 10 team seats",
+      "Task Flow Automations",
+      "Advanced Analytics in every module",
+      "Custom branding & domain (white-label)",
+      "Staff Portals & Scheduling",
+      "Mass email outreach",
+    ],
   },
 ];
 
