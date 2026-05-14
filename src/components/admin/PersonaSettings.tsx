@@ -81,32 +81,11 @@ const PersonaSettings = () => {
       toast.error("Could not update module. Please try again.");
       return;
     }
-
-    const sidebarKey = MODULE_SIDEBAR_KEYS[key];
-    const nextModules = enabled
-      ? Array.from(new Set([...config.modules, key]))
-      : config.modules.filter((moduleKey) => moduleKey !== key);
-    const nextSidebar = sidebarKey
-      ? enabled
-        ? Array.from(new Set([...config.sidebar, sidebarKey]))
-        : config.sidebar.filter((item) => item !== sidebarKey)
-      : config.sidebar;
-
-    const didSave = await saveCustomConfig({
-      modules: nextModules,
-      eventTabs: config.eventTabs,
-      sidebar: nextSidebar,
-      hiddenCards: config.hiddenCards,
-    });
-
-    if (!didSave) {
-      await toggleModule(key, !enabled);
-      toast.error("Could not save QuoMode changes. Please try again.");
-      return;
-    }
-
+    // Intentionally do NOT call saveCustomConfig — module on/off is persisted
+    // independently in org_modules and must not flip the persona to "Custom".
+    // The selected QuoMode preset stays intact.
     toast.success(enabled ? `${MODULE_META[key].label} enabled` : `${MODULE_META[key].label} disabled`);
-  }, [config.eventTabs, config.hiddenCards, config.modules, config.sidebar, saveCustomConfig, toggleModule]);
+  }, [toggleModule]);
 
   if (loading) {
     return (
