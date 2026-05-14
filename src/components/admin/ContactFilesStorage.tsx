@@ -15,6 +15,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useFileVisibility } from "@/hooks/useFileVisibility";
+import CreateDriveDocumentDialog from "@/components/admin/CreateDriveDocumentDialog";
 
 type StorageProvider = "google_drive" | "dropbox" | null;
 
