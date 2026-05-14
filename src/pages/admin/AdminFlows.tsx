@@ -172,7 +172,11 @@ const AdminFlows = () => {
   );
 
   return (
-    <UpgradeGate minTier="package_two" featureName="Task Flows">
+    <UpgradeGate
+      minTier="package_three"
+      featureName="Task Flow Automations"
+      upgradeMessage="Unlock Business Tier to put your agency on autopilot — Triggers, conditional logic, and auto-reminders that close more bookings while you sleep."
+    >
     <div>
       <AdminPageHeader
         title="Task Flows"
