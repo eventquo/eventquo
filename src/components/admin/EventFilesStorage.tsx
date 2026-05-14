@@ -1,11 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import {
   Loader2, FolderOpen, FileText, Download, Upload, ArrowLeft,
   FolderPlus, File, Image, FileSpreadsheet, FileVideo, FileAudio,
-  Trash2, MoreHorizontal, Plus,
+  Trash2, MoreHorizontal, Plus, LayoutGrid, List as ListIcon, ArrowUpDown, Eye,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,7 @@ import { format, parseISO } from "date-fns";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useFileVisibility } from "@/hooks/useFileVisibility";
 
 type StorageProvider = "google_drive" | "dropbox" | null;
 
@@ -88,6 +90,23 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
   const [creatingSubfolder, setCreatingSubfolder] = useState(false);
   const [newSubfolderName, setNewSubfolderName] = useState("");
   const [showNewSubfolder, setShowNewSubfolder] = useState(false);
+  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [sortBy, setSortBy] = useState<"name" | "modified" | "size">("name");
+
+  const visibilityScope = orgId ? { kind: "trip" as const, tripId, orgId } : null;
+  const { visibleIds, toggle: toggleVisibility } = useFileVisibility(visibilityScope, provider);
+
+  const sortedFiles = useMemo(() => {
+    const arr = [...files];
+    arr.sort((a, b) => {
+      if (sortBy === "name") return a.name.localeCompare(b.name);
+      if (sortBy === "size") return (b.size || 0) - (a.size || 0);
+      const ta = a.modifiedTime ? new Date(a.modifiedTime).getTime() : 0;
+      const tb = b.modifiedTime ? new Date(b.modifiedTime).getTime() : 0;
+      return tb - ta;
+    });
+    return arr;
+  }, [files, sortBy]);
 
   const proxyFn = provider === "dropbox" ? "dropbox-proxy" : "google-drive-proxy";
   const providerLabel = provider === "dropbox" ? "Dropbox" : "Google Drive";
@@ -347,6 +366,31 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-1.5">
+                <ArrowUpDown className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Sort: {sortBy === "name" ? "Name" : sortBy === "modified" ? "Modified" : "Size"}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => setSortBy("name")}>Name</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setSortBy("modified")}>Modified</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setSortBy("size")}>Size</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <div className="inline-flex rounded-md border border-border overflow-hidden">
+            <button
+              onClick={() => setViewMode("list")}
+              className={cn("p-1.5 transition-colors", viewMode === "list" ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50")}
+              aria-label="List view"
+            ><ListIcon className="w-3.5 h-3.5" /></button>
+            <button
+              onClick={() => setViewMode("grid")}
+              className={cn("p-1.5 transition-colors border-l border-border", viewMode === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50")}
+              aria-label="Grid view"
+            ><LayoutGrid className="w-3.5 h-3.5" /></button>
+          </div>
           <Button variant="outline" size="sm" onClick={() => setShowNewSubfolder(!showNewSubfolder)} className="gap-1.5">
             <FolderPlus className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">New Folder</span>
@@ -379,7 +423,7 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
 
       {loadingContents ? (
         <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-      ) : (
+      ) : viewMode === "list" ? (
         <div className="border border-border rounded-lg divide-y divide-border bg-background">
           {folders.map(folder => (
             <button
@@ -391,7 +435,7 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
               <span className="text-sm font-medium text-foreground truncate flex-1">{folder.name}</span>
             </button>
           ))}
-          {files.map(file => (
+          {sortedFiles.map(file => (
             <div key={file.id} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors group">
               {getFileIcon(file.name, file.mimeType)}
               <div className="flex-1 min-w-0">
@@ -401,19 +445,29 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
                   {file.modifiedTime && ` · ${format(parseISO(file.modifiedTime), "MMM d, yyyy")}`}
                 </p>
               </div>
-              <div className="flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                <Button variant="ghost" size="sm" onClick={() => handleDownload(file)} disabled={downloading === file.id} className="h-7 w-7 p-0">
-                  {downloading === file.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0"><MoreHorizontal className="w-3.5 h-3.5" /></Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => handleDownload(file)}><Download className="w-3.5 h-3.5 mr-2" /> Download</DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleDeleteFile(file)} className="text-destructive"><Trash2 className="w-3.5 h-3.5 mr-2" /> Delete</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+              <div className="flex items-center gap-3 shrink-0">
+                <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer" title="Show this file in the client portal">
+                  <Eye className="w-3 h-3" />
+                  <span className="hidden md:inline">Visible to client</span>
+                  <Switch
+                    checked={visibleIds.has(file.id)}
+                    onCheckedChange={(v) => toggleVisibility(file.id, v, { name: file.name, mimeType: file.mimeType }).catch(() => toast.error("Failed to update visibility"))}
+                  />
+                </label>
+                <div className="flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                  <Button variant="ghost" size="sm" onClick={() => handleDownload(file)} disabled={downloading === file.id} className="h-7 w-7 p-0">
+                    {downloading === file.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0"><MoreHorizontal className="w-3.5 h-3.5" /></Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => handleDownload(file)}><Download className="w-3.5 h-3.5 mr-2" /> Download</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleDeleteFile(file)} className="text-destructive"><Trash2 className="w-3.5 h-3.5 mr-2" /> Delete</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </div>
             </div>
           ))}
@@ -422,6 +476,51 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
               <FolderOpen className="w-6 h-6 text-muted-foreground mx-auto mb-2" />
               <p className="text-sm text-muted-foreground">This folder is empty</p>
               <p className="text-xs text-muted-foreground mt-1">Upload files or create subfolders to get started</p>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+          {folders.map(folder => (
+            <button
+              key={folder.id}
+              onClick={() => navigateToSubfolder(folder.id, folder.name)}
+              className="group flex flex-col items-center justify-center p-4 rounded-lg border border-border bg-background hover:bg-muted/50 transition-colors aspect-square"
+            >
+              <FolderOpen className="w-10 h-10 text-amber-500 mb-2" />
+              <span className="text-xs font-medium text-foreground text-center line-clamp-2">{folder.name}</span>
+            </button>
+          ))}
+          {sortedFiles.map(file => (
+            <div key={file.id} className="group relative flex flex-col rounded-lg border border-border bg-background hover:shadow-sm transition-all overflow-hidden">
+              <div className="flex items-center justify-center bg-muted/30 aspect-square">
+                <div className="scale-[2.5]">{getFileIcon(file.name, file.mimeType)}</div>
+              </div>
+              <div className="p-2 border-t border-border">
+                <p className="text-xs font-medium text-foreground truncate" title={file.name}>{file.name}</p>
+                <div className="flex items-center justify-between mt-1.5">
+                  <span className="text-[10px] text-muted-foreground">{formatBytes(file.size)}</span>
+                  <Switch
+                    checked={visibleIds.has(file.id)}
+                    onCheckedChange={(v) => toggleVisibility(file.id, v, { name: file.name, mimeType: file.mimeType }).catch(() => toast.error("Failed to update visibility"))}
+                    className="scale-75"
+                  />
+                </div>
+              </div>
+              <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                <Button variant="secondary" size="sm" onClick={() => handleDownload(file)} disabled={downloading === file.id} className="h-6 w-6 p-0">
+                  {downloading === file.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => handleDeleteFile(file)} className="h-6 w-6 p-0 text-destructive">
+                  <Trash2 className="w-3 h-3" />
+                </Button>
+              </div>
+            </div>
+          ))}
+          {folders.length === 0 && files.length === 0 && (
+            <div className="col-span-full py-12 text-center">
+              <FolderOpen className="w-6 h-6 text-muted-foreground mx-auto mb-2" />
+              <p className="text-sm text-muted-foreground">This folder is empty</p>
             </div>
           )}
         </div>

@@ -1,95 +1,53 @@
-# Files & Folders Manager — Implementation Plan
+## Files Tab Revamp — Drive/Dropbox Backed
 
-Replace the current Google Drive/Dropbox file UI for Events and Contacts with a Supabase-backed file manager featuring folders, drag-and-drop, list/grid views, and per-file client visibility. Add a read-only Client Portal Files page.
+Keep Google Drive and Dropbox as the actual file storage. EventQuo only stores **metadata** (folder structure, client-visibility flag, file→folder mapping). No file bytes ever live in Supabase storage.
 
-## 1. Database (migration)
+### Storage model
 
-New bucket `event-contact-files` (private).
+- **Files**: continue to live in the user's connected Google Drive or Dropbox account. Upload, download, delete all go through the existing Drive/Dropbox APIs.
+- **Supabase metadata only**:
+  - `file_folders` — virtual folders shown in the sidebar (id, name, event_id/contact_id, org_id, parent_id nullable, created_at). These are EventQuo-side only; they are not created in Drive/Dropbox.
+  - `file_metadata` — one row per Drive/Dropbox file the user has organized in EventQuo (id, org_id, event_id/contact_id, provider `'google_drive'|'dropbox'`, provider_file_id, name cache, mime cache, folder_id nullable, is_client_visible bool default false, created_at). Rows are created lazily the first time a file is moved into a folder or toggled visible-to-client.
+- Files not yet touched in EventQuo just show up in the default "All Files" view straight from the provider listing (no metadata row needed).
 
-New tables (both with `org_id`, RLS by `org_id = get_user_org_id()`):
+### UI — `FileManager.tsx` (replaces current Drive/Dropbox tab content)
 
-`file_folders`
-- `name` text
-- `event_id` uuid nullable (FK trips)
-- `contact_id` uuid nullable (FK clients)
-- check: exactly one of event_id/contact_id set
-- `created_by` uuid
+```text
+┌────────────┬──────────────────────────────────────────┐
+│ Folders    │  [Upload] [List|Grid] [Sort ▾]           │
+│ All Files  │ ──────────────────────────────────────── │
+│ + New      │  name      visible-to-client  modified ⋮ │
+│ ▸ Contracts│  ...                                     │
+│ ▸ Photos   │                                          │
+└────────────┴──────────────────────────────────────────┘
+```
 
-`managed_files`
-- `folder_id` uuid nullable → file_folders (null = root)
-- `event_id` uuid nullable, `contact_id` uuid nullable (mirror of folder scope)
-- `name` text, `storage_path` text, `mime_type` text, `size_bigint` int8
-- `is_client_visible` boolean default false
-- `uploaded_by` uuid
+- **Left sidebar (250px)**: "All Files" + virtual folders from `file_folders`. New folder button. Per-folder 3-dot menu: rename, delete (delete only clears metadata; files stay in Drive/Dropbox at their original location and reappear under "All Files"). Folders are drop targets.
+- **Main area**:
+  - List / Grid toggle (thumbnails when provider exposes them, generic icon otherwise).
+  - Sort dropdown: Name, Modified, Size, Type.
+  - Upload button → uploads through existing Drive/Dropbox upload path; if a folder is selected, the new file is auto-tagged to that folder in `file_metadata`.
+  - Each row: name, size, modified, **"Visible to Client" switch** (writes/upserts a `file_metadata` row), download, delete (delete from provider + metadata row).
+  - Drag a row onto a sidebar folder → upserts `file_metadata.folder_id`. No provider-side move.
 
-Storage RLS: org members can CRUD objects under `{org_id}/...`. Clients can SELECT objects whose row in `managed_files` has `is_client_visible = true` and links to one of their trips (via existing `client_has_trip_access`).
+### Planner vs Client Portal
 
-Add helper SQL function `client_can_see_file(file_id uuid)` for storage policy.
+- **Planner**: full CRUD on folders, files, and the visibility toggle. Hide the **Gallery** tab when `useOrgPersona().isPlannerMode` is true.
+- **Client Portal `/client/files`** (new route, sidebar entry in `ClientPortalSidebar.tsx`): read-only file manager that lists only Drive/Dropbox files whose `file_metadata.is_client_visible = true` for that event/contact. Folder sidebar still shown for navigation. Download allowed; no upload, rename, delete, move, or toggle.
 
-## 2. Shared component: `FileManager.tsx`
+### Wiring
 
-Single new component used by both Event and Contact tabs. Props: `{ scope: "event" | "contact", entityId, entityName }`.
+- `EventFilesStorage.tsx` and `ContactFilesStorage.tsx`: replace current browser UI with `<FileManager scope="event"|"contact" id={...} provider={connectedProvider} />`. Provider detection unchanged.
+- `App.tsx`: add `/client/files` route → `ClientFiles.tsx`.
+- `ClientPortalSidebar.tsx`: add Files entry.
+- `useOrgPersona.ts`: expose `isPlannerMode` (already used elsewhere) for hiding Gallery.
 
-Layout: 2-column flex.
+### Out of scope
 
-### Left sidebar (~250px)
-- "All Files" (root) row
-- List of folders fetched for this entity
-- "+ New Folder" button → small inline dialog
-- Hover row → 3-dot menu → Rename (inline input) / Delete (confirm dialog; sets child files folder_id=null then deletes folder)
-- Each row is a `react-dnd`/native HTML5 drop target accepting file items
+- Two-way folder sync with Drive/Dropbox (folders are EventQuo-only).
+- Multi-select / bulk move, previews beyond provider thumbnails, versioning, comments, share links.
 
-### Main area
-- Header bar: breadcrumb (entity name › folder), List/Grid toggle (Lucide List/Grid icons, stored in component state), Sort dropdown (Name A-Z, Z-A, Newest, Oldest), Upload button
-- File items rendered draggable (`draggable` attr + dataTransfer with file id)
-- List view: row with icon, name, size, modified, "Visible to Client" Switch, download, delete
-- Grid view: thumbnail card (image preview via signed URL when image; icon otherwise) with same actions footer
-- On drop into sidebar folder: optimistic update of `folder_id`, toast, refetch
-- Switch toggle calls update on `is_client_visible`
+### Files
 
-Upload: `supabase.storage.from('event-contact-files').upload()` to `{org_id}/{scope}/{entityId}/{uuid}-{filename}`, then insert `managed_files` row.
-
-Download: signed URL via `createSignedUrl`, blob download pattern (per memory).
-
-## 3. Wire into existing tabs
-
-- `EventFilesStorage.tsx` → render `<FileManager scope="event" entityId={tripId} entityName={…} />` (replace existing Drive/Dropbox UI)
-- `ContactFilesStorage.tsx` → same with `scope="contact"`
-- Old Drive/Dropbox code removed from these two files (Drive integration in Settings stays — only the Files tabs change)
-
-## 4. Hide Gallery in Planner persona
-
-In `useOrgPersona.ts`, expose `isPlannerMode` = `config.presetName === "Planner"` or `presetName === null` with no custom override (i.e., default planner). Actually: treat "Planner" preset as planner mode.
-
-In `AdminTripDetail.tsx` and `AdminClientDetail.tsx`, conditionally hide the Gallery tab/section when `isPlannerMode === true`. Other personas (PhotoQuo etc.) still show it.
-
-## 5. Client Portal Files page
-
-- New route `/client/files` → `src/pages/client/ClientFiles.tsx`
-- Add nav entry to `ClientPortalSidebar.tsx`
-- Fetches folders + `managed_files` for the client's accessible trips where `is_client_visible = true`
-- Same 2-column layout, but read-only: no upload, no toggle, no rename/delete, no drag-drop. Download only.
-- Folders with zero visible files are hidden.
-
-## 6. Out of scope
-
-- Bulk select / multi-file move (single-file DnD only this pass)
-- File previews beyond thumbnail for images
-- Versioning, comments, sharing links
-- Migrating existing Drive files into the new system (fresh start)
-
-## Files touched
-
-New:
-- `supabase/migrations/<timestamp>_files_folders.sql`
-- `src/components/admin/FileManager.tsx`
-- `src/pages/client/ClientFiles.tsx`
-
-Edited:
-- `src/components/admin/EventFilesStorage.tsx`
-- `src/components/admin/ContactFilesStorage.tsx`
-- `src/hooks/useOrgPersona.ts` (add `isPlannerMode`)
-- `src/pages/admin/AdminTripDetail.tsx` (hide Gallery if planner)
-- `src/pages/admin/AdminClientDetail.tsx` (hide Gallery if planner)
-- `src/components/client/ClientPortalSidebar.tsx` (Files entry)
-- `src/App.tsx` (route)
+- New: migration (`file_folders`, `file_metadata` + RLS by org_id), `src/components/files/FileManager.tsx`, `src/pages/client/ClientFiles.tsx`.
+- Edited: `EventFilesStorage.tsx`, `ContactFilesStorage.tsx`, `useOrgPersona.ts`, `AdminTripDetail.tsx`, `AdminClientDetail.tsx`, `ClientPortalSidebar.tsx`, `App.tsx`.

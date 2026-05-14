@@ -49,6 +49,7 @@ const ClientTodos = lazy(() => import("./pages/client/ClientTodos"));
 const ClientGuestList = lazy(() => import("./pages/client/ClientGuestList"));
 const ClientApprovals = lazy(() => import("./pages/client/ClientApprovals"));
 const ClientGallery = lazy(() => import("./pages/client/ClientGallery"));
+const ClientFiles = lazy(() => import("./pages/client/ClientFiles"));
 const ClientWeddingWebsite = lazy(() => import("./pages/client/ClientWeddingWebsite"));
 const PublicWeddingWebsite = lazy(() => import("./pages/PublicWeddingWebsite"));
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
@@ -246,6 +247,7 @@ const App = () => (
                   <Route path="guests" element={<ClientGuestList />} />
                   <Route path="approvals" element={<ClientApprovals />} />
                   <Route path="gallery" element={<ClientGallery />} />
+                  <Route path="files" element={<ClientFiles />} />
                   <Route path="messages" element={<ClientMessages />} />
                   <Route path="profile" element={<ClientProfile />} />
                   <Route path="events/:tripId/wedding-website" element={<ClientWeddingWebsite />} />
