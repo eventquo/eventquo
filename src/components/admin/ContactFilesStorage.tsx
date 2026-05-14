@@ -531,6 +531,14 @@ const ContactFilesStorage = ({ clientId, contactName }: { clientId: string; cont
           </Button>
         </div>
       )}
+
+      <CreateDriveDocumentDialog
+        open={showCreateDoc}
+        onOpenChange={setShowCreateDoc}
+        orgId={orgId}
+        destinationFolderId={currentFolderId}
+        onCreated={() => currentFolderId && loadFolderContents(currentFolderId)}
+      />
     </div>
   );
 };
