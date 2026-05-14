@@ -3205,6 +3205,63 @@ export type Database = {
           },
         ]
       }
+      file_visibility: {
+        Row: {
+          client_id: string | null
+          created_at: string
+          file_name: string | null
+          id: string
+          is_client_visible: boolean
+          mime_type: string | null
+          org_id: string
+          provider: string
+          provider_file_id: string
+          trip_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string
+          file_name?: string | null
+          id?: string
+          is_client_visible?: boolean
+          mime_type?: string | null
+          org_id: string
+          provider: string
+          provider_file_id: string
+          trip_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string
+          file_name?: string | null
+          id?: string
+          is_client_visible?: boolean
+          mime_type?: string | null
+          org_id?: string
+          provider?: string
+          provider_file_id?: string
+          trip_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "file_visibility_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "file_visibility_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       flow_enrollments: {
         Row: {
           created_at: string | null
