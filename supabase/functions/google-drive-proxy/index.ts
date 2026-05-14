@@ -404,6 +404,83 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (action === "ensure_templates_folder") {
+      let folderId = conn.templates_folder_id as string | null;
+      // Verify still exists
+      if (folderId) {
+        const v = await fetch(`https://www.googleapis.com/drive/v3/files/${folderId}?fields=id,trashed`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        const vd = await v.json().catch(() => ({}));
+        if (!v.ok || vd.trashed) folderId = null;
+      }
+      if (!folderId) {
+        const q = "name='Templates' and mimeType='application/vnd.google-apps.folder' and trashed=false and 'root' in parents";
+        const sUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)&pageSize=1`;
+        const sRes = await fetch(sUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
+        const sData = await sRes.json();
+        if (sRes.ok && sData.files?.[0]) {
+          folderId = sData.files[0].id;
+        } else {
+          const cRes = await fetch("https://www.googleapis.com/drive/v3/files", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ name: "Templates", mimeType: "application/vnd.google-apps.folder" }),
+          });
+          const cData = await cRes.json();
+          if (!cRes.ok) throw new Error(cData.error?.message || "Failed to create Templates folder");
+          folderId = cData.id;
+        }
+        await supabase.from("google_drive_connections").update({ templates_folder_id: folderId }).eq("id", conn.id);
+      }
+      return new Response(JSON.stringify({ folder_id: folderId }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "create_doc") {
+      const name = body.name;
+      const docType = body.doc_type;
+      const parentId = body.folder_id;
+      if (!name || !docType || !parentId) throw new Error("name, doc_type, folder_id required");
+      const mimeType = docType === "sheet"
+        ? "application/vnd.google-apps.spreadsheet"
+        : "application/vnd.google-apps.document";
+      const res = await fetch("https://www.googleapis.com/drive/v3/files?fields=id,name,mimeType,webViewLink", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ name, mimeType, parents: [parentId] }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 403) throw new Error("Insufficient permissions. Please disconnect and reconnect Google Drive in Settings.");
+        throw new Error(data.error?.message || "Failed to create document");
+      }
+      return new Response(JSON.stringify({ id: data.id, name: data.name, mimeType: data.mimeType, webViewLink: data.webViewLink }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "copy_file") {
+      const fileId = body.file_id;
+      const name = body.name;
+      const parentId = body.folder_id;
+      if (!fileId || !name || !parentId) throw new Error("file_id, name, folder_id required");
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}/copy?fields=id,name,mimeType,webViewLink`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ name, parents: [parentId] }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 403) throw new Error("Insufficient permissions. Please disconnect and reconnect Google Drive in Settings.");
+        throw new Error(data.error?.message || "Failed to copy template");
+      }
+      return new Response(JSON.stringify({ id: data.id, name: data.name, mimeType: data.mimeType, webViewLink: data.webViewLink }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (action === "disconnect") {
       await supabase.from("google_drive_connections").delete().eq("org_id", org_id);
       return new Response(JSON.stringify({ success: true }), {
