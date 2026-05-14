@@ -424,14 +424,23 @@ const ContactFilesStorage = ({ clientId, contactName }: { clientId: string; cont
       ) : viewMode === "list" ? (
         <div className="border border-border rounded-lg divide-y divide-border bg-background">
           {folders.map(folder => (
-            <button
-              key={folder.id}
-              onClick={() => navigateToSubfolder(folder.id, folder.name)}
-              className="flex items-center gap-3 w-full px-4 py-3 text-left hover:bg-muted/50 transition-colors"
-            >
-              <FolderOpen className="w-4 h-4 text-amber-500 shrink-0" />
-              <span className="text-sm font-medium text-foreground truncate flex-1">{folder.name}</span>
-            </button>
+            <div key={folder.id} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors group">
+              <button
+                onClick={() => navigateToSubfolder(folder.id, folder.name)}
+                className="flex items-center gap-3 flex-1 min-w-0 text-left"
+              >
+                <FolderOpen className="w-4 h-4 text-amber-500 shrink-0" />
+                <span className="text-sm font-medium text-foreground truncate">{folder.name}</span>
+              </button>
+              <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer shrink-0" title="Show this entire folder in the client portal">
+                <Eye className="w-3 h-3" />
+                <span className="hidden md:inline">All visible</span>
+                <Switch
+                  checked={visibleIds.has(folder.id)}
+                  onCheckedChange={(v) => toggleVisibility(folder.id, v, { name: folder.name, mimeType: "application/vnd.google-apps.folder" }).catch(() => toast.error("Failed to update visibility"))}
+                />
+              </label>
+            </div>
           ))}
           {sortedFiles.map(file => (
             <div key={file.id} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors group">
