@@ -92,6 +92,12 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
   const [showNewSubfolder, setShowNewSubfolder] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [sortBy, setSortBy] = useState<"name" | "modified" | "size">("name");
+  const [treeChildren, setTreeChildren] = useState<Record<string, StorageFolder[]>>({});
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+  const [loadingTree, setLoadingTree] = useState<Set<string>>(new Set());
+  const [dragOverFolder, setDragOverFolder] = useState<string | null>(null);
+  const [renameTarget, setRenameTarget] = useState<{ id: string; name: string; isFolder: boolean } | null>(null);
+  const [renameValue, setRenameValue] = useState("");
 
   const visibilityScope = orgId ? { kind: "trip" as const, tripId, orgId } : null;
   const { visibleIds, toggle: toggleVisibility } = useFileVisibility(visibilityScope, provider);
