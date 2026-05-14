@@ -305,6 +305,57 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (action === "move_file") {
+      const fileId = body.file_id;
+      const newParentId = body.new_parent_id;
+      const oldParentId = body.old_parent_id;
+      if (!fileId || !newParentId) throw new Error("file_id and new_parent_id required");
+      const params = new URLSearchParams({ addParents: newParentId, fields: "id,parents" });
+      if (oldParentId) params.set("removeParents", oldParentId);
+      const r = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?${params}`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error?.message || "Failed to move file");
+      return new Response(JSON.stringify({ success: true, id: data.id }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "rename_folder" || action === "rename_file") {
+      const fileId = body.file_id || body.folder_id;
+      const newName = body.new_name;
+      if (!fileId || !newName) throw new Error("file_id/folder_id and new_name required");
+      const r = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newName }),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error?.message || "Failed to rename");
+      return new Response(JSON.stringify({ success: true, id: data.id, name: data.name }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "delete_folder") {
+      const fid = body.folder_id;
+      if (!fid) throw new Error("folder_id required");
+      const r = await fetch(`https://www.googleapis.com/drive/v3/files/${fid}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!r.ok && r.status !== 204) {
+        const errData = await r.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || "Failed to delete folder");
+      }
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (action === "get_folder_thumbnail") {
       if (!folder_id) throw new Error("folder_id required");
       // Recursively find the first image in this folder or its subfolders (max depth 3)
