@@ -3807,6 +3807,7 @@ export type Database = {
           id: string
           org_id: string
           refresh_token: string
+          templates_folder_id: string | null
           token_expires_at: string
           updated_at: string
         }
@@ -3817,6 +3818,7 @@ export type Database = {
           id?: string
           org_id: string
           refresh_token: string
+          templates_folder_id?: string | null
           token_expires_at: string
           updated_at?: string
         }
@@ -3827,6 +3829,7 @@ export type Database = {
           id?: string
           org_id?: string
           refresh_token?: string
+          templates_folder_id?: string | null
           token_expires_at?: string
           updated_at?: string
         }

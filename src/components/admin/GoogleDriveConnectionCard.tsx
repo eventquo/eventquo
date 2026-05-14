@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useOrgId } from "@/hooks/useOrgId";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import TemplateManagerSettings from "./TemplateManagerSettings";
 
 const GoogleDriveConnectionCard = () => {
   const { orgId } = useOrgId();
@@ -125,6 +126,12 @@ const GoogleDriveConnectionCard = () => {
               <><ExternalLink className="w-4 h-4" /> Connect Google Drive</>
             )}
           </Button>
+        </div>
+      )}
+
+      {connection && (
+        <div className="mt-6">
+          <TemplateManagerSettings />
         </div>
       )}
     </div>

@@ -19,6 +19,7 @@ import { Send, Mail } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
+import CreateDriveDocumentDialog from "@/components/admin/CreateDriveDocumentDialog";
 
 interface NotifyContact { id: string; first_name: string | null; last_name: string | null; email: string | null; isPrimary?: boolean; }
 
@@ -96,6 +97,7 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
   const [creatingSubfolder, setCreatingSubfolder] = useState(false);
   const [newSubfolderName, setNewSubfolderName] = useState("");
   const [showNewSubfolder, setShowNewSubfolder] = useState(false);
+  const [showCreateDoc, setShowCreateDoc] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [sortBy, setSortBy] = useState<"name" | "modified" | "size">("name");
   const [treeChildren, setTreeChildren] = useState<Record<string, StorageFolder[]>>({});
@@ -699,6 +701,10 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
               <FolderPlus className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">New Folder</span>
             </Button>
+            <Button variant="outline" size="sm" className="gap-1.5" disabled={!currentFolderId} onClick={() => setShowCreateDoc(true)}>
+              <FileText className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">New Document</span>
+            </Button>
             <Button variant="outline" size="sm" className="gap-1.5 relative" disabled={uploading}>
               {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
               <span className="hidden sm:inline">Upload</span>
@@ -994,6 +1000,14 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <CreateDriveDocumentDialog
+        open={showCreateDoc}
+        onOpenChange={setShowCreateDoc}
+        orgId={orgId}
+        destinationFolderId={currentFolderId}
+        onCreated={() => currentFolderId && loadFolderContents(currentFolderId)}
+      />
     </div>
   );
 };

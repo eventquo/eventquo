@@ -1,0 +1,1 @@
+ALTER TABLE public.google_drive_connections ADD COLUMN IF NOT EXISTS templates_folder_id text;

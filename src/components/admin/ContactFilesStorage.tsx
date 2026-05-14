@@ -15,6 +15,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useFileVisibility } from "@/hooks/useFileVisibility";
+import CreateDriveDocumentDialog from "@/components/admin/CreateDriveDocumentDialog";
 
 type StorageProvider = "google_drive" | "dropbox" | null;
 
@@ -88,6 +89,7 @@ const ContactFilesStorage = ({ clientId, contactName }: { clientId: string; cont
   const [creatingSubfolder, setCreatingSubfolder] = useState(false);
   const [newSubfolderName, setNewSubfolderName] = useState("");
   const [showNewSubfolder, setShowNewSubfolder] = useState(false);
+  const [showCreateDoc, setShowCreateDoc] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [sortBy, setSortBy] = useState<"name" | "modified" | "size">("name");
 
@@ -387,6 +389,10 @@ const ContactFilesStorage = ({ clientId, contactName }: { clientId: string; cont
             <FolderPlus className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">New Folder</span>
           </Button>
+          <Button variant="outline" size="sm" className="gap-1.5" disabled={!currentFolderId} onClick={() => setShowCreateDoc(true)}>
+            <FileText className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">New Document</span>
+          </Button>
           <Button variant="outline" size="sm" className="gap-1.5 relative" disabled={uploading}>
             {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">Upload</span>
@@ -525,6 +531,14 @@ const ContactFilesStorage = ({ clientId, contactName }: { clientId: string; cont
           </Button>
         </div>
       )}
+
+      <CreateDriveDocumentDialog
+        open={showCreateDoc}
+        onOpenChange={setShowCreateDoc}
+        orgId={orgId}
+        destinationFolderId={currentFolderId}
+        onCreated={() => currentFolderId && loadFolderContents(currentFolderId)}
+      />
     </div>
   );
 };
