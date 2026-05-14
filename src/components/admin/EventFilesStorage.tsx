@@ -108,6 +108,75 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
   const visibilityScope = orgId ? { kind: "trip" as const, tripId, orgId } : null;
   const { visibleIds, toggle: toggleVisibility } = useFileVisibility(visibilityScope, provider);
 
+  // Notify clients of new files
+  const [pendingNotifyFiles, setPendingNotifyFiles] = useState<Array<{ id: string; name: string }>>([]);
+  const [notifyOpen, setNotifyOpen] = useState(false);
+  const [notifyContacts, setNotifyContacts] = useState<NotifyContact[]>([]);
+  const [notifyLoading, setNotifyLoading] = useState(false);
+  const [notifySending, setNotifySending] = useState(false);
+  const [notifySelected, setNotifySelected] = useState<Set<string>>(new Set());
+  const [notifyNote, setNotifyNote] = useState("");
+
+  const handleVisibilityToggle = useCallback(async (file: { id: string; name: string; mimeType: string }, next: boolean) => {
+    try {
+      await toggleVisibility(file.id, next, { name: file.name, mimeType: file.mimeType });
+      if (next) {
+        setPendingNotifyFiles((prev) => prev.some((f) => f.id === file.id) ? prev : [...prev, { id: file.id, name: file.name }]);
+      } else {
+        setPendingNotifyFiles((prev) => prev.filter((f) => f.id !== file.id));
+      }
+    } catch {
+      toast.error("Failed to update visibility");
+    }
+  }, [toggleVisibility]);
+
+  const openNotifyDialog = useCallback(async () => {
+    setNotifyOpen(true);
+    setNotifyLoading(true);
+    setNotifyNote("");
+    try {
+      const { data: trip } = await supabase.from("trips").select("client_id").eq("id", tripId).maybeSingle();
+      const primaryId = trip?.client_id as string | undefined;
+      const ids = new Set<string>();
+      if (primaryId) ids.add(primaryId);
+      const { data: tc } = await supabase.from("trip_clients").select("client_id").eq("trip_id", tripId);
+      (tc || []).forEach((r: any) => r.client_id && ids.add(r.client_id));
+      const idArr = Array.from(ids);
+      let contacts: NotifyContact[] = [];
+      if (idArr.length) {
+        const { data: cs } = await supabase.from("clients").select("id, first_name, last_name, email").in("id", idArr);
+        contacts = (cs || []).map((c: any) => ({ ...c, isPrimary: c.id === primaryId }));
+        contacts.sort((a, b) => (a.isPrimary ? -1 : b.isPrimary ? 1 : 0));
+      }
+      setNotifyContacts(contacts);
+      setNotifySelected(new Set(primaryId && contacts.some(c => c.id === primaryId && c.email) ? [primaryId] : []));
+    } catch {
+      toast.error("Failed to load contacts");
+    } finally {
+      setNotifyLoading(false);
+    }
+  }, [tripId]);
+
+  const sendNotify = useCallback(async () => {
+    const recipientIds = Array.from(notifySelected);
+    if (recipientIds.length === 0) { toast.error("Select at least one recipient"); return; }
+    setNotifySending(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("notify-client-files", {
+        body: { tripId, recipientIds, note: notifyNote || null, fileNames: pendingNotifyFiles.map(f => f.name) },
+      });
+      if (error) throw error;
+      const sent = (data as any)?.sent ?? 0;
+      toast.success(`Notified ${sent} ${sent === 1 ? "client" : "clients"}`);
+      setPendingNotifyFiles([]);
+      setNotifyOpen(false);
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to send notification");
+    } finally {
+      setNotifySending(false);
+    }
+  }, [notifySelected, notifyNote, pendingNotifyFiles, tripId]);
+
   const sortedFiles = useMemo(() => {
     const arr = [...files];
     arr.sort((a, b) => {
