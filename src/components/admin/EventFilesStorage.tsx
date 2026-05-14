@@ -19,6 +19,7 @@ import { Send, Mail } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
+import CreateDriveDocumentDialog from "@/components/admin/CreateDriveDocumentDialog";
 
 interface NotifyContact { id: string; first_name: string | null; last_name: string | null; email: string | null; isPrimary?: boolean; }
 
