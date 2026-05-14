@@ -658,6 +658,18 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
             ))}
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            {pendingNotifyFiles.length > 0 && (
+              <Button
+                size="sm"
+                onClick={openNotifyDialog}
+                className="gap-1.5 bg-[#e2dad4] text-[#131919] hover:bg-[#d4c9c1] border border-[#c9bdb4]"
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Notify Clients of New Files</span>
+                <span className="sm:hidden">Notify</span>
+                <span className="ml-1 inline-flex items-center justify-center h-4 min-w-4 px-1 rounded-full bg-[#131919] text-white text-[10px] font-semibold">{pendingNotifyFiles.length}</span>
+              </Button>
+            )}
             <div className="inline-flex rounded-md border border-border overflow-hidden">
               <button
                 onClick={() => setViewMode("list")}
