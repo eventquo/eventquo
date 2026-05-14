@@ -90,6 +90,23 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
   const [creatingSubfolder, setCreatingSubfolder] = useState(false);
   const [newSubfolderName, setNewSubfolderName] = useState("");
   const [showNewSubfolder, setShowNewSubfolder] = useState(false);
+  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [sortBy, setSortBy] = useState<"name" | "modified" | "size">("name");
+
+  const visibilityScope = orgId ? { kind: "trip" as const, tripId, orgId } : null;
+  const { visibleIds, toggle: toggleVisibility } = useFileVisibility(visibilityScope, provider);
+
+  const sortedFiles = useMemo(() => {
+    const arr = [...files];
+    arr.sort((a, b) => {
+      if (sortBy === "name") return a.name.localeCompare(b.name);
+      if (sortBy === "size") return (b.size || 0) - (a.size || 0);
+      const ta = a.modifiedTime ? new Date(a.modifiedTime).getTime() : 0;
+      const tb = b.modifiedTime ? new Date(b.modifiedTime).getTime() : 0;
+      return tb - ta;
+    });
+    return arr;
+  }, [files, sortBy]);
 
   const proxyFn = provider === "dropbox" ? "dropbox-proxy" : "google-drive-proxy";
   const providerLabel = provider === "dropbox" ? "Dropbox" : "Google Drive";
