@@ -925,6 +925,75 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
           </div>
         </div>
       )}
+
+      <Dialog open={notifyOpen} onOpenChange={setNotifyOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Notify clients of new files</DialogTitle>
+            <DialogDescription>
+              {pendingNotifyFiles.length === 0
+                ? "Select recipients below."
+                : `${pendingNotifyFiles.length} file${pendingNotifyFiles.length === 1 ? "" : "s"} newly visible to clients.`}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <p className="text-xs font-medium text-muted-foreground mb-2">Recipients</p>
+              {notifyLoading ? (
+                <div className="flex items-center justify-center py-6"><Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /></div>
+              ) : notifyContacts.length === 0 ? (
+                <p className="text-sm text-muted-foreground py-2">No contacts linked to this event.</p>
+              ) : (
+                <div className="border border-border rounded-md divide-y divide-border max-h-56 overflow-y-auto">
+                  {notifyContacts.map((c) => {
+                    const name = `${c.first_name || ""} ${c.last_name || ""}`.trim() || c.email || "Unnamed";
+                    const disabled = !c.email;
+                    return (
+                      <label key={c.id} className={cn("flex items-center gap-3 px-3 py-2.5 cursor-pointer hover:bg-muted/50", disabled && "opacity-50 cursor-not-allowed")}>
+                        <Checkbox
+                          checked={notifySelected.has(c.id)}
+                          disabled={disabled}
+                          onCheckedChange={(v) => {
+                            setNotifySelected((prev) => {
+                              const s = new Set(prev);
+                              if (v) s.add(c.id); else s.delete(c.id);
+                              return s;
+                            });
+                          }}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate flex items-center gap-2">
+                            {name}
+                            {c.isPrimary && <span className="text-[10px] uppercase tracking-wide bg-muted px-1.5 py-0.5 rounded text-muted-foreground">Primary</span>}
+                          </p>
+                          <p className="text-xs text-muted-foreground truncate">{c.email || "No email on file"}</p>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground mb-2">Personal note (optional)</p>
+              <Textarea
+                value={notifyNote}
+                onChange={(e) => setNotifyNote(e.target.value)}
+                placeholder="Add a short message…"
+                rows={3}
+                className="text-sm"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" size="sm" onClick={() => setNotifyOpen(false)} disabled={notifySending}>Cancel</Button>
+            <Button size="sm" onClick={sendNotify} disabled={notifySending || notifySelected.size === 0} className="gap-1.5">
+              {notifySending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              Send
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
