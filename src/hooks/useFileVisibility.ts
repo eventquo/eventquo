@@ -50,14 +50,34 @@ export function useFileVisibility(
     if (scope.kind === "trip") row.trip_id = scope.tripId;
     else row.client_id = scope.clientId;
 
-    const conflict = scope.kind === "trip"
-      ? "org_id,trip_id,provider,provider_file_id"
-      : "org_id,client_id,provider,provider_file_id";
-
-    const { error } = await (supabase as any)
+    // Manual upsert (partial unique indexes can't be used as ON CONFLICT targets via PostgREST)
+    let existingQuery = (supabase as any)
       .from("file_visibility")
-      .upsert(row, { onConflict: conflict });
-    if (error) throw error;
+      .select("id")
+      .eq("org_id", scope.orgId)
+      .eq("provider", provider)
+      .eq("provider_file_id", providerFileId);
+    if (scope.kind === "trip") existingQuery = existingQuery.eq("trip_id", scope.tripId);
+    else existingQuery = existingQuery.eq("client_id", scope.clientId);
+    const { data: existing, error: selErr } = await existingQuery.maybeSingle();
+    if (selErr) throw selErr;
+
+    if (existing?.id) {
+      const { error } = await (supabase as any)
+        .from("file_visibility")
+        .update({
+          is_client_visible: next,
+          file_name: row.file_name,
+          mime_type: row.mime_type,
+        })
+        .eq("id", existing.id);
+      if (error) throw error;
+    } else {
+      const { error } = await (supabase as any)
+        .from("file_visibility")
+        .insert(row);
+      if (error) throw error;
+    }
     setVisibleIds(prev => {
       const s = new Set(prev);
       if (next) s.add(providerFileId); else s.delete(providerFileId);
