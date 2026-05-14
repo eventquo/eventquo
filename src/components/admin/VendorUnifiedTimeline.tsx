@@ -1,7 +1,13 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
-import { MessageSquare, Calendar, DollarSign, FileText, Phone, Mail } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { MessageSquare, Calendar, DollarSign, FileText, Phone, Mail, Plus } from "lucide-react";
+import { toast } from "sonner";
 
 interface TimelineEntry {
   id: string;
@@ -10,8 +16,10 @@ interface TimelineEntry {
   client_id: string;
   title: string;
   subtitle: string | null;
+  full_content?: string | null;
   date: string;
   icon_type: string;
+  clickable?: boolean;
 }
 
 interface VendorUnifiedTimelineProps {
@@ -20,6 +28,8 @@ interface VendorUnifiedTimelineProps {
   vendorId?: string;
   vendorName?: string;
   title?: string;
+  enableAddNote?: boolean;
+  primaryContactId?: string;
 }
 
 const commTypeIcon: Record<string, typeof Mail> = {
@@ -40,15 +50,19 @@ const commTypeLabel: Record<string, string> = {
   linkedin: "💼 LinkedIn",
 };
 
-const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorName, title = "Unified Timeline" }: VendorUnifiedTimelineProps) => {
+const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorName, title = "Unified Timeline", enableAddNote = false, primaryContactId }: VendorUnifiedTimelineProps) => {
   const [entries, setEntries] = useState<TimelineEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showAdd, setShowAdd] = useState(false);
+  const [noteSubject, setNoteSubject] = useState("");
+  const [noteContent, setNoteContent] = useState("");
+  const [noteContactId, setNoteContactId] = useState<string>("");
+  const [saving, setSaving] = useState(false);
+  const [viewing, setViewing] = useState<TimelineEntry | null>(null);
 
   const fetchTimeline = useCallback(async () => {
     if (contactIds.length === 0 && !vendorId) { setEntries([]); setLoading(false); return; }
 
-    // Paginate (.range loop) to bypass the 1000-row PostgREST cap so the
-    // unified timeline shows the full history across all linked contacts.
     const PAGE = 1000;
     const fetchAll = async <T,>(builder: (from: number, to: number) => any): Promise<T[]> => {
       const out: T[] = [];
@@ -62,7 +76,6 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
       return out;
     };
 
-    // Fetch communications/notes for linked contacts
     const comms = contactIds.length > 0 ? await fetchAll<any>((from, to) => supabase
       .from("client_comments")
       .select("id, content, created_at, comm_type, subject, client_id")
@@ -70,8 +83,6 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
       .order("created_at", { ascending: false })
       .range(from, to)) : [];
 
-    // Fetch sent/received emails for linked contacts (these power the
-    // "SENT EMAIL" entries shown on the contact detail page).
     const emails = contactIds.length > 0 ? await fetchAll<any>((from, to) => supabase
       .from("emails")
       .select("id, subject, body, sent_at, received_at, created_at, direction, client_id")
@@ -79,7 +90,6 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
       .order("created_at", { ascending: false })
       .range(from, to)) : [];
 
-    // Fetch vendor's own communications
     const vendorComms = vendorId ? await fetchAll<any>((from, to) => supabase
       .from("vendor_communications")
       .select("id, notes, comm_date, comm_type, subject")
@@ -87,7 +97,6 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
       .order("comm_date", { ascending: false })
       .range(from, to)) : [];
 
-    // Fetch appointments for linked contacts
     const appts = contactIds.length > 0 ? await fetchAll<any>((from, to) => supabase
       .from("appointments")
       .select("id, start_time, guest_name, guest_email, status, client_id")
@@ -95,7 +104,6 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
       .order("start_time", { ascending: false })
       .range(from, to)) : [];
 
-    // Fetch payments for linked contacts
     const payments = contactIds.length > 0 ? await fetchAll<any>((from, to) => (supabase
       .from("payments" as any)
       .select("id, amount, created_at, status, client_id")
@@ -113,8 +121,10 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
         client_id: c.client_id,
         title: c.subject || (commTypeLabel[c.comm_type] || "Note"),
         subtitle: c.content?.substring(0, 120) || null,
+        full_content: c.content || null,
         date: c.created_at,
         icon_type: c.comm_type,
+        clickable: true,
       });
     });
 
@@ -129,8 +139,10 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
         client_id: e.client_id,
         title: `${isOutbound ? "✉️ Sent Email" : "📥 Received Email"} — ${e.subject || "(no subject)"}`,
         subtitle: stripped.substring(0, 120) || null,
+        full_content: stripped || null,
         date: dateStr,
         icon_type: "email",
+        clickable: true,
       });
     });
 
@@ -142,8 +154,10 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
         client_id: vendorId || "",
         title: c.subject || (commTypeLabel[c.comm_type] || "Note"),
         subtitle: c.notes?.substring(0, 120) || null,
+        full_content: c.notes || null,
         date: c.comm_date,
         icon_type: c.comm_type,
+        clickable: true,
       });
     });
 
@@ -180,6 +194,34 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
 
   useEffect(() => { fetchTimeline(); }, [fetchTimeline]);
 
+  useEffect(() => {
+    if (showAdd && !noteContactId) {
+      setNoteContactId(primaryContactId || contactIds[0] || "");
+    }
+  }, [showAdd, primaryContactId, contactIds, noteContactId]);
+
+  const handleSaveNote = async () => {
+    if (!noteContent.trim() || !noteContactId) {
+      toast.error("Please select a contact and enter a note");
+      return;
+    }
+    setSaving(true);
+    const { data: userData } = await supabase.auth.getUser();
+    if (!userData.user) { toast.error("Not authenticated"); setSaving(false); return; }
+    const { error } = await supabase.from("client_comments").insert({
+      client_id: noteContactId,
+      user_id: userData.user.id,
+      content: noteContent.trim(),
+      subject: noteSubject.trim() || null,
+      comm_type: "other",
+    });
+    setSaving(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Note added");
+    setNoteContent(""); setNoteSubject(""); setShowAdd(false);
+    fetchTimeline();
+  };
+
   const getIcon = (entry: TimelineEntry) => {
     if (entry.type === "appointment") return <Calendar className="w-3.5 h-3.5 text-blue-600" />;
     if (entry.type === "payment") return <DollarSign className="w-3.5 h-3.5 text-emerald-600" />;
@@ -192,6 +234,23 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
     if (entry.type === "payment") return "bg-emerald-500/10";
     return "bg-purple-500/10";
   };
+
+  const header = (
+    <div className="flex items-center gap-2">
+      <div className="w-7 h-7 rounded-lg bg-purple-500/10 flex items-center justify-center">
+        <MessageSquare className="w-3.5 h-3.5 text-purple-600" />
+      </div>
+      <div className="flex-1">
+        <p className="text-sm font-medium">{title}</p>
+        <p className="text-xs text-muted-foreground">{entries.length} entries across {contactIds.length} contact{contactIds.length !== 1 ? "s" : ""}</p>
+      </div>
+      {enableAddNote && contactIds.length > 0 && (
+        <Button size="sm" variant="outline" onClick={() => setShowAdd(true)}>
+          <Plus className="w-3.5 h-3.5 mr-1" /> Add Note
+        </Button>
+      )}
+    </div>
+  );
 
   if (contactIds.length === 0 && entries.length === 0 && !loading) {
     return (
@@ -211,15 +270,7 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
 
   return (
     <div className="rounded-xl border bg-card p-5 space-y-4">
-      <div className="flex items-center gap-2">
-        <div className="w-7 h-7 rounded-lg bg-purple-500/10 flex items-center justify-center">
-          <MessageSquare className="w-3.5 h-3.5 text-purple-600" />
-        </div>
-        <div>
-          <p className="text-sm font-medium">{title}</p>
-          <p className="text-xs text-muted-foreground">{entries.length} entries across {contactIds.length} contact{contactIds.length !== 1 ? "s" : ""}</p>
-        </div>
-      </div>
+      {header}
 
       {loading ? (
         <div className="space-y-2">
@@ -232,7 +283,11 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
       ) : (
         <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
           {entries.map(entry => (
-            <div key={entry.id} className="p-3 rounded-lg border border-border bg-background hover:bg-muted/30 transition-colors">
+            <div
+              key={entry.id}
+              onClick={() => entry.clickable && entry.full_content && setViewing(entry)}
+              className={`p-3 rounded-lg border border-border bg-background hover:bg-muted/30 transition-colors ${entry.clickable && entry.full_content ? "cursor-pointer" : ""}`}
+            >
               <div className="flex items-center gap-2 mb-1.5">
                 <div className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${getIconBg(entry)}`}>
                   {getIcon(entry)}
@@ -252,6 +307,58 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
           ))}
         </div>
       )}
+
+      <Dialog open={showAdd} onOpenChange={setShowAdd}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Add Note</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Contact</label>
+              <Select value={noteContactId} onValueChange={setNoteContactId}>
+                <SelectTrigger><SelectValue placeholder="Select contact" /></SelectTrigger>
+                <SelectContent>
+                  {contactIds.map(id => (
+                    <SelectItem key={id} value={id}>
+                      {contactNameMap[id] || "Unknown"}{id === primaryContactId ? " (Primary)" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Subject (optional)</label>
+              <Input value={noteSubject} onChange={e => setNoteSubject(e.target.value)} placeholder="Subject" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Note</label>
+              <Textarea value={noteContent} onChange={e => setNoteContent(e.target.value)} rows={6} placeholder="Type your note..." />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setShowAdd(false)} disabled={saving}>Cancel</Button>
+              <Button onClick={handleSaveNote} disabled={saving}>{saving ? "Saving..." : "Save Note"}</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{viewing?.title}</DialogTitle>
+          </DialogHeader>
+          {viewing && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Badge variant="outline" className="text-[10px]">{viewing.contact_name}</Badge>
+                <span>{new Date(viewing.date).toLocaleString()}</span>
+              </div>
+              <div className="text-sm whitespace-pre-wrap text-foreground max-h-[60vh] overflow-y-auto">
+                {viewing.full_content}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

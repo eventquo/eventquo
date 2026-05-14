@@ -1367,6 +1367,8 @@ const AdminTripDetail = () => {
       {isCardVisible("communications") && (
         <VendorUnifiedTimeline
           title="Communications"
+          enableAddNote
+          primaryContactId={clientInfo?.id}
           contactIds={[
             ...(clientInfo ? [clientInfo.id] : []),
             ...associatedContacts.map(c => c.id),
