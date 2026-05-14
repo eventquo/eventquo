@@ -238,12 +238,142 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
     loadFolderContents(target.id);
   };
 
-  const goBackFolder = () => {
-    if (breadcrumbs.length <= 1) return; // Can't go above event folder
-    const parent = breadcrumbs[breadcrumbs.length - 2];
-    setBreadcrumbs(prev => prev.slice(0, -1));
-    setCurrentFolderId(parent.id);
-    loadFolderContents(parent.id);
+  const buildBreadcrumbsTo = (folderId: string, folderName: string, parentChain: BreadcrumbItem[]) => {
+    setBreadcrumbs([...parentChain, { id: folderId, name: folderName }]);
+    setCurrentFolderId(folderId);
+    loadFolderContents(folderId);
+  };
+
+  // Load children for a folder in the sidebar tree (subfolders only).
+  const loadTreeChildren = useCallback(async (folderId: string) => {
+    if (treeChildren[folderId] || loadingTree.has(folderId)) return;
+    setLoadingTree(prev => { const n = new Set(prev); n.add(folderId); return n; });
+    try {
+      const { data } = await supabase.functions.invoke(proxyFn, {
+        body: { action: "list_all_contents", org_id: orgId, folder_id: folderId },
+      });
+      setTreeChildren(prev => ({ ...prev, [folderId]: data?.subfolders || [] }));
+    } catch { /* ignore */ }
+    finally {
+      setLoadingTree(prev => { const n = new Set(prev); n.delete(folderId); return n; });
+    }
+  }, [proxyFn, orgId, treeChildren, loadingTree]);
+
+  const toggleExpand = (folderId: string) => {
+    setExpandedFolders(prev => {
+      const n = new Set(prev);
+      if (n.has(folderId)) n.delete(folderId);
+      else { n.add(folderId); loadTreeChildren(folderId); }
+      return n;
+    });
+  };
+
+  // When current folder loads, mirror its subfolders into the tree cache so the sidebar stays accurate.
+  useEffect(() => {
+    if (currentFolderId) {
+      setTreeChildren(prev => ({ ...prev, [currentFolderId]: folders }));
+    }
+  }, [currentFolderId, folders]);
+
+  // Auto-expand event root in the sidebar tree once it's set.
+  useEffect(() => {
+    if (eventFolder?.folder_id) {
+      setExpandedFolders(prev => {
+        if (prev.has(eventFolder.folder_id)) return prev;
+        const n = new Set(prev);
+        n.add(eventFolder.folder_id);
+        return n;
+      });
+    }
+  }, [eventFolder?.folder_id]);
+
+  const handleMoveFile = async (file: StorageFile, targetFolderId: string, targetFolderName: string) => {
+    try {
+      if (provider === "dropbox") {
+        await supabase.functions.invoke(proxyFn, {
+          body: {
+            action: "move_file", org_id: orgId,
+            file_path: file.path_lower || file.id,
+            new_parent_id: targetFolderId,
+            file_name: file.name,
+          },
+        });
+      } else {
+        await supabase.functions.invoke(proxyFn, {
+          body: {
+            action: "move_file", org_id: orgId,
+            file_id: file.id,
+            new_parent_id: targetFolderId,
+            old_parent_id: currentFolderId,
+          },
+        });
+      }
+      toast.success(`Moved "${file.name}" to ${targetFolderName}`);
+      setFiles(prev => prev.filter(f => f.id !== file.id));
+    } catch (e: any) {
+      toast.error(e?.message || "Move failed");
+    }
+  };
+
+  const handleRename = async () => {
+    if (!renameTarget || !renameValue.trim()) return;
+    const newName = renameValue.trim();
+    try {
+      if (renameTarget.isFolder) {
+        await supabase.functions.invoke(proxyFn, {
+          body: { action: "rename_folder", org_id: orgId, folder_id: renameTarget.id, new_name: newName },
+        });
+        // Update local caches
+        setFolders(prev => prev.map(f => f.id === renameTarget.id ? { ...f, name: newName } : f));
+        setTreeChildren(prev => {
+          const out: typeof prev = {};
+          for (const [k, list] of Object.entries(prev)) {
+            out[k] = list.map(f => f.id === renameTarget.id ? { ...f, name: newName } : f);
+          }
+          return out;
+        });
+        setBreadcrumbs(prev => prev.map(b => b.id === renameTarget.id ? { ...b, name: newName } : b));
+      } else {
+        const body: any = { action: "rename_file", org_id: orgId, new_name: newName };
+        if (provider === "dropbox") body.file_path = renameTarget.id;
+        else body.file_id = renameTarget.id;
+        await supabase.functions.invoke(proxyFn, { body });
+        setFiles(prev => prev.map(f => f.id === renameTarget.id ? { ...f, name: newName } : f));
+      }
+      toast.success("Renamed");
+      setRenameTarget(null); setRenameValue("");
+    } catch (e: any) {
+      toast.error(e?.message || "Rename failed");
+    }
+  };
+
+  const handleDeleteFolder = async (folderId: string, folderName: string) => {
+    if (!window.confirm(`Delete folder "${folderName}" and all its contents? This cannot be undone.`)) return;
+    try {
+      await supabase.functions.invoke(proxyFn, {
+        body: { action: "delete_folder", org_id: orgId, folder_id: folderId },
+      });
+      toast.success(`Deleted "${folderName}"`);
+      setFolders(prev => prev.filter(f => f.id !== folderId));
+      setTreeChildren(prev => {
+        const out: typeof prev = {};
+        for (const [k, list] of Object.entries(prev)) out[k] = list.filter(f => f.id !== folderId);
+        delete out[folderId];
+        return out;
+      });
+      // If we deleted the currently open folder or a parent, navigate up
+      const idx = breadcrumbs.findIndex(b => b.id === folderId);
+      if (idx >= 0) {
+        if (idx === 0) {
+          // root deleted - reset
+          setBreadcrumbs([]); setCurrentFolderId(null); setFolders([]); setFiles([]);
+        } else {
+          navigateBreadcrumb(idx - 1);
+        }
+      }
+    } catch (e: any) {
+      toast.error(e?.message || "Delete failed");
+    }
   };
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
