@@ -180,6 +180,7 @@ Deno.serve(async (req) => {
           size: parseInt(f.size || "0", 10),
           modifiedTime: f.modifiedTime || null,
           downloadUrl: f.webContentLink || null,
+          webViewLink: f.webViewLink || null,
         })),
         nextPageToken: data.nextPageToken || null,
       }), {
