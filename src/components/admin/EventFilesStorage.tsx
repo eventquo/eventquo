@@ -15,6 +15,12 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useFileVisibility } from "@/hooks/useFileVisibility";
+import { Send, Mail } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
+
+interface NotifyContact { id: string; first_name: string | null; last_name: string | null; email: string | null; isPrimary?: boolean; }
 
 type StorageProvider = "google_drive" | "dropbox" | null;
 
