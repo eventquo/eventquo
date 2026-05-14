@@ -48,7 +48,7 @@ const featureRows: FeatureRow[] = [
   { label: "Custom Branding & White-Labeling", values: [false, false, true] },
   { label: "Custom Domain Mapping", values: [false, false, true] },
   { label: "Mass Email Outreach", values: [false, false, true] },
-  { label: "Powered by EventQuo on Client Portals", values: [true, true, false] },
+  { label: "Remove “Powered by EventQuo” Branding", values: [false, false, true] },
 ];
 
 /* ── Savings stats ── */
