@@ -755,19 +755,29 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
                   <FolderOpen className="w-4 h-4 text-amber-500 shrink-0" />
                   <span className="text-sm font-medium text-foreground truncate">{folder.name}</span>
                 </button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"><MoreHorizontal className="w-3.5 h-3.5" /></Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => { setRenameTarget({ id: folder.id, name: folder.name, isFolder: true }); setRenameValue(folder.name); }}>
-                      <Pencil className="w-3.5 h-3.5 mr-2" /> Rename
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleDeleteFolder(folder.id, folder.name)} className="text-destructive">
-                      <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <div className="flex items-center gap-3 shrink-0">
+                  <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer" title="Show this entire folder in the client portal">
+                    <Eye className="w-3 h-3" />
+                    <span className="hidden md:inline">All visible</span>
+                    <Switch
+                      checked={visibleIds.has(folder.id)}
+                      onCheckedChange={(v) => handleVisibilityToggle({ id: folder.id, name: folder.name, mimeType: "application/vnd.google-apps.folder" }, v)}
+                    />
+                  </label>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"><MoreHorizontal className="w-3.5 h-3.5" /></Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => { setRenameTarget({ id: folder.id, name: folder.name, isFolder: true }); setRenameValue(folder.name); }}>
+                        <Pencil className="w-3.5 h-3.5 mr-2" /> Rename
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleDeleteFolder(folder.id, folder.name)} className="text-destructive">
+                        <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </div>
             ))}
             {sortedFiles.map(file => (
