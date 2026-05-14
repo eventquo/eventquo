@@ -128,6 +128,12 @@ const GoogleDriveConnectionCard = () => {
           </Button>
         </div>
       )}
+
+      {connection && (
+        <div className="mt-6">
+          <TemplateManagerSettings />
+        </div>
+      )}
     </div>
   );
 };
