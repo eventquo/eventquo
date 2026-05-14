@@ -358,6 +358,31 @@ const ContactFilesStorage = ({ clientId, contactName }: { clientId: string; cont
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-1.5">
+                <ArrowUpDown className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Sort: {sortBy === "name" ? "Name" : sortBy === "modified" ? "Modified" : "Size"}</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => setSortBy("name")}>Name</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setSortBy("modified")}>Modified</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setSortBy("size")}>Size</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <div className="inline-flex rounded-md border border-border overflow-hidden">
+            <button
+              onClick={() => setViewMode("list")}
+              className={cn("p-1.5 transition-colors", viewMode === "list" ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50")}
+              aria-label="List view"
+            ><ListIcon className="w-3.5 h-3.5" /></button>
+            <button
+              onClick={() => setViewMode("grid")}
+              className={cn("p-1.5 transition-colors border-l border-border", viewMode === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50")}
+              aria-label="Grid view"
+            ><LayoutGrid className="w-3.5 h-3.5" /></button>
+          </div>
           <Button variant="outline" size="sm" onClick={() => setShowNewSubfolder(!showNewSubfolder)} className="gap-1.5">
             <FolderPlus className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">New Folder</span>
