@@ -387,6 +387,10 @@ const ContactFilesStorage = ({ clientId, contactName }: { clientId: string; cont
             <FolderPlus className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">New Folder</span>
           </Button>
+          <Button variant="outline" size="sm" className="gap-1.5" disabled={!currentFolderId} onClick={() => setShowCreateDoc(true)}>
+            <FileText className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">New Document</span>
+          </Button>
           <Button variant="outline" size="sm" className="gap-1.5 relative" disabled={uploading}>
             {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">Upload</span>
