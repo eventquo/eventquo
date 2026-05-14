@@ -272,7 +272,27 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
               </div>
             )}
 
-            <Button type="submit" disabled={saving || selectedClients.length === 0} className="w-full">
+            {isAtCap && (
+              <div className="rounded-md border border-accent/40 bg-accent/10 p-3 flex items-start gap-3">
+                <Lock className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground">
+                    Starter limit reached ({activeCount}/{cap} active projects)
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Upgrade to Professional for unlimited projects.
+                  </p>
+                  <Link
+                    to="/admin/billing"
+                    className="inline-flex items-center gap-1 mt-2 text-xs font-semibold tracking-wider uppercase text-accent hover:underline"
+                  >
+                    Upgrade Plan →
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            <Button type="submit" disabled={saving || selectedClients.length === 0 || isAtCap} className="w-full">
               {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Create Event
             </Button>
           </form>
