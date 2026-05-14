@@ -415,6 +415,46 @@ Deno.serve(async (req) => {
       });
     }
 
+    // ---- move_file ----
+    if (action === "move_file") {
+      const fromPath = body.file_path || body.file_id;
+      const toFolder = body.new_parent_id; // dropbox folder path
+      const fileName = body.file_name;
+      if (!fromPath || !toFolder || !fileName) throw new Error("file_path, new_parent_id, file_name required");
+      const toPath = `${toFolder.replace(/\/$/, "")}/${fileName}`;
+      const data = await dbxPost("https://api.dropboxapi.com/2/files/move_v2", accessToken, {
+        from_path: fromPath, to_path: toPath, allow_shared_folder: false, autorename: true, allow_ownership_transfer: false,
+      });
+      return new Response(JSON.stringify({ success: true, id: data.metadata?.path_lower }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ---- rename_folder / rename_file ----
+    if (action === "rename_folder" || action === "rename_file") {
+      const fromPath = body.folder_id || body.file_path || body.file_id;
+      const newName = body.new_name;
+      if (!fromPath || !newName) throw new Error("path and new_name required");
+      const parent = fromPath.replace(/\/[^/]+$/, "");
+      const toPath = `${parent}/${newName}`;
+      const data = await dbxPost("https://api.dropboxapi.com/2/files/move_v2", accessToken, {
+        from_path: fromPath, to_path: toPath, autorename: false,
+      });
+      return new Response(JSON.stringify({ success: true, id: data.metadata?.path_lower, name: data.metadata?.name }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ---- delete_folder ----
+    if (action === "delete_folder") {
+      const path = body.folder_id;
+      if (!path) throw new Error("folder_id required");
+      await dbxPost("https://api.dropboxapi.com/2/files/delete_v2", accessToken, { path });
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // ---- disconnect ----
     if (action === "disconnect") {
       await supabase.from("dropbox_connections").delete().eq("org_id", org_id);
