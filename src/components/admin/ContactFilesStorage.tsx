@@ -424,14 +424,23 @@ const ContactFilesStorage = ({ clientId, contactName }: { clientId: string; cont
       ) : viewMode === "list" ? (
         <div className="border border-border rounded-lg divide-y divide-border bg-background">
           {folders.map(folder => (
-            <button
-              key={folder.id}
-              onClick={() => navigateToSubfolder(folder.id, folder.name)}
-              className="flex items-center gap-3 w-full px-4 py-3 text-left hover:bg-muted/50 transition-colors"
-            >
-              <FolderOpen className="w-4 h-4 text-amber-500 shrink-0" />
-              <span className="text-sm font-medium text-foreground truncate flex-1">{folder.name}</span>
-            </button>
+            <div key={folder.id} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors group">
+              <button
+                onClick={() => navigateToSubfolder(folder.id, folder.name)}
+                className="flex items-center gap-3 flex-1 min-w-0 text-left"
+              >
+                <FolderOpen className="w-4 h-4 text-amber-500 shrink-0" />
+                <span className="text-sm font-medium text-foreground truncate">{folder.name}</span>
+              </button>
+              <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer shrink-0" title="Show this entire folder in the client portal">
+                <Eye className="w-3 h-3" />
+                <span className="hidden md:inline">All visible</span>
+                <Switch
+                  checked={visibleIds.has(folder.id)}
+                  onCheckedChange={(v) => toggleVisibility(folder.id, v, { name: folder.name, mimeType: "application/vnd.google-apps.folder" }).catch(() => toast.error("Failed to update visibility"))}
+                />
+              </label>
+            </div>
           ))}
           {sortedFiles.map(file => (
             <div key={file.id} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors group">
@@ -480,14 +489,23 @@ const ContactFilesStorage = ({ clientId, contactName }: { clientId: string; cont
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
           {folders.map(folder => (
-            <button
+            <div
               key={folder.id}
-              onClick={() => navigateToSubfolder(folder.id, folder.name)}
-              className="group flex flex-col items-center justify-center p-4 rounded-lg border border-border bg-background hover:bg-muted/50 transition-colors aspect-square"
+              className="group relative flex flex-col items-center justify-center p-4 rounded-lg border border-border bg-background hover:bg-muted/50 transition-colors aspect-square"
             >
-              <FolderOpen className="w-10 h-10 text-amber-500 mb-2" />
-              <span className="text-xs font-medium text-foreground text-center line-clamp-2">{folder.name}</span>
-            </button>
+              <button onClick={() => navigateToSubfolder(folder.id, folder.name)} className="flex flex-col items-center w-full">
+                <FolderOpen className="w-10 h-10 text-amber-500 mb-2" />
+                <span className="text-xs font-medium text-foreground text-center line-clamp-2">{folder.name}</span>
+              </button>
+              <div className="absolute bottom-1 left-1 right-1 flex items-center justify-between px-1">
+                <span className="text-[9px] text-muted-foreground">All</span>
+                <Switch
+                  checked={visibleIds.has(folder.id)}
+                  onCheckedChange={(v) => toggleVisibility(folder.id, v, { name: folder.name, mimeType: "application/vnd.google-apps.folder" }).catch(() => toast.error("Failed to update visibility"))}
+                  className="scale-75"
+                />
+              </div>
+            </div>
           ))}
           {sortedFiles.map(file => (
             <div key={file.id} className="group relative flex flex-col rounded-lg border border-border bg-background hover:shadow-sm transition-all overflow-hidden">
