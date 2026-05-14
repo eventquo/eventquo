@@ -88,6 +88,7 @@ const ContactFilesStorage = ({ clientId, contactName }: { clientId: string; cont
   const [creatingSubfolder, setCreatingSubfolder] = useState(false);
   const [newSubfolderName, setNewSubfolderName] = useState("");
   const [showNewSubfolder, setShowNewSubfolder] = useState(false);
+  const [showCreateDoc, setShowCreateDoc] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [sortBy, setSortBy] = useState<"name" | "modified" | "size">("name");
 
