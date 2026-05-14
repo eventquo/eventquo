@@ -1,103 +1,95 @@
-## Goal
+# Files & Folders Manager — Implementation Plan
 
-Realign the three plan tiers (Starter CA$29, Professional CA$49, Business CA$99) so the marketing site, the tier definitions, and the in-app gates all match the new spec — with project caps, seat caps, blurred analytics previews, and a "visible but locked" Task Flow Automations dashboard on Professional.
+Replace the current Google Drive/Dropbox file UI for Events and Contacts with a Supabase-backed file manager featuring folders, drag-and-drop, list/grid views, and per-file client visibility. Add a read-only Client Portal Files page.
 
----
+## 1. Database (migration)
 
-## 1. Update tier definitions (`src/hooks/useAuth.tsx` `PLAN_TIERS`)
+New bucket `event-contact-files` (private).
 
-Adjust the metadata used everywhere downstream:
+New tables (both with `org_id`, RLS by `org_id = get_user_org_id()`):
 
-- `package_one` (Starter) → `users: 1`, add `max_active_projects: 3`, features: `flows: false`, `staff: false`, `branding: false`, `analytics: false`, `seating: false`, `vendor_portals: false`, `messages: false`.
-- `package_two` (Professional) → `users: 3`, `max_active_projects: Infinity`, features: `flows: false` (visible-but-locked handled in UI), `seating: true`, `vendor_portals: true`, `messages: true`, `analytics: false`, `branding: false`, `staff: false`.
-- `package_three` (Business) → `users: 10` (was 5), `max_active_projects: Infinity`, all features true incl. `flows`, `analytics`, `branding`, `staff`.
+`file_folders`
+- `name` text
+- `event_id` uuid nullable (FK trips)
+- `contact_id` uuid nullable (FK clients)
+- check: exactly one of event_id/contact_id set
+- `created_by` uuid
 
-No price changes (29 / 49 / 99) — already correct.
+`managed_files`
+- `folder_id` uuid nullable → file_folders (null = root)
+- `event_id` uuid nullable, `contact_id` uuid nullable (mirror of folder scope)
+- `name` text, `storage_path` text, `mime_type` text, `size_bigint` int8
+- `is_client_visible` boolean default false
+- `uploaded_by` uuid
 
-## 2. Marketing pages
+Storage RLS: org members can CRUD objects under `{org_id}/...`. Clients can SELECT objects whose row in `managed_files` has `is_client_visible = true` and links to one of their trips (via existing `client_has_trip_access`).
 
-### `src/pages/Index.tsx` — `tierData`
-Rewrite the bullet lists per the new spec:
+Add helper SQL function `client_can_see_file(file_id uuid)` for storage policy.
 
-- Starter: "Up to 3 active projects", "1 team seat", "Client portal & to-dos", "Booking links & payments", "Email sync".
-- Professional: "Unlimited projects", "3 team seats", "CAD Seating Planner", "Vendor Portals", "Omnichannel Inbox", "Powered by EventQuo branding".
-- Business: "Unlimited projects", "10 team seats", "Task Flow Automations", "Advanced Analytics in every module", "Custom branding & domain (white-label)", "Priority support".
+## 2. Shared component: `FileManager.tsx`
 
-### `src/pages/Pricing.tsx` — `featureRows`
-Update rows to reflect the new gates:
+Single new component used by both Event and Contact tabs. Props: `{ scope: "event" | "contact", entityId, entityName }`.
 
-- "Active Projects": `["3", "Unlimited", "Unlimited"]`
-- "Team Seats": `["1", "3", "10"]`
-- "CAD Seating Planner": `[false, true, true]`
-- "Omnichannel Inbox": `[false, true, true]`
-- "Vendor Portals": `[false, true, true]`
-- "Task Flow Automations": `[false, false, true]` (moved out of Pro)
-- "Advanced Analytics in every module": `[false, false, true]`
-- "Custom Branding & White-Label": `[false, false, true]`
-- "Custom Domain Mapping": `[false, false, true]`
-- "Powered by EventQuo on client portals": `[true, true, false]` (removed only on Business)
+Layout: 2-column flex.
 
-`src/pages/Services.tsx` already mirrors `Pricing.tsx` — apply the same row edits there.
+### Left sidebar (~250px)
+- "All Files" (root) row
+- List of folders fetched for this entity
+- "+ New Folder" button → small inline dialog
+- Hover row → 3-dot menu → Rename (inline input) / Delete (confirm dialog; sets child files folder_id=null then deletes folder)
+- Each row is a `react-dnd`/native HTML5 drop target accepting file items
 
-## 3. In-app gates
+### Main area
+- Header bar: breadcrumb (entity name › folder), List/Grid toggle (Lucide List/Grid icons, stored in component state), Sort dropdown (Name A-Z, Z-A, Newest, Oldest), Upload button
+- File items rendered draggable (`draggable` attr + dataTransfer with file id)
+- List view: row with icon, name, size, modified, "Visible to Client" Switch, download, delete
+- Grid view: thumbnail card (image preview via signed URL when image; icon otherwise) with same actions footer
+- On drop into sidebar folder: optimistic update of `folder_id`, toast, refetch
+- Switch toggle calls update on `is_client_visible`
 
-### a) Project cap (Starter = 3 active projects)
-- New helper `useProjectCap()` in `src/hooks/usePlanLimits.ts` that returns `{ activeCount, cap, isAtCap }` by counting `trips` where `org_id = orgId` and `status` not in (`archived`, `cancelled`, `completed`).
-- In `src/components/admin/AddTripDialog.tsx` and any "Create Project / Create Event" entry point on the dashboard, when `isAtCap` is true: disable the CTA, show a tooltip "Starter limit reached — upgrade for unlimited projects", and route to `/admin/billing` on click.
+Upload: `supabase.storage.from('event-contact-files').upload()` to `{org_id}/{scope}/{entityId}/{uuid}-{filename}`, then insert `managed_files` row.
 
-### b) Team seat cap (1 / 3 / 10)
-- In `src/components/admin/TeamSettings.tsx`, fetch active admin/staff `user_roles` count for the org plus pending invites. Compare against `PLAN_TIERS[tier].users`.
-- When at cap: disable the Invite form, show inline message "Seat limit reached for your plan ({n}/{cap}). Upgrade to add more seats." with a link to billing.
+Download: signed URL via `createSignedUrl`, blob download pattern (per memory).
 
-### c) Task Flow Automations — visible-but-locked on Pro
-- Change `src/pages/admin/AdminFlows.tsx` `<UpgradeGate minTier="package_two" …>` → `minTier="package_three"`.
-- Keep the route reachable from the sidebar for Pro users (no nav hiding) so they see the page, then `UpgradeGate` renders the lock screen. Update `UpgradeGate` copy for this case to: *"Unlock Business Tier to put your agency on autopilot — Triggers, conditional logic, and auto-reminders."*
-- Add an optional `urgencyMessage` prop to `UpgradeGate` so each gated screen can pass tailored copy.
+## 3. Wire into existing tabs
 
-### d) Analytics tabs (Business only)
-- Audit existing "Analytics" tabs (Leads, Projects, Payments, Tasks). For each: wrap the tab content in `<UpgradeGate minTier="package_three" featureName="Advanced Analytics" upgradeMessage="Upgrade to Business to access deep-dive performance metrics across every module.">`.
-- For lower tiers, instead of fully hiding the tab: render a blurred placeholder (`filter blur-sm pointer-events-none`) of a stock chart with an overlay CTA "Unlock Analytics — Business Tier". Add a small reusable `<BlurredAnalyticsPreview />` in `src/components/admin/`.
+- `EventFilesStorage.tsx` → render `<FileManager scope="event" entityId={tripId} entityName={…} />` (replace existing Drive/Dropbox UI)
+- `ContactFilesStorage.tsx` → same with `scope="contact"`
+- Old Drive/Dropbox code removed from these two files (Drive integration in Settings stays — only the Files tabs change)
 
-### e) White-label / Custom domain (Business only)
-- `AdminSettings.tsx`: `company` already has `minTier: "package_three"` ✓. Add `minTier: "package_three"` to any "Custom Domain" / "Custom CSS" sub-settings if not gated.
-- Confirm `branding` feature flag in `useAuth.tsx` stays Business only.
+## 4. Hide Gallery in Planner persona
 
-### f) Seating Planner & Vendor Portals (Pro+)
-- Verify `UpgradeGate minTier="package_two"` on the Seating Planner route and Vendor Portal admin pages. Add gates where missing (`AdminFloorPlan.tsx`, vendor portal management).
+In `useOrgPersona.ts`, expose `isPlannerMode` = `config.presetName === "Planner"` or `presetName === null` with no custom override (i.e., default planner). Actually: treat "Planner" preset as planner mode.
 
-## 4. "Powered by EventQuo" branding on client portals
+In `AdminTripDetail.tsx` and `AdminClientDetail.tsx`, conditionally hide the Gallery tab/section when `isPlannerMode === true`. Other personas (PhotoQuo etc.) still show it.
 
-- In `src/components/client/ClientLayout.tsx` (and vendor/staff equivalents if relevant), read the org's tier. If tier ≠ `package_three` and no `all_modules` override, force-render the "Powered by EventQuo" footer badge regardless of org branding settings. Business orgs may hide it via existing branding settings.
+## 5. Client Portal Files page
 
-## 5. Upgrade modal urgency copy
+- New route `/client/files` → `src/pages/client/ClientFiles.tsx`
+- Add nav entry to `ClientPortalSidebar.tsx`
+- Fetches folders + `managed_files` for the client's accessible trips where `is_client_visible = true`
+- Same 2-column layout, but read-only: no upload, no toggle, no rename/delete, no drag-drop. Download only.
+- Folders with zero visible files are hidden.
 
-- Update `UpgradeGate` default messages:
-  - To Pro: *"Upgrade to Professional to unlock Seating Planner, Vendor Portals, and the Omnichannel Inbox — just CA$49/mo."*
-  - To Business: *"Unlock Business Tier to put your agency on autopilot and access deep-dive performance metrics — CA$99/mo."*
-- Pricing in copy uses `getUserCurrencySymbol()` for CA / US.
+## 6. Out of scope
 
----
+- Bulk select / multi-file move (single-file DnD only this pass)
+- File previews beyond thumbnail for images
+- Versioning, comments, sharing links
+- Migrating existing Drive files into the new system (fresh start)
 
 ## Files touched
 
-- `src/hooks/useAuth.tsx`
-- `src/hooks/usePlanLimits.ts` (new `useProjectCap`)
-- `src/pages/Index.tsx`
-- `src/pages/Pricing.tsx`
-- `src/pages/Services.tsx`
-- `src/components/admin/UpgradeGate.tsx`
-- `src/components/admin/TeamSettings.tsx`
-- `src/components/admin/AddTripDialog.tsx`
-- `src/pages/admin/AdminFlows.tsx`
-- `src/pages/admin/AdminSettings.tsx` (verify gates)
-- New `src/components/admin/BlurredAnalyticsPreview.tsx`
-- Analytics tab consumers (Leads / Projects / Payments / Tasks pages — wrapped)
-- `src/components/client/ClientLayout.tsx` (branding badge enforcement)
+New:
+- `supabase/migrations/<timestamp>_files_folders.sql`
+- `src/components/admin/FileManager.tsx`
+- `src/pages/client/ClientFiles.tsx`
 
-## Out of scope
-
-- No DB / backend changes — caps are enforced client-side using existing `trips` and `user_roles` data. (Server-side enforcement can be a follow-up if you want.)
-- No Stripe price ID changes.
-- No new analytics implementation — only the gating + blurred placeholder for non-Business tiers.
-
-Confirm and I'll implement.
+Edited:
+- `src/components/admin/EventFilesStorage.tsx`
+- `src/components/admin/ContactFilesStorage.tsx`
+- `src/hooks/useOrgPersona.ts` (add `isPlannerMode`)
+- `src/pages/admin/AdminTripDetail.tsx` (hide Gallery if planner)
+- `src/pages/admin/AdminClientDetail.tsx` (hide Gallery if planner)
+- `src/components/client/ClientPortalSidebar.tsx` (Files entry)
+- `src/App.tsx` (route)
