@@ -785,7 +785,7 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
                     <span className="hidden md:inline">Visible to client</span>
                     <Switch
                       checked={visibleIds.has(file.id)}
-                      onCheckedChange={(v) => toggleVisibility(file.id, v, { name: file.name, mimeType: file.mimeType }).catch(() => toast.error("Failed to update visibility"))}
+                      onCheckedChange={(v) => handleVisibilityToggle(file, v)}
                     />
                   </label>
                   <div className="flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
@@ -869,7 +869,7 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
                     <span className="text-[10px] text-muted-foreground">{formatBytes(file.size)}</span>
                     <Switch
                       checked={visibleIds.has(file.id)}
-                      onCheckedChange={(v) => toggleVisibility(file.id, v, { name: file.name, mimeType: file.mimeType }).catch(() => toast.error("Failed to update visibility"))}
+                      onCheckedChange={(v) => handleVisibilityToggle(file, v)}
                       className="scale-75"
                     />
                   </div>
