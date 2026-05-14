@@ -472,16 +472,98 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
     );
   }
 
-  // --- Event folder browser (always shows contents of the event folder) ---
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2 min-w-0">
-          {breadcrumbs.length > 1 && (
-            <Button variant="ghost" size="sm" onClick={goBackFolder} className="gap-1 -ml-2 shrink-0">
-              <ArrowLeft className="w-4 h-4" />
-            </Button>
+  // --- Sidebar tree node renderer ---
+  const renderFolderNode = (folder: StorageFolder, parentChain: BreadcrumbItem[], depth: number) => {
+    const isExpanded = expandedFolders.has(folder.id);
+    const isActive = currentFolderId === folder.id;
+    const isDragOver = dragOverFolder === folder.id;
+    const children = treeChildren[folder.id] || [];
+    const isLoadingKids = loadingTree.has(folder.id);
+    const nextChain = [...parentChain, { id: folder.id, name: folder.name }];
+
+    return (
+      <div key={folder.id}>
+        <div
+          className={cn(
+            "group flex items-center gap-1 pr-1 rounded-md transition-colors",
+            isActive && "bg-primary/10",
+            isDragOver && "bg-primary/20 ring-1 ring-primary",
+            !isActive && !isDragOver && "hover:bg-muted/60",
           )}
+          style={{ paddingLeft: `${depth * 12}px` }}
+          onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; setDragOverFolder(folder.id); }}
+          onDragLeave={() => setDragOverFolder(prev => prev === folder.id ? null : prev)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOverFolder(null);
+            const fileId = e.dataTransfer.getData("application/x-file-id");
+            if (!fileId || folder.id === currentFolderId) return;
+            const file = files.find(f => f.id === fileId);
+            if (file) handleMoveFile(file, folder.id, folder.name);
+          }}
+        >
+          <button
+            onClick={() => toggleExpand(folder.id)}
+            className="p-0.5 hover:bg-muted rounded shrink-0"
+            aria-label={isExpanded ? "Collapse" : "Expand"}
+          >
+            {isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+          </button>
+          <button
+            onClick={() => buildBreadcrumbsTo(folder.id, folder.name, parentChain)}
+            className="flex items-center gap-1.5 flex-1 min-w-0 py-1 text-left"
+          >
+            <FolderIcon className={cn("w-3.5 h-3.5 shrink-0", isActive ? "text-primary" : "text-amber-500")} />
+            <span className={cn("text-xs truncate", isActive ? "font-semibold text-foreground" : "text-foreground")}>{folder.name}</span>
+          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="opacity-0 group-hover:opacity-100 p-0.5 hover:bg-muted rounded shrink-0" onClick={(e) => e.stopPropagation()}>
+                <MoreHorizontal className="w-3 h-3" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => { setRenameTarget({ id: folder.id, name: folder.name, isFolder: true }); setRenameValue(folder.name); }}>
+                <Pencil className="w-3.5 h-3.5 mr-2" /> Rename
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleDeleteFolder(folder.id, folder.name)} className="text-destructive">
+                <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        {isExpanded && (
+          <div>
+            {isLoadingKids && <div className="pl-6 py-1"><Loader2 className="w-3 h-3 animate-spin text-muted-foreground" /></div>}
+            {children.map(child => renderFolderNode(child, nextChain, depth + 1))}
+            {!isLoadingKids && children.length === 0 && (
+              <div className="text-[11px] text-muted-foreground italic" style={{ paddingLeft: `${(depth + 1) * 12 + 16}px` }}>
+                No subfolders
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // --- Event folder browser: sidebar + content ---
+  return (
+    <div className="flex flex-col md:flex-row gap-4 min-h-[400px]">
+      {/* Sidebar: persistent folder tree */}
+      <aside className="w-full md:w-64 shrink-0 border border-border rounded-lg bg-background p-2 max-h-[600px] overflow-y-auto">
+        <div className="flex items-center justify-between mb-2 px-1">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Folders</p>
+          <Button variant="ghost" size="sm" className="h-6 px-1.5 gap-1" onClick={() => setShowNewSubfolder(!showNewSubfolder)} title="New subfolder in current folder">
+            <FolderPlus className="w-3 h-3" />
+          </Button>
+        </div>
+        {eventFolder && renderFolderNode({ id: eventFolder.folder_id, name: eventFolder.folder_name || "Files" }, [], 0)}
+      </aside>
+
+      {/* Main content */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
           <div className="flex items-center gap-1 text-sm min-w-0 overflow-x-auto scrollbar-hide">
             {breadcrumbs.map((b, i) => (
               <span key={b.id} className="flex items-center gap-1 shrink-0">
@@ -500,173 +582,260 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
               </span>
             ))}
           </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5">
-                <ArrowUpDown className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Sort: {sortBy === "name" ? "Name" : sortBy === "modified" ? "Modified" : "Size"}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setSortBy("name")}>Name</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setSortBy("modified")}>Modified</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setSortBy("size")}>Size</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <div className="inline-flex rounded-md border border-border overflow-hidden">
-            <button
-              onClick={() => setViewMode("list")}
-              className={cn("p-1.5 transition-colors", viewMode === "list" ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50")}
-              aria-label="List view"
-            ><ListIcon className="w-3.5 h-3.5" /></button>
-            <button
-              onClick={() => setViewMode("grid")}
-              className={cn("p-1.5 transition-colors border-l border-border", viewMode === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50")}
-              aria-label="Grid view"
-            ><LayoutGrid className="w-3.5 h-3.5" /></button>
+          <div className="flex items-center gap-2 shrink-0">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-1.5">
+                  <ArrowUpDown className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Sort: {sortBy === "name" ? "Name" : sortBy === "modified" ? "Modified" : "Size"}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setSortBy("name")}>Name</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setSortBy("modified")}>Modified</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setSortBy("size")}>Size</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <div className="inline-flex rounded-md border border-border overflow-hidden">
+              <button
+                onClick={() => setViewMode("list")}
+                className={cn("p-1.5 transition-colors", viewMode === "list" ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50")}
+                aria-label="List view"
+              ><ListIcon className="w-3.5 h-3.5" /></button>
+              <button
+                onClick={() => setViewMode("grid")}
+                className={cn("p-1.5 transition-colors border-l border-border", viewMode === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50")}
+                aria-label="Grid view"
+              ><LayoutGrid className="w-3.5 h-3.5" /></button>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => setShowNewSubfolder(!showNewSubfolder)} className="gap-1.5">
+              <FolderPlus className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">New Folder</span>
+            </Button>
+            <Button variant="outline" size="sm" className="gap-1.5 relative" disabled={uploading}>
+              {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">Upload</span>
+              <input type="file" multiple onChange={handleUpload} className="absolute inset-0 opacity-0 cursor-pointer" disabled={uploading} />
+            </Button>
           </div>
-          <Button variant="outline" size="sm" onClick={() => setShowNewSubfolder(!showNewSubfolder)} className="gap-1.5">
-            <FolderPlus className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">New Folder</span>
-          </Button>
-          <Button variant="outline" size="sm" className="gap-1.5 relative" disabled={uploading}>
-            {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">Upload</span>
-            <input type="file" multiple onChange={handleUpload} className="absolute inset-0 opacity-0 cursor-pointer" disabled={uploading} />
-          </Button>
         </div>
+
+        {showNewSubfolder && (
+          <div className="flex items-center gap-2 mb-3 px-1">
+            <input
+              type="text"
+              value={newSubfolderName}
+              onChange={e => setNewSubfolderName(e.target.value)}
+              placeholder="Folder name…"
+              className="flex-1 h-8 px-3 text-sm rounded-md border border-border bg-background text-foreground"
+              onKeyDown={e => e.key === "Enter" && handleCreateSubfolder()}
+              autoFocus
+            />
+            <Button size="sm" onClick={handleCreateSubfolder} disabled={creatingSubfolder || !newSubfolderName.trim()}>
+              {creatingSubfolder ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Create"}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => { setShowNewSubfolder(false); setNewSubfolderName(""); }}>Cancel</Button>
+          </div>
+        )}
+
+        {loadingContents ? (
+          <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
+        ) : viewMode === "list" ? (
+          <div className="border border-border rounded-lg divide-y divide-border bg-background">
+            {folders.map(folder => (
+              <div
+                key={folder.id}
+                className={cn(
+                  "flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors group",
+                  dragOverFolder === folder.id && "bg-primary/10 ring-1 ring-primary"
+                )}
+                onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; setDragOverFolder(folder.id); }}
+                onDragLeave={() => setDragOverFolder(prev => prev === folder.id ? null : prev)}
+                onDrop={(e) => {
+                  e.preventDefault(); setDragOverFolder(null);
+                  const fileId = e.dataTransfer.getData("application/x-file-id");
+                  const file = files.find(f => f.id === fileId);
+                  if (file) handleMoveFile(file, folder.id, folder.name);
+                }}
+              >
+                <button onClick={() => navigateToSubfolder(folder.id, folder.name)} className="flex items-center gap-3 flex-1 min-w-0 text-left">
+                  <FolderOpen className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span className="text-sm font-medium text-foreground truncate">{folder.name}</span>
+                </button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" className="h-7 w-7 p-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"><MoreHorizontal className="w-3.5 h-3.5" /></Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => { setRenameTarget({ id: folder.id, name: folder.name, isFolder: true }); setRenameValue(folder.name); }}>
+                      <Pencil className="w-3.5 h-3.5 mr-2" /> Rename
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleDeleteFolder(folder.id, folder.name)} className="text-destructive">
+                      <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            ))}
+            {sortedFiles.map(file => (
+              <div
+                key={file.id}
+                className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors group"
+                draggable
+                onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("application/x-file-id", file.id); }}
+              >
+                {getFileIcon(file.name, file.mimeType)}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{file.name}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {formatBytes(file.size)}
+                    {file.modifiedTime && ` · ${format(parseISO(file.modifiedTime), "MMM d, yyyy")}`}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer" title="Show this file in the client portal">
+                    <Eye className="w-3 h-3" />
+                    <span className="hidden md:inline">Visible to client</span>
+                    <Switch
+                      checked={visibleIds.has(file.id)}
+                      onCheckedChange={(v) => toggleVisibility(file.id, v, { name: file.name, mimeType: file.mimeType }).catch(() => toast.error("Failed to update visibility"))}
+                    />
+                  </label>
+                  <div className="flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                    <Button variant="ghost" size="sm" onClick={() => handleDownload(file)} disabled={downloading === file.id} className="h-7 w-7 p-0">
+                      {downloading === file.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0"><MoreHorizontal className="w-3.5 h-3.5" /></Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => handleDownload(file)}><Download className="w-3.5 h-3.5 mr-2" /> Download</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => { setRenameTarget({ id: provider === "dropbox" ? (file.path_lower || file.id) : file.id, name: file.name, isFolder: false }); setRenameValue(file.name); }}>
+                          <Pencil className="w-3.5 h-3.5 mr-2" /> Rename
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleDeleteFile(file)} className="text-destructive"><Trash2 className="w-3.5 h-3.5 mr-2" /> Delete</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
+              </div>
+            ))}
+            {folders.length === 0 && files.length === 0 && (
+              <div className="py-12 text-center">
+                <FolderOpen className="w-6 h-6 text-muted-foreground mx-auto mb-2" />
+                <p className="text-sm text-muted-foreground">This folder is empty</p>
+                <p className="text-xs text-muted-foreground mt-1">Upload files or create subfolders to get started · Drag files onto a folder in the sidebar to move them</p>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+            {folders.map(folder => (
+              <div
+                key={folder.id}
+                className={cn(
+                  "group relative flex flex-col items-center justify-center p-4 rounded-lg border border-border bg-background hover:bg-muted/50 transition-colors aspect-square",
+                  dragOverFolder === folder.id && "ring-2 ring-primary bg-primary/10"
+                )}
+                onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; setDragOverFolder(folder.id); }}
+                onDragLeave={() => setDragOverFolder(prev => prev === folder.id ? null : prev)}
+                onDrop={(e) => {
+                  e.preventDefault(); setDragOverFolder(null);
+                  const fileId = e.dataTransfer.getData("application/x-file-id");
+                  const file = files.find(f => f.id === fileId);
+                  if (file) handleMoveFile(file, folder.id, folder.name);
+                }}
+              >
+                <button onClick={() => navigateToSubfolder(folder.id, folder.name)} className="flex flex-col items-center w-full">
+                  <FolderOpen className="w-10 h-10 text-amber-500 mb-2" />
+                  <span className="text-xs font-medium text-foreground text-center line-clamp-2">{folder.name}</span>
+                </button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 p-1 hover:bg-muted rounded transition-opacity"><MoreHorizontal className="w-3 h-3" /></button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => { setRenameTarget({ id: folder.id, name: folder.name, isFolder: true }); setRenameValue(folder.name); }}>
+                      <Pencil className="w-3.5 h-3.5 mr-2" /> Rename
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleDeleteFolder(folder.id, folder.name)} className="text-destructive">
+                      <Trash2 className="w-3.5 h-3.5 mr-2" /> Delete
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            ))}
+            {sortedFiles.map(file => (
+              <div
+                key={file.id}
+                draggable
+                onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("application/x-file-id", file.id); }}
+                className="group relative flex flex-col rounded-lg border border-border bg-background hover:shadow-sm transition-all overflow-hidden cursor-move"
+              >
+                <div className="flex items-center justify-center bg-muted/30 aspect-square">
+                  <div className="scale-[2.5]">{getFileIcon(file.name, file.mimeType)}</div>
+                </div>
+                <div className="p-2 border-t border-border">
+                  <p className="text-xs font-medium text-foreground truncate" title={file.name}>{file.name}</p>
+                  <div className="flex items-center justify-between mt-1.5">
+                    <span className="text-[10px] text-muted-foreground">{formatBytes(file.size)}</span>
+                    <Switch
+                      checked={visibleIds.has(file.id)}
+                      onCheckedChange={(v) => toggleVisibility(file.id, v, { name: file.name, mimeType: file.mimeType }).catch(() => toast.error("Failed to update visibility"))}
+                      className="scale-75"
+                    />
+                  </div>
+                </div>
+                <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                  <Button variant="secondary" size="sm" onClick={() => handleDownload(file)} disabled={downloading === file.id} className="h-6 w-6 p-0">
+                    {downloading === file.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => { setRenameTarget({ id: provider === "dropbox" ? (file.path_lower || file.id) : file.id, name: file.name, isFolder: false }); setRenameValue(file.name); }} className="h-6 w-6 p-0">
+                    <Pencil className="w-3 h-3" />
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => handleDeleteFile(file)} className="h-6 w-6 p-0 text-destructive">
+                    <Trash2 className="w-3 h-3" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+            {folders.length === 0 && files.length === 0 && (
+              <div className="col-span-full py-12 text-center">
+                <FolderOpen className="w-6 h-6 text-muted-foreground mx-auto mb-2" />
+                <p className="text-sm text-muted-foreground">This folder is empty</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {nextPageToken && !loadingContents && (
+          <div className="text-center mt-3">
+            <Button variant="outline" size="sm" onClick={() => loadFolderContents(currentFolderId!, nextPageToken)}>
+              Load more files
+            </Button>
+          </div>
+        )}
       </div>
 
-      {showNewSubfolder && (
-        <div className="flex items-center gap-2 mb-4 px-1">
-          <input
-            type="text"
-            value={newSubfolderName}
-            onChange={e => setNewSubfolderName(e.target.value)}
-            placeholder="Folder name…"
-            className="flex-1 h-8 px-3 text-sm rounded-md border border-border bg-background text-foreground"
-            onKeyDown={e => e.key === "Enter" && handleCreateSubfolder()}
-            autoFocus
-          />
-          <Button size="sm" onClick={handleCreateSubfolder} disabled={creatingSubfolder || !newSubfolderName.trim()}>
-            {creatingSubfolder ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Create"}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => { setShowNewSubfolder(false); setNewSubfolderName(""); }}>Cancel</Button>
-        </div>
-      )}
-
-      {loadingContents ? (
-        <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-      ) : viewMode === "list" ? (
-        <div className="border border-border rounded-lg divide-y divide-border bg-background">
-          {folders.map(folder => (
-            <button
-              key={folder.id}
-              onClick={() => navigateToSubfolder(folder.id, folder.name)}
-              className="flex items-center gap-3 w-full px-4 py-3 text-left hover:bg-muted/50 transition-colors"
-            >
-              <FolderOpen className="w-4 h-4 text-amber-500 shrink-0" />
-              <span className="text-sm font-medium text-foreground truncate flex-1">{folder.name}</span>
-            </button>
-          ))}
-          {sortedFiles.map(file => (
-            <div key={file.id} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors group">
-              {getFileIcon(file.name, file.mimeType)}
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">{file.name}</p>
-                <p className="text-[11px] text-muted-foreground">
-                  {formatBytes(file.size)}
-                  {file.modifiedTime && ` · ${format(parseISO(file.modifiedTime), "MMM d, yyyy")}`}
-                </p>
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer" title="Show this file in the client portal">
-                  <Eye className="w-3 h-3" />
-                  <span className="hidden md:inline">Visible to client</span>
-                  <Switch
-                    checked={visibleIds.has(file.id)}
-                    onCheckedChange={(v) => toggleVisibility(file.id, v, { name: file.name, mimeType: file.mimeType }).catch(() => toast.error("Failed to update visibility"))}
-                  />
-                </label>
-                <div className="flex items-center gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                  <Button variant="ghost" size="sm" onClick={() => handleDownload(file)} disabled={downloading === file.id} className="h-7 w-7 p-0">
-                    {downloading === file.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                  </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0"><MoreHorizontal className="w-3.5 h-3.5" /></Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => handleDownload(file)}><Download className="w-3.5 h-3.5 mr-2" /> Download</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleDeleteFile(file)} className="text-destructive"><Trash2 className="w-3.5 h-3.5 mr-2" /> Delete</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              </div>
+      {/* Rename dialog */}
+      {renameTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm" onClick={() => setRenameTarget(null)}>
+          <div className="bg-card border border-border rounded-lg p-5 w-full max-w-sm mx-4" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-sm font-semibold text-foreground mb-3">Rename {renameTarget.isFolder ? "folder" : "file"}</h3>
+            <input
+              type="text"
+              value={renameValue}
+              onChange={e => setRenameValue(e.target.value)}
+              onKeyDown={e => { if (e.key === "Enter") handleRename(); if (e.key === "Escape") setRenameTarget(null); }}
+              className="w-full h-9 px-3 text-sm rounded-md border border-border bg-background text-foreground"
+              autoFocus
+            />
+            <div className="flex justify-end gap-2 mt-4">
+              <Button variant="ghost" size="sm" onClick={() => setRenameTarget(null)}>Cancel</Button>
+              <Button size="sm" onClick={handleRename} disabled={!renameValue.trim() || renameValue.trim() === renameTarget.name}>Save</Button>
             </div>
-          ))}
-          {folders.length === 0 && files.length === 0 && (
-            <div className="py-12 text-center">
-              <FolderOpen className="w-6 h-6 text-muted-foreground mx-auto mb-2" />
-              <p className="text-sm text-muted-foreground">This folder is empty</p>
-              <p className="text-xs text-muted-foreground mt-1">Upload files or create subfolders to get started</p>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-          {folders.map(folder => (
-            <button
-              key={folder.id}
-              onClick={() => navigateToSubfolder(folder.id, folder.name)}
-              className="group flex flex-col items-center justify-center p-4 rounded-lg border border-border bg-background hover:bg-muted/50 transition-colors aspect-square"
-            >
-              <FolderOpen className="w-10 h-10 text-amber-500 mb-2" />
-              <span className="text-xs font-medium text-foreground text-center line-clamp-2">{folder.name}</span>
-            </button>
-          ))}
-          {sortedFiles.map(file => (
-            <div key={file.id} className="group relative flex flex-col rounded-lg border border-border bg-background hover:shadow-sm transition-all overflow-hidden">
-              <div className="flex items-center justify-center bg-muted/30 aspect-square">
-                <div className="scale-[2.5]">{getFileIcon(file.name, file.mimeType)}</div>
-              </div>
-              <div className="p-2 border-t border-border">
-                <p className="text-xs font-medium text-foreground truncate" title={file.name}>{file.name}</p>
-                <div className="flex items-center justify-between mt-1.5">
-                  <span className="text-[10px] text-muted-foreground">{formatBytes(file.size)}</span>
-                  <Switch
-                    checked={visibleIds.has(file.id)}
-                    onCheckedChange={(v) => toggleVisibility(file.id, v, { name: file.name, mimeType: file.mimeType }).catch(() => toast.error("Failed to update visibility"))}
-                    className="scale-75"
-                  />
-                </div>
-              </div>
-              <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
-                <Button variant="secondary" size="sm" onClick={() => handleDownload(file)} disabled={downloading === file.id} className="h-6 w-6 p-0">
-                  {downloading === file.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
-                </Button>
-                <Button variant="secondary" size="sm" onClick={() => handleDeleteFile(file)} className="h-6 w-6 p-0 text-destructive">
-                  <Trash2 className="w-3 h-3" />
-                </Button>
-              </div>
-            </div>
-          ))}
-          {folders.length === 0 && files.length === 0 && (
-            <div className="col-span-full py-12 text-center">
-              <FolderOpen className="w-6 h-6 text-muted-foreground mx-auto mb-2" />
-              <p className="text-sm text-muted-foreground">This folder is empty</p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {nextPageToken && !loadingContents && (
-        <div className="text-center mt-3">
-          <Button variant="outline" size="sm" onClick={() => loadFolderContents(currentFolderId!, nextPageToken)}>
-            Load more files
-          </Button>
+          </div>
         </div>
       )}
     </div>
