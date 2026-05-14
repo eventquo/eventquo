@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useClientPortal } from "@/hooks/useClientPortal";
-import { Loader2, Download, FileText, File, Image, FileSpreadsheet, FileVideo, FileAudio, FolderOpen, LayoutGrid, List as ListIcon, ArrowUpDown } from "lucide-react";
+import {
+  Loader2, Download, FileText, File, Image as ImageIcon, FileSpreadsheet,
+  FileVideo, FileAudio, FolderOpen, ArrowLeft,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { format, parseISO } from "date-fns";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+
+const FOLDER_MIME = "application/vnd.google-apps.folder";
 
 type Provider = "google_drive" | "dropbox";
-interface VisibleFile {
+interface VisibleRow {
   id: string;
   org_id: string;
   trip_id: string | null;
@@ -22,16 +25,30 @@ interface VisibleFile {
   trip_name?: string;
 }
 
+interface FolderTile extends VisibleRow {
+  thumbnailUrl?: string | null;
+  thumbLoading?: boolean;
+}
+
+interface DriveFile {
+  id: string;
+  name: string;
+  mimeType: string;
+  size?: number;
+  modifiedTime?: string | null;
+  webViewLink?: string | null;
+}
+
 function getFileIcon(name: string, mimeType: string | null) {
   const ext = (name || "").split(".").pop()?.toLowerCase() || "";
   const mt = mimeType || "";
-  if (["jpg","jpeg","png","gif","webp","svg","bmp","heic"].includes(ext) || mt.startsWith("image/"))
-    return <Image className="w-4 h-4 text-[hsl(var(--icon-sky))]" />;
-  if (["mp4","mov","avi","mkv","webm"].includes(ext) || mt.startsWith("video/"))
+  if (["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", "heic"].includes(ext) || mt.startsWith("image/"))
+    return <ImageIcon className="w-4 h-4 text-[hsl(var(--icon-sky))]" />;
+  if (["mp4", "mov", "avi", "mkv", "webm"].includes(ext) || mt.startsWith("video/"))
     return <FileVideo className="w-4 h-4 text-purple-500" />;
-  if (["mp3","wav","flac","aac","ogg"].includes(ext) || mt.startsWith("audio/"))
+  if (["mp3", "wav", "flac", "aac", "ogg"].includes(ext) || mt.startsWith("audio/"))
     return <FileAudio className="w-4 h-4 text-orange-500" />;
-  if (["xls","xlsx","csv"].includes(ext) || mt.includes("spreadsheet"))
+  if (["xls", "xlsx", "csv"].includes(ext) || mt.includes("spreadsheet"))
     return <FileSpreadsheet className="w-4 h-4 text-green-600" />;
   if (ext === "pdf" || mt === "application/pdf")
     return <FileText className="w-4 h-4 text-red-500" />;
@@ -40,11 +57,16 @@ function getFileIcon(name: string, mimeType: string | null) {
 
 const ClientFiles = () => {
   const { clientIds, loading: ctxLoading } = useClientPortal();
-  const [files, setFiles] = useState<VisibleFile[]>([]);
+  const [folders, setFolders] = useState<FolderTile[]>([]);
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
-  const [sortBy, setSortBy] = useState<"name" | "modified">("name");
+
+  // Drill-down state
+  const [openFolder, setOpenFolder] = useState<FolderTile | null>(null);
+  const [folderFiles, setFolderFiles] = useState<DriveFile[]>([]);
+  const [folderSubfolders, setFolderSubfolders] = useState<{ id: string; name: string }[]>([]);
+  const [folderLoading, setFolderLoading] = useState(false);
+  const [crumbs, setCrumbs] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
     if (ctxLoading || clientIds.length === 0) {
@@ -54,7 +76,6 @@ const ClientFiles = () => {
     const load = async () => {
       setLoading(true);
       try {
-        // Trips this client owns / is linked to
         const [{ data: tripsOwned }, { data: linked }] = await Promise.all([
           supabase.from("trips").select("id, name").in("client_id", clientIds),
           supabase.from("trip_clients").select("trip_id, trips(id, name)").in("client_id", clientIds),
@@ -72,14 +93,30 @@ const ClientFiles = () => {
           .from("file_visibility")
           .select("*")
           .eq("is_client_visible", true)
+          .eq("mime_type", FOLDER_MIME)
           .or(orParts.join(","));
         if (error) throw error;
-        const enriched = (data || []).map((f: any) => ({
+        const enriched: FolderTile[] = (data || []).map((f: any) => ({
           ...f,
           trip_name: f.trip_id ? tripMap.get(f.trip_id) : undefined,
+          thumbLoading: true,
         }));
-        setFiles(enriched);
-      } catch (e: any) {
+        setFolders(enriched);
+
+        // Lazy-fetch thumbnails
+        enriched.forEach(async (folder) => {
+          try {
+            const { data: t } = await supabase.functions.invoke("google-drive-proxy", {
+              body: { action: "get_folder_thumbnail", org_id: folder.org_id, folder_id: folder.provider_file_id },
+            });
+            setFolders(prev => prev.map(p => p.id === folder.id
+              ? { ...p, thumbnailUrl: t?.thumbnailUrl || null, thumbLoading: false }
+              : p));
+          } catch {
+            setFolders(prev => prev.map(p => p.id === folder.id ? { ...p, thumbLoading: false } : p));
+          }
+        });
+      } catch {
         toast.error("Failed to load files");
       } finally {
         setLoading(false);
@@ -88,23 +125,66 @@ const ClientFiles = () => {
     void load();
   }, [ctxLoading, clientIds.join(",")]);
 
-  const sorted = [...files].sort((a, b) => {
-    if (sortBy === "name") return (a.file_name || "").localeCompare(b.file_name || "");
-    return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
-  });
-
-  const handleDownload = async (f: VisibleFile) => {
-    setDownloading(f.id);
+  const openFolderById = async (folder: FolderTile, subId?: string, subName?: string) => {
+    setFolderLoading(true);
     try {
-      const fn = f.provider === "dropbox" ? "dropbox-proxy" : "google-drive-proxy";
-      const body: any = { action: "get_download_url", org_id: f.org_id, file_name: f.file_name };
-      if (f.provider === "dropbox") body.file_path = f.provider_file_id;
-      else body.file_id = f.provider_file_id;
-      const { data, error } = await supabase.functions.invoke(fn, { body });
+      const targetId = subId || folder.provider_file_id;
+      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+        body: { action: "list_all_contents", org_id: folder.org_id, folder_id: targetId },
+      });
+      if (error) throw error;
+      setFolderSubfolders(data?.subfolders || []);
+      setFolderFiles(data?.files || []);
+      if (!subId) {
+        setOpenFolder(folder);
+        setCrumbs([{ id: folder.provider_file_id, name: folder.file_name || "Folder" }]);
+      } else {
+        setCrumbs(prev => [...prev, { id: subId, name: subName || "Folder" }]);
+      }
+    } catch {
+      toast.error("Failed to open folder");
+    } finally {
+      setFolderLoading(false);
+    }
+  };
+
+  const navigateCrumb = async (idx: number) => {
+    if (!openFolder) return;
+    const target = crumbs[idx];
+    setFolderLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+        body: { action: "list_all_contents", org_id: openFolder.org_id, folder_id: target.id },
+      });
+      if (error) throw error;
+      setFolderSubfolders(data?.subfolders || []);
+      setFolderFiles(data?.files || []);
+      setCrumbs(prev => prev.slice(0, idx + 1));
+    } catch {
+      toast.error("Failed to load folder");
+    } finally {
+      setFolderLoading(false);
+    }
+  };
+
+  const closeFolder = () => {
+    setOpenFolder(null);
+    setFolderFiles([]);
+    setFolderSubfolders([]);
+    setCrumbs([]);
+  };
+
+  const handleDownload = async (file: DriveFile, orgId: string, provider: Provider) => {
+    setDownloading(file.id);
+    try {
+      const fn = provider === "dropbox" ? "dropbox-proxy" : "google-drive-proxy";
+      const { data, error } = await supabase.functions.invoke(fn, {
+        body: { action: "get_download_url", org_id: orgId, file_id: file.id, file_name: file.name },
+      });
       if (error) throw error;
       const blob = data instanceof Blob ? data : new Blob([data]);
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url; a.download = f.file_name || "file"; a.click();
+      const a = document.createElement("a"); a.href = url; a.download = file.name || "file"; a.click();
       URL.revokeObjectURL(url);
     } catch {
       toast.error("Download failed");
@@ -117,76 +197,120 @@ const ClientFiles = () => {
     return <div className="flex items-center justify-center py-16"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
   }
 
-  return (
-    <div className="max-w-6xl mx-auto p-4 sm:p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">My Files</h1>
-          <p className="text-sm text-muted-foreground mt-1">Files your planner has shared with you</p>
+  // Drill-down view
+  if (openFolder) {
+    return (
+      <div className="max-w-6xl mx-auto p-4 sm:p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Button variant="ghost" size="sm" onClick={closeFolder} className="gap-1.5">
+            <ArrowLeft className="w-4 h-4" /> Back to folders
+          </Button>
         </div>
-        <div className="flex items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5">
-                <ArrowUpDown className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Sort: {sortBy === "name" ? "Name" : "Modified"}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setSortBy("name")}>Name</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setSortBy("modified")}>Modified</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <div className="inline-flex rounded-md border border-border overflow-hidden">
-            <button onClick={() => setViewMode("list")} className={cn("p-1.5 transition-colors", viewMode === "list" ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50")} aria-label="List view">
-              <ListIcon className="w-3.5 h-3.5" />
-            </button>
-            <button onClick={() => setViewMode("grid")} className={cn("p-1.5 transition-colors border-l border-border", viewMode === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50")} aria-label="Grid view">
-              <LayoutGrid className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {sorted.length === 0 ? (
-        <div className="border-2 border-dashed border-border rounded-lg p-12 text-center">
-          <FolderOpen className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
-          <p className="text-sm font-medium text-foreground mb-1">No files shared yet</p>
-          <p className="text-xs text-muted-foreground">When your planner shares files with you, they'll appear here.</p>
-        </div>
-      ) : viewMode === "list" ? (
-        <div className="border border-border rounded-lg divide-y divide-border bg-background">
-          {sorted.map(f => (
-            <div key={f.id} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors group">
-              {getFileIcon(f.file_name || "", f.mime_type)}
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">{f.file_name || "Untitled file"}</p>
-                <p className="text-[11px] text-muted-foreground">
-                  {f.trip_name ? `${f.trip_name} · ` : ""}{format(parseISO(f.updated_at), "MMM d, yyyy")}
-                </p>
-              </div>
-              <Button variant="ghost" size="sm" onClick={() => handleDownload(f)} disabled={downloading === f.id} className="h-8 px-2 gap-1.5">
-                {downloading === f.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                <span className="text-xs">Download</span>
-              </Button>
-            </div>
+        <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-4 flex-wrap">
+          {crumbs.map((c, i) => (
+            <span key={c.id} className="flex items-center gap-1.5">
+              <button
+                onClick={() => navigateCrumb(i)}
+                className={i === crumbs.length - 1 ? "text-foreground font-medium" : "hover:text-foreground"}
+              >
+                {c.name}
+              </button>
+              {i < crumbs.length - 1 && <span>/</span>}
+            </span>
           ))}
         </div>
+
+        {folderLoading ? (
+          <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
+        ) : folderSubfolders.length === 0 && folderFiles.length === 0 ? (
+          <div className="border-2 border-dashed border-border rounded-lg p-12 text-center">
+            <FolderOpen className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
+            <p className="text-sm text-muted-foreground">This folder is empty.</p>
+          </div>
+        ) : (
+          <div className="border border-border rounded-lg divide-y divide-border bg-background">
+            {folderSubfolders.map(sf => (
+              <button
+                key={sf.id}
+                onClick={() => openFolderById(openFolder, sf.id, sf.name)}
+                className="flex items-center gap-3 w-full px-4 py-3 text-left hover:bg-muted/50 transition-colors"
+              >
+                <FolderOpen className="w-4 h-4 text-amber-500 shrink-0" />
+                <span className="text-sm font-medium text-foreground truncate flex-1">{sf.name}</span>
+              </button>
+            ))}
+            {folderFiles.map(f => (
+              <div key={f.id} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50 transition-colors group">
+                {getFileIcon(f.name, f.mimeType)}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{f.name}</p>
+                  {f.modifiedTime && (
+                    <p className="text-[11px] text-muted-foreground">{format(parseISO(f.modifiedTime), "MMM d, yyyy")}</p>
+                  )}
+                </div>
+                <Button
+                  variant="ghost" size="sm"
+                  onClick={() => handleDownload(f, openFolder.org_id, openFolder.provider)}
+                  disabled={downloading === f.id}
+                  className="h-8 px-2 gap-1.5"
+                >
+                  {downloading === f.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                  <span className="text-xs">Download</span>
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Main folder grid
+  return (
+    <div className="max-w-6xl mx-auto p-4 sm:p-6">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-foreground">My Files</h1>
+        <p className="text-sm text-muted-foreground mt-1">Folders your planner has shared with you</p>
+      </div>
+
+      {folders.length === 0 ? (
+        <div className="border-2 border-dashed border-border rounded-lg p-12 text-center">
+          <FolderOpen className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
+          <p className="text-sm font-medium text-foreground mb-1">No folders shared yet</p>
+          <p className="text-xs text-muted-foreground">When your planner shares a folder with you, it'll appear here.</p>
+        </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-          {sorted.map(f => (
-            <div key={f.id} className="group relative flex flex-col rounded-lg border border-border bg-background hover:shadow-sm transition-all overflow-hidden">
-              <div className="flex items-center justify-center bg-muted/30 aspect-square">
-                <div className="scale-[2.5]">{getFileIcon(f.file_name || "", f.mime_type)}</div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+          {folders.map(folder => (
+            <button
+              key={folder.id}
+              onClick={() => openFolderById(folder)}
+              className="group flex flex-col rounded-lg border border-border bg-background hover:shadow-md transition-all overflow-hidden text-left"
+            >
+              <div className="relative flex items-center justify-center bg-muted/30 aspect-square overflow-hidden">
+                {folder.thumbLoading ? (
+                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+                ) : folder.thumbnailUrl ? (
+                  <img
+                    src={folder.thumbnailUrl}
+                    alt={folder.file_name || "Folder"}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                    onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+                  />
+                ) : (
+                  <FolderOpen className="w-12 h-12 text-amber-500" />
+                )}
               </div>
-              <div className="p-2 border-t border-border">
-                <p className="text-xs font-medium text-foreground truncate" title={f.file_name || ""}>{f.file_name || "Untitled"}</p>
-                {f.trip_name && <p className="text-[10px] text-muted-foreground truncate">{f.trip_name}</p>}
+              <div className="p-3 border-t border-border">
+                <p className="text-sm font-medium text-foreground truncate" title={folder.file_name || ""}>
+                  {folder.file_name || "Folder"}
+                </p>
+                {folder.trip_name && (
+                  <p className="text-[11px] text-muted-foreground truncate">{folder.trip_name}</p>
+                )}
               </div>
-              <Button variant="secondary" size="sm" onClick={() => handleDownload(f)} disabled={downloading === f.id} className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0">
-                {downloading === f.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
-              </Button>
-            </div>
+            </button>
           ))}
         </div>
       )}
