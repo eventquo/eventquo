@@ -292,16 +292,17 @@ const TeamSettings = () => {
       </div>
 
       {/* Invite Form */}
-      <form onSubmit={handleInvite} className="flex gap-3 mb-8">
+      <form onSubmit={handleInvite} className="flex gap-3 mb-3">
         <Input
           type="email"
           placeholder="team@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
+          disabled={atLimit}
           className="flex-1"
         />
-        <Select value={inviteRole} onValueChange={setInviteRole}>
+        <Select value={inviteRole} onValueChange={setInviteRole} disabled={atLimit}>
           <SelectTrigger className="w-28">
             <SelectValue />
           </SelectTrigger>
@@ -310,11 +311,21 @@ const TeamSettings = () => {
             <SelectItem value="staff">Staff</SelectItem>
           </SelectContent>
         </Select>
-        <Button type="submit" disabled={sending} className="gap-2">
+        <Button type="submit" disabled={sending || atLimit} className="gap-2">
           {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           Invite
         </Button>
       </form>
+      {atLimit && !unlimitedUsers && (
+        <div className="mb-8 rounded-md border border-accent/40 bg-accent/10 p-3 text-sm text-foreground">
+          Seat limit reached for your plan ({totalMembers + pendingCount}/{userLimit}).{" "}
+          <Link to="/admin/billing" className="font-semibold text-accent hover:underline">
+            Upgrade your plan
+          </Link>{" "}
+          to add more team seats.
+        </div>
+      )}
+      {!atLimit && <div className="mb-8" />}
 
       {/* Admin Members */}
       <div className="mb-8">

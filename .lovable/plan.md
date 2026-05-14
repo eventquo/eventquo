@@ -1,58 +1,103 @@
 ## Goal
 
-Make the Vendor CSV import handle every column in the Planning Pod export (`Vendor Name, Category, Tags, Rating, Lead Source, Primary Contact, Email, Phone, Address`) and improve the upload step with instructions, an example CSV, and a downloadable template.
+Realign the three plan tiers (Starter CA$29, Professional CA$49, Business CA$99) so the marketing site, the tier definitions, and the in-app gates all match the new spec — with project caps, seat caps, blurred analytics previews, and a "visible but locked" Task Flow Automations dashboard on Professional.
 
-## CSV columns → vendor fields
+---
 
-| CSV column | Destination |
-|---|---|
-| Vendor Name | `vendors.name` (required) |
-| Category | `vendors.category` |
-| Tags | comma-split into `vendor_tags` (already supported by `tagConfig`, just needs a "Tags" mapping) |
-| Rating | `vendors.google_rating` (numeric, label as "Rating") |
-| Lead Source | new column `vendors.lead_source` |
-| Primary Contact | new column `vendors.primary_contact` |
-| Email | `vendors.email` |
-| Phone | `vendors.phone` |
-| Address | `vendors.address` |
+## 1. Update tier definitions (`src/hooks/useAuth.tsx` `PLAN_TIERS`)
 
-## Database migration
+Adjust the metadata used everywhere downstream:
 
-Add two text columns to `public.vendors`:
-- `lead_source text`
-- `primary_contact text`
+- `package_one` (Starter) → `users: 1`, add `max_active_projects: 3`, features: `flows: false`, `staff: false`, `branding: false`, `analytics: false`, `seating: false`, `vendor_portals: false`, `messages: false`.
+- `package_two` (Professional) → `users: 3`, `max_active_projects: Infinity`, features: `flows: false` (visible-but-locked handled in UI), `seating: true`, `vendor_portals: true`, `messages: true`, `analytics: false`, `branding: false`, `staff: false`.
+- `package_three` (Business) → `users: 10` (was 5), `max_active_projects: Infinity`, all features true incl. `flows`, `analytics`, `branding`, `staff`.
 
-(`google_rating numeric` already exists and will be reused for Rating.)
+No price changes (29 / 49 / 99) — already correct.
 
-## Code changes
+## 2. Marketing pages
 
-### 1. `src/pages/admin/AdminVendors.tsx`
-Expand `fieldMappings` passed to `<CsvImportDialog>`:
-```
-name (required), primary_contact, email, phone, category,
-lead_source, google_rating (label "Rating"),
-website, address, hours, notes
-```
-Tags continue to flow through `tagConfig`.
+### `src/pages/Index.tsx` — `tierData`
+Rewrite the bullet lists per the new spec:
 
-### 2. `src/components/admin/CsvImportDialog.tsx`
-Enhance the upload step (and only this step) with:
+- Starter: "Up to 3 active projects", "1 team seat", "Client portal & to-dos", "Booking links & payments", "Email sync".
+- Professional: "Unlimited projects", "3 team seats", "CAD Seating Planner", "Vendor Portals", "Omnichannel Inbox", "Powered by EventQuo branding".
+- Business: "Unlimited projects", "10 team seats", "Task Flow Automations", "Advanced Analytics in every module", "Custom branding & domain (white-label)", "Priority support".
 
-- A short instructions block:
-  - First row must be headers
-  - Required columns marked with *
-  - Tags can be comma-separated in a single "Tags" column
-  - Duplicates are matched by email
-- A collapsible "Show example" panel rendering a small `<table>` preview of 2–3 sample rows (passed in via a new optional `exampleCsv` prop: `{ headers: string[]; rows: string[][] }`).
-- A "Download template CSV" button that builds a Blob from `exampleCsv` and triggers a download (uses the existing Blob-download pattern).
-- Also auto-map "Vendor Name" → `name` and "Rating" → `google_rating` by adding a small alias table to the existing auto-map loop, so headers like "Vendor Name" or "Primary Contact" snap to the right field automatically.
+### `src/pages/Pricing.tsx` — `featureRows`
+Update rows to reflect the new gates:
 
-Add the new props to the interface and forward them; behavior is unchanged when `exampleCsv` is omitted (clients import dialog stays as-is unless we pass one).
+- "Active Projects": `["3", "Unlimited", "Unlimited"]`
+- "Team Seats": `["1", "3", "10"]`
+- "CAD Seating Planner": `[false, true, true]`
+- "Omnichannel Inbox": `[false, true, true]`
+- "Vendor Portals": `[false, true, true]`
+- "Task Flow Automations": `[false, false, true]` (moved out of Pro)
+- "Advanced Analytics in every module": `[false, false, true]`
+- "Custom Branding & White-Label": `[false, false, true]`
+- "Custom Domain Mapping": `[false, false, true]`
+- "Powered by EventQuo on client portals": `[true, true, false]` (removed only on Business)
 
-### 3. Pass an `exampleCsv` from `AdminVendors.tsx`
-Sample headers and 2 rows mirroring the Planning Pod format so users can download a working template.
+`src/pages/Services.tsx` already mirrors `Pricing.tsx` — apply the same row edits there.
+
+## 3. In-app gates
+
+### a) Project cap (Starter = 3 active projects)
+- New helper `useProjectCap()` in `src/hooks/usePlanLimits.ts` that returns `{ activeCount, cap, isAtCap }` by counting `trips` where `org_id = orgId` and `status` not in (`archived`, `cancelled`, `completed`).
+- In `src/components/admin/AddTripDialog.tsx` and any "Create Project / Create Event" entry point on the dashboard, when `isAtCap` is true: disable the CTA, show a tooltip "Starter limit reached — upgrade for unlimited projects", and route to `/admin/billing` on click.
+
+### b) Team seat cap (1 / 3 / 10)
+- In `src/components/admin/TeamSettings.tsx`, fetch active admin/staff `user_roles` count for the org plus pending invites. Compare against `PLAN_TIERS[tier].users`.
+- When at cap: disable the Invite form, show inline message "Seat limit reached for your plan ({n}/{cap}). Upgrade to add more seats." with a link to billing.
+
+### c) Task Flow Automations — visible-but-locked on Pro
+- Change `src/pages/admin/AdminFlows.tsx` `<UpgradeGate minTier="package_two" …>` → `minTier="package_three"`.
+- Keep the route reachable from the sidebar for Pro users (no nav hiding) so they see the page, then `UpgradeGate` renders the lock screen. Update `UpgradeGate` copy for this case to: *"Unlock Business Tier to put your agency on autopilot — Triggers, conditional logic, and auto-reminders."*
+- Add an optional `urgencyMessage` prop to `UpgradeGate` so each gated screen can pass tailored copy.
+
+### d) Analytics tabs (Business only)
+- Audit existing "Analytics" tabs (Leads, Projects, Payments, Tasks). For each: wrap the tab content in `<UpgradeGate minTier="package_three" featureName="Advanced Analytics" upgradeMessage="Upgrade to Business to access deep-dive performance metrics across every module.">`.
+- For lower tiers, instead of fully hiding the tab: render a blurred placeholder (`filter blur-sm pointer-events-none`) of a stock chart with an overlay CTA "Unlock Analytics — Business Tier". Add a small reusable `<BlurredAnalyticsPreview />` in `src/components/admin/`.
+
+### e) White-label / Custom domain (Business only)
+- `AdminSettings.tsx`: `company` already has `minTier: "package_three"` ✓. Add `minTier: "package_three"` to any "Custom Domain" / "Custom CSS" sub-settings if not gated.
+- Confirm `branding` feature flag in `useAuth.tsx` stays Business only.
+
+### f) Seating Planner & Vendor Portals (Pro+)
+- Verify `UpgradeGate minTier="package_two"` on the Seating Planner route and Vendor Portal admin pages. Add gates where missing (`AdminFloorPlan.tsx`, vendor portal management).
+
+## 4. "Powered by EventQuo" branding on client portals
+
+- In `src/components/client/ClientLayout.tsx` (and vendor/staff equivalents if relevant), read the org's tier. If tier ≠ `package_three` and no `all_modules` override, force-render the "Powered by EventQuo" footer badge regardless of org branding settings. Business orgs may hide it via existing branding settings.
+
+## 5. Upgrade modal urgency copy
+
+- Update `UpgradeGate` default messages:
+  - To Pro: *"Upgrade to Professional to unlock Seating Planner, Vendor Portals, and the Omnichannel Inbox — just CA$49/mo."*
+  - To Business: *"Unlock Business Tier to put your agency on autopilot and access deep-dive performance metrics — CA$99/mo."*
+- Pricing in copy uses `getUserCurrencySymbol()` for CA / US.
+
+---
+
+## Files touched
+
+- `src/hooks/useAuth.tsx`
+- `src/hooks/usePlanLimits.ts` (new `useProjectCap`)
+- `src/pages/Index.tsx`
+- `src/pages/Pricing.tsx`
+- `src/pages/Services.tsx`
+- `src/components/admin/UpgradeGate.tsx`
+- `src/components/admin/TeamSettings.tsx`
+- `src/components/admin/AddTripDialog.tsx`
+- `src/pages/admin/AdminFlows.tsx`
+- `src/pages/admin/AdminSettings.tsx` (verify gates)
+- New `src/components/admin/BlurredAnalyticsPreview.tsx`
+- Analytics tab consumers (Leads / Projects / Payments / Tasks pages — wrapped)
+- `src/components/client/ClientLayout.tsx` (branding badge enforcement)
 
 ## Out of scope
-- No changes to the mapping/import/duplicate logic itself.
-- No changes to clients import (unless we later choose to pass an example there too).
-- Rating value isn't validated beyond what the existing numeric coercion does.
+
+- No DB / backend changes — caps are enforced client-side using existing `trips` and `user_roles` data. (Server-side enforcement can be a follow-up if you want.)
+- No Stripe price ID changes.
+- No new analytics implementation — only the gating + blurred placeholder for non-Business tiers.
+
+Confirm and I'll implement.

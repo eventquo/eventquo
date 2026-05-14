@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Loader2, X, Search, UserPlus } from "lucide-react";
+import { Loader2, X, Search, UserPlus, Lock } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useOrgId } from "@/hooks/useOrgId";
+import { useProjectCap } from "@/hooks/usePlanLimits";
 
 interface Client {
   id: string;
@@ -29,6 +31,7 @@ interface Props {
 
 const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }: Props) => {
   const { orgId } = useOrgId();
+  const { isAtCap, activeCount, cap } = useProjectCap();
   const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "" });
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -86,6 +89,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedClients.length === 0) return;
+    if (isAtCap) return;
     setSaving(true);
 
     const primaryClientId = selectedClients[0].id;
@@ -268,7 +272,27 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
               </div>
             )}
 
-            <Button type="submit" disabled={saving || selectedClients.length === 0} className="w-full">
+            {isAtCap && (
+              <div className="rounded-md border border-accent/40 bg-accent/10 p-3 flex items-start gap-3">
+                <Lock className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground">
+                    Starter limit reached ({activeCount}/{cap} active projects)
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Upgrade to Professional for unlimited projects.
+                  </p>
+                  <Link
+                    to="/admin/billing"
+                    className="inline-flex items-center gap-1 mt-2 text-xs font-semibold tracking-wider uppercase text-accent hover:underline"
+                  >
+                    Upgrade Plan →
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            <Button type="submit" disabled={saving || selectedClients.length === 0 || isAtCap} className="w-full">
               {saving && <Loader2 className="w-4 h-4 animate-spin mr-2" />} Create Event
             </Button>
           </form>

@@ -31,7 +31,8 @@ const packages = [
 ];
 
 const featureRows: FeatureRow[] = [
-  { label: "Events & Projects", values: ["Unlimited", "Unlimited", "Unlimited"] },
+  { label: "Active Projects", values: ["3", "Unlimited", "Unlimited"] },
+  { label: "Team Seats", values: ["1", "3", "10"] },
   { label: "Contacts & Leads", values: ["Unlimited", "Unlimited", "Unlimited"] },
   { label: "Client Portal & To-Do Lists", values: [true, true, true] },
   { label: "Booking Links", values: [true, true, true] },
@@ -40,13 +41,14 @@ const featureRows: FeatureRow[] = [
   { label: "CAD Seating Planner & Floorplans", values: [false, true, true] },
   { label: "Omnichannel Inbox (SMS & Dialer)", values: [false, true, true] },
   { label: "Vendor Portals & Ratings", values: [false, true, true] },
-  { label: "Task Flow Automations", values: [false, true, true] },
   { label: "Design Approvals", values: [false, true, true] },
+  { label: "Task Flow Automations", values: [false, false, true] },
+  { label: "Advanced Analytics in Every Module", values: [false, false, true] },
   { label: "Staff Portals & Scheduling", values: [false, false, true] },
   { label: "Custom Branding & White-Labeling", values: [false, false, true] },
+  { label: "Custom Domain Mapping", values: [false, false, true] },
   { label: "Mass Email Outreach", values: [false, false, true] },
-  { label: "Advanced Analytics", values: [false, false, true] },
-  { label: "Team Seats", values: ["1", "3", "5"] },
+  { label: "Remove “Powered by EventQuo” Branding", values: [false, false, true] },
 ];
 
 /* ── Savings stats ── */
