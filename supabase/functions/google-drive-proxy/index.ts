@@ -166,7 +166,7 @@ Deno.serve(async (req) => {
 
       // Fetch ALL files (not just images)
       const fileQ = `'${folder_id}' in parents and mimeType!='application/vnd.google-apps.folder' and trashed=false`;
-      let fileUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(fileQ)}&fields=nextPageToken,files(id,name,mimeType,size,modifiedTime,webContentLink)&pageSize=100&orderBy=name`;
+      let fileUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(fileQ)}&fields=nextPageToken,files(id,name,mimeType,size,modifiedTime,webContentLink,webViewLink)&pageSize=100&orderBy=name`;
       if (page_token) fileUrl += `&pageToken=${page_token}`;
       const res = await fetch(fileUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
       const data = await res.json();
