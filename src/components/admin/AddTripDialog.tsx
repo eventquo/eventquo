@@ -89,6 +89,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedClients.length === 0) return;
+    if (isAtCap) return;
     setSaving(true);
 
     const primaryClientId = selectedClients[0].id;
