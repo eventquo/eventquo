@@ -1000,6 +1000,14 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <CreateDriveDocumentDialog
+        open={showCreateDoc}
+        onOpenChange={setShowCreateDoc}
+        orgId={orgId}
+        destinationFolderId={currentFolderId}
+        onCreated={() => currentFolderId && loadFolderContents(currentFolderId)}
+      />
     </div>
   );
 };
