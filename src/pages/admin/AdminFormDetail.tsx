@@ -163,6 +163,7 @@ const AdminFormDetail = () => {
       form_border_color: form.form_border_color,
       form_border_width: form.form_border_width,
       required_respondents: form.required_respondents,
+      input_size: form.input_size,
     }).eq("id", form.id);
     setSaving(false);
     toast.success("Form saved");
