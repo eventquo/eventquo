@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import {
   Loader2, FolderOpen, FileText, Download, Upload, ArrowLeft,
   FolderPlus, File, Image, FileSpreadsheet, FileVideo, FileAudio,
-  Trash2, MoreHorizontal, Plus, LayoutGrid, List as ListIcon, ArrowUpDown, Eye,
+  Trash2, MoreHorizontal, Plus, LayoutGrid, List as ListIcon, ArrowUpDown, Eye, UserPlus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -193,12 +193,42 @@ const ContactFilesStorage = ({ clientId, contactName }: { clientId: string; cont
 
       toast.success(`Folder "${folderName}" created in ${providerLabel}`);
       await loadContactFolder(provider || "google_drive");
+      if ((provider || "google_drive") === "google_drive") {
+        shareFolderWithContact(contactData.id, { silent: true });
+      }
     } catch (e: any) {
       toast.error(e.message || "Failed to create contact folder");
     } finally {
       setCreating(false);
     }
   };
+
+  const [sharing, setSharing] = useState(false);
+  const shareFolderWithContact = useCallback(async (folderIdToShare?: string, opts?: { silent?: boolean }) => {
+    if (provider && provider !== "google_drive") return;
+    const fid = folderIdToShare || contactFolder?.folder_id;
+    if (!fid || !orgId) return;
+    setSharing(true);
+    try {
+      const { data: c } = await supabase.from("clients").select("email").eq("id", clientId).maybeSingle();
+      const email = (c as any)?.email as string | null;
+      if (!email || !email.includes("@")) {
+        if (!opts?.silent) toast.info("This contact has no email address");
+        return;
+      }
+      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+        body: { action: "share_folder", org_id: orgId, folder_id: fid, emails: [email], role: "writer", notify: false },
+      });
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      const shared = (data as any)?.shared ?? 0;
+      if (!opts?.silent) toast.success(shared > 0 ? `Shared folder with ${email} as Editor` : "Failed to share with contact");
+    } catch (e: any) {
+      if (!opts?.silent) toast.error(e?.message || "Failed to share folder");
+    } finally {
+      setSharing(false);
+    }
+  }, [provider, contactFolder?.folder_id, orgId, clientId]);
 
   const loadFolderContents = async (folderId: string, pageToken?: string, overrideFn?: string) => {
     setLoadingContents(true);
@@ -398,6 +428,19 @@ const ContactFilesStorage = ({ clientId, contactName }: { clientId: string; cont
             <span className="hidden sm:inline">Upload</span>
             <input type="file" multiple onChange={handleUpload} className="absolute inset-0 opacity-0 cursor-pointer" disabled={uploading} />
           </Button>
+          {provider === "google_drive" && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              disabled={sharing || !contactFolder?.folder_id}
+              onClick={() => shareFolderWithContact(undefined, { silent: false })}
+              title="Grant Editor access to this contact"
+            >
+              {sharing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">Share with Contact</span>
+            </Button>
+          )}
         </div>
       </div>
 

@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import {
   Loader2, FolderOpen, Folder as FolderIcon, FileText, Download, Upload, ChevronRight, ChevronDown,
   FolderPlus, File, Image, FileSpreadsheet, FileVideo, FileAudio,
-  Trash2, MoreHorizontal, Plus, LayoutGrid, List as ListIcon, ArrowUpDown, Eye, Pencil,
+  Trash2, MoreHorizontal, Plus, LayoutGrid, List as ListIcon, ArrowUpDown, Eye, Pencil, UserPlus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -278,12 +278,53 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
 
       toast.success(`Folder "${eventName}" created in ${providerLabel}`);
       await loadEventFolder(provider || "google_drive");
+      // Auto-share with all event clients (Google Drive only — Dropbox doesn't apply)
+      if ((provider || "google_drive") === "google_drive") {
+        shareFolderWithClients(eventData.id, { silent: true });
+      }
     } catch (e: any) {
       toast.error(e.message || "Failed to create event folder");
     } finally {
       setCreating(false);
     }
   };
+
+  const [sharing, setSharing] = useState(false);
+  const shareFolderWithClients = useCallback(async (folderIdToShare?: string, opts?: { silent?: boolean }) => {
+    if (provider && provider !== "google_drive") return;
+    const fid = folderIdToShare || eventFolder?.folder_id;
+    if (!fid || !orgId) return;
+    setSharing(true);
+    try {
+      // Gather all client emails linked to this trip (primary + additional)
+      const { data: trip } = await supabase.from("trips").select("client_id").eq("id", tripId).maybeSingle();
+      const ids = new Set<string>();
+      if (trip?.client_id) ids.add(trip.client_id as string);
+      const { data: tc } = await supabase.from("trip_clients").select("client_id").eq("trip_id", tripId);
+      (tc || []).forEach((r: any) => r.client_id && ids.add(r.client_id));
+      if (ids.size === 0) {
+        if (!opts?.silent) toast.info("No clients linked to this event yet");
+        return;
+      }
+      const { data: cs } = await supabase.from("clients").select("email").in("id", Array.from(ids));
+      const emails = (cs || []).map((c: any) => c.email).filter((e: string | null) => e && e.includes("@"));
+      if (emails.length === 0) {
+        if (!opts?.silent) toast.info("Linked clients don't have email addresses");
+        return;
+      }
+      const { data, error } = await supabase.functions.invoke("google-drive-proxy", {
+        body: { action: "share_folder", org_id: orgId, folder_id: fid, emails, role: "writer", notify: false },
+      });
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      const shared = (data as any)?.shared ?? 0;
+      if (!opts?.silent) toast.success(`Shared folder with ${shared} ${shared === 1 ? "client" : "clients"} as Editor`);
+    } catch (e: any) {
+      if (!opts?.silent) toast.error(e?.message || "Failed to share folder");
+    } finally {
+      setSharing(false);
+    }
+  }, [provider, eventFolder?.folder_id, orgId, tripId]);
 
   const loadFolderContents = async (folderId: string, pageToken?: string, overrideFn?: string) => {
     setLoadingContents(true);
@@ -710,6 +751,19 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
               <span className="hidden sm:inline">Upload</span>
               <input type="file" multiple onChange={handleUpload} className="absolute inset-0 opacity-0 cursor-pointer" disabled={uploading} />
             </Button>
+            {provider === "google_drive" && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                disabled={sharing || !eventFolder?.folder_id}
+                onClick={() => shareFolderWithClients(undefined, { silent: false })}
+                title="Grant Editor access to all clients linked to this event"
+              >
+                {sharing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline">Share with Clients</span>
+              </Button>
+            )}
           </div>
         </div>
 
