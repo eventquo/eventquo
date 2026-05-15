@@ -322,7 +322,7 @@ const Pricing = () => {
                                     <div className="relative">
                                       <div className="absolute -inset-x-2 -inset-y-3 bg-gradient-to-b from-accent/20 to-accent/5 rounded-t-xl border-x border-t border-accent/30" />
                                       <div className="relative flex flex-col items-center gap-1.5">
-                                        <span className="text-[9px] font-bold tracking-[0.2em] uppercase text-accent bg-accent/15 px-2 py-0.5 rounded-full">
+                                        <span className="text-[9px] font-bold tracking-[0.2em] uppercase text-accent-foreground bg-accent shadow-md shadow-accent/40 px-2.5 py-1 rounded-full">
                                           ★ Recommended
                                         </span>
                                         <span className="text-base font-serif font-semibold text-foreground">
@@ -386,7 +386,7 @@ const Pricing = () => {
                                 >
                                   {isEq ? (
                                     <div className="flex flex-col items-center">
-                                      <span className="text-3xl font-serif font-bold text-accent leading-none">
+                                      <span className="text-3xl font-serif font-bold leading-none px-3 py-1 rounded-md bg-accent text-accent-foreground shadow-md shadow-accent/40">
                                         {p}
                                       </span>
                                       <span className="text-[10px] text-muted-foreground font-sans mt-1.5">/month</span>
