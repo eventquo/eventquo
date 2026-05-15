@@ -57,6 +57,7 @@ interface FormData {
   form_border_color: string | null;
   form_border_width: number;
   required_respondents: RequiredRespondents;
+  input_size: "sm" | "md" | "lg";
 }
 
 const AdminFormDetail = () => {
@@ -113,6 +114,7 @@ const AdminFormDetail = () => {
         form_border_color: (data as any).form_border_color || null,
         form_border_width: (data as any).form_border_width ?? 0,
         required_respondents: (data as any).required_respondents || "one",
+        input_size: ((data as any).input_size || "md") as "sm" | "md" | "lg",
       } as FormData;
       setForm(fd);
 
@@ -161,6 +163,7 @@ const AdminFormDetail = () => {
       form_border_color: form.form_border_color,
       form_border_width: form.form_border_width,
       required_respondents: form.required_respondents,
+      input_size: form.input_size,
     }).eq("id", form.id);
     setSaving(false);
     toast.success("Form saved");
@@ -564,6 +567,17 @@ const AdminFormDetail = () => {
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Input Radius (px)</label>
                 <input type="number" min={0} max={24} value={form.input_border_radius ?? 6} onChange={(e) => setForm({ ...form, input_border_radius: parseInt(e.target.value) || 0 })} className={inputClass} />
+              </div>
+              <div>
+                <label className="block text-xs text-muted-foreground mb-1">Input Size</label>
+                <Select value={form.input_size || "md"} onValueChange={(v) => setForm({ ...form, input_size: v as "sm" | "md" | "lg" })}>
+                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="sm">Small</SelectItem>
+                    <SelectItem value="md">Medium (Default)</SelectItem>
+                    <SelectItem value="lg">Large</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div>
                 <label className="block text-xs text-muted-foreground mb-1">Form Padding (px)</label>
@@ -1350,6 +1364,7 @@ const FormPreview = ({ form, schema }: { form: FormData; schema: FormSchema }) =
           brandColor={brandColor}
           labelStyle={labelStyle as any}
           inputBorderRadius={inputRadius}
+          inputSize={(form.input_size || "md") as any}
         />
         <button type="button" className={`${hoverClass} transition-transform`} style={buttonStyles[buttonStyle] || buttonStyles.filled}>
           {form.submit_button_text}

@@ -324,7 +324,18 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
 
       {/* Form Dialog */}
       <ResponsiveDialog open={!!selectedFormId} onOpenChange={(open) => { if (!open) closeDialog(); }}>
-        <ResponsiveDialogContent className="sm:max-w-lg">
+        <ResponsiveDialogContent
+          className={
+            formData?.form_width_type === "full"
+              ? "sm:max-w-[95vw] sm:w-[95vw]"
+              : "sm:max-w-2xl"
+          }
+          style={
+            formData?.form_width_type === "fixed" && formData?.form_max_width
+              ? { maxWidth: `min(95vw, ${formData.form_max_width}px)`, width: "100%" }
+              : undefined
+          }
+        >
           {formLoading ? (
             <>
               <ResponsiveDialogHeader>
@@ -351,7 +362,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                 </ResponsiveDialogDescription>
               </ResponsiveDialogHeader>
               <div ref={printRef} className="mt-2">
-                <FormRenderer rawFields={formData.fields} values={values} onChange={setValues} readOnly />
+                <FormRenderer rawFields={formData.fields} values={values} onChange={setValues} readOnly inputSize={formData.input_size || "md"} />
               </div>
               <div className="flex gap-2 mt-4">
                 <Button variant="outline" size="sm" onClick={handlePrint} className="gap-1.5">
@@ -399,6 +410,9 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                         values={values}
                         onChange={setValues}
                         brandColor={formData.brand_color}
+                        labelStyle={formData.label_style || "above"}
+                        inputBorderRadius={formData.input_border_radius ?? undefined}
+                        inputSize={formData.input_size || "md"}
                         submitButton={multiStep ? submitBtn : undefined}
                       />
                       {!multiStep && submitBtn}

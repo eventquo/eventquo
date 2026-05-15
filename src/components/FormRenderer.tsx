@@ -21,7 +21,27 @@ interface FormRendererProps {
   inputBorderRadius?: number;
   /** Submit button rendered inline on the last step of a multi-step form. When provided and the form is multi-step, the parent should NOT render its own external submit button. */
   submitButton?: ReactNode;
+  inputSize?: "sm" | "md" | "lg";
 }
+
+export type InputSize = "sm" | "md" | "lg";
+
+export const inputSizeClasses = (size: InputSize = "md") => {
+  switch (size) {
+    case "sm": return "h-9 text-sm py-2";
+    case "lg": return "h-14 text-base py-4";
+    default: return "h-11 text-sm py-3";
+  }
+};
+
+export const inputSizeFloatingPad = (size: InputSize = "md") => {
+  // Extra top padding so the floating label fits above the value
+  switch (size) {
+    case "sm": return "pt-4";
+    case "lg": return "pt-6";
+    default: return "pt-5";
+  }
+};
 
 /** Parse raw fields into a normalized v2 schema */
 export function parseSchema(rawFields: any): FormSchema {
@@ -42,7 +62,7 @@ export function isMultiStepRaw(rawFields: any): boolean {
   return hasSteps(schema) && getSteps(schema).length > 1;
 }
 
-const FormRenderer = ({ rawFields, values, onChange, brandColor, readOnly = false, labelStyle = "above", inputBorderRadius, submitButton }: FormRendererProps) => {
+const FormRenderer = ({ rawFields, values, onChange, brandColor, readOnly = false, labelStyle = "above", inputBorderRadius, submitButton, inputSize = "md" }: FormRendererProps) => {
   const schema = parseSchema(rawFields);
   const allFields = getAllFields(schema);
   const inputFields = getInputFields(schema);
@@ -87,6 +107,7 @@ const FormRenderer = ({ rawFields, values, onChange, brandColor, readOnly = fals
                 readOnly={readOnly}
                 labelStyle={labelStyle}
                 inputBorderRadius={inputBorderRadius}
+                inputSize={inputSize}
               />
             ))}
           </div>
@@ -199,10 +220,10 @@ const FormRenderer = ({ rawFields, values, onChange, brandColor, readOnly = fals
 // ─── Field Renderer ───
 
 const RenderField = ({
-  field, value, onChange, readOnly, labelStyle = "above", inputBorderRadius,
+  field, value, onChange, readOnly, labelStyle = "above", inputBorderRadius, inputSize = "md",
 }: {
   field: FormField; value: string; onChange: (v: string) => void; readOnly: boolean;
-  labelStyle?: string; inputBorderRadius?: number;
+  labelStyle?: string; inputBorderRadius?: number; inputSize?: InputSize;
 }) => {
   const [focused, setFocused] = useState(false);
 
@@ -211,7 +232,7 @@ const RenderField = ({
   if (field.type === "divider") return <hr className="border-border" />;
 
   if (field.type === "repeater") {
-    return <RepeaterField field={field} value={value} onChange={onChange} readOnly={readOnly} inputBorderRadius={inputBorderRadius} />;
+    return <RepeaterField field={field} value={value} onChange={onChange} readOnly={readOnly} inputBorderRadius={inputBorderRadius} inputSize={inputSize} />;
   }
 
   if (readOnly) {
@@ -225,21 +246,27 @@ const RenderField = ({
 
   const radiusStyle = inputBorderRadius !== undefined ? { borderRadius: inputBorderRadius } : undefined;
   const labelText = <>{field.label}{field.required && <span className="text-destructive"> *</span>}</>;
+  const sizeCls = inputSizeClasses(inputSize);
+  const floatPad = inputSizeFloatingPad(inputSize);
+  // Date / time / color inputs always show a native placeholder, so floating
+  // labels can't overlap them — keep label permanently raised for these.
+  const ft = field.type as string;
+  const isAlwaysActiveType = ft === "date" || ft === "time" || ft === "datetime-local" || ft === "month" || ft === "week" || ft === "color";
 
   if (labelStyle === "floating") {
     const hasValue = value.length > 0;
-    const isActive = focused || hasValue;
+    const isActive = focused || hasValue || isAlwaysActiveType;
     return (
       <div className="relative" style={{ marginTop: 8 }}>
         {field.type === "textarea" ? (
-          <Textarea id={field.id} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={radiusStyle} className="peer pt-5" />
+          <Textarea id={field.id} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={radiusStyle} className={`peer ${floatPad}`} />
         ) : field.type === "select" ? (
-          <select id={field.id} className="w-full border border-input rounded-md px-3 py-2 pt-5 text-sm bg-background text-foreground peer" style={radiusStyle} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
+          <select id={field.id} className={`w-full border border-input rounded-md px-3 bg-background text-foreground peer ${sizeCls} ${floatPad}`} style={radiusStyle} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
             <option value=""></option>
             {(field.options || []).filter(Boolean).map((opt) => <option key={opt} value={opt}>{opt}</option>)}
           </select>
         ) : (
-          <Input id={field.id} type={field.type || "text"} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={radiusStyle} className="peer pt-5" placeholder=" " />
+          <Input id={field.id} type={field.type || "text"} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={radiusStyle} className={`peer ${sizeCls} ${floatPad}`} placeholder=" " />
         )}
         <label htmlFor={field.id} className="absolute left-3 transition-all duration-200 pointer-events-none text-muted-foreground" style={{ top: isActive ? 4 : "50%", fontSize: isActive ? 10 : 14, transform: isActive ? "none" : "translateY(-50%)" }}>
           {labelText}
@@ -255,12 +282,12 @@ const RenderField = ({
         {field.type === "textarea" ? (
           <Textarea id={field.id} placeholder={placeholder} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} style={radiusStyle} />
         ) : field.type === "select" ? (
-          <select id={field.id} className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background text-foreground" style={radiusStyle} required={field.required} value={value} onChange={(e) => onChange(e.target.value)}>
+          <select id={field.id} className={`w-full border border-input rounded-md px-3 bg-background text-foreground ${sizeCls}`} style={radiusStyle} required={field.required} value={value} onChange={(e) => onChange(e.target.value)}>
             <option value="">{placeholder}</option>
             {(field.options || []).filter(Boolean).map((opt) => <option key={opt} value={opt}>{opt}</option>)}
           </select>
         ) : (
-          <Input id={field.id} type={field.type || "text"} placeholder={placeholder} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} style={radiusStyle} />
+          <Input id={field.id} type={field.type || "text"} placeholder={placeholder} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} style={radiusStyle} className={sizeCls} />
         )}
       </div>
     );
@@ -274,12 +301,12 @@ const RenderField = ({
           {field.type === "textarea" ? (
             <Textarea id={field.id} placeholder={field.placeholder || ""} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} style={radiusStyle} />
           ) : field.type === "select" ? (
-            <select id={field.id} className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background text-foreground" style={radiusStyle} required={field.required} value={value} onChange={(e) => onChange(e.target.value)}>
+            <select id={field.id} className={`w-full border border-input rounded-md px-3 bg-background text-foreground ${sizeCls}`} style={radiusStyle} required={field.required} value={value} onChange={(e) => onChange(e.target.value)}>
               <option value="">Select…</option>
               {(field.options || []).filter(Boolean).map((opt) => <option key={opt} value={opt}>{opt}</option>)}
             </select>
           ) : (
-            <Input id={field.id} type={field.type || "text"} placeholder={field.placeholder || ""} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} style={radiusStyle} />
+            <Input id={field.id} type={field.type || "text"} placeholder={field.placeholder || ""} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} style={radiusStyle} className={sizeCls} />
           )}
         </div>
       </div>
@@ -293,12 +320,12 @@ const RenderField = ({
       {field.type === "textarea" ? (
         <Textarea id={field.id} placeholder={field.placeholder || ""} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} style={radiusStyle} />
       ) : field.type === "select" ? (
-        <select id={field.id} className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background text-foreground" style={radiusStyle} required={field.required} value={value} onChange={(e) => onChange(e.target.value)}>
+        <select id={field.id} className={`w-full border border-input rounded-md px-3 bg-background text-foreground ${sizeCls}`} style={radiusStyle} required={field.required} value={value} onChange={(e) => onChange(e.target.value)}>
           <option value="">Select…</option>
           {(field.options || []).filter(Boolean).map((opt) => <option key={opt} value={opt}>{opt}</option>)}
         </select>
       ) : (
-        <Input id={field.id} type={field.type || "text"} placeholder={field.placeholder || ""} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} style={radiusStyle} />
+        <Input id={field.id} type={field.type || "text"} placeholder={field.placeholder || ""} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} style={radiusStyle} className={sizeCls} />
       )}
     </div>
   );
@@ -323,14 +350,15 @@ function serializeRepeater(items: string[]): string {
 }
 
 const RepeaterField = ({
-  field, value, onChange, readOnly, inputBorderRadius,
+  field, value, onChange, readOnly, inputBorderRadius, inputSize = "md",
 }: {
-  field: FormField; value: string; onChange: (v: string) => void; readOnly: boolean; inputBorderRadius?: number;
+  field: FormField; value: string; onChange: (v: string) => void; readOnly: boolean; inputBorderRadius?: number; inputSize?: InputSize;
 }) => {
   const max = Math.max(1, field.max_items || 5);
   const stored = parseRepeater(value);
   const items = stored.length > 0 ? stored : (readOnly ? [] : [""]);
   const radiusStyle = inputBorderRadius !== undefined ? { borderRadius: inputBorderRadius } : undefined;
+  const sizeCls = inputSizeClasses(inputSize);
 
   const update = (i: number, v: string) => {
     const next = [...items];
@@ -378,6 +406,7 @@ const RepeaterField = ({
               placeholder={field.placeholder || ""}
               onChange={(e) => update(i, e.target.value)}
               style={radiusStyle}
+              className={sizeCls}
             />
             {items.length > 1 && (
               <Button type="button" variant="ghost" size="sm" onClick={() => remove(i)} className="shrink-0 h-8 px-2">
