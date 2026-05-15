@@ -26,6 +26,7 @@ export interface FormField {
   required: boolean;
   placeholder: string;
   options?: string[]; // for select
+  max_items?: number; // for repeater (default 5)
   visibility?: VisibilityRule;
   contact_mapping?: ContactMapping;
   required_respondents?: RequiredRespondents; // per-field: "one" (default) or "all"
