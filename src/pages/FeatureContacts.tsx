@@ -56,7 +56,7 @@ const FeatureContacts = () => (
       <section className="relative min-h-[55vh] flex items-center justify-center overflow-hidden bg-primary">
         <div className="relative z-10 container mx-auto px-6 text-center py-28 md:py-36">
           <motion.p
-            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4"
+            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}
           >
             Feature Spotlight

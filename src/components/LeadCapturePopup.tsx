@@ -99,7 +99,7 @@ const LeadCapturePopup = () => {
             >
               <X size={20} />
             </button>
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-2">
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-2 text-gray-500">
               Exclusive Offer
             </p>
             <h3 className="text-2xl md:text-3xl font-serif font-light text-foreground mb-2">

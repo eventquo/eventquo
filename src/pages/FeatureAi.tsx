@@ -178,7 +178,7 @@ const FeatureAi = () => (
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500">
               Six AI tools. One unfair advantage.
             </p>
             <h2 className="text-3xl md:text-5xl font-serif font-light text-foreground max-w-3xl mx-auto leading-tight">

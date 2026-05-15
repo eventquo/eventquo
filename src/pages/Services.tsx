@@ -91,7 +91,7 @@ const featureRows: FeatureRow[] = [
         {/* Header */}
         <section className="container mx-auto px-6 text-center mb-16">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">Simple, Transparent Pricing</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500">Simple, Transparent Pricing</p>
             <h1 className="text-4xl md:text-5xl font-serif font-light text-foreground leading-tight">Choose Your Plan</h1>
             <p className="mt-4 text-muted-foreground font-sans max-w-xl mx-auto">All plans include a 14-day free trial. Unlimited events and contacts on every tier.</p>
           </motion.div>

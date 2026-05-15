@@ -216,7 +216,7 @@ const ModePlannerQuo = () => {
           <div className="relative z-10 container mx-auto px-6 py-24 md:py-32 max-w-5xl">
             <div className="text-center">
               <motion.p
-                className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4"
+                className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.6 }}
@@ -446,7 +446,7 @@ const ModePlannerQuo = () => {
                   custom={1}
                   variants={fadeUp}
                 >
-                  <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase">
+                  <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase text-gray-500">
                     {s.label}
                   </p>
                   <h2 className="text-2xl md:text-3xl font-serif font-light text-foreground leading-snug">
@@ -586,7 +586,7 @@ const ModePlannerQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500">
                 Ready to Take Command?
               </p>
               <h2 className="text-3xl md:text-5xl font-serif font-light text-primary-foreground leading-tight mb-6">

@@ -30,7 +30,7 @@ const FeaturedService = () => {
             viewport={{ once: true }}
             transition={{ duration: 0.7, delay: 0.2 }}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500">
               Our Signature Service
             </p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground leading-tight mb-6">
