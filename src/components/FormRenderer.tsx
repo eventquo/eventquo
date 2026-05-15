@@ -350,14 +350,15 @@ function serializeRepeater(items: string[]): string {
 }
 
 const RepeaterField = ({
-  field, value, onChange, readOnly, inputBorderRadius,
+  field, value, onChange, readOnly, inputBorderRadius, inputSize = "md",
 }: {
-  field: FormField; value: string; onChange: (v: string) => void; readOnly: boolean; inputBorderRadius?: number;
+  field: FormField; value: string; onChange: (v: string) => void; readOnly: boolean; inputBorderRadius?: number; inputSize?: InputSize;
 }) => {
   const max = Math.max(1, field.max_items || 5);
   const stored = parseRepeater(value);
   const items = stored.length > 0 ? stored : (readOnly ? [] : [""]);
   const radiusStyle = inputBorderRadius !== undefined ? { borderRadius: inputBorderRadius } : undefined;
+  const sizeCls = inputSizeClasses(inputSize);
 
   const update = (i: number, v: string) => {
     const next = [...items];
