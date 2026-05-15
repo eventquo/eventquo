@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import {
   Loader2, FolderOpen, Folder as FolderIcon, FileText, Download, Upload, ChevronRight, ChevronDown,
   FolderPlus, File, Image, FileSpreadsheet, FileVideo, FileAudio,
-  Trash2, MoreHorizontal, Plus, LayoutGrid, List as ListIcon, ArrowUpDown, Eye, Pencil,
+  Trash2, MoreHorizontal, Plus, LayoutGrid, List as ListIcon, ArrowUpDown, Eye, Pencil, UserPlus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
