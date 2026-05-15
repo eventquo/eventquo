@@ -172,6 +172,7 @@ const FormRenderer = ({ rawFields, values, onChange, brandColor, readOnly = fals
 
               {canGoNext ? (
                 <Button
+                  type="button"
                   size="sm"
                   onClick={() => setCurrentStep((s) => s + 1)}
                   className="gap-1.5"
@@ -179,6 +180,8 @@ const FormRenderer = ({ rawFields, values, onChange, brandColor, readOnly = fals
                 >
                   Next <ChevronRight className="w-4 h-4" />
                 </Button>
+              ) : submitButton ? (
+                <div>{submitButton}</div>
               ) : (
                 <div style={{ width: 80 }} /> /* spacer for submit button alignment */
               )}
