@@ -849,18 +849,40 @@ const AdminFormDetail = () => {
 
                   {/* Row Content */}
                   <div className={`p-4 ${!isStatic ? `grid gap-4 grid-cols-${row.columns}` : ""}`} style={!isStatic ? { gridTemplateColumns: `repeat(${row.columns}, 1fr)` } : undefined}>
-                    {row.fields.map((field, fieldIndex) => (
-                      <FieldEditor
-                        key={field.id}
-                        field={field}
-                        allFields={allFields}
-                        onUpdate={(updates) => updateField(row.id, fieldIndex, updates)}
-                        onRemove={row.fields.length > 1 && !isStatic ? () => removeFieldFromRow(row.id, fieldIndex) : undefined}
-                        isActive={activeFieldId === field.id}
-                        onActivate={() => setActiveFieldId(activeFieldId === field.id ? null : field.id)}
-                        isExternalForm={isExternal}
-                      />
-                    ))}
+                    {row.fields.map((field, fieldIndex) => {
+                      const editor = (
+                        <FieldEditor
+                          key={field.id}
+                          field={field}
+                          allFields={allFields}
+                          onUpdate={(updates) => updateField(row.id, fieldIndex, updates)}
+                          onRemove={row.fields.length > 1 && !isStatic ? () => removeFieldFromRow(row.id, fieldIndex) : undefined}
+                          isActive={activeFieldId === field.id}
+                          onActivate={() => setActiveFieldId(activeFieldId === field.id ? null : field.id)}
+                          isExternalForm={isExternal}
+                        />
+                      );
+                      if (isStatic) return editor;
+                      return (
+                        <div
+                          key={field.id}
+                          draggable
+                          onDragStart={(e) => {
+                            e.stopPropagation();
+                            e.dataTransfer.effectAllowed = "move";
+                            setDragField({ rowId: row.id, fieldIndex });
+                            (e.currentTarget as HTMLElement).style.opacity = "0.5";
+                          }}
+                          onDragEnd={(e) => {
+                            setDragField(null);
+                            (e.currentTarget as HTMLElement).style.opacity = "1";
+                          }}
+                          className="cursor-grab active:cursor-grabbing"
+                        >
+                          {editor}
+                        </div>
+                      );
+                    })}
                     {!isStatic && row.fields.length < row.columns && (
                       <Popover>
                         <PopoverTrigger asChild>
