@@ -283,14 +283,6 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                   </button>
                   );
                 })}
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-[10px] font-sans font-semibold tracking-widest uppercase px-2.5 py-1 bg-accent/10 text-accent rounded-full">
-                        Pending
-                      </span>
-                      <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-accent transition-colors" />
-                    </div>
-                  </button>
-                ))}
               </div>
             </div>
           )}
