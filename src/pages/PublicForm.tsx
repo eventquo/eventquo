@@ -235,6 +235,7 @@ const PublicForm = () => {
                           brandColor={brandColor}
                           labelStyle={labelStyle}
                           inputBorderRadius={inputRadius}
+                          inputSize={(form as any).input_size || "md"}
                           submitButton={multiStep ? submitBtn : undefined}
                         />
                         {!multiStep && submitBtn}
