@@ -324,7 +324,18 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
 
       {/* Form Dialog */}
       <ResponsiveDialog open={!!selectedFormId} onOpenChange={(open) => { if (!open) closeDialog(); }}>
-        <ResponsiveDialogContent className="sm:max-w-lg">
+        <ResponsiveDialogContent
+          className={
+            formData?.form_width_type === "full"
+              ? "sm:max-w-[95vw] sm:w-[95vw]"
+              : "sm:max-w-2xl"
+          }
+          style={
+            formData?.form_width_type === "fixed" && formData?.form_max_width
+              ? { maxWidth: `min(95vw, ${formData.form_max_width}px)`, width: "100%" }
+              : undefined
+          }
+        >
           {formLoading ? (
             <>
               <ResponsiveDialogHeader>
