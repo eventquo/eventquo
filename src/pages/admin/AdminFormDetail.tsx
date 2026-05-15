@@ -1153,6 +1153,20 @@ const FieldEditor = ({ field, allFields, onUpdate, onRemove, isActive, onActivat
               <textarea value={(field.options || []).join("\n")} onChange={(e) => onUpdate({ options: e.target.value.split("\n") })} className="w-full px-2 py-1 border border-border rounded-sm text-xs bg-background text-foreground min-h-[48px] resize-y" placeholder={"Option 1\nOption 2\nOption 3"} />
             </div>
           )}
+          {field.type === "repeater" && (
+            <div className="flex items-center gap-2">
+              <label className="text-[10px] text-muted-foreground">Max entries</label>
+              <input
+                type="number"
+                min={1}
+                max={50}
+                value={field.max_items ?? 5}
+                onChange={(e) => onUpdate({ max_items: Math.max(1, Math.min(50, Number(e.target.value) || 5)) })}
+                className="w-16 px-2 py-1 border border-border rounded-sm text-xs bg-background text-foreground"
+              />
+              <span className="text-[10px] text-muted-foreground">Respondents can add up to this many entries.</span>
+            </div>
+          )}
         </div>
         <div className="flex flex-col gap-1 shrink-0 mt-1">
           <button onClick={onActivate} className={`p-1 rounded transition-colors ${hasVisibility ? "text-accent bg-accent/10" : "text-muted-foreground/40 hover:text-muted-foreground"}`} title="Visibility rules">
