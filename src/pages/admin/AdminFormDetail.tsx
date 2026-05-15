@@ -114,6 +114,7 @@ const AdminFormDetail = () => {
         form_border_color: (data as any).form_border_color || null,
         form_border_width: (data as any).form_border_width ?? 0,
         required_respondents: (data as any).required_respondents || "one",
+        input_size: ((data as any).input_size || "md") as "sm" | "md" | "lg",
       } as FormData;
       setForm(fd);
 
