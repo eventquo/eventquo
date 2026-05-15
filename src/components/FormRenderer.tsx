@@ -210,6 +210,10 @@ const RenderField = ({
   if (field.type === "paragraph") return <p className="text-sm text-muted-foreground">{field.label}</p>;
   if (field.type === "divider") return <hr className="border-border" />;
 
+  if (field.type === "repeater") {
+    return <RepeaterField field={field} value={value} onChange={onChange} readOnly={readOnly} inputBorderRadius={inputBorderRadius} />;
+  }
+
   if (readOnly) {
     return (
       <div className="border border-border rounded-sm p-3">
