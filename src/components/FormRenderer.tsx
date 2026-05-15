@@ -268,7 +268,7 @@ const RenderField = ({
         ) : (
           <Input id={field.id} type={field.type || "text"} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={radiusStyle} className={`peer ${sizeCls} ${floatPad}`} placeholder=" " />
         )}
-        <label htmlFor={field.id} className="absolute left-3 transition-all duration-200 pointer-events-none text-muted-foreground bg-background px-1" style={{ top: isActive ? 0 : "50%", fontSize: isActive ? 10 : 14, transform: isActive ? "translateY(-50%)" : "translateY(-50%)" }}>
+        <label htmlFor={field.id} className="absolute left-3 transition-all duration-200 pointer-events-none text-muted-foreground" style={{ top: isActive ? 4 : "50%", fontSize: isActive ? 10 : 14, transform: isActive ? "none" : "translateY(-50%)" }}>
           {labelText}
         </label>
       </div>
