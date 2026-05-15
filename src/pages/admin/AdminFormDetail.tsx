@@ -319,6 +319,35 @@ const AdminFormDetail = () => {
     });
   };
 
+  const moveFieldBetweenRows = (fromRowId: string, fromIndex: number, toRowId: string) => {
+    if (fromRowId === toRowId) return;
+    const rows = getActiveRows();
+    const fromRow = rows.find((r) => r.id === fromRowId);
+    const toRow = rows.find((r) => r.id === toRowId);
+    if (!fromRow || !toRow) return;
+    // Don't move static-only fields
+    if (isStaticField(fromRow.fields[fromIndex]?.type)) return;
+    if (toRow.fields.length === 1 && isStaticField(toRow.fields[0].type)) return;
+    const movedField = fromRow.fields[fromIndex];
+    if (!movedField) return;
+    const newRows: FormRow[] = [];
+    for (const r of rows) {
+      if (r.id === fromRowId) {
+        const remaining = r.fields.filter((_, i) => i !== fromIndex);
+        if (remaining.length === 0) continue; // drop empty row
+        const newCols = Math.min(r.columns, Math.max(1, remaining.length));
+        newRows.push({ ...r, fields: remaining, columns: newCols });
+      } else if (r.id === toRowId) {
+        const newFields = [...r.fields, movedField];
+        const newCols = Math.min(3, Math.max(r.columns, newFields.length));
+        newRows.push({ ...r, fields: newFields, columns: newCols });
+      } else {
+        newRows.push(r);
+      }
+    }
+    setActiveRows(newRows);
+  };
+
   const addStaticRow = (type: FieldType) => {
     const row: FormRow = { id: crypto.randomUUID(), columns: 1, fields: [createField(type)] };
     setActiveRows([...getActiveRows(), row]);
