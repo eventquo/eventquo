@@ -202,6 +202,7 @@ export const FIELD_TYPES: { value: FieldType; label: string; group: "input" | "s
   { value: "number", label: "Number", group: "input" },
   { value: "date", label: "Date", group: "input" },
   { value: "select", label: "Dropdown", group: "input" },
+  { value: "repeater", label: "Repeater", group: "input" },
   { value: "heading", label: "Heading", group: "static" },
   { value: "paragraph", label: "Paragraph", group: "static" },
   { value: "divider", label: "Divider", group: "static" },
