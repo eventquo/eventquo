@@ -28,7 +28,7 @@ import {
   RequiredRespondents,
 } from "@/lib/form-types";
 import { useCustomFields, CustomField } from "@/hooks/useCustomFields";
-import FormRenderer from "@/components/FormRenderer";
+import FormRenderer, { isMultiStepRaw } from "@/components/FormRenderer";
 
 interface FormData {
   id: string;
@@ -1325,6 +1325,7 @@ const getHoverClassName = (animation: string): string => {
 // ─── Form Preview ───
 const FormPreview = ({ form, schema }: { form: FormData; schema: FormSchema }) => {
   const [values, setValues] = useState<Record<string, string>>({});
+  const multiStep = isMultiStepRaw(schema);
 
   const brandColor = form.brand_color || "#c9a96e";
   const radius = form.border_radius ?? 12;
@@ -1365,11 +1366,19 @@ const FormPreview = ({ form, schema }: { form: FormData; schema: FormSchema }) =
           labelStyle={labelStyle as any}
           inputBorderRadius={inputRadius}
           inputSize={(form.input_size || "md") as any}
+          submitButton={multiStep ? (
+            <button type="button" className={`${hoverClass} transition-transform`} style={buttonStyles[buttonStyle] || buttonStyles.filled}>
+              {form.submit_button_text}
+              {iconSvg && <span dangerouslySetInnerHTML={{ __html: iconSvg }} />}
+            </button>
+          ) : undefined}
         />
-        <button type="button" className={`${hoverClass} transition-transform`} style={buttonStyles[buttonStyle] || buttonStyles.filled}>
-          {form.submit_button_text}
-          {iconSvg && <span dangerouslySetInnerHTML={{ __html: iconSvg }} />}
-        </button>
+        {!multiStep && (
+          <button type="button" className={`${hoverClass} transition-transform`} style={buttonStyles[buttonStyle] || buttonStyles.filled}>
+            {form.submit_button_text}
+            {iconSvg && <span dangerouslySetInnerHTML={{ __html: iconSvg }} />}
+          </button>
+        )}
       </div>
     </div>
   );
