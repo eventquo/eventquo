@@ -21,7 +21,27 @@ interface FormRendererProps {
   inputBorderRadius?: number;
   /** Submit button rendered inline on the last step of a multi-step form. When provided and the form is multi-step, the parent should NOT render its own external submit button. */
   submitButton?: ReactNode;
+  inputSize?: "sm" | "md" | "lg";
 }
+
+export type InputSize = "sm" | "md" | "lg";
+
+export const inputSizeClasses = (size: InputSize = "md") => {
+  switch (size) {
+    case "sm": return "h-9 text-sm py-2";
+    case "lg": return "h-14 text-base py-4";
+    default: return "h-11 text-sm py-3";
+  }
+};
+
+export const inputSizeFloatingPad = (size: InputSize = "md") => {
+  // Extra top padding so the floating label fits above the value
+  switch (size) {
+    case "sm": return "pt-4";
+    case "lg": return "pt-6";
+    default: return "pt-5";
+  }
+};
 
 /** Parse raw fields into a normalized v2 schema */
 export function parseSchema(rawFields: any): FormSchema {
