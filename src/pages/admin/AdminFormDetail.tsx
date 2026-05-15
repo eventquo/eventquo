@@ -1364,6 +1364,7 @@ const FormPreview = ({ form, schema }: { form: FormData; schema: FormSchema }) =
           brandColor={brandColor}
           labelStyle={labelStyle as any}
           inputBorderRadius={inputRadius}
+          inputSize={(form.input_size || "md") as any}
         />
         <button type="button" className={`${hoverClass} transition-transform`} style={buttonStyles[buttonStyle] || buttonStyles.filled}>
           {form.submit_button_text}
