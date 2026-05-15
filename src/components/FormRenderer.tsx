@@ -107,6 +107,7 @@ const FormRenderer = ({ rawFields, values, onChange, brandColor, readOnly = fals
                 readOnly={readOnly}
                 labelStyle={labelStyle}
                 inputBorderRadius={inputBorderRadius}
+                inputSize={inputSize}
               />
             ))}
           </div>
