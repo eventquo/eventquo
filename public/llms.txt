@@ -1,0 +1,43 @@
+# EventQuo
+
+> All-in-one CRM for event planners, wedding vendors, photographers, DJs, and photo booth companies. Manage clients, build itineraries, collect payments, and deliver a branded client portal.
+
+EventQuo helps event professionals run their entire business from one platform: contacts and leads, vendors, events, invoicing, agreements, forms, task automation, guest lists and seating, AI tools, and a branded client portal.
+
+## Pages
+
+- [Home](/): Product overview and core value props.
+- [About](/about-eventquo-event-planning-crm): Who we are and who EventQuo is built for.
+- [Pricing](/event-planner-crm-pricing): Plans (Starter, Professional, Business) and 14-day free trial.
+- [Features](/event-planning-crm-features): Full feature catalog.
+- [Quo Modes](/quo-modes-for-wedding-event-professionals): Specialized modes for planners, photographers, DJs, and photo booths.
+- [Book a Demo](/book-demo-event-planner-crm): Schedule a guided product demo.
+- [Beta Program](/beta-signup-event-planning-crm): Join the EventQuo beta.
+- [Help Center](/help-center-for-event-planners): Guides and support articles.
+- [Blog](/blog): Tips, guides, and industry insights for event professionals.
+- [Contact](/contact-eventquo): Get in touch.
+
+## Features
+
+- [Contact Management](/features/contact-management-for-event-planners): Leads, clients, tags, communications history.
+- [Vendor Management](/features/vendor-management-for-events): Vendor contacts, costs, and event assignments.
+- [Event Budgeting](/features/event-budget-management-software): Budgets, line items, payments, and reports.
+- [Task Automation](/features/task-automation-for-event-planners): Trigger-based flows and follow-ups.
+- [Guest List & Seating](/features/guest-list-floor-planner-for-events): RSVP, guest list, and floor planner.
+- [Email Marketing](/features/email-marketing-template-builder-for-events): Branded templates and campaigns.
+- [Accounting & Reports](/features/accounting-and-reports-for-event-planners): Receipt parsing and financial reporting.
+- [Mobile App / PWA](/features/mobile-app-pwa-for-event-planners): Run your business from your phone.
+- [AI Tools](/features/ai-tools-for-event-planners): AI-assisted workflows for event pros.
+
+## Modes
+
+- [PlannerQuo](/best-wedding-planner-crm-software-with-floorplans): For wedding and event planners.
+- [PhotoQuo](/best-wedding-photographer-crm-software): For wedding photographers.
+- [VibeQuo](/modes/vibequo-dj-entertainer-crm): For DJs and entertainers.
+- [BoothQuo](/modes/boothquo-photo-booth-crm): For photo booth companies.
+
+## Optional
+
+- [Privacy Policy](/privacy-policy)
+- [Terms of Service](/terms-and-conditions)
+- [Known Issues](/known-issues)
