@@ -237,6 +237,146 @@ const Pricing = () => {
           </div>
         </section>
 
+        {/* ─── COMPETITOR FEATURE MATRIX (light) ─── */}
+        <section className="py-20 md:py-28 bg-background">
+          <div className="container mx-auto px-6">
+            <motion.div
+              className="text-center mb-12"
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              custom={0}
+              variants={fadeUp}
+            >
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                Feature-by-Feature
+              </p>
+              <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-3">
+                More Features. Lower Price.
+              </h2>
+              <p className="text-muted-foreground font-sans max-w-xl mx-auto">
+                Here's how EventQuo stacks up against the platforms event planners are paying way too much for.
+              </p>
+            </motion.div>
+
+            <motion.div
+              className="max-w-6xl mx-auto overflow-x-auto"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6 }}
+            >
+              {(() => {
+                const compCols = ["HoneyBook", "Dubsado", "Aisle Planner", "PlanningPod", "Timeline Genius"];
+                const eqCol = "EventQuo";
+                const rows: { label: string; values: (boolean | string)[] }[] = [
+                  { label: "Unlimited Contacts", values: [true, true, true, true, true, true] },
+                  { label: "Unlimited Events", values: [true, true, false, false, true, true] },
+                  { label: "Email Builder", values: [true, true, true, true, true, true] },
+                  { label: "Mass Emailing", values: [true, false, false, false, false, true] },
+                  { label: "Lead Capture Forms", values: [true, true, true, true, false, true] },
+                  { label: "Sales Pipeline", values: [true, true, true, true, false, true] },
+                  { label: "Appointments / Booking Creator", values: [true, true, false, false, false, true] },
+                  { label: "Contracts", values: [true, true, true, true, false, true] },
+                  { label: "Accounting / Invoicing", values: [true, true, true, true, false, true] },
+                  { label: "Event Budgets", values: [true, false, true, true, false, true] },
+                  { label: "Seating Charts", values: [false, false, true, true, false, true] },
+                  { label: "Guest Lists", values: [true, false, true, true, false, true] },
+                  { label: "Email Sync", values: [true, true, false, true, false, true] },
+                  { label: "Business Phone Line", values: [false, false, false, false, false, true] },
+                  { label: "SMS Notifications", values: [true, false, false, false, true, true] },
+                  { label: "Automations", values: [true, true, false, true, true, true] },
+                  { label: "AI (Priority Leads / Smart Replies)", values: [true, false, false, false, false, true] },
+                  { label: "Client Portals", values: [true, true, true, true, true, true] },
+                  { label: "In-App Dialer", values: [false, false, false, false, false, true] },
+                ];
+                const prices = ["$149", "$55", "$229", "$149", "$55", `${currencySymbol}${eventQuoPrice}`];
+                const allCols = [...compCols, eqCol];
+
+                return (
+                  <table className="w-full text-sm border-separate border-spacing-0 min-w-[820px]">
+                    <thead>
+                      <tr>
+                        <th className="text-left px-5 py-4 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase text-primary-foreground bg-primary rounded-tl-sm">
+                          Feature
+                        </th>
+                        {allCols.map((name, idx) => {
+                          const isEq = name === eqCol;
+                          return (
+                            <th
+                              key={name}
+                              className={`text-center px-4 py-4 font-sans font-semibold text-[11px] tracking-wider uppercase ${
+                                isEq ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground/80"
+                              } ${idx === allCols.length - 1 ? "rounded-tr-sm" : ""}`}
+                            >
+                              {name}
+                            </th>
+                          );
+                        })}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((row, ri) => (
+                        <tr key={row.label} className={ri % 2 === 0 ? "bg-muted/40" : "bg-background"}>
+                          <td className="px-5 py-3 font-sans text-[13px] text-foreground border-b border-border/40">
+                            {row.label}
+                          </td>
+                          {row.values.map((val, ci) => {
+                            const isEq = ci === row.values.length - 1;
+                            return (
+                              <td
+                                key={ci}
+                                className={`text-center px-4 py-3 border-b border-border/40 ${
+                                  isEq ? "bg-accent/10" : val === false ? "bg-destructive/10" : ""
+                                }`}
+                              >
+                                {val === true ? (
+                                  <Check className={`w-4 h-4 mx-auto ${isEq ? "text-accent" : "text-foreground/70"}`} strokeWidth={3} />
+                                ) : (
+                                  <X className="w-4 h-4 mx-auto text-destructive/60" strokeWidth={2.5} />
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                      <tr>
+                        <td className="px-5 py-5 font-sans font-bold text-foreground text-sm rounded-bl-sm bg-muted">
+                          Price / mo
+                        </td>
+                        {prices.map((p, idx) => {
+                          const isEq = idx === prices.length - 1;
+                          return (
+                            <td
+                              key={idx}
+                              className={`text-center px-4 py-5 ${
+                                isEq ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground line-through decoration-destructive/50"
+                              } ${idx === prices.length - 1 ? "rounded-br-sm" : ""}`}
+                            >
+                              <span className={`font-serif font-semibold ${isEq ? "text-2xl" : "text-lg"}`}>
+                                {p}
+                              </span>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    </tbody>
+                  </table>
+                );
+              })()}
+            </motion.div>
+
+            <motion.p
+              className="text-center mt-8 text-sm text-muted-foreground font-sans max-w-2xl mx-auto"
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true }}
+            >
+              One platform. Every feature event planners actually need. At a fraction of what the competition charges.
+            </motion.p>
+          </div>
+        </section>
+
         {/* ─── PLAN CARDS (cream/muted) ─── */}
         <section className="py-20 md:py-28 bg-muted">
           <div className="container mx-auto px-6">
