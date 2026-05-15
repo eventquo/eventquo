@@ -273,6 +273,7 @@ const AdminForms = () => {
           <UseYourOwnForm />
         </TabsContent>
       </Tabs>
+      <FormCsvImportDialog open={csvOpen} onOpenChange={setCsvOpen} onImported={fetchForms} />
     </div>
     </UpgradeGate>
   );
