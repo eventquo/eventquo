@@ -428,6 +428,19 @@ const ContactFilesStorage = ({ clientId, contactName }: { clientId: string; cont
             <span className="hidden sm:inline">Upload</span>
             <input type="file" multiple onChange={handleUpload} className="absolute inset-0 opacity-0 cursor-pointer" disabled={uploading} />
           </Button>
+          {provider === "google_drive" && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              disabled={sharing || !contactFolder?.folder_id}
+              onClick={() => shareFolderWithContact(undefined, { silent: false })}
+              title="Grant Editor access to this contact"
+            >
+              {sharing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">Share with Contact</span>
+            </Button>
+          )}
         </div>
       </div>
 
