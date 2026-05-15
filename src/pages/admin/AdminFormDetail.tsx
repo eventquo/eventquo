@@ -934,7 +934,7 @@ const AdminFormDetail = () => {
             <ResponsiveDialogTitle>Form Preview</ResponsiveDialogTitle>
           </ResponsiveDialogHeader>
           <div className="flex-1 overflow-y-auto px-1 py-4">
-            <div className="max-w-xl mx-auto">
+            <div className={form?.form_width_type === "full" ? "w-full" : "max-w-xl mx-auto"}>
               <FormPreview form={form} schema={schema} />
             </div>
           </div>
