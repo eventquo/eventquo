@@ -62,7 +62,7 @@ export function isMultiStepRaw(rawFields: any): boolean {
   return hasSteps(schema) && getSteps(schema).length > 1;
 }
 
-const FormRenderer = ({ rawFields, values, onChange, brandColor, readOnly = false, labelStyle = "above", inputBorderRadius, submitButton }: FormRendererProps) => {
+const FormRenderer = ({ rawFields, values, onChange, brandColor, readOnly = false, labelStyle = "above", inputBorderRadius, submitButton, inputSize = "md" }: FormRendererProps) => {
   const schema = parseSchema(rawFields);
   const allFields = getAllFields(schema);
   const inputFields = getInputFields(schema);
