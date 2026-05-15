@@ -338,15 +338,31 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                 )}
               </ResponsiveDialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4 mt-2">
-                <FormRenderer rawFields={formData.fields} values={values} onChange={setValues} brandColor={formData.brand_color} />
-                <Button
-                  type="submit"
-                  disabled={submitting || isPreview}
-                  className="w-full"
-                  style={{ background: formData.brand_color || undefined }}
-                >
-                  {submitting ? "Submitting…" : dialogMode === "edit" ? "Save Changes" : formData.submit_button_text}
-                </Button>
+                {(() => {
+                  const multiStep = isMultiStepRaw(formData.fields);
+                  const submitBtn = (
+                    <Button
+                      type="submit"
+                      disabled={submitting || isPreview}
+                      className="w-full"
+                      style={{ background: formData.brand_color || undefined }}
+                    >
+                      {submitting ? "Submitting…" : dialogMode === "edit" ? "Save Changes" : formData.submit_button_text}
+                    </Button>
+                  );
+                  return (
+                    <>
+                      <FormRenderer
+                        rawFields={formData.fields}
+                        values={values}
+                        onChange={setValues}
+                        brandColor={formData.brand_color}
+                        submitButton={multiStep ? submitBtn : undefined}
+                      />
+                      {!multiStep && submitBtn}
+                    </>
+                  );
+                })()}
               </form>
             </>
           )}
