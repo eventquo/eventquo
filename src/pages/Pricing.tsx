@@ -105,7 +105,7 @@ const Pricing = () => {
         <section className="relative min-h-[55vh] flex items-center justify-center overflow-hidden bg-primary">
           <div className="relative z-10 container mx-auto px-6 text-center py-32">
             <motion.p
-              className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4"
+              className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6 }}
@@ -119,7 +119,7 @@ const Pricing = () => {
               transition={{ duration: 0.8, delay: 0.2 }}
             >
               Lock In Today's Prices —{" "}
-              <span className="text-accent italic">Before They Go Up</span>
+              <span className="text-accent italic text-gray-500">Before They Go Up</span>
             </motion.h1>
             <motion.p
               className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"
@@ -180,7 +180,7 @@ const Pricing = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Compare & Save
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-primary-foreground mb-3">
@@ -253,12 +253,12 @@ const Pricing = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Feature-by-Feature
               </p>
               <h2 className="text-3xl md:text-5xl font-serif font-light text-foreground mb-4 tracking-tight">
                 Everything Included.
-                <span className="italic text-accent"> One Price.</span>
+                <span className="italic text-accent text-gray-500"> One Price.</span>
               </h2>
               <p className="text-muted-foreground font-sans max-w-xl mx-auto">
                 Every feature on the EventQuo Business plan — at less than half what competitors charge for a fraction of the toolkit.
@@ -556,7 +556,7 @@ const Pricing = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Compare Plans
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -647,7 +647,7 @@ const Pricing = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Get Started
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-primary-foreground mb-4">

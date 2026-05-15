@@ -49,7 +49,7 @@ const FeatureTaskFlows = () => (
       <section className="relative min-h-[55vh] flex items-center justify-center overflow-hidden bg-primary">
         <div className="relative z-10 container mx-auto px-6 text-center py-28 md:py-36">
           <motion.p
-            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4"
+            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}
           >
             Feature Spotlight
@@ -59,7 +59,7 @@ const FeatureTaskFlows = () => (
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.2 }}
           >
             Scale Your Business with Ease:{" "}
-            <span className="text-accent italic">Task Flow Automation</span>
+            <span className="text-accent italic text-gray-500">Task Flow Automation</span>
           </motion.h1>
           <motion.p
             className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"
@@ -100,7 +100,7 @@ const FeatureTaskFlows = () => (
             <motion.div
               initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Smart Triggers</p>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Smart Triggers</p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
                 Intelligent Automation Triggers
               </h2>
@@ -149,7 +149,7 @@ const FeatureTaskFlows = () => (
               className="order-1 lg:order-2"
               initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Multi-Channel</p>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Multi-Channel</p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
                 Multi-Channel Engagement
               </h2>
@@ -185,7 +185,7 @@ const FeatureTaskFlows = () => (
             className="text-center mb-14"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Advanced Tools</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Advanced Tools</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-4">
               Advanced Workflow Management
             </h2>
@@ -215,7 +215,7 @@ const FeatureTaskFlows = () => (
       <section className="py-20 md:py-28 bg-background">
         <div className="container mx-auto px-6 max-w-4xl text-center">
           <motion.p
-            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3"
+            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
             See It in Action

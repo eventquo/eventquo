@@ -94,7 +94,7 @@ const Features = () => (
       <section className="relative min-h-[50vh] flex items-center justify-center overflow-hidden bg-primary">
         <div className="relative z-10 container mx-auto px-6 text-center py-24 md:py-32">
           <motion.p
-            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4"
+            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}
           >
             Platform Overview
@@ -104,7 +104,7 @@ const Features = () => (
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.2 }}
           >
             Everything You Need,{" "}
-            <span className="text-accent italic">Nothing You Don't</span>
+            <span className="text-accent italic text-gray-500">Nothing You Don't</span>
           </motion.h1>
           <motion.p
             className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"
@@ -133,7 +133,7 @@ const Features = () => (
             className="text-center mb-16"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Core Modules</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Core Modules</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
               Built for Every Stage of Your Workflow
             </h2>
@@ -186,7 +186,7 @@ const Features = () => (
           <motion.div
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Coming Soon</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Coming Soon</p>
             <h2 className="text-2xl md:text-3xl font-serif font-light text-foreground mb-3">
               More Modules on the Way
             </h2>

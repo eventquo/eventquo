@@ -216,7 +216,7 @@ const WebinarRegistration = () => {
 
                 <h1 className="text-4xl md:text-5xl lg:text-[3.25rem] font-serif font-light text-cream leading-[1.15] mb-6">
                   See EventQuo{" "}
-                  <span className="text-accent italic">in Action</span>
+                  <span className="text-accent italic text-gray-500">in Action</span>
                   <br className="hidden md:block" />
                   — Live Demo &amp; Q&amp;A
                 </h1>
@@ -405,7 +405,7 @@ const WebinarRegistration = () => {
         <section className="py-20 md:py-28 bg-background">
           <div className="container mx-auto px-6 max-w-6xl">
             <motion.div className="text-center mb-14" initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}>
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Your Command Center</p>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Your Command Center</p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">Everything You Need, One Dashboard</h2>
               <p className="mt-4 text-muted-foreground font-sans max-w-2xl mx-auto">
                 Track revenue, monitor your contact pipeline, view upcoming events, and manage your entire business at a glance.
@@ -422,7 +422,7 @@ const WebinarRegistration = () => {
           <div className="container mx-auto px-6 max-w-6xl">
             <div className="grid lg:grid-cols-2 gap-12 items-center">
               <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}>
-                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Event Management</p>
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Event Management</p>
                 <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">Build Beautiful Itineraries</h2>
                 <p className="text-muted-foreground font-sans leading-relaxed mb-4">
                   Create detailed day-of timelines with time blocks, assign vendors, manage budgets, upload files, and send agreements — all from one event page.
@@ -442,7 +442,7 @@ const WebinarRegistration = () => {
         <section className="py-20 md:py-28 bg-background">
           <div className="container mx-auto px-6 max-w-6xl">
             <motion.div className="text-center mb-14" initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}>
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Visual Seating Designer</p>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Visual Seating Designer</p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">Design Floor Plans to Scale</h2>
               <p className="mt-4 text-muted-foreground font-sans max-w-2xl mx-auto">
                 Drag and drop tables, structural elements, and décor onto a to-scale canvas. Upload venue blueprints, assign guests to seats, and export high-res layouts for your team.
@@ -462,7 +462,7 @@ const WebinarRegistration = () => {
                 <img src={screenshotEvents} alt="EventQuo events calendar" className="w-full h-auto" loading="lazy" />
               </motion.div>
               <motion.div className="order-1 lg:order-2" initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}>
-                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Event Calendar</p>
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Event Calendar</p>
                 <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">See Your Schedule at a Glance</h2>
                 <p className="text-muted-foreground font-sans leading-relaxed mb-4">
                   View all your events on a color-coded calendar with multi-month visibility. Filter by event type, search instantly, and block off unavailable dates.
@@ -483,7 +483,7 @@ const WebinarRegistration = () => {
                 <img src={screenshotClientPortal} alt="EventQuo client portal" className="w-full h-auto" loading="lazy" />
               </motion.div>
               <motion.div className="order-1 lg:order-2" initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}>
-                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Client Experience</p>
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Client Experience</p>
                 <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">A Portal Your Clients Will Love</h2>
                 <p className="text-muted-foreground font-sans leading-relaxed mb-4">
                   Your clients get their own branded portal where they can view their itinerary, see vendor contacts, download documents, sign agreements, and complete forms.
@@ -501,7 +501,7 @@ const WebinarRegistration = () => {
           <div className="container mx-auto px-6 max-w-6xl">
             <div className="grid lg:grid-cols-2 gap-12 items-center">
               <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}>
-                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Contact Management</p>
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Contact Management</p>
                 <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">Your Contacts, Organized</h2>
                 <p className="text-muted-foreground font-sans leading-relaxed mb-4">
                   Track every lead, booked client, and past customer in a powerful, filterable table. See contact details, source, type, and company at a glance.

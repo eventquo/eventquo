@@ -143,7 +143,7 @@ const QuoModes = () => {
         <section className="relative min-h-[50vh] flex items-center justify-center overflow-hidden bg-primary">
           <div className="relative z-10 container mx-auto px-6 text-center py-24 md:py-32">
             <motion.p
-              className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4"
+              className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6 }}
@@ -157,7 +157,7 @@ const QuoModes = () => {
               transition={{ duration: 0.8, delay: 0.2 }}
             >
               One Professional Engine.{" "}
-              <span className="text-accent italic">Your Choice of Quo Modes.</span>
+              <span className="text-accent italic text-gray-500">Your Choice of Quo Modes.</span>
             </motion.h1>
             <motion.p
               className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"
@@ -250,7 +250,7 @@ const QuoModes = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Included in Every Quo Mode
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-3">
@@ -296,7 +296,7 @@ const QuoModes = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Choose Your Craft
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">

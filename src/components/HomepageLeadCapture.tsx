@@ -62,7 +62,7 @@ const HomepageLeadCapture = () => {
             </div>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-cream leading-tight mb-4">
                Get Your Free Okanagan{" "}
-               <span className="text-accent italic">Event Planning</span> Checklist
+               <span className="text-accent italic text-gray-500">Event Planning</span> Checklist
             </h2>
             <p className="text-cream/70 font-sans text-sm leading-relaxed mb-4">
               Not sure where to start? Our insider checklist covers the best

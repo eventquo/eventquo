@@ -33,7 +33,7 @@ const ValueProposition = () => {
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
-          <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">
+          <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500">
             Our Philosophy
           </p>
           <h2 className="text-3xl md:text-5xl font-serif font-light text-foreground leading-tight">

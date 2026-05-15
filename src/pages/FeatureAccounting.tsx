@@ -61,7 +61,7 @@ const FeatureAccounting = () => (
       <section className="relative min-h-[60vh] flex items-center justify-center overflow-hidden bg-primary">
         <div className="relative z-10 container mx-auto px-6 text-center py-24 md:py-32">
           <motion.p
-            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4"
+            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}
           >
             Feature Spotlight
@@ -71,7 +71,7 @@ const FeatureAccounting = () => (
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.2 }}
           >
             Your Finances,{" "}
-            <span className="text-accent italic">Simplified</span>
+            <span className="text-accent italic text-gray-500">Simplified</span>
           </motion.h1>
           <motion.p
             className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"
@@ -118,7 +118,7 @@ const FeatureAccounting = () => (
             className="text-center mb-16"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Invoicing</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Invoicing</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
               Create, Send & Track Invoices
             </h2>
@@ -151,7 +151,7 @@ const FeatureAccounting = () => (
             className="text-center mb-16"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Expenses</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Expenses</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
               Every Dollar, Accounted For
             </h2>
@@ -184,7 +184,7 @@ const FeatureAccounting = () => (
             className="text-center mb-16"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Reports</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Reports</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
               Insights That Drive Decisions
             </h2>

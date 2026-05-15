@@ -73,7 +73,7 @@ const About = () => {
       <section className="relative min-h-[55vh] flex items-center justify-center overflow-hidden bg-primary">
         <div className="relative z-10 container mx-auto px-6 text-center py-32">
           <motion.p
-            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4"
+            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6 }}
@@ -87,7 +87,7 @@ const About = () => {
             transition={{ duration: 0.8, delay: 0.2 }}
           >
             The All-in-One CRM for{" "}
-            <span className="text-accent italic">Event Planners</span>
+            <span className="text-accent italic text-gray-500">Event Planners</span>
           </motion.h1>
           <motion.p
             className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"
@@ -131,7 +131,7 @@ const About = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Your Command Center
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -169,7 +169,7 @@ const About = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Powerful Features
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -212,7 +212,7 @@ const About = () => {
                 custom={0}
                 variants={fadeUp}
               >
-                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                   Event Management
                 </p>
                 <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
@@ -269,7 +269,7 @@ const About = () => {
                 custom={0}
                 variants={fadeUp}
               >
-                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                   Event Calendar
                 </p>
                 <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
@@ -312,7 +312,7 @@ const About = () => {
                 custom={0}
                 variants={fadeUp}
               >
-                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                   Client Experience
                 </p>
                 <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
@@ -340,7 +340,7 @@ const About = () => {
                 custom={0}
                 variants={fadeUp}
               >
-                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                   Contact Management
                 </p>
                 <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">

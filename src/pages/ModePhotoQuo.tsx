@@ -201,7 +201,7 @@ const ModePhotoQuo = () => {
           <div className="relative z-10 container mx-auto px-6 py-24 md:py-32 max-w-5xl">
             <div className="text-center">
               <motion.p
-                className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4"
+                className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.6 }}
@@ -215,7 +215,7 @@ const ModePhotoQuo = () => {
                 transition={{ duration: 0.8, delay: 0.15 }}
               >
                 The Best CRM for Wedding Photographers{" "}
-                <span className="text-accent italic block sm:inline">
+                <span className="text-accent italic text-gray-500 block sm:inline">
                   Who Hate "Storage Taxes."
                 </span>
               </motion.h1>
@@ -263,7 +263,7 @@ const ModePhotoQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 The Pro Workflow
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -320,7 +320,7 @@ const ModePhotoQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 How We Stack Up
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -431,7 +431,7 @@ const ModePhotoQuo = () => {
                   custom={1}
                   variants={fadeUp}
                 >
-                  <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase">
+                  <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase text-gray-500">
                     {s.label}
                   </p>
                   <h2 className="text-2xl md:text-3xl font-serif font-light text-foreground leading-snug">
@@ -477,7 +477,7 @@ const ModePhotoQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Common Questions
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -522,12 +522,12 @@ const ModePhotoQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500">
                 Ready to Switch?
               </p>
               <h2 className="text-3xl md:text-5xl font-serif font-light text-primary-foreground leading-tight mb-6">
                 Ditch the Storage Tax.{" "}
-                <span className="text-accent italic">Own Your Workflow.</span>
+                <span className="text-accent italic text-gray-500">Own Your Workflow.</span>
               </h2>
               <p className="text-primary-foreground/70 font-sans mb-10 max-w-xl mx-auto">
                 Join photographers who keep 100% of their fees and deliver

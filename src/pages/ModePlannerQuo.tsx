@@ -216,7 +216,7 @@ const ModePlannerQuo = () => {
           <div className="relative z-10 container mx-auto px-6 py-24 md:py-32 max-w-5xl">
             <div className="text-center">
               <motion.p
-                className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4"
+                className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.6 }}
@@ -230,7 +230,7 @@ const ModePlannerQuo = () => {
                 transition={{ duration: 0.8, delay: 0.15 }}
               >
                 The Best Wedding Planner CRM{" "}
-                <span className="text-accent italic block sm:inline">
+                <span className="text-accent italic text-gray-500 block sm:inline">
                   for High-Stakes Logistics.
                 </span>
               </motion.h1>
@@ -278,7 +278,7 @@ const ModePlannerQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Power Features
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -335,7 +335,7 @@ const ModePlannerQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 How We Stack Up
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -446,7 +446,7 @@ const ModePlannerQuo = () => {
                   custom={1}
                   variants={fadeUp}
                 >
-                  <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase">
+                  <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase text-gray-500">
                     {s.label}
                   </p>
                   <h2 className="text-2xl md:text-3xl font-serif font-light text-foreground leading-snug">
@@ -472,7 +472,7 @@ const ModePlannerQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 The EventQuo Engine
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-primary-foreground">
@@ -541,7 +541,7 @@ const ModePlannerQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Common Questions
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -586,12 +586,12 @@ const ModePlannerQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500">
                 Ready to Take Command?
               </p>
               <h2 className="text-3xl md:text-5xl font-serif font-light text-primary-foreground leading-tight mb-6">
                 Ditch the Patchwork.{" "}
-                <span className="text-accent italic">Own the Workflow.</span>
+                <span className="text-accent italic text-gray-500">Own the Workflow.</span>
               </h2>
               <p className="text-primary-foreground/70 font-sans mb-10 max-w-xl mx-auto">
                 Join planners who run flawless events with one integrated

@@ -62,7 +62,7 @@ const ThankYou = () => {
             transition={{ duration: 0.6, delay: 0.2 }}
           >
             Your Okanagan Escape is{" "}
-            <span className="text-accent italic">Officially in Motion!</span>
+            <span className="text-accent italic text-gray-500">Officially in Motion!</span>
           </motion.h1>
 
           <motion.p
@@ -86,7 +86,7 @@ const ThankYou = () => {
                 <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-accent/10 text-accent mb-4">
                   <step.icon className="w-5 h-5" />
                 </div>
-                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-2">
+                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-2 text-gray-500">
                   Step {step.number}
                 </p>
                 <h3 className="text-lg font-serif font-medium text-foreground mb-2">
