@@ -1,0 +1,1 @@
+ALTER TABLE public.forms ADD COLUMN IF NOT EXISTS input_size TEXT NOT NULL DEFAULT 'md';

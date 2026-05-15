@@ -3620,6 +3620,7 @@ export type Database = {
           form_width_type: string
           id: string
           input_border_radius: number | null
+          input_size: string
           is_active: boolean
           label_style: string | null
           name: string
@@ -3651,6 +3652,7 @@ export type Database = {
           form_width_type?: string
           id?: string
           input_border_radius?: number | null
+          input_size?: string
           is_active?: boolean
           label_style?: string | null
           name: string
@@ -3682,6 +3684,7 @@ export type Database = {
           form_width_type?: string
           id?: string
           input_border_radius?: number | null
+          input_size?: string
           is_active?: boolean
           label_style?: string | null
           name?: string
