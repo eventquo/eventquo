@@ -1,6 +1,6 @@
 // ─── Form Builder Data Model ───
 
-export type FieldType = "text" | "email" | "tel" | "textarea" | "number" | "date" | "select" | "heading" | "paragraph" | "divider";
+export type FieldType = "text" | "email" | "tel" | "textarea" | "number" | "date" | "select" | "repeater" | "heading" | "paragraph" | "divider";
 
 export interface VisibilityCondition {
   fieldId: string;
