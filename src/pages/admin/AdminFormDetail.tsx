@@ -864,22 +864,41 @@ const AdminFormDetail = () => {
                       );
                       if (isStatic) return editor;
                       return (
-                        <div
-                          key={field.id}
-                          draggable
-                          onDragStart={(e) => {
-                            e.stopPropagation();
-                            e.dataTransfer.effectAllowed = "move";
-                            setDragField({ rowId: row.id, fieldIndex });
-                            (e.currentTarget as HTMLElement).style.opacity = "0.5";
-                          }}
-                          onDragEnd={(e) => {
-                            setDragField(null);
-                            (e.currentTarget as HTMLElement).style.opacity = "1";
-                          }}
-                          className="cursor-grab active:cursor-grabbing"
-                        >
-                          {editor}
+                        <div key={field.id} className="relative group/field">
+                          <div
+                            draggable
+                            onDragStart={(e) => {
+                              e.stopPropagation();
+                              e.dataTransfer.effectAllowed = "move";
+                              setDragField({ rowId: row.id, fieldIndex });
+                              const parent = (e.currentTarget as HTMLElement).parentElement;
+                              if (parent) parent.style.opacity = "0.5";
+                            }}
+                            onDragEnd={(e) => {
+                              setDragField(null);
+                              const parent = (e.currentTarget as HTMLElement).parentElement;
+                              if (parent) parent.style.opacity = "1";
+                            }}
+                            title="Drag field to another row"
+                            className="absolute -left-2 top-1/2 -translate-y-1/2 z-10 cursor-grab active:cursor-grabbing bg-card border border-border rounded p-0.5 shadow-sm text-muted-foreground hover:text-accent hover:border-accent/50 opacity-0 group-hover/field:opacity-100 transition-opacity"
+                          >
+                            <GripVertical className="w-3.5 h-3.5" />
+                          </div>
+                          <div
+                            onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = "move"; }}
+                            onDrop={(e) => {
+                              if (dragField && (dragField.rowId !== row.id || dragField.fieldIndex !== fieldIndex)) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                if (dragField.rowId !== row.id) {
+                                  moveFieldBetweenRows(dragField.rowId, dragField.fieldIndex, row.id);
+                                }
+                                setDragField(null);
+                              }
+                            }}
+                          >
+                            {editor}
+                          </div>
                         </div>
                       );
                     })}
