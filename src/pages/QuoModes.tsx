@@ -124,7 +124,7 @@ const QuoModes = () => {
   return (
     <>
       <SEO
-        title="Quo Modes | Modular CRM for Wedding Professionals | EventQuo"
+        title="Quo Modes | Modular CRM for Wedding Pros"
         description="Personalize your EventQuo experience with Quo Modes. Specialized tools for Planners, Photographers, DJs, and Photo Booth companies, all with 0% payment fees."
         path={ROUTES.modes}
         jsonLd={{

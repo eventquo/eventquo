@@ -75,7 +75,7 @@ const Blog = () => {
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title="EventQuo Blog — Event Planning Tips, Guides & Industry Insights"
+        title="EventQuo Blog — Event Planning Tips & Guides"
         description="Explore expert advice for event planners, photographers, DJs, and venues. Tips on workflow, client management, marketing, and growing your event business."
         path={ROUTES.blog}
         jsonLd={blogJsonLd}
