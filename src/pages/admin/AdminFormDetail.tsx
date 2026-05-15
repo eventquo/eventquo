@@ -811,7 +811,16 @@ const AdminFormDetail = () => {
                   onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; setDragRowIndex(rowIndex); (e.currentTarget as HTMLElement).style.opacity = "0.5"; }}
                   onDragEnd={(e) => { setDragRowIndex(null); (e.currentTarget as HTMLElement).style.opacity = "1"; }}
                   onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
-                  onDrop={(e) => { e.preventDefault(); if (dragRowIndex !== null && dragRowIndex !== rowIndex) { reorderRow(dragRowIndex, rowIndex); } setDragRowIndex(null); }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragField && dragField.rowId !== row.id) {
+                      moveFieldBetweenRows(dragField.rowId, dragField.fieldIndex, row.id);
+                    } else if (dragRowIndex !== null && dragRowIndex !== rowIndex) {
+                      reorderRow(dragRowIndex, rowIndex);
+                    }
+                    setDragRowIndex(null);
+                    setDragField(null);
+                  }}
                   className="group/row bg-card border border-border rounded-xl hover:border-accent/30 transition-all"
                 >
                   {/* Row Header */}
