@@ -212,17 +212,17 @@ const FormCsvImportDialog = ({ open, onOpenChange, onImported }: Props) => {
             <div>
               <label className="text-sm font-medium text-foreground mb-2 block">Form Type</label>
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setFormType("external")} className={`flex items-start gap-3 p-3 rounded-lg border text-left transition-colors ${formType === "external" ? "border-accent bg-accent/5" : "border-border hover:bg-muted/50"}`}>
-                  <Globe className="w-4 h-4 text-accent mt-0.5 shrink-0" />
+                <button type="button" onClick={() => setFormType("external")} className={`flex items-start gap-3 p-3 rounded-lg border-2 text-left transition-colors ${formType === "external" ? "border-blue-500 bg-blue-500/10 ring-2 ring-blue-500/20" : "border-border hover:bg-muted/50"}`}>
+                  <Globe className={`w-4 h-4 mt-0.5 shrink-0 ${formType === "external" ? "text-blue-600" : "text-muted-foreground"}`} />
                   <div>
-                    <p className="text-sm font-medium text-foreground">External</p>
+                    <p className={`text-sm font-semibold ${formType === "external" ? "text-blue-700 dark:text-blue-400" : "text-foreground"}`}>External</p>
                     <p className="text-[11px] text-muted-foreground">Creates new contacts. Embeddable.</p>
                   </div>
                 </button>
-                <button type="button" onClick={() => setFormType("internal")} className={`flex items-start gap-3 p-3 rounded-lg border text-left transition-colors ${formType === "internal" ? "border-accent bg-accent/5" : "border-border hover:bg-muted/50"}`}>
-                  <FolderOpen className="w-4 h-4 text-accent mt-0.5 shrink-0" />
+                <button type="button" onClick={() => setFormType("internal")} className={`flex items-start gap-3 p-3 rounded-lg border-2 text-left transition-colors ${formType === "internal" ? "border-purple-500 bg-purple-500/10 ring-2 ring-purple-500/20" : "border-border hover:bg-muted/50"}`}>
+                  <FolderOpen className={`w-4 h-4 mt-0.5 shrink-0 ${formType === "internal" ? "text-purple-600" : "text-muted-foreground"}`} />
                   <div>
-                    <p className="text-sm font-medium text-foreground">Internal</p>
+                    <p className={`text-sm font-semibold ${formType === "internal" ? "text-purple-700 dark:text-purple-400" : "text-foreground"}`}>Internal</p>
                     <p className="text-[11px] text-muted-foreground">For existing contacts. Attachable to events.</p>
                   </div>
                 </button>
