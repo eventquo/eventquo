@@ -569,6 +569,17 @@ const AdminFormDetail = () => {
                 <input type="number" min={0} max={24} value={form.input_border_radius ?? 6} onChange={(e) => setForm({ ...form, input_border_radius: parseInt(e.target.value) || 0 })} className={inputClass} />
               </div>
               <div>
+                <label className="block text-xs text-muted-foreground mb-1">Input Size</label>
+                <Select value={form.input_size || "md"} onValueChange={(v) => setForm({ ...form, input_size: v as "sm" | "md" | "lg" })}>
+                  <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="sm">Small</SelectItem>
+                    <SelectItem value="md">Medium (Default)</SelectItem>
+                    <SelectItem value="lg">Large</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
                 <label className="block text-xs text-muted-foreground mb-1">Form Padding (px)</label>
                 <input type="number" min={8} max={64} value={form.form_padding ?? 36} onChange={(e) => setForm({ ...form, form_padding: parseInt(e.target.value) || 36 })} className={inputClass} />
               </div>
