@@ -410,6 +410,9 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                         values={values}
                         onChange={setValues}
                         brandColor={formData.brand_color}
+                        labelStyle={formData.label_style || "above"}
+                        inputBorderRadius={formData.input_border_radius ?? undefined}
+                        inputSize={formData.input_size || "md"}
                         submitButton={multiStep ? submitBtn : undefined}
                       />
                       {!multiStep && submitBtn}
