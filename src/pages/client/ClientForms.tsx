@@ -111,6 +111,8 @@ const ClientForms = () => {
     setLoading(false);
   };
 
+  const draftKey = (formId: string) => `eq:formDraft:${clientId || "anon"}:${formId}`;
+
   const openForm = async (formId: string, mode: "fill" | "view" = "fill") => {
     setSelectedFormId(formId);
     setFormLoading(true);
@@ -129,10 +131,33 @@ const ClientForms = () => {
     const formEntry = forms.find((fm) => fm.formId === formId);
     if (formEntry?.submissionData) {
       setValues(formEntry.submissionData);
+    } else if (mode === "fill") {
+      // Restore draft from localStorage
+      try {
+        const raw = localStorage.getItem(draftKey(formId));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            setValues(parsed);
+            toast.info("Restored your saved progress");
+          }
+        }
+      } catch {/* ignore */}
     }
 
     setFormLoading(false);
   };
+
+  // Auto-save draft as user types (only for new submissions in fill mode)
+  useEffect(() => {
+    if (!selectedFormId || dialogMode !== "fill") return;
+    const formEntry = forms.find((fm) => fm.formId === selectedFormId);
+    if (formEntry?.submitted) return;
+    if (Object.keys(values).length === 0) return;
+    try {
+      localStorage.setItem(draftKey(selectedFormId), JSON.stringify(values));
+    } catch {/* ignore */}
+  }, [values, selectedFormId, dialogMode, forms, clientId]);
 
   const closeDialog = () => {
     setSelectedFormId(null);
