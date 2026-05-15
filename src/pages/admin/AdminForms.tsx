@@ -5,7 +5,8 @@ import UpgradeGate from "@/components/admin/UpgradeGate";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Plus, FileText, ToggleLeft, ToggleRight, Trash2, Loader2, Globe, FolderOpen, Search, Mail } from "lucide-react";
+import { Plus, FileText, ToggleLeft, ToggleRight, Trash2, Loader2, Globe, FolderOpen, Search, Mail, Upload } from "lucide-react";
+import FormCsvImportDialog from "@/components/admin/FormCsvImportDialog";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
@@ -33,6 +34,7 @@ const AdminForms = () => {
   const [createType, setCreateType] = useState<"external" | "internal" | null>(null);
   const [search, setSearch] = useState("");
   const [filterType, setFilterType] = useState<"all" | "external" | "internal">("all");
+  const [csvOpen, setCsvOpen] = useState(false);
 
   const fetchForms = async () => {
     if (!orgId) return;
@@ -138,6 +140,14 @@ const AdminForms = () => {
                   <div>
                     <p className="text-sm font-medium text-foreground">Internal Form</p>
                     <p className="text-[11px] text-muted-foreground">Collects info from existing contacts. Can be attached to events.</p>
+                  </div>
+                </button>
+                <div className="my-1 h-px bg-border" />
+                <button onClick={() => { setCreateType(null); setCsvOpen(true); }} className="w-full flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left">
+                  <Upload className="w-4 h-4 text-accent mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">Import from CSV</p>
+                    <p className="text-[11px] text-muted-foreground">Upload a CSV with steps and fields. Choose external or internal.</p>
                   </div>
                 </button>
               </div>
@@ -263,6 +273,7 @@ const AdminForms = () => {
           <UseYourOwnForm />
         </TabsContent>
       </Tabs>
+      <FormCsvImportDialog open={csvOpen} onOpenChange={setCsvOpen} onImported={fetchForms} />
     </div>
     </UpgradeGate>
   );
