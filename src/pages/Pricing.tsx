@@ -386,7 +386,7 @@ const Pricing = () => {
                                 >
                                   {isEq ? (
                                     <div className="flex flex-col items-center">
-                                      <span className="text-3xl font-serif font-bold text-accent leading-none">
+                                      <span className="text-3xl font-serif font-bold leading-none px-3 py-1 rounded-md bg-accent text-accent-foreground shadow-md shadow-accent/40">
                                         {p}
                                       </span>
                                       <span className="text-[10px] text-muted-foreground font-sans mt-1.5">/month</span>
