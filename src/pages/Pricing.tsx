@@ -237,11 +237,16 @@ const Pricing = () => {
           </div>
         </section>
 
-        {/* ─── COMPETITOR FEATURE MATRIX (light) ─── */}
-        <section className="py-20 md:py-28 bg-background">
-          <div className="container mx-auto px-6">
+        {/* ─── COMPETITOR FEATURE MATRIX ─── */}
+        <section className="py-20 md:py-28 bg-background relative overflow-hidden">
+          <div className="absolute inset-0 pointer-events-none">
+            <div className="absolute top-1/4 right-0 w-[500px] h-[500px] bg-accent/5 rounded-full blur-3xl" />
+            <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-primary/5 rounded-full blur-3xl" />
+          </div>
+
+          <div className="container mx-auto px-6 relative">
             <motion.div
-              className="text-center mb-12"
+              className="text-center mb-14"
               initial="hidden"
               whileInView="visible"
               viewport={{ once: true }}
@@ -251,16 +256,17 @@ const Pricing = () => {
               <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
                 Feature-by-Feature
               </p>
-              <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-3">
-                More Features. Lower Price.
+              <h2 className="text-3xl md:text-5xl font-serif font-light text-foreground mb-4 tracking-tight">
+                Everything Included.
+                <span className="italic text-accent"> One Price.</span>
               </h2>
               <p className="text-muted-foreground font-sans max-w-xl mx-auto">
-                Here's how EventQuo stacks up against the platforms event planners are paying way too much for.
+                Every feature on the EventQuo Business plan — at less than half what competitors charge for a fraction of the toolkit.
               </p>
             </motion.div>
 
             <motion.div
-              className="max-w-6xl mx-auto overflow-x-auto"
+              className="max-w-6xl mx-auto"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -269,7 +275,7 @@ const Pricing = () => {
               {(() => {
                 const compCols = ["HoneyBook", "Dubsado", "Aisle Planner", "PlanningPod", "Timeline Genius"];
                 const eqCol = "EventQuo";
-                const rows: { label: string; values: (boolean | string)[] }[] = [
+                const rows: { label: string; values: boolean[] }[] = [
                   { label: "Unlimited Contacts", values: [true, true, true, true, true, true] },
                   { label: "Unlimited Events", values: [true, true, false, false, true, true] },
                   { label: "Email Builder", values: [true, true, true, true, true, true] },
@@ -290,90 +296,137 @@ const Pricing = () => {
                   { label: "Client Portals", values: [true, true, true, true, true, true] },
                   { label: "In-App Dialer", values: [false, false, false, false, false, true] },
                 ];
-                const prices = ["$149", "$55", "$229", "$149", "$55", `${currencySymbol}${eventQuoPrice}`];
+                const businessPrice = PLAN_TIERS.package_three.price;
+                const prices = ["$149", "$55", "$229", "$149", "$55", `${currencySymbol}${businessPrice}`];
                 const allCols = [...compCols, eqCol];
 
                 return (
-                  <table className="w-full text-sm border-separate border-spacing-0 min-w-[820px]">
-                    <thead>
-                      <tr>
-                        <th className="text-left px-5 py-4 font-sans font-semibold text-[10px] tracking-[0.2em] uppercase text-primary-foreground bg-primary rounded-tl-sm">
-                          Feature
-                        </th>
-                        {allCols.map((name, idx) => {
-                          const isEq = name === eqCol;
-                          return (
-                            <th
-                              key={name}
-                              className={`text-center px-4 py-4 font-sans font-semibold text-[11px] tracking-wider uppercase ${
-                                isEq ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground/80"
-                              } ${idx === allCols.length - 1 ? "rounded-tr-sm" : ""}`}
-                            >
-                              {name}
+                  <div className="relative rounded-2xl bg-card/50 backdrop-blur-sm border border-border/60 shadow-xl overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm border-separate border-spacing-0 min-w-[860px]">
+                        <thead>
+                          <tr>
+                            <th className="text-left px-6 py-6 font-sans font-medium text-[10px] tracking-[0.25em] uppercase text-muted-foreground border-b border-border/60 w-[210px]">
+                              Feature
                             </th>
-                          );
-                        })}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((row, ri) => (
-                        <tr key={row.label} className={ri % 2 === 0 ? "bg-muted/40" : "bg-background"}>
-                          <td className="px-5 py-3 font-sans text-[13px] text-foreground border-b border-border/40">
-                            {row.label}
-                          </td>
-                          {row.values.map((val, ci) => {
-                            const isEq = ci === row.values.length - 1;
-                            return (
-                              <td
-                                key={ci}
-                                className={`text-center px-4 py-3 border-b border-border/40 ${
-                                  isEq ? "bg-accent/10" : val === false ? "bg-destructive/10" : ""
-                                }`}
-                              >
-                                {val === true ? (
-                                  <Check className={`w-4 h-4 mx-auto ${isEq ? "text-accent" : "text-foreground/70"}`} strokeWidth={3} />
-                                ) : (
-                                  <X className="w-4 h-4 mx-auto text-destructive/60" strokeWidth={2.5} />
-                                )}
+                            {allCols.map((name) => {
+                              const isEq = name === eqCol;
+                              return (
+                                <th
+                                  key={name}
+                                  className={`text-center px-3 py-6 font-sans border-b border-border/60 relative ${
+                                    isEq ? "" : "text-muted-foreground/70"
+                                  }`}
+                                >
+                                  {isEq ? (
+                                    <div className="relative">
+                                      <div className="absolute -inset-x-2 -inset-y-3 bg-gradient-to-b from-accent/20 to-accent/5 rounded-t-xl border-x border-t border-accent/30" />
+                                      <div className="relative flex flex-col items-center gap-1.5">
+                                        <span className="text-[9px] font-bold tracking-[0.2em] uppercase text-accent bg-accent/15 px-2 py-0.5 rounded-full">
+                                          ★ Recommended
+                                        </span>
+                                        <span className="text-base font-serif font-semibold text-foreground">
+                                          EventQuo
+                                        </span>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <span className="text-[12px] font-medium tracking-wide">{name}</span>
+                                  )}
+                                </th>
+                              );
+                            })}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {rows.map((row) => (
+                            <tr key={row.label} className="group transition-colors hover:bg-muted/30">
+                              <td className="px-6 py-3.5 font-sans text-[13px] font-medium text-foreground border-b border-border/30">
+                                {row.label}
                               </td>
-                            );
-                          })}
-                        </tr>
-                      ))}
-                      <tr>
-                        <td className="px-5 py-5 font-sans font-bold text-foreground text-sm rounded-bl-sm bg-muted">
-                          Price / mo
-                        </td>
-                        {prices.map((p, idx) => {
-                          const isEq = idx === prices.length - 1;
-                          return (
-                            <td
-                              key={idx}
-                              className={`text-center px-4 py-5 ${
-                                isEq ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground line-through decoration-destructive/50"
-                              } ${idx === prices.length - 1 ? "rounded-br-sm" : ""}`}
-                            >
-                              <span className={`font-serif font-semibold ${isEq ? "text-2xl" : "text-lg"}`}>
-                                {p}
-                              </span>
+                              {row.values.map((val, ci) => {
+                                const isEq = ci === row.values.length - 1;
+                                return (
+                                  <td
+                                    key={ci}
+                                    className={`text-center px-3 py-3.5 border-b border-border/30 relative ${
+                                      isEq ? "bg-accent/[0.06] border-x border-x-accent/20" : ""
+                                    }`}
+                                  >
+                                    {val ? (
+                                      isEq ? (
+                                        <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-accent shadow-md shadow-accent/40">
+                                          <Check className="w-3.5 h-3.5 text-accent-foreground" strokeWidth={3.5} />
+                                        </span>
+                                      ) : (
+                                        <Check className="w-4 h-4 mx-auto text-foreground/40" strokeWidth={2.5} />
+                                      )
+                                    ) : (
+                                      <span className="inline-block w-3 h-[2px] bg-muted-foreground/30 rounded-full" />
+                                    )}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          ))}
+                          <tr>
+                            <td className="px-6 pt-6 pb-6 font-sans font-semibold text-foreground text-[11px] tracking-[0.2em] uppercase">
+                              Starting at
                             </td>
-                          );
-                        })}
-                      </tr>
-                    </tbody>
-                  </table>
+                            {prices.map((p, idx) => {
+                              const isEq = idx === prices.length - 1;
+                              return (
+                                <td
+                                  key={idx}
+                                  className={`text-center px-3 pt-6 pb-6 ${
+                                    isEq
+                                      ? "bg-gradient-to-b from-accent/15 to-accent/5 border-x border-b border-accent/30 rounded-b-xl"
+                                      : ""
+                                  }`}
+                                >
+                                  {isEq ? (
+                                    <div className="flex flex-col items-center">
+                                      <span className="text-3xl font-serif font-bold text-accent leading-none">
+                                        {p}
+                                      </span>
+                                      <span className="text-[10px] text-muted-foreground font-sans mt-1.5">/month</span>
+                                    </div>
+                                  ) : (
+                                    <div className="flex flex-col items-center">
+                                      <span className="text-lg font-serif text-muted-foreground/60 line-through decoration-1">
+                                        {p}
+                                      </span>
+                                      <span className="text-[10px] text-muted-foreground/50 font-sans mt-1.5">/month</span>
+                                    </div>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
                 );
               })()}
             </motion.div>
 
-            <motion.p
-              className="text-center mt-8 text-sm text-muted-foreground font-sans max-w-2xl mx-auto"
+            <motion.div
+              className="text-center mt-10"
               initial={{ opacity: 0 }}
               whileInView={{ opacity: 1 }}
               viewport={{ once: true }}
             >
-              One platform. Every feature event planners actually need. At a fraction of what the competition charges.
-            </motion.p>
+              <p className="text-sm text-muted-foreground font-sans max-w-2xl mx-auto mb-6">
+                One platform. Every feature event planners actually need — at a fraction of what the competition charges.
+              </p>
+              <Link
+                to="/auth"
+                className="inline-flex items-center gap-2 px-7 py-3 bg-accent text-accent-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+              >
+                Start Free Trial <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </motion.div>
           </div>
         </section>
 
