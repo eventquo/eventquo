@@ -247,7 +247,16 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                 <ClipboardList className="w-4 h-4" /> Needs Your Attention ({pending.length})
               </h2>
               <div className="space-y-3">
-                {pending.map((f) => (
+                {pending.map((f) => {
+                  let hasDraft = false;
+                  try {
+                    const raw = localStorage.getItem(draftKey(f.formId));
+                    if (raw) {
+                      const parsed = JSON.parse(raw);
+                      hasDraft = parsed && typeof parsed === "object" && Object.keys(parsed).length > 0;
+                    }
+                  } catch {/* ignore */}
+                  return (
                   <button
                     key={`${f.formId}-${f.tripId}`}
                     onClick={() => openForm(f.formId, "fill")}
@@ -265,6 +274,15 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                         <p className="text-xs text-muted-foreground truncate">For: {f.tripName}</p>
                       </div>
                     </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className={`text-[10px] font-sans font-semibold tracking-widest uppercase px-2.5 py-1 rounded-full ${hasDraft ? "bg-blue-500/10 text-blue-600" : "bg-accent/10 text-accent"}`}>
+                        {hasDraft ? "In Progress" : "Pending"}
+                      </span>
+                      <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-accent transition-colors" />
+                    </div>
+                  </button>
+                  );
+                })}
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="text-[10px] font-sans font-semibold tracking-widest uppercase px-2.5 py-1 bg-accent/10 text-accent rounded-full">
                         Pending
