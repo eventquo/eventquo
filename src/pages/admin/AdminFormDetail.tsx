@@ -74,6 +74,7 @@ const AdminFormDetail = () => {
   const [showSettings, setShowSettings] = useState(false);
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
   const [dragRowIndex, setDragRowIndex] = useState<number | null>(null);
+  const [dragField, setDragField] = useState<{ rowId: string; fieldIndex: number } | null>(null);
 
   const { fields: customFields } = useCustomFields("contact");
 
@@ -317,6 +318,35 @@ const AdminFormDetail = () => {
       if (r.id !== rowId) return r;
       return { ...r, fields: r.fields.filter((_, i) => i !== fieldIndex) };
     });
+  };
+
+  const moveFieldBetweenRows = (fromRowId: string, fromIndex: number, toRowId: string) => {
+    if (fromRowId === toRowId) return;
+    const rows = getActiveRows();
+    const fromRow = rows.find((r) => r.id === fromRowId);
+    const toRow = rows.find((r) => r.id === toRowId);
+    if (!fromRow || !toRow) return;
+    // Don't move static-only fields
+    if (isStaticField(fromRow.fields[fromIndex]?.type)) return;
+    if (toRow.fields.length === 1 && isStaticField(toRow.fields[0].type)) return;
+    const movedField = fromRow.fields[fromIndex];
+    if (!movedField) return;
+    const newRows: FormRow[] = [];
+    for (const r of rows) {
+      if (r.id === fromRowId) {
+        const remaining = r.fields.filter((_, i) => i !== fromIndex);
+        if (remaining.length === 0) continue; // drop empty row
+        const newCols = Math.min(r.columns, Math.max(1, remaining.length));
+        newRows.push({ ...r, fields: remaining, columns: newCols });
+      } else if (r.id === toRowId) {
+        const newFields = [...r.fields, movedField];
+        const newCols = Math.min(3, Math.max(r.columns, newFields.length));
+        newRows.push({ ...r, fields: newFields, columns: newCols });
+      } else {
+        newRows.push(r);
+      }
+    }
+    setActiveRows(newRows);
   };
 
   const addStaticRow = (type: FieldType) => {
@@ -781,7 +811,16 @@ const AdminFormDetail = () => {
                   onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; setDragRowIndex(rowIndex); (e.currentTarget as HTMLElement).style.opacity = "0.5"; }}
                   onDragEnd={(e) => { setDragRowIndex(null); (e.currentTarget as HTMLElement).style.opacity = "1"; }}
                   onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
-                  onDrop={(e) => { e.preventDefault(); if (dragRowIndex !== null && dragRowIndex !== rowIndex) { reorderRow(dragRowIndex, rowIndex); } setDragRowIndex(null); }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragField && dragField.rowId !== row.id) {
+                      moveFieldBetweenRows(dragField.rowId, dragField.fieldIndex, row.id);
+                    } else if (dragRowIndex !== null && dragRowIndex !== rowIndex) {
+                      reorderRow(dragRowIndex, rowIndex);
+                    }
+                    setDragRowIndex(null);
+                    setDragField(null);
+                  }}
                   className="group/row bg-card border border-border rounded-xl hover:border-accent/30 transition-all"
                 >
                   {/* Row Header */}
@@ -810,18 +849,40 @@ const AdminFormDetail = () => {
 
                   {/* Row Content */}
                   <div className={`p-4 ${!isStatic ? `grid gap-4 grid-cols-${row.columns}` : ""}`} style={!isStatic ? { gridTemplateColumns: `repeat(${row.columns}, 1fr)` } : undefined}>
-                    {row.fields.map((field, fieldIndex) => (
-                      <FieldEditor
-                        key={field.id}
-                        field={field}
-                        allFields={allFields}
-                        onUpdate={(updates) => updateField(row.id, fieldIndex, updates)}
-                        onRemove={row.fields.length > 1 && !isStatic ? () => removeFieldFromRow(row.id, fieldIndex) : undefined}
-                        isActive={activeFieldId === field.id}
-                        onActivate={() => setActiveFieldId(activeFieldId === field.id ? null : field.id)}
-                        isExternalForm={isExternal}
-                      />
-                    ))}
+                    {row.fields.map((field, fieldIndex) => {
+                      const editor = (
+                        <FieldEditor
+                          key={field.id}
+                          field={field}
+                          allFields={allFields}
+                          onUpdate={(updates) => updateField(row.id, fieldIndex, updates)}
+                          onRemove={row.fields.length > 1 && !isStatic ? () => removeFieldFromRow(row.id, fieldIndex) : undefined}
+                          isActive={activeFieldId === field.id}
+                          onActivate={() => setActiveFieldId(activeFieldId === field.id ? null : field.id)}
+                          isExternalForm={isExternal}
+                        />
+                      );
+                      if (isStatic) return editor;
+                      return (
+                        <div
+                          key={field.id}
+                          draggable
+                          onDragStart={(e) => {
+                            e.stopPropagation();
+                            e.dataTransfer.effectAllowed = "move";
+                            setDragField({ rowId: row.id, fieldIndex });
+                            (e.currentTarget as HTMLElement).style.opacity = "0.5";
+                          }}
+                          onDragEnd={(e) => {
+                            setDragField(null);
+                            (e.currentTarget as HTMLElement).style.opacity = "1";
+                          }}
+                          className="cursor-grab active:cursor-grabbing"
+                        >
+                          {editor}
+                        </div>
+                      );
+                    })}
                     {!isStatic && row.fields.length < row.columns && (
                       <Popover>
                         <PopoverTrigger asChild>
@@ -873,7 +934,7 @@ const AdminFormDetail = () => {
             <ResponsiveDialogTitle>Form Preview</ResponsiveDialogTitle>
           </ResponsiveDialogHeader>
           <div className="flex-1 overflow-y-auto px-1 py-4">
-            <div className="max-w-xl mx-auto">
+            <div className={form?.form_width_type === "full" ? "w-full" : "max-w-xl mx-auto"}>
               <FormPreview form={form} schema={schema} />
             </div>
           </div>
