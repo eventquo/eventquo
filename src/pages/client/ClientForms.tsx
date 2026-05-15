@@ -111,6 +111,8 @@ const ClientForms = () => {
     setLoading(false);
   };
 
+  const draftKey = (formId: string) => `eq:formDraft:${clientId || "anon"}:${formId}`;
+
   const openForm = async (formId: string, mode: "fill" | "view" = "fill") => {
     setSelectedFormId(formId);
     setFormLoading(true);
@@ -129,10 +131,33 @@ const ClientForms = () => {
     const formEntry = forms.find((fm) => fm.formId === formId);
     if (formEntry?.submissionData) {
       setValues(formEntry.submissionData);
+    } else if (mode === "fill") {
+      // Restore draft from localStorage
+      try {
+        const raw = localStorage.getItem(draftKey(formId));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            setValues(parsed);
+            toast.info("Restored your saved progress");
+          }
+        }
+      } catch {/* ignore */}
     }
 
     setFormLoading(false);
   };
+
+  // Auto-save draft as user types (only for new submissions in fill mode)
+  useEffect(() => {
+    if (!selectedFormId || dialogMode !== "fill") return;
+    const formEntry = forms.find((fm) => fm.formId === selectedFormId);
+    if (formEntry?.submitted) return;
+    if (Object.keys(values).length === 0) return;
+    try {
+      localStorage.setItem(draftKey(selectedFormId), JSON.stringify(values));
+    } catch {/* ignore */}
+  }, [values, selectedFormId, dialogMode, forms, clientId]);
 
   const closeDialog = () => {
     setSelectedFormId(null);
@@ -161,6 +186,7 @@ const ClientForms = () => {
           body: { form_id: formData.id, client_id: clientId || undefined, ...values },
         });
         if (res.error) throw res.error;
+        try { localStorage.removeItem(draftKey(formData.id)); } catch {/* ignore */}
         toast.success("Form submitted successfully.");
       }
 
@@ -221,7 +247,16 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                 <ClipboardList className="w-4 h-4" /> Needs Your Attention ({pending.length})
               </h2>
               <div className="space-y-3">
-                {pending.map((f) => (
+                {pending.map((f) => {
+                  let hasDraft = false;
+                  try {
+                    const raw = localStorage.getItem(draftKey(f.formId));
+                    if (raw) {
+                      const parsed = JSON.parse(raw);
+                      hasDraft = parsed && typeof parsed === "object" && Object.keys(parsed).length > 0;
+                    }
+                  } catch {/* ignore */}
+                  return (
                   <button
                     key={`${f.formId}-${f.tripId}`}
                     onClick={() => openForm(f.formId, "fill")}
@@ -240,13 +275,14 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-[10px] font-sans font-semibold tracking-widest uppercase px-2.5 py-1 bg-accent/10 text-accent rounded-full">
-                        Pending
+                      <span className={`text-[10px] font-sans font-semibold tracking-widest uppercase px-2.5 py-1 rounded-full ${hasDraft ? "bg-blue-500/10 text-blue-600" : "bg-accent/10 text-accent"}`}>
+                        {hasDraft ? "In Progress" : "Pending"}
                       </span>
                       <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-accent transition-colors" />
                     </div>
                   </button>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -337,6 +373,12 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                   <ResponsiveDialogDescription>{formData.description}</ResponsiveDialogDescription>
                 )}
               </ResponsiveDialogHeader>
+              {dialogMode === "fill" && !forms.find((fm) => fm.formId === formData.id)?.submitted && (
+                <p className="text-xs text-muted-foreground -mt-1 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3 h-3 text-green-500" />
+                  Your progress is saved automatically — you can close and come back anytime.
+                </p>
+              )}
               <form onSubmit={handleSubmit} className="space-y-4 mt-2">
                 {(() => {
                   const multiStep = isMultiStepRaw(formData.fields);
@@ -360,6 +402,11 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                         submitButton={multiStep ? submitBtn : undefined}
                       />
                       {!multiStep && submitBtn}
+                      {dialogMode === "fill" && (
+                        <Button type="button" variant="outline" size="sm" onClick={closeDialog} className="w-full">
+                          Save & Finish Later
+                        </Button>
+                      )}
                     </>
                   );
                 })()}
