@@ -251,7 +251,7 @@ const FeatureAi = () => (
             <Zap className="w-6 h-6 text-accent" />
           </div>
           <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-4">
-            Powered by <span className="italic text-accent">Quos</span> — your built-in AI credits.
+            Powered by <span className="italic text-accent text-gray-500">Quos</span> — your built-in AI credits.
           </h2>
           <p className="text-muted-foreground font-sans text-base max-w-2xl mx-auto mb-10">
             Every plan includes a monthly allowance of Quos to spend on AI. Most actions cost just 1 Quo. Need more? Top up anytime — no surprise bills, no monthly subscriptions to a separate AI provider.
@@ -285,7 +285,7 @@ const FeatureAi = () => (
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            Ready to let AI do the <span className="italic text-accent">heavy lifting</span>?
+            Ready to let AI do the <span className="italic text-accent text-gray-500">heavy lifting</span>?
           </motion.h2>
           <p className="text-primary-foreground/70 font-sans text-base md:text-lg mb-10 max-w-2xl mx-auto">
             Join the event professionals who are closing more deals in less time with EventQuo.

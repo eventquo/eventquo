@@ -91,7 +91,7 @@ const Index = () => {
               </div>
               <h2 className="text-3xl md:text-5xl font-serif font-light text-primary-foreground leading-tight tracking-wide">
                 Your New Top-Performing Sales Team is{" "}
-                <span className="italic text-accent">Built Right In.</span>
+                <span className="italic text-accent text-gray-500">Built Right In.</span>
               </h2>
               <p className="mt-5 text-primary-foreground/75 font-sans text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
                 Six AI tools that automate lead generation, analyze prospects, and coach you to close more bookings — without leaving your CRM.

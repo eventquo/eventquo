@@ -258,7 +258,7 @@ const Pricing = () => {
               </p>
               <h2 className="text-3xl md:text-5xl font-serif font-light text-foreground mb-4 tracking-tight">
                 Everything Included.
-                <span className="italic text-accent"> One Price.</span>
+                <span className="italic text-accent text-gray-500"> One Price.</span>
               </h2>
               <p className="text-muted-foreground font-sans max-w-xl mx-auto">
                 Every feature on the EventQuo Business plan — at less than half what competitors charge for a fraction of the toolkit.
