@@ -74,6 +74,7 @@ const AdminFormDetail = () => {
   const [showSettings, setShowSettings] = useState(false);
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
   const [dragRowIndex, setDragRowIndex] = useState<number | null>(null);
+  const [dragField, setDragField] = useState<{ rowId: string; fieldIndex: number } | null>(null);
 
   const { fields: customFields } = useCustomFields("contact");
 
