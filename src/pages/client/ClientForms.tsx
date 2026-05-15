@@ -363,6 +363,12 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                   <ResponsiveDialogDescription>{formData.description}</ResponsiveDialogDescription>
                 )}
               </ResponsiveDialogHeader>
+              {dialogMode === "fill" && !forms.find((fm) => fm.formId === formData.id)?.submitted && (
+                <p className="text-xs text-muted-foreground -mt-1 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3 h-3 text-green-500" />
+                  Your progress is saved automatically — you can close and come back anytime.
+                </p>
+              )}
               <form onSubmit={handleSubmit} className="space-y-4 mt-2">
                 {(() => {
                   const multiStep = isMultiStepRaw(formData.fields);
@@ -386,6 +392,11 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                         submitButton={multiStep ? submitBtn : undefined}
                       />
                       {!multiStep && submitBtn}
+                      {dialogMode === "fill" && (
+                        <Button type="button" variant="outline" size="sm" onClick={closeDialog} className="w-full">
+                          Save & Finish Later
+                        </Button>
+                      )}
                     </>
                   );
                 })()}
