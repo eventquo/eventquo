@@ -144,6 +144,7 @@ const FormRenderer = ({ rawFields, values, onChange, brandColor, readOnly = fals
           {!readOnly && (
             <div className="flex items-center justify-between mt-6 pt-4 border-t border-border">
               <Button
+                type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => setCurrentStep((s) => s - 1)}
