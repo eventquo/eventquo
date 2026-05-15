@@ -186,6 +186,7 @@ const ClientForms = () => {
           body: { form_id: formData.id, client_id: clientId || undefined, ...values },
         });
         if (res.error) throw res.error;
+        try { localStorage.removeItem(draftKey(formData.id)); } catch {/* ignore */}
         toast.success("Form submitted successfully.");
       }
 
