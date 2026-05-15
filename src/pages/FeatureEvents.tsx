@@ -107,7 +107,7 @@ const FeatureEvents = () => (
             <motion.div
               initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Financial Tracking</p>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Financial Tracking</p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
                 Real-Time Financial Tracking
               </h2>
@@ -156,7 +156,7 @@ const FeatureEvents = () => (
               className="order-1 lg:order-2"
               initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Cost Controls</p>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Cost Controls</p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
                 Flexible Fee &amp; Cost Controls
               </h2>
@@ -192,7 +192,7 @@ const FeatureEvents = () => (
             className="text-center mb-14"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Client Transparency</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Client Transparency</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-4">
               Transparency for Your Clients
             </h2>
@@ -222,7 +222,7 @@ const FeatureEvents = () => (
       <section className="py-20 md:py-28 bg-background">
         <div className="container mx-auto px-6 max-w-5xl text-center">
           <motion.p
-            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3"
+            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
             See It in Action

@@ -180,7 +180,7 @@ const Pricing = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Compare & Save
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-primary-foreground mb-3">
@@ -253,7 +253,7 @@ const Pricing = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Feature-by-Feature
               </p>
               <h2 className="text-3xl md:text-5xl font-serif font-light text-foreground mb-4 tracking-tight">
@@ -556,7 +556,7 @@ const Pricing = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Compare Plans
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -647,7 +647,7 @@ const Pricing = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Get Started
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-primary-foreground mb-4">

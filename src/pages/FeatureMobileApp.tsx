@@ -100,7 +100,7 @@ const FeatureMobileApp = () => (
             className="text-center mb-16"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Mobile Experience</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Mobile Experience</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
               Every Screen, Optimized for Mobile
             </h2>
@@ -130,7 +130,7 @@ const FeatureMobileApp = () => (
             className="text-center mb-16"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Progressive Web App</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Progressive Web App</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
               App-Like Experience, No App Store
             </h2>
@@ -163,7 +163,7 @@ const FeatureMobileApp = () => (
             className="text-center mb-16"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Full Feature Set</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Full Feature Set</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
               Everything You Need, On the Go
             </h2>
@@ -196,7 +196,7 @@ const FeatureMobileApp = () => (
             className="text-center mb-12"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Get Started</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Get Started</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
               Install in 3 Simple Steps
             </h2>

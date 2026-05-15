@@ -118,7 +118,7 @@ const FeatureAccounting = () => (
             className="text-center mb-16"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Invoicing</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Invoicing</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
               Create, Send & Track Invoices
             </h2>
@@ -151,7 +151,7 @@ const FeatureAccounting = () => (
             className="text-center mb-16"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Expenses</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Expenses</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
               Every Dollar, Accounted For
             </h2>
@@ -184,7 +184,7 @@ const FeatureAccounting = () => (
             className="text-center mb-16"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Reports</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Reports</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
               Insights That Drive Decisions
             </h2>

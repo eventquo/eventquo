@@ -109,7 +109,7 @@ const FeatureVendors = () => (
             <motion.div
               initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Smart Organization</p>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Smart Organization</p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
                 A Smarter Way to Organize Your Network
               </h2>
@@ -158,7 +158,7 @@ const FeatureVendors = () => (
               className="order-1 lg:order-2"
               initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Team Collaboration</p>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Team Collaboration</p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
                 Seamless Collaboration & Communication
               </h2>
@@ -194,7 +194,7 @@ const FeatureVendors = () => (
             <motion.div
               initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Data-Driven Decisions</p>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Data-Driven Decisions</p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
                 Insights to Drive Excellence
               </h2>
@@ -233,7 +233,7 @@ const FeatureVendors = () => (
       <section className="py-20 md:py-28 bg-background">
         <div className="container mx-auto px-6 max-w-4xl text-center">
           <motion.p
-            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3"
+            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
             See It in Action

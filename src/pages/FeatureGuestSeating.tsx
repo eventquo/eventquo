@@ -113,7 +113,7 @@ const FeatureGuestSeating = () => (
         <div className="container mx-auto px-6 max-w-6xl">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}>
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Guest Management</p>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Guest Management</p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
                 Every Guest, Accounted For
               </h2>
@@ -155,7 +155,7 @@ const FeatureGuestSeating = () => (
               <img src={rsvpImg} alt="EventQuo public RSVP portal with one-tap response buttons" className="w-full h-auto" loading="lazy" />
             </motion.div>
             <motion.div className="order-1 lg:order-2" initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}>
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Public RSVP Portal</p>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Public RSVP Portal</p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
                 Effortless RSVPs for Your Guests
               </h2>
@@ -185,7 +185,7 @@ const FeatureGuestSeating = () => (
         <div className="container mx-auto px-6 max-w-6xl">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}>
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">CAD-Style Floor Planner</p>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">CAD-Style Floor Planner</p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
                 Design Your Venue Layout
               </h2>
@@ -220,7 +220,7 @@ const FeatureGuestSeating = () => (
       <section className="py-20 md:py-28 bg-background">
         <div className="container mx-auto px-6 max-w-4xl">
           <motion.div className="text-center mb-14" initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}>
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Advanced Capabilities</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Advanced Capabilities</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-4">
               More Than Just a Seating Chart
             </h2>

@@ -113,7 +113,7 @@ const FeatureContacts = () => (
             <motion.div
               initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Your Entire Network</p>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Your Entire Network</p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
                 One Central Hub for Your Entire Network
               </h2>
@@ -162,7 +162,7 @@ const FeatureContacts = () => (
               className="order-1 lg:order-2"
               initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Built-In Communication</p>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Built-In Communication</p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
                 Communication That Saves You Hours
               </h2>
@@ -198,7 +198,7 @@ const FeatureContacts = () => (
             <motion.div
               initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Client Experience</p>
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Client Experience</p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
                 The Client Portal Experience
               </h2>
@@ -240,7 +240,7 @@ const FeatureContacts = () => (
             className="text-center mb-14"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">Grow Smarter</p>
+            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Grow Smarter</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-4">
               Insights to Grow Your Business
             </h2>
@@ -270,7 +270,7 @@ const FeatureContacts = () => (
       <section className="py-20 md:py-28 bg-muted">
         <div className="container mx-auto px-6 max-w-4xl text-center">
           <motion.p
-            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3"
+            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
             See It in Action

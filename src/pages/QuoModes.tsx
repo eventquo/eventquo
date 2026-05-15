@@ -250,7 +250,7 @@ const QuoModes = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Included in Every Quo Mode
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-3">
@@ -296,7 +296,7 @@ const QuoModes = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Choose Your Craft
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">

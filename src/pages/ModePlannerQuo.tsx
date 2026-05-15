@@ -278,7 +278,7 @@ const ModePlannerQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Power Features
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -335,7 +335,7 @@ const ModePlannerQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 How We Stack Up
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -472,7 +472,7 @@ const ModePlannerQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 The EventQuo Engine
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-primary-foreground">
@@ -541,7 +541,7 @@ const ModePlannerQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3">
+              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
                 Common Questions
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
