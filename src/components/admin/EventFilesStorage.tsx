@@ -751,6 +751,19 @@ const EventFilesStorage = ({ tripId, tripName }: { tripId: string; tripName?: st
               <span className="hidden sm:inline">Upload</span>
               <input type="file" multiple onChange={handleUpload} className="absolute inset-0 opacity-0 cursor-pointer" disabled={uploading} />
             </Button>
+            {provider === "google_drive" && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                disabled={sharing || !eventFolder?.folder_id}
+                onClick={() => shareFolderWithClients(undefined, { silent: false })}
+                title="Grant Editor access to all clients linked to this event"
+              >
+                {sharing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline">Share with Clients</span>
+              </Button>
+            )}
           </div>
         </div>
 
