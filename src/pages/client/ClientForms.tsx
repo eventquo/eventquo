@@ -362,7 +362,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;}
                 </ResponsiveDialogDescription>
               </ResponsiveDialogHeader>
               <div ref={printRef} className="mt-2">
-                <FormRenderer rawFields={formData.fields} values={values} onChange={setValues} readOnly />
+                <FormRenderer rawFields={formData.fields} values={values} onChange={setValues} readOnly inputSize={formData.input_size || "md"} />
               </div>
               <div className="flex gap-2 mt-4">
                 <Button variant="outline" size="sm" onClick={handlePrint} className="gap-1.5">
