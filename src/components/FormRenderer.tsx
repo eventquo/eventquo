@@ -19,6 +19,8 @@ interface FormRendererProps {
   readOnly?: boolean;
   labelStyle?: "above" | "floating" | "placeholder" | "inline";
   inputBorderRadius?: number;
+  /** Submit button rendered inline on the last step of a multi-step form. When provided and the form is multi-step, the parent should NOT render its own external submit button. */
+  submitButton?: ReactNode;
 }
 
 /** Parse raw fields into a normalized v2 schema */
@@ -32,6 +34,12 @@ export function parseSchema(rawFields: any): FormSchema {
 /** Get flat list of input fields from raw fields */
 export function getFieldsFromRaw(rawFields: any): FormField[] {
   return getInputFields(parseSchema(rawFields));
+}
+
+/** True when the raw fields define more than one step */
+export function isMultiStepRaw(rawFields: any): boolean {
+  const schema = parseSchema(rawFields);
+  return hasSteps(schema) && getSteps(schema).length > 1;
 }
 
 const FormRenderer = ({ rawFields, values, onChange, brandColor, readOnly = false, labelStyle = "above", inputBorderRadius }: FormRendererProps) => {
