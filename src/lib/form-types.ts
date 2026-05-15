@@ -1,6 +1,6 @@
 // ─── Form Builder Data Model ───
 
-export type FieldType = "text" | "email" | "tel" | "textarea" | "number" | "date" | "select" | "heading" | "paragraph" | "divider";
+export type FieldType = "text" | "email" | "tel" | "textarea" | "number" | "date" | "select" | "repeater" | "heading" | "paragraph" | "divider";
 
 export interface VisibilityCondition {
   fieldId: string;
@@ -26,6 +26,7 @@ export interface FormField {
   required: boolean;
   placeholder: string;
   options?: string[]; // for select
+  max_items?: number; // for repeater (default 5)
   visibility?: VisibilityRule;
   contact_mapping?: ContactMapping;
   required_respondents?: RequiredRespondents; // per-field: "one" (default) or "all"
@@ -201,6 +202,7 @@ export const FIELD_TYPES: { value: FieldType; label: string; group: "input" | "s
   { value: "number", label: "Number", group: "input" },
   { value: "date", label: "Date", group: "input" },
   { value: "select", label: "Dropdown", group: "input" },
+  { value: "repeater", label: "Repeater", group: "input" },
   { value: "heading", label: "Heading", group: "static" },
   { value: "paragraph", label: "Paragraph", group: "static" },
   { value: "divider", label: "Divider", group: "static" },

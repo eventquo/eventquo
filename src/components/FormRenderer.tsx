@@ -210,6 +210,10 @@ const RenderField = ({
   if (field.type === "paragraph") return <p className="text-sm text-muted-foreground">{field.label}</p>;
   if (field.type === "divider") return <hr className="border-border" />;
 
+  if (field.type === "repeater") {
+    return <RepeaterField field={field} value={value} onChange={onChange} readOnly={readOnly} inputBorderRadius={inputBorderRadius} />;
+  }
+
   if (readOnly) {
     return (
       <div className="border border-border rounded-sm p-3">
@@ -295,6 +299,98 @@ const RenderField = ({
         </select>
       ) : (
         <Input id={field.id} type={field.type || "text"} placeholder={field.placeholder || ""} required={field.required} value={value} onChange={(e) => onChange(e.target.value)} style={radiusStyle} />
+      )}
+    </div>
+  );
+};
+
+// ─── Repeater Field ───
+
+function parseRepeater(value: string): string[] {
+  if (!value) return [];
+  try {
+    const arr = JSON.parse(value);
+    return Array.isArray(arr) ? arr.map((v) => String(v ?? "")) : [];
+  } catch {
+    return [];
+  }
+}
+
+function serializeRepeater(items: string[]): string {
+  const cleaned = items.map((s) => s ?? "");
+  if (cleaned.every((s) => !s.trim())) return "";
+  return JSON.stringify(cleaned);
+}
+
+const RepeaterField = ({
+  field, value, onChange, readOnly, inputBorderRadius,
+}: {
+  field: FormField; value: string; onChange: (v: string) => void; readOnly: boolean; inputBorderRadius?: number;
+}) => {
+  const max = Math.max(1, field.max_items || 5);
+  const stored = parseRepeater(value);
+  const items = stored.length > 0 ? stored : (readOnly ? [] : [""]);
+  const radiusStyle = inputBorderRadius !== undefined ? { borderRadius: inputBorderRadius } : undefined;
+
+  const update = (i: number, v: string) => {
+    const next = [...items];
+    next[i] = v;
+    onChange(serializeRepeater(next));
+  };
+
+  const add = () => {
+    if (items.length >= max) return;
+    onChange(serializeRepeater([...items, ""]));
+  };
+
+  const remove = (i: number) => {
+    const next = items.filter((_, idx) => idx !== i);
+    onChange(serializeRepeater(next.length ? next : [""]));
+  };
+
+  if (readOnly) {
+    const filled = stored.filter((s) => s.trim());
+    return (
+      <div className="border border-border rounded-sm p-3">
+        <p className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-1">{field.label}</p>
+        {filled.length ? (
+          <ol className="list-decimal list-inside text-sm text-foreground space-y-0.5">
+            {filled.map((s, i) => <li key={i} className="whitespace-pre-wrap">{s}</li>)}
+          </ol>
+        ) : (
+          <p className="text-sm text-muted-foreground italic">—</p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-1.5">
+      <Label>{field.label}{field.required && <span className="text-destructive"> *</span>}</Label>
+      <div className="space-y-2">
+        {items.map((item, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground w-5 shrink-0 text-right">{i + 1}.</span>
+            <Input
+              type="text"
+              value={item}
+              required={field.required && i === 0}
+              placeholder={field.placeholder || ""}
+              onChange={(e) => update(i, e.target.value)}
+              style={radiusStyle}
+            />
+            {items.length > 1 && (
+              <Button type="button" variant="ghost" size="sm" onClick={() => remove(i)} className="shrink-0 h-8 px-2">
+                ✕
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
+      {items.length < max && (
+        <Button type="button" variant="outline" size="sm" onClick={add} className="mt-1">
+          + Add ({items.length}/{max})
+        </Button>
       )}
     </div>
   );
