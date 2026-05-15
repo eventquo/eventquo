@@ -213,23 +213,34 @@ const PublicForm = () => {
                 {form.description && <p style={{ fontSize: 15, color: "#555", marginBottom: 24, lineHeight: 1.5, fontFamily }}>{form.description}</p>}
                 {!form.description && <div style={{ marginBottom: 20 }} />}
                 <form onSubmit={handleSubmit}>
-                  <FormRenderer
-                    rawFields={form.fields}
-                    values={values}
-                    onChange={setValues}
-                    brandColor={brandColor}
-                    labelStyle={labelStyle}
-                    inputBorderRadius={inputRadius}
-                  />
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className={hoverCssMap[buttonHoverAnimation] || ""}
-                    style={buttonStyles[buttonStyle] || buttonStyles.filled}
-                  >
-                    {submitting ? "Submitting…" : form.submit_button_text}
-                    {iconSvg && !submitting && <span dangerouslySetInnerHTML={{ __html: iconSvg }} />}
-                  </button>
+                  {(() => {
+                    const multiStep = isMultiStepRaw(form.fields);
+                    const submitBtn = (
+                      <button
+                        type="submit"
+                        disabled={submitting}
+                        className={hoverCssMap[buttonHoverAnimation] || ""}
+                        style={buttonStyles[buttonStyle] || buttonStyles.filled}
+                      >
+                        {submitting ? "Submitting…" : form.submit_button_text}
+                        {iconSvg && !submitting && <span dangerouslySetInnerHTML={{ __html: iconSvg }} />}
+                      </button>
+                    );
+                    return (
+                      <>
+                        <FormRenderer
+                          rawFields={form.fields}
+                          values={values}
+                          onChange={setValues}
+                          brandColor={brandColor}
+                          labelStyle={labelStyle}
+                          inputBorderRadius={inputRadius}
+                          submitButton={multiStep ? submitBtn : undefined}
+                        />
+                        {!multiStep && submitBtn}
+                      </>
+                    );
+                  })()}
                 </form>
               </>
             ) : (
