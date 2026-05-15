@@ -406,6 +406,7 @@ const RepeaterField = ({
               placeholder={field.placeholder || ""}
               onChange={(e) => update(i, e.target.value)}
               style={radiusStyle}
+              className={sizeCls}
             />
             {items.length > 1 && (
               <Button type="button" variant="ghost" size="sm" onClick={() => remove(i)} className="shrink-0 h-8 px-2">
