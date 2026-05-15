@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Helmet } from "react-helmet-async";
-import FormRenderer from "@/components/FormRenderer";
+import FormRenderer, { isMultiStepRaw } from "@/components/FormRenderer";
 
 const PublicForm = () => {
   const { formId } = useParams<{ formId: string }>();
