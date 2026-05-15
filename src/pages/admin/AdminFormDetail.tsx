@@ -57,6 +57,7 @@ interface FormData {
   form_border_color: string | null;
   form_border_width: number;
   required_respondents: RequiredRespondents;
+  input_size: "sm" | "md" | "lg";
 }
 
 const AdminFormDetail = () => {
