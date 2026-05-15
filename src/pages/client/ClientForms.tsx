@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import FormRenderer, { getFieldsFromRaw } from "@/components/FormRenderer";
+import FormRenderer, { getFieldsFromRaw, isMultiStepRaw } from "@/components/FormRenderer";
 
 interface FormWithTrip {
   formId: string;
