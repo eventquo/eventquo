@@ -183,7 +183,7 @@ const FormCsvImportDialog = ({ open, onOpenChange, onImported }: Props) => {
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) reset(); onOpenChange(v); }}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Import Form from CSV</DialogTitle>
           <DialogDescription>Upload a CSV with your form fields. Steps are auto-detected from the Step Number column.</DialogDescription>
