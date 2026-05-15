@@ -142,6 +142,14 @@ const AdminForms = () => {
                     <p className="text-[11px] text-muted-foreground">Collects info from existing contacts. Can be attached to events.</p>
                   </div>
                 </button>
+                <div className="my-1 h-px bg-border" />
+                <button onClick={() => { setCreateType(null); setCsvOpen(true); }} className="w-full flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left">
+                  <Upload className="w-4 h-4 text-accent mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">Import from CSV</p>
+                    <p className="text-[11px] text-muted-foreground">Upload a CSV with steps and fields. Choose external or internal.</p>
+                  </div>
+                </button>
               </div>
             </>
           )}
