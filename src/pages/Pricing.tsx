@@ -119,7 +119,7 @@ const Pricing = () => {
               transition={{ duration: 0.8, delay: 0.2 }}
             >
               Lock In Today's Prices —{" "}
-              <span className="text-accent italic">Before They Go Up</span>
+              <span className="text-accent italic text-gray-500">Before They Go Up</span>
             </motion.h1>
             <motion.p
               className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"

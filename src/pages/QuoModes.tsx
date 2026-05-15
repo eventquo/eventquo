@@ -157,7 +157,7 @@ const QuoModes = () => {
               transition={{ duration: 0.8, delay: 0.2 }}
             >
               One Professional Engine.{" "}
-              <span className="text-accent italic">Your Choice of Quo Modes.</span>
+              <span className="text-accent italic text-gray-500">Your Choice of Quo Modes.</span>
             </motion.h1>
             <motion.p
               className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"

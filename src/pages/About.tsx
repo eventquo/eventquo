@@ -87,7 +87,7 @@ const About = () => {
             transition={{ duration: 0.8, delay: 0.2 }}
           >
             The All-in-One CRM for{" "}
-            <span className="text-accent italic">Event Planners</span>
+            <span className="text-accent italic text-gray-500">Event Planners</span>
           </motion.h1>
           <motion.p
             className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"

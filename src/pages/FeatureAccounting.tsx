@@ -71,7 +71,7 @@ const FeatureAccounting = () => (
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.2 }}
           >
             Your Finances,{" "}
-            <span className="text-accent italic">Simplified</span>
+            <span className="text-accent italic text-gray-500">Simplified</span>
           </motion.h1>
           <motion.p
             className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"

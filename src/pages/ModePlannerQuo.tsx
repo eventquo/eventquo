@@ -230,7 +230,7 @@ const ModePlannerQuo = () => {
                 transition={{ duration: 0.8, delay: 0.15 }}
               >
                 The Best Wedding Planner CRM{" "}
-                <span className="text-accent italic block sm:inline">
+                <span className="text-accent italic text-gray-500 block sm:inline">
                   for High-Stakes Logistics.
                 </span>
               </motion.h1>
@@ -591,7 +591,7 @@ const ModePlannerQuo = () => {
               </p>
               <h2 className="text-3xl md:text-5xl font-serif font-light text-primary-foreground leading-tight mb-6">
                 Ditch the Patchwork.{" "}
-                <span className="text-accent italic">Own the Workflow.</span>
+                <span className="text-accent italic text-gray-500">Own the Workflow.</span>
               </h2>
               <p className="text-primary-foreground/70 font-sans mb-10 max-w-xl mx-auto">
                 Join planners who run flawless events with one integrated

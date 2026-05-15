@@ -62,7 +62,7 @@ const ThankYou = () => {
             transition={{ duration: 0.6, delay: 0.2 }}
           >
             Your Okanagan Escape is{" "}
-            <span className="text-accent italic">Officially in Motion!</span>
+            <span className="text-accent italic text-gray-500">Officially in Motion!</span>
           </motion.h1>
 
           <motion.p

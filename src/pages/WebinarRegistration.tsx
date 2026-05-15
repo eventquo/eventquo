@@ -216,7 +216,7 @@ const WebinarRegistration = () => {
 
                 <h1 className="text-4xl md:text-5xl lg:text-[3.25rem] font-serif font-light text-cream leading-[1.15] mb-6">
                   See EventQuo{" "}
-                  <span className="text-accent italic">in Action</span>
+                  <span className="text-accent italic text-gray-500">in Action</span>
                   <br className="hidden md:block" />
                   — Live Demo &amp; Q&amp;A
                 </h1>

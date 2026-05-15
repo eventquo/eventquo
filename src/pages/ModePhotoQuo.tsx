@@ -215,7 +215,7 @@ const ModePhotoQuo = () => {
                 transition={{ duration: 0.8, delay: 0.15 }}
               >
                 The Best CRM for Wedding Photographers{" "}
-                <span className="text-accent italic block sm:inline">
+                <span className="text-accent italic text-gray-500 block sm:inline">
                   Who Hate "Storage Taxes."
                 </span>
               </motion.h1>
@@ -527,7 +527,7 @@ const ModePhotoQuo = () => {
               </p>
               <h2 className="text-3xl md:text-5xl font-serif font-light text-primary-foreground leading-tight mb-6">
                 Ditch the Storage Tax.{" "}
-                <span className="text-accent italic">Own Your Workflow.</span>
+                <span className="text-accent italic text-gray-500">Own Your Workflow.</span>
               </h2>
               <p className="text-primary-foreground/70 font-sans mb-10 max-w-xl mx-auto">
                 Join photographers who keep 100% of their fees and deliver
