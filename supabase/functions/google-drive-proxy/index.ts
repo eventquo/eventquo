@@ -482,6 +482,51 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (action === "share_folder") {
+      const emailsRaw: unknown = body.emails;
+      const role: string = (body.role as string) || "writer"; // writer | commenter | reader
+      const notify: boolean = body.notify === true; // default false (silent)
+      if (!folder_id) throw new Error("folder_id is required");
+      if (!Array.isArray(emailsRaw)) throw new Error("emails must be an array");
+      const emails: string[] = (emailsRaw as unknown[])
+        .filter((e): e is string => typeof e === "string")
+        .map((e) => e.trim().toLowerCase())
+        .filter((e) => e.length > 0 && e.includes("@"));
+      const unique = Array.from(new Set(emails));
+
+      const results: { email: string; ok: boolean; error?: string }[] = [];
+      for (const email of unique) {
+        try {
+          const r = await fetch(
+            `https://www.googleapis.com/drive/v3/files/${folder_id}/permissions?sendNotificationEmail=${notify ? "true" : "false"}&supportsAllDrives=true`,
+            {
+              method: "POST",
+              headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+              body: JSON.stringify({ type: "user", role, emailAddress: email }),
+            },
+          );
+          if (r.ok) {
+            results.push({ email, ok: true });
+          } else {
+            const text = await r.text();
+            // Treat duplicate / already-exists as success (idempotent re-share)
+            if (r.status === 400 && /already|duplicate/i.test(text)) {
+              results.push({ email, ok: true });
+            } else {
+              results.push({ email, ok: false, error: `HTTP ${r.status}: ${text.slice(0, 200)}` });
+            }
+          }
+        } catch (err: any) {
+          results.push({ email, ok: false, error: err?.message || String(err) });
+        }
+      }
+
+      const sharedCount = results.filter((r) => r.ok).length;
+      return new Response(JSON.stringify({ success: true, shared: sharedCount, total: unique.length, results }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (action === "disconnect") {
       await supabase.from("google_drive_connections").delete().eq("org_id", org_id);
       return new Response(JSON.stringify({ success: true }), {
