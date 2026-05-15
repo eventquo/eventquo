@@ -250,7 +250,8 @@ const RenderField = ({
   const floatPad = inputSizeFloatingPad(inputSize);
   // Date / time / color inputs always show a native placeholder, so floating
   // labels can't overlap them — keep label permanently raised for these.
-  const isAlwaysActiveType = field.type === "date" || field.type === "time" || (field.type as string) === "datetime-local" || (field.type as string) === "month" || (field.type as string) === "week" || (field.type as string) === "color";
+  const ft = field.type as string;
+  const isAlwaysActiveType = ft === "date" || ft === "time" || ft === "datetime-local" || ft === "month" || ft === "week" || ft === "color";
 
   if (labelStyle === "floating") {
     const hasValue = value.length > 0;
