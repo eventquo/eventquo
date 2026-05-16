@@ -3,7 +3,6 @@ import { motion } from "framer-motion";
 import { ArrowRight, ShieldCheck, Sparkles, TrendingUp, CalendarCheck, Users } from "lucide-react";
 import { ROUTES } from "@/lib/routes";
 import heroPerson1 from "@/assets/hero-person-1.png";
-import heroPerson2 from "@/assets/hero-person-2.png";
 
 const HeroSection = () => {
   return (
