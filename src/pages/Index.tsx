@@ -195,10 +195,10 @@ const Index = () => {
               viewport={{ once: true }}
             >
               <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-4">
-                Get In Early — Before Prices Go Up
+                Everything You Need to Run Your Business
               </h2>
               <p className="text-muted-foreground font-sans max-w-2xl mx-auto">
-                We're building the best CRM for event planners. Early adopters get today's startup pricing locked in forever — no matter how much we grow.
+                A complete platform purpose-built for event planners and vendors — from first inquiry to final invoice.
               </p>
             </motion.div>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
