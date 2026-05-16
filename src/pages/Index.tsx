@@ -114,8 +114,14 @@ const Index = () => {
         {/* AI Spotlight — prominent showcase of the 6 AI tools */}
         <section className="relative py-24 md:py-28 pt-40 md:pt-56 overflow-hidden bg-primary">
           <div className="absolute inset-0 pointer-events-none">
-            <div className="absolute top-0 left-1/4 w-[36rem] h-[36rem] rounded-full bg-accent/15 blur-[120px]" />
-            <div className="absolute bottom-0 right-1/4 w-[32rem] h-[32rem] rounded-full bg-accent/10 blur-[120px]" />
+            <div
+              className="absolute top-0 left-1/4 w-[36rem] h-[36rem] rounded-full blur-[120px] opacity-40"
+              style={{ background: "radial-gradient(circle, hsl(var(--vibrant-1) / 0.5), transparent 70%)" }}
+            />
+            <div
+              className="absolute bottom-0 right-1/4 w-[32rem] h-[32rem] rounded-full blur-[120px] opacity-35"
+              style={{ background: "radial-gradient(circle, hsl(var(--vibrant-2) / 0.45), transparent 70%)" }}
+            />
           </div>
 
           <div className="relative z-10 container mx-auto px-6">
@@ -125,15 +131,29 @@ const Index = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
             >
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent/15 border border-accent/30 backdrop-blur-md mb-6">
-                <Sparkles className="w-3.5 h-3.5 text-accent" />
-                <span className="text-accent font-sans text-[11px] tracking-[0.25em] uppercase font-semibold">
+              <div
+                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border backdrop-blur-md mb-6"
+                style={{
+                  background: "linear-gradient(135deg, hsl(var(--vibrant-1) / 0.18), hsl(var(--vibrant-2) / 0.18))",
+                  borderColor: "hsl(var(--vibrant-1) / 0.35)",
+                }}
+              >
+                <Sparkles className="w-3.5 h-3.5 text-cream" />
+                <span className="text-cream font-sans text-[11px] tracking-[0.25em] uppercase font-semibold">
                   AI Inside EventQuo
                 </span>
               </div>
               <h2 className="text-3xl md:text-5xl font-serif font-light text-primary-foreground leading-tight tracking-wide">
                 Your New Top-Performing Sales Team is{" "}
-                <span className="italic text-accent text-gray-500">Built Right In.</span>
+                <span
+                  className="italic bg-clip-text text-transparent"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--vibrant-2)) 60%, hsl(var(--vibrant-3)) 100%)",
+                  }}
+                >
+                  Built Right In.
+                </span>
               </h2>
               <p className="mt-5 text-primary-foreground/75 font-sans text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
                 Six AI tools that automate lead generation, analyze prospects, and coach you to close more bookings — without leaving your CRM.
@@ -157,8 +177,14 @@ const Index = () => {
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.06 }}
                 >
-                  <div className="w-10 h-10 rounded-md bg-gradient-to-br from-accent/30 to-accent/5 border border-accent/30 flex items-center justify-center mb-4">
-                    <t.icon className="w-4 h-4 text-accent" />
+                  <div
+                    className="w-10 h-10 rounded-md flex items-center justify-center mb-4 text-white shadow-lg"
+                    style={{
+                      background: "linear-gradient(135deg, hsl(var(--vibrant-1)), hsl(var(--vibrant-2)))",
+                      boxShadow: "0 8px 24px -8px hsl(var(--vibrant-1) / 0.5)",
+                    }}
+                  >
+                    <t.icon className="w-4 h-4" />
                   </div>
                   <h3 className="text-base font-serif font-medium text-primary-foreground mb-1.5">{t.title}</h3>
                   <p className="text-primary-foreground/65 font-sans text-sm leading-relaxed">{t.desc}</p>
@@ -174,7 +200,11 @@ const Index = () => {
             >
               <Link
                 to={ROUTES.featureAi}
-                className="inline-flex items-center gap-2 px-8 py-3.5 bg-accent text-accent-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+                className="inline-flex items-center gap-2 px-8 py-3.5 text-action-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-md shadow-lg shadow-[hsl(var(--vibrant-1)/0.4)] hover:shadow-xl hover:shadow-[hsl(var(--vibrant-2)/0.5)] hover:-translate-y-0.5 transition-all"
+                style={{
+                  background:
+                    "linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--action)) 50%, hsl(var(--vibrant-2)) 100%)",
+                }}
               >
                 Explore All AI Tools <ArrowRight className="w-4 h-4" />
               </Link>
@@ -195,7 +225,16 @@ const Index = () => {
               viewport={{ once: true }}
             >
               <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-4">
-                Everything You Need to Run Your Business
+                Everything You Need to{" "}
+                <span
+                  className="italic bg-clip-text text-transparent"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--vibrant-2)) 60%, hsl(var(--vibrant-3)) 100%)",
+                  }}
+                >
+                  Run Your Business
+                </span>
               </h2>
               <p className="text-muted-foreground font-sans max-w-2xl mx-auto">
                 A complete platform purpose-built for event planners and vendors — from first inquiry to final invoice.
@@ -211,8 +250,14 @@ const Index = () => {
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.1 }}
                 >
-                  <div className="w-12 h-12 rounded-sm bg-accent/10 flex items-center justify-center mb-4">
-                    <f.icon className="w-6 h-6 text-accent" />
+                  <div
+                    className="w-12 h-12 rounded-md flex items-center justify-center mb-4 text-white shadow-md"
+                    style={{
+                      background: "linear-gradient(135deg, hsl(var(--vibrant-1)), hsl(var(--vibrant-2)))",
+                      boxShadow: "0 8px 20px -8px hsl(var(--vibrant-1) / 0.45)",
+                    }}
+                  >
+                    <f.icon className="w-6 h-6" />
                   </div>
                   <h3 className="text-lg font-serif font-medium text-foreground mb-2">{f.title}</h3>
                   <p className="text-muted-foreground font-sans text-sm">{f.desc}</p>
@@ -246,11 +291,27 @@ const Index = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
             >
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/10 text-accent text-[10px] font-sans font-bold tracking-widest uppercase mb-4">
+              <span
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-sans font-bold tracking-widest uppercase mb-4 border"
+                style={{
+                  background: "linear-gradient(135deg, hsl(var(--vibrant-1) / 0.12), hsl(var(--vibrant-2) / 0.12))",
+                  borderColor: "hsl(var(--vibrant-1) / 0.3)",
+                  color: "hsl(var(--vibrant-1))",
+                }}
+              >
                 Simple, Transparent Pricing
               </span>
               <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-4">
-                Plans That Scale With You
+                Plans That{" "}
+                <span
+                  className="italic bg-clip-text text-transparent"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--vibrant-2)) 60%, hsl(var(--vibrant-3)) 100%)",
+                  }}
+                >
+                  Scale With You
+                </span>
               </h2>
               <p className="text-muted-foreground font-sans">
                 Choose the plan that fits your business. Upgrade, downgrade, or cancel anytime.
@@ -306,7 +367,12 @@ const Index = () => {
                     transition={{ delay: i * 0.1 }}
                   >
                     {td.popular && (
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-accent text-accent-foreground text-xs font-sans font-bold tracking-widest uppercase rounded-full whitespace-nowrap">
+                      <span
+                        className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 text-white text-xs font-sans font-bold tracking-widest uppercase rounded-full whitespace-nowrap shadow-md"
+                        style={{
+                          background: "linear-gradient(135deg, hsl(var(--vibrant-1)), hsl(var(--vibrant-2)))",
+                        }}
+                      >
                         Most Popular
                       </span>
                     )}
@@ -333,11 +399,19 @@ const Index = () => {
                     </ul>
                     <Link
                       to="/auth?tab=signup"
-                      className={`block text-center py-3 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors ${
+                      className={`block text-center py-3 font-sans font-semibold text-xs tracking-widest uppercase rounded-md transition-all ${
                         td.popular
-                          ? "bg-accent text-accent-foreground hover:bg-gold-dark"
+                          ? "text-action-foreground shadow-lg shadow-[hsl(var(--vibrant-1)/0.4)] hover:shadow-xl hover:shadow-[hsl(var(--vibrant-2)/0.5)] hover:-translate-y-0.5"
                           : "bg-primary text-primary-foreground hover:bg-navy-light"
                       }`}
+                      style={
+                        td.popular
+                          ? {
+                              background:
+                                "linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--action)) 50%, hsl(var(--vibrant-2)) 100%)",
+                            }
+                          : undefined
+                      }
                     >
                       Start Free Trial
                     </Link>
@@ -349,22 +423,45 @@ const Index = () => {
         </section>
 
         {/* CTA */}
-        <section className="py-24 bg-primary">
-          <div className="container mx-auto px-6 text-center">
+        <section className="relative py-24 bg-primary overflow-hidden">
+          <div className="absolute inset-0 pointer-events-none">
+            <div
+              className="absolute top-0 left-1/3 w-[36rem] h-[36rem] rounded-full blur-[120px] opacity-40"
+              style={{ background: "radial-gradient(circle, hsl(var(--vibrant-1) / 0.5), transparent 70%)" }}
+            />
+            <div
+              className="absolute bottom-0 right-1/4 w-[32rem] h-[32rem] rounded-full blur-[120px] opacity-35"
+              style={{ background: "radial-gradient(circle, hsl(var(--vibrant-2) / 0.45), transparent 70%)" }}
+            />
+          </div>
+          <div className="relative z-10 container mx-auto px-6 text-center">
             <h2 className="text-3xl md:text-4xl font-serif font-medium text-primary-foreground mb-4">
-              Ready to Streamline Your Business?
+              Ready to{" "}
+              <span
+                className="italic bg-clip-text text-transparent"
+                style={{
+                  backgroundImage:
+                    "linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--vibrant-2)) 60%, hsl(var(--vibrant-3)) 100%)",
+                }}
+              >
+                Streamline Your Business?
+              </span>
             </h2>
             <p className="text-gold-light/80 font-sans mb-4 max-w-xl mx-auto">
               Join event professionals who trust EventQuo to run their day-to-day. See it in action with a personalized demo.
             </p>
-            <p className="text-accent/80 font-sans text-sm mb-8">
+            <p className="text-cream/70 font-sans text-sm mb-8">
               14-day free trial · No credit card required · Cancel anytime
             </p>
             <Link
               to={ROUTES.demo}
-              className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-gold-dark transition-colors"
+              className="inline-flex items-center gap-2 px-10 py-4 text-action-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-md shadow-lg shadow-[hsl(var(--vibrant-1)/0.4)] hover:shadow-xl hover:shadow-[hsl(var(--vibrant-2)/0.5)] hover:-translate-y-0.5 transition-all"
+              style={{
+                background:
+                  "linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--action)) 50%, hsl(var(--vibrant-2)) 100%)",
+              }}
             >
-              Book Your Demo
+              Book Your Demo <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </section>
