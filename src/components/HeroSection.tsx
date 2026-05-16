@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, ShieldCheck, Sparkles, TrendingUp, CalendarCheck, Users } from "lucide-react";
 import { ROUTES } from "@/lib/routes";
-import heroPerson1 from "@/assets/hero-person-1.png";
 
 const HeroSection = () => {
   return (
