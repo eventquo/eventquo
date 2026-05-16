@@ -120,7 +120,7 @@ const HeroSection = () => {
 
           {/* RIGHT — SaaS visual: app card + cutout people */}
           <motion.div
-            className="lg:col-span-5 relative h-[460px] md:h-[540px] lg:h-[600px]"
+            className="lg:col-span-5 relative h-[340px] sm:h-[460px] md:h-[540px] lg:h-[600px] mt-4 lg:mt-0"
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.9, delay: 0.4 }}
