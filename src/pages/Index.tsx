@@ -367,7 +367,12 @@ const Index = () => {
                     transition={{ delay: i * 0.1 }}
                   >
                     {td.popular && (
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-accent text-accent-foreground text-xs font-sans font-bold tracking-widest uppercase rounded-full whitespace-nowrap">
+                      <span
+                        className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 text-white text-xs font-sans font-bold tracking-widest uppercase rounded-full whitespace-nowrap shadow-md"
+                        style={{
+                          background: "linear-gradient(135deg, hsl(var(--vibrant-1)), hsl(var(--vibrant-2)))",
+                        }}
+                      >
                         Most Popular
                       </span>
                     )}
@@ -394,11 +399,19 @@ const Index = () => {
                     </ul>
                     <Link
                       to="/auth?tab=signup"
-                      className={`block text-center py-3 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors ${
+                      className={`block text-center py-3 font-sans font-semibold text-xs tracking-widest uppercase rounded-md transition-all ${
                         td.popular
-                          ? "bg-accent text-accent-foreground hover:bg-gold-dark"
+                          ? "text-action-foreground shadow-lg shadow-[hsl(var(--vibrant-1)/0.4)] hover:shadow-xl hover:shadow-[hsl(var(--vibrant-2)/0.5)] hover:-translate-y-0.5"
                           : "bg-primary text-primary-foreground hover:bg-navy-light"
                       }`}
+                      style={
+                        td.popular
+                          ? {
+                              background:
+                                "linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--action)) 50%, hsl(var(--vibrant-2)) 100%)",
+                            }
+                          : undefined
+                      }
                     >
                       Start Free Trial
                     </Link>
@@ -410,22 +423,45 @@ const Index = () => {
         </section>
 
         {/* CTA */}
-        <section className="py-24 bg-primary">
-          <div className="container mx-auto px-6 text-center">
+        <section className="relative py-24 bg-primary overflow-hidden">
+          <div className="absolute inset-0 pointer-events-none">
+            <div
+              className="absolute top-0 left-1/3 w-[36rem] h-[36rem] rounded-full blur-[120px] opacity-40"
+              style={{ background: "radial-gradient(circle, hsl(var(--vibrant-1) / 0.5), transparent 70%)" }}
+            />
+            <div
+              className="absolute bottom-0 right-1/4 w-[32rem] h-[32rem] rounded-full blur-[120px] opacity-35"
+              style={{ background: "radial-gradient(circle, hsl(var(--vibrant-2) / 0.45), transparent 70%)" }}
+            />
+          </div>
+          <div className="relative z-10 container mx-auto px-6 text-center">
             <h2 className="text-3xl md:text-4xl font-serif font-medium text-primary-foreground mb-4">
-              Ready to Streamline Your Business?
+              Ready to{" "}
+              <span
+                className="italic bg-clip-text text-transparent"
+                style={{
+                  backgroundImage:
+                    "linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--vibrant-2)) 60%, hsl(var(--vibrant-3)) 100%)",
+                }}
+              >
+                Streamline Your Business?
+              </span>
             </h2>
             <p className="text-gold-light/80 font-sans mb-4 max-w-xl mx-auto">
               Join event professionals who trust EventQuo to run their day-to-day. See it in action with a personalized demo.
             </p>
-            <p className="text-accent/80 font-sans text-sm mb-8">
+            <p className="text-cream/70 font-sans text-sm mb-8">
               14-day free trial · No credit card required · Cancel anytime
             </p>
             <Link
               to={ROUTES.demo}
-              className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-gold-dark transition-colors"
+              className="inline-flex items-center gap-2 px-10 py-4 text-action-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-md shadow-lg shadow-[hsl(var(--vibrant-1)/0.4)] hover:shadow-xl hover:shadow-[hsl(var(--vibrant-2)/0.5)] hover:-translate-y-0.5 transition-all"
+              style={{
+                background:
+                  "linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--action)) 50%, hsl(var(--vibrant-2)) 100%)",
+              }}
             >
-              Book Your Demo
+              Book Your Demo <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         </section>
