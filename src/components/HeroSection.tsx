@@ -3,7 +3,6 @@ import { motion } from "framer-motion";
 import { ArrowRight, ShieldCheck, Sparkles, TrendingUp, CalendarCheck, Users } from "lucide-react";
 import { ROUTES } from "@/lib/routes";
 import heroPerson1 from "@/assets/hero-person-1.png";
-import heroPerson2 from "@/assets/hero-person-2.png";
 
 const HeroSection = () => {
   return (
@@ -146,17 +145,6 @@ const HeroSection = () => {
               transition={{ duration: 0.9, delay: 0.6 }}
             />
 
-            {/* Cutout person — man (front-right) */}
-            <motion.img
-              src={heroPerson2}
-              alt="Wedding planner managing events on mobile"
-              width={1024}
-              height={1024}
-              className="absolute bottom-0 right-0 md:-right-4 w-[48%] sm:w-[55%] max-w-[300px] h-auto object-contain drop-shadow-[0_25px_40px_rgba(0,0,0,0.5)] z-10"
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, delay: 0.75 }}
-            />
 
             {/* Floating stat card — top left */}
             <motion.div
