@@ -202,7 +202,7 @@ const HeroSection = () => {
 
             {/* Floating contact card — middle right */}
             <motion.div
-              className="absolute top-1/2 -translate-y-1/2 right-2 md:-right-6 z-20 bg-cream/95 backdrop-blur-xl rounded-xl px-3.5 py-2.5 shadow-2xl border border-white/40 flex items-center gap-2.5"
+              className="absolute top-1/3 sm:top-1/2 -translate-y-1/2 right-1 md:-right-6 z-20 bg-cream/95 backdrop-blur-xl rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-2xl border border-white/40 flex items-center gap-2 sm:gap-2.5"
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7, delay: 1.2 }}
