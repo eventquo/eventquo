@@ -69,8 +69,50 @@ const Index = () => {
       <main>
         <HeroSection />
 
+        {/* Product walkthrough video — overlaps hero and next section */}
+        <section className="relative z-20 -mt-32 md:-mt-48 mb-[-6rem] md:mb-[-8rem] pointer-events-none">
+          <div className="container mx-auto px-6">
+            <motion.div
+              className="relative max-w-5xl mx-auto pointer-events-auto"
+              initial={{ opacity: 0, y: 40 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.8 }}
+            >
+              {/* Glow */}
+              <div className="absolute -inset-4 bg-gradient-to-br from-accent/30 via-accent/10 to-transparent blur-3xl rounded-3xl pointer-events-none" />
+
+              {/* Browser-chrome frame */}
+              <div className="relative rounded-xl overflow-hidden border border-accent/20 bg-[#0d0d1a] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.7)]">
+                {/* Top bar */}
+                <div className="flex items-center gap-2 px-4 py-3 bg-[#1a1a2e] border-b border-white/5">
+                  <span className="w-3 h-3 rounded-full bg-red-500/80" />
+                  <span className="w-3 h-3 rounded-full bg-yellow-500/80" />
+                  <span className="w-3 h-3 rounded-full bg-green-500/80" />
+                  <div className="flex-1 flex justify-center">
+                    <div className="px-4 py-1 rounded bg-white/5 text-white/50 text-xs font-sans tracking-wider">
+                      app.eventquo.com
+                    </div>
+                  </div>
+                </div>
+                {/* Video */}
+                <div className="relative aspect-video bg-black">
+                  <iframe
+                    className="absolute inset-0 w-full h-full"
+                    src="https://www.youtube.com/embed/YQNcSJVrrls?rel=0&modestbranding=1"
+                    title="EventQuo product walkthrough"
+                    frameBorder={0}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
         {/* AI Spotlight — prominent showcase of the 6 AI tools */}
-        <section className="relative py-24 md:py-28 overflow-hidden bg-primary">
+        <section className="relative py-24 md:py-28 pt-40 md:pt-56 overflow-hidden bg-primary">
           <div className="absolute inset-0 pointer-events-none">
             <div className="absolute top-0 left-1/4 w-[36rem] h-[36rem] rounded-full bg-accent/15 blur-[120px]" />
             <div className="absolute bottom-0 right-1/4 w-[32rem] h-[32rem] rounded-full bg-accent/10 blur-[120px]" />
