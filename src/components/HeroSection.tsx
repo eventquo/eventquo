@@ -22,7 +22,7 @@ const HeroSection = () => {
         >
           <Rocket className="w-3.5 h-3.5 text-accent" />
           <span className="text-xs font-sans font-semibold tracking-widest uppercase text-accent">
-            Early-Stage Startup — Lock In Founder Pricing
+            The All-In-One CRM for Event Pros
           </span>
         </motion.div>
 
@@ -42,7 +42,7 @@ const HeroSection = () => {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.8, delay: 0.5 }}
         >
-          We're a young startup building the future of event planning software. Sign up today and your price is locked in forever — even as we grow and prices go up.
+          Manage clients, events, vendors, payments, and communications — all from one beautifully designed platform trusted by event professionals.
         </motion.p>
 
         <motion.div
@@ -52,7 +52,7 @@ const HeroSection = () => {
           transition={{ duration: 0.8, delay: 0.65 }}
         >
           <ShieldCheck className="w-4 h-4" />
-          <span>Founder pricing honored for life — guaranteed</span>
+          <span>14-day free trial · No credit card required</span>
         </motion.div>
 
         <motion.div

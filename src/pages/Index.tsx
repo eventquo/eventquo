@@ -195,10 +195,10 @@ const Index = () => {
               viewport={{ once: true }}
             >
               <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-4">
-                Get In Early — Before Prices Go Up
+                Everything You Need to Run Your Business
               </h2>
               <p className="text-muted-foreground font-sans max-w-2xl mx-auto">
-                We're building the best CRM for event planners. Early adopters get today's startup pricing locked in forever — no matter how much we grow.
+                A complete platform purpose-built for event planners and vendors — from first inquiry to final invoice.
               </p>
             </motion.div>
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -247,13 +247,13 @@ const Index = () => {
               viewport={{ once: true }}
             >
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/10 text-accent text-[10px] font-sans font-bold tracking-widest uppercase mb-4">
-                🔒 Founder Pricing — Locked In For Life
+                Simple, Transparent Pricing
               </span>
               <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-4">
-                Startup Pricing That Won't Last
+                Plans That Scale With You
               </h2>
               <p className="text-muted-foreground font-sans">
-                These are our lowest prices ever. Sign up now and you'll keep this rate forever — even when we raise prices.
+                Choose the plan that fits your business. Upgrade, downgrade, or cancel anytime.
               </p>
             </motion.div>
 
@@ -307,7 +307,7 @@ const Index = () => {
                   >
                     {td.popular && (
                       <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-accent text-accent-foreground text-xs font-sans font-bold tracking-widest uppercase rounded-full whitespace-nowrap">
-                        Best Value — Founder Rate
+                        Most Popular
                       </span>
                     )}
                     <h3 className="text-xl font-serif font-medium text-foreground">{plan.name}</h3>
@@ -352,13 +352,13 @@ const Index = () => {
         <section className="py-24 bg-primary">
           <div className="container mx-auto px-6 text-center">
             <h2 className="text-3xl md:text-4xl font-serif font-medium text-primary-foreground mb-4">
-              Today's Price. Yours Forever.
+              Ready to Streamline Your Business?
             </h2>
             <p className="text-gold-light/80 font-sans mb-4 max-w-xl mx-auto">
-              We're a startup, and these introductory prices won't last. Lock in your founder rate today — we'll honor it for as long as you're a member.
+              Join event professionals who trust EventQuo to run their day-to-day. See it in action with a personalized demo.
             </p>
             <p className="text-accent/80 font-sans text-sm mb-8">
-              🔒 Founder price guarantee — no surprise increases, ever.
+              14-day free trial · No credit card required · Cancel anytime
             </p>
             <Link
               to={ROUTES.demo}
