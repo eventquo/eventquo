@@ -114,8 +114,14 @@ const Index = () => {
         {/* AI Spotlight — prominent showcase of the 6 AI tools */}
         <section className="relative py-24 md:py-28 pt-40 md:pt-56 overflow-hidden bg-primary">
           <div className="absolute inset-0 pointer-events-none">
-            <div className="absolute top-0 left-1/4 w-[36rem] h-[36rem] rounded-full bg-accent/15 blur-[120px]" />
-            <div className="absolute bottom-0 right-1/4 w-[32rem] h-[32rem] rounded-full bg-accent/10 blur-[120px]" />
+            <div
+              className="absolute top-0 left-1/4 w-[36rem] h-[36rem] rounded-full blur-[120px] opacity-40"
+              style={{ background: "radial-gradient(circle, hsl(var(--vibrant-1) / 0.5), transparent 70%)" }}
+            />
+            <div
+              className="absolute bottom-0 right-1/4 w-[32rem] h-[32rem] rounded-full blur-[120px] opacity-35"
+              style={{ background: "radial-gradient(circle, hsl(var(--vibrant-2) / 0.45), transparent 70%)" }}
+            />
           </div>
 
           <div className="relative z-10 container mx-auto px-6">
@@ -125,15 +131,29 @@ const Index = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
             >
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent/15 border border-accent/30 backdrop-blur-md mb-6">
-                <Sparkles className="w-3.5 h-3.5 text-accent" />
-                <span className="text-accent font-sans text-[11px] tracking-[0.25em] uppercase font-semibold">
+              <div
+                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border backdrop-blur-md mb-6"
+                style={{
+                  background: "linear-gradient(135deg, hsl(var(--vibrant-1) / 0.18), hsl(var(--vibrant-2) / 0.18))",
+                  borderColor: "hsl(var(--vibrant-1) / 0.35)",
+                }}
+              >
+                <Sparkles className="w-3.5 h-3.5 text-cream" />
+                <span className="text-cream font-sans text-[11px] tracking-[0.25em] uppercase font-semibold">
                   AI Inside EventQuo
                 </span>
               </div>
               <h2 className="text-3xl md:text-5xl font-serif font-light text-primary-foreground leading-tight tracking-wide">
                 Your New Top-Performing Sales Team is{" "}
-                <span className="italic text-accent text-gray-500">Built Right In.</span>
+                <span
+                  className="italic bg-clip-text text-transparent"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--vibrant-2)) 60%, hsl(var(--vibrant-3)) 100%)",
+                  }}
+                >
+                  Built Right In.
+                </span>
               </h2>
               <p className="mt-5 text-primary-foreground/75 font-sans text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
                 Six AI tools that automate lead generation, analyze prospects, and coach you to close more bookings — without leaving your CRM.
