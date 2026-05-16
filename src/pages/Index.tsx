@@ -250,8 +250,14 @@ const Index = () => {
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.1 }}
                 >
-                  <div className="w-12 h-12 rounded-sm bg-accent/10 flex items-center justify-center mb-4">
-                    <f.icon className="w-6 h-6 text-accent" />
+                  <div
+                    className="w-12 h-12 rounded-md flex items-center justify-center mb-4 text-white shadow-md"
+                    style={{
+                      background: "linear-gradient(135deg, hsl(var(--vibrant-1)), hsl(var(--vibrant-2)))",
+                      boxShadow: "0 8px 20px -8px hsl(var(--vibrant-1) / 0.45)",
+                    }}
+                  >
+                    <f.icon className="w-6 h-6" />
                   </div>
                   <h3 className="text-lg font-serif font-medium text-foreground mb-2">{f.title}</h3>
                   <p className="text-muted-foreground font-sans text-sm">{f.desc}</p>
