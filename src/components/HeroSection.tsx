@@ -181,7 +181,7 @@ const HeroSection = () => {
 
             {/* Floating stat card — top right */}
             <motion.div
-              className="absolute top-16 right-0 md:-right-2 z-20 bg-cream/95 backdrop-blur-xl rounded-xl px-4 py-3 shadow-2xl border border-white/40 flex items-center gap-3"
+              className="hidden sm:flex absolute top-16 right-0 md:-right-2 z-20 bg-cream/95 backdrop-blur-xl rounded-xl px-4 py-3 shadow-2xl border border-white/40 items-center gap-3"
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.7, delay: 1.05 }}
