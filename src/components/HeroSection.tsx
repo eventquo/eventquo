@@ -132,18 +132,6 @@ const HeroSection = () => {
               }}
             />
 
-            {/* Cutout person — woman (back) */}
-            <motion.img
-              src={heroPerson1}
-              alt="Event planner using EventQuo"
-              width={1024}
-              height={1024}
-              className="absolute bottom-0 left-0 md:left-4 w-[48%] sm:w-[58%] max-w-[320px] h-auto object-contain drop-shadow-[0_25px_40px_rgba(0,0,0,0.45)]"
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, delay: 0.6 }}
-            />
-
 
             {/* Floating stat card — top left */}
             <motion.div
