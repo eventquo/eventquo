@@ -200,7 +200,11 @@ const Index = () => {
             >
               <Link
                 to={ROUTES.featureAi}
-                className="inline-flex items-center gap-2 px-8 py-3.5 bg-accent text-accent-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+                className="inline-flex items-center gap-2 px-8 py-3.5 text-action-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-md shadow-lg shadow-[hsl(var(--vibrant-1)/0.4)] hover:shadow-xl hover:shadow-[hsl(var(--vibrant-2)/0.5)] hover:-translate-y-0.5 transition-all"
+                style={{
+                  background:
+                    "linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--action)) 50%, hsl(var(--vibrant-2)) 100%)",
+                }}
               >
                 Explore All AI Tools <ArrowRight className="w-4 h-4" />
               </Link>
