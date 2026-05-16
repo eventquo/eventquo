@@ -223,7 +223,7 @@ const HeroSection = () => {
 
             {/* Floating mini-card — bottom */}
             <motion.div
-              className="absolute bottom-6 left-2 md:left-0 z-20 bg-cream/95 backdrop-blur-xl rounded-xl px-3.5 py-2.5 shadow-2xl border border-white/40 flex items-center gap-2.5"
+              className="hidden sm:flex absolute bottom-6 left-2 md:left-0 z-20 bg-cream/95 backdrop-blur-xl rounded-xl px-3.5 py-2.5 shadow-2xl border border-white/40 items-center gap-2.5"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 1.35 }}
