@@ -291,11 +291,27 @@ const Index = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
             >
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/10 text-accent text-[10px] font-sans font-bold tracking-widest uppercase mb-4">
+              <span
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-sans font-bold tracking-widest uppercase mb-4 border"
+                style={{
+                  background: "linear-gradient(135deg, hsl(var(--vibrant-1) / 0.12), hsl(var(--vibrant-2) / 0.12))",
+                  borderColor: "hsl(var(--vibrant-1) / 0.3)",
+                  color: "hsl(var(--vibrant-1))",
+                }}
+              >
                 Simple, Transparent Pricing
               </span>
               <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-4">
-                Plans That Scale With You
+                Plans That{" "}
+                <span
+                  className="italic bg-clip-text text-transparent"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--vibrant-2)) 60%, hsl(var(--vibrant-3)) 100%)",
+                  }}
+                >
+                  Scale With You
+                </span>
               </h2>
               <p className="text-muted-foreground font-sans">
                 Choose the plan that fits your business. Upgrade, downgrade, or cancel anytime.
