@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, ShieldCheck, Sparkles, TrendingUp, CalendarCheck, Users } from "lucide-react";
 import { ROUTES } from "@/lib/routes";
-import heroPerson1 from "@/assets/hero-person-1.png";
 
 const HeroSection = () => {
   return (
@@ -131,18 +130,6 @@ const HeroSection = () => {
                 background:
                   "radial-gradient(circle at 50% 50%, hsl(var(--vibrant-1) / 0.5), hsl(var(--vibrant-2) / 0.35) 50%, transparent 75%)",
               }}
-            />
-
-            {/* Cutout person — woman (back) */}
-            <motion.img
-              src={heroPerson1}
-              alt="Event planner using EventQuo"
-              width={1024}
-              height={1024}
-              className="absolute bottom-0 left-0 md:left-4 w-[48%] sm:w-[58%] max-w-[320px] h-auto object-contain drop-shadow-[0_25px_40px_rgba(0,0,0,0.45)]"
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, delay: 0.6 }}
             />
 
 
