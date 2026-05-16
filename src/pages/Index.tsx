@@ -225,7 +225,16 @@ const Index = () => {
               viewport={{ once: true }}
             >
               <h2 className="text-3xl md:text-4xl font-serif font-medium text-foreground mb-4">
-                Everything You Need to Run Your Business
+                Everything You Need to{" "}
+                <span
+                  className="italic bg-clip-text text-transparent"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--vibrant-2)) 60%, hsl(var(--vibrant-3)) 100%)",
+                  }}
+                >
+                  Run Your Business
+                </span>
               </h2>
               <p className="text-muted-foreground font-sans max-w-2xl mx-auto">
                 A complete platform purpose-built for event planners and vendors — from first inquiry to final invoice.
