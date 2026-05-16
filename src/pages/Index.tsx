@@ -352,13 +352,13 @@ const Index = () => {
         <section className="py-24 bg-primary">
           <div className="container mx-auto px-6 text-center">
             <h2 className="text-3xl md:text-4xl font-serif font-medium text-primary-foreground mb-4">
-              Today's Price. Yours Forever.
+              Ready to Streamline Your Business?
             </h2>
             <p className="text-gold-light/80 font-sans mb-4 max-w-xl mx-auto">
-              We're a startup, and these introductory prices won't last. Lock in your founder rate today — we'll honor it for as long as you're a member.
+              Join event professionals who trust EventQuo to run their day-to-day. See it in action with a personalized demo.
             </p>
             <p className="text-accent/80 font-sans text-sm mb-8">
-              🔒 Founder price guarantee — no surprise increases, ever.
+              14-day free trial · No credit card required · Cancel anytime
             </p>
             <Link
               to={ROUTES.demo}
