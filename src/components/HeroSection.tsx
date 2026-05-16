@@ -120,7 +120,7 @@ const HeroSection = () => {
 
           {/* RIGHT — SaaS visual: app card + cutout people */}
           <motion.div
-            className="lg:col-span-5 relative h-[460px] md:h-[540px] lg:h-[600px]"
+            className="lg:col-span-5 relative h-[340px] sm:h-[460px] md:h-[540px] lg:h-[600px] mt-4 lg:mt-0"
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.9, delay: 0.4 }}
@@ -140,7 +140,7 @@ const HeroSection = () => {
               alt="Event planner using EventQuo"
               width={1024}
               height={1024}
-              className="absolute bottom-0 left-0 md:left-4 w-[58%] max-w-[320px] h-auto object-contain drop-shadow-[0_25px_40px_rgba(0,0,0,0.45)]"
+              className="absolute bottom-0 left-0 md:left-4 w-[48%] sm:w-[58%] max-w-[320px] h-auto object-contain drop-shadow-[0_25px_40px_rgba(0,0,0,0.45)]"
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.9, delay: 0.6 }}
@@ -152,7 +152,7 @@ const HeroSection = () => {
               alt="Wedding planner managing events on mobile"
               width={1024}
               height={1024}
-              className="absolute bottom-0 right-0 md:-right-4 w-[55%] max-w-[300px] h-auto object-contain drop-shadow-[0_25px_40px_rgba(0,0,0,0.5)] z-10"
+              className="absolute bottom-0 right-0 md:-right-4 w-[48%] sm:w-[55%] max-w-[300px] h-auto object-contain drop-shadow-[0_25px_40px_rgba(0,0,0,0.5)] z-10"
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.9, delay: 0.75 }}
@@ -160,7 +160,7 @@ const HeroSection = () => {
 
             {/* Floating stat card — top left */}
             <motion.div
-              className="absolute top-2 left-0 md:left-2 z-20 bg-cream/95 backdrop-blur-xl rounded-xl px-4 py-3 shadow-2xl border border-white/40 flex items-center gap-3"
+              className="absolute top-2 left-0 md:left-2 z-20 bg-cream/95 backdrop-blur-xl rounded-xl px-3 py-2 sm:px-4 sm:py-3 shadow-2xl border border-white/40 flex items-center gap-2 sm:gap-3"
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.7, delay: 0.9 }}
@@ -181,7 +181,7 @@ const HeroSection = () => {
 
             {/* Floating stat card — top right */}
             <motion.div
-              className="absolute top-16 right-0 md:-right-2 z-20 bg-cream/95 backdrop-blur-xl rounded-xl px-4 py-3 shadow-2xl border border-white/40 flex items-center gap-3"
+              className="hidden sm:flex absolute top-16 right-0 md:-right-2 z-20 bg-cream/95 backdrop-blur-xl rounded-xl px-4 py-3 shadow-2xl border border-white/40 items-center gap-3"
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.7, delay: 1.05 }}
@@ -202,7 +202,7 @@ const HeroSection = () => {
 
             {/* Floating contact card — middle right */}
             <motion.div
-              className="absolute top-1/2 -translate-y-1/2 right-2 md:-right-6 z-20 bg-cream/95 backdrop-blur-xl rounded-xl px-3.5 py-2.5 shadow-2xl border border-white/40 flex items-center gap-2.5"
+              className="absolute top-1/3 sm:top-1/2 -translate-y-1/2 right-1 md:-right-6 z-20 bg-cream/95 backdrop-blur-xl rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-2xl border border-white/40 flex items-center gap-2 sm:gap-2.5"
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7, delay: 1.2 }}
@@ -223,7 +223,7 @@ const HeroSection = () => {
 
             {/* Floating mini-card — bottom */}
             <motion.div
-              className="absolute bottom-6 left-2 md:left-0 z-20 bg-cream/95 backdrop-blur-xl rounded-xl px-3.5 py-2.5 shadow-2xl border border-white/40 flex items-center gap-2.5"
+              className="hidden sm:flex absolute bottom-6 left-2 md:left-0 z-20 bg-cream/95 backdrop-blur-xl rounded-xl px-3.5 py-2.5 shadow-2xl border border-white/40 items-center gap-2.5"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 1.35 }}
