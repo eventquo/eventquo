@@ -199,9 +199,15 @@ export default function AdminItineraryDesigner() {
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [zoom, setZoom] = useState(1);
+  const [publishedTargets, setPublishedTargets] = useState<Set<string>>(new Set());
 
-  const isNew = designId === "new";
-  const presetId = search.get("from");
+  const ITINERARY_TARGETS = [
+    { id: "itinerary_admin", label: "Admin Itinerary" },
+    { id: "itinerary_client", label: "Client Itinerary" },
+    { id: "itinerary_vendor", label: "Vendor Itinerary" },
+  ];
+  const BUDGET_TARGETS = [{ id: "budget_report", label: "Budget Report" }];
+  const availableTargets = designerKind === "budget" ? BUDGET_TARGETS : ITINERARY_TARGETS;
 
   useEffect(() => {
     (async () => {
