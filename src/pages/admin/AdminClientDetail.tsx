@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { useOrgId } from "@/hooks/useOrgId";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
