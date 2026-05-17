@@ -224,6 +224,10 @@ export default function AdminItineraryDesigner() {
             setIsDefault(!!data.is_default);
             setCanvas(migrateCanvas(data.canvas));
           }
+          // Load which targets this design is currently published to
+          const { data: pubs } = await (supabase.from("pdf_target_publications" as any) as any)
+            .select("target").eq("design_id", designId);
+          setPublishedTargets(new Set(((pubs as any[]) || []).map((p: any) => p.target)));
         } else if (presetId) {
           const { data } = await (supabase.from(tableName as any) as any).select("*").eq("id", presetId).maybeSingle();
           if (data) {
