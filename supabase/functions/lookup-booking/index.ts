@@ -72,12 +72,16 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "Missing agreement data" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
-      // Load booking link to get signers list & ordering
+      // Load booking link to get signers list & ordering — also enforce token match
       const { data: bl } = await supabase
         .from("booking_links")
         .select("id, signers, agreement_id, token")
         .eq("id", booking_id)
         .single();
+
+      if (!bl || !token || (bl as any).token !== token) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
 
       const signers: any[] = Array.isArray((bl as any)?.signers) ? [...(bl as any).signers] : [];
       const signedAt = new Date().toISOString();
@@ -231,6 +235,13 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "Missing form data" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
+      // Verify token matches this booking link
+      const { data: blCheck } = await supabase
+        .from("booking_links").select("token").eq("id", booking_id).maybeSingle();
+      if (!blCheck || !token || blCheck.token !== token) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
       const { error: formErr } = await supabase.from("form_submissions").insert({
         form_id,
         data: form_data || {},
@@ -253,13 +264,16 @@ Deno.serve(async (req) => {
     if (action === "complete" && booking_id) {
       const { data: bl } = await supabase
         .from("booking_links")
-        .select("trip_id, invoice_items, tax_rate, org_id, payment_term_id")
+        .select("trip_id, invoice_items, tax_rate, org_id, payment_term_id, token")
         .eq("id", booking_id)
         .eq("status", "active")
         .single();
 
       if (!bl) {
         return new Response(JSON.stringify({ error: "Booking link not found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      if (!token || (bl as any).token !== token) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
 
       const updatePayload: Record<string, any> = {
