@@ -66,7 +66,9 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (adminInvite) {
-      const inviteRole = adminInvite.invite_role || "admin";
+      // Defense-in-depth: only allow admin/staff roles from invites (never super_admin)
+      const rawRole = adminInvite.invite_role || "admin";
+      const inviteRole = ["admin", "staff"].includes(rawRole) ? rawRole : "admin";
 
       await supabase.from("user_roles").insert({
         user_id: user.id,

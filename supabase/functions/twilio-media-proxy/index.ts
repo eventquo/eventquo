@@ -13,6 +13,27 @@ serve(async (req) => {
   }
 
   try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+
+    // Require authenticated user (JWT in Authorization header)
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const anonClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user: caller } } = await anonClient.auth.getUser();
+    if (!caller) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const url = new URL(req.url);
     const mediaUrl = url.searchParams.get("url");
     if (!mediaUrl) {
@@ -22,7 +43,6 @@ serve(async (req) => {
       });
     }
 
-    // Validate it's a Twilio media URL
     const parsed = new URL(mediaUrl);
     if (!parsed.hostname.endsWith("twilio.com")) {
       return new Response(JSON.stringify({ error: "Only Twilio media URLs are supported" }), {
@@ -31,7 +51,6 @@ serve(async (req) => {
       });
     }
 
-    // Extract account SID from URL path: /2010-04-01/Accounts/{SID}/...
     const pathParts = parsed.pathname.split("/");
     const accountIdx = pathParts.indexOf("Accounts");
     if (accountIdx === -1 || !pathParts[accountIdx + 1]) {
@@ -42,29 +61,39 @@ serve(async (req) => {
     }
     const accountSid = pathParts[accountIdx + 1];
 
-    // Look up auth token for this account SID
     const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
+      supabaseUrl,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
       { auth: { persistSession: false } }
     );
 
-    const { data: twilio } = await supabaseAdmin
+    // Scope lookup to the caller's orgs — they must belong to the org that owns this Twilio account.
+    const { data: callerOrgs } = await supabaseAdmin
+      .from("user_roles")
+      .select("org_id, role")
+      .eq("user_id", caller.id)
+      .in("role", ["admin", "staff", "super_admin"]);
+    const isSuper = (callerOrgs || []).some((r: any) => r.role === "super_admin");
+    const orgIds = (callerOrgs || []).map((r: any) => r.org_id).filter(Boolean);
+
+    let twilioQuery = supabaseAdmin
       .from("org_twilio_connections")
-      .select("auth_token")
+      .select("auth_token, org_id")
       .eq("account_sid", accountSid)
       .eq("is_active", true)
-      .limit(1)
-      .single();
+      .limit(1);
+    if (!isSuper) {
+      twilioQuery = twilioQuery.in("org_id", orgIds.length ? orgIds : ["00000000-0000-0000-0000-000000000000"]);
+    }
+    const { data: twilio } = await twilioQuery.maybeSingle();
 
     if (!twilio?.auth_token) {
-      return new Response(JSON.stringify({ error: "Twilio account not found" }), {
+      return new Response(JSON.stringify({ error: "Twilio account not found or access denied" }), {
         status: 404,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Fetch the media with authentication
     const mediaRes = await fetch(mediaUrl, {
       headers: {
         Authorization: "Basic " + btoa(`${accountSid}:${twilio.auth_token}`),
@@ -86,7 +115,7 @@ serve(async (req) => {
       headers: {
         ...corsHeaders,
         "Content-Type": contentType,
-        "Cache-Control": "public, max-age=86400",
+        "Cache-Control": "private, max-age=86400",
       },
     });
   } catch (error: any) {

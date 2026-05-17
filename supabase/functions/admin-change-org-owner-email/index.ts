@@ -9,28 +9,34 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
-    const { user_id, new_email, requester_email } = await req.json();
-    if (!user_id || !new_email || !requester_email) {
-      return new Response(JSON.stringify({ error: "user_id, new_email, requester_email required" }), {
+    const { user_id, new_email } = await req.json();
+    if (!user_id || !new_email) {
+      return new Response(JSON.stringify({ error: "user_id and new_email required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const admin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-    // Authorize: requester must be a super_admin
-    const { data: reqProfile } = await admin
-      .from("profiles").select("id").eq("email", requester_email.toLowerCase().trim()).maybeSingle();
-    if (!reqProfile) {
-      return new Response(JSON.stringify({ error: "Requester not found" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    // Authorize via JWT — caller must be a super_admin
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const anonClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user: caller } } = await anonClient.auth.getUser();
+    if (!caller) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
     const { data: roleRow } = await admin
-      .from("user_roles").select("role").eq("user_id", reqProfile.id).eq("role", "super_admin").maybeSingle();
+      .from("user_roles").select("role").eq("user_id", caller.id).eq("role", "super_admin").maybeSingle();
     if (!roleRow) {
       return new Response(JSON.stringify({ error: "Forbidden — super_admin only" }), {
         status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -48,14 +54,12 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Update auth.users — email_confirm:true skips verification
     const { data: updated, error: authErr } = await admin.auth.admin.updateUserById(user_id, {
       email: target,
       email_confirm: true,
     });
     if (authErr) throw authErr;
 
-    // Mirror to profiles
     const { error: profErr } = await admin.from("profiles").update({ email: target }).eq("id", user_id);
     if (profErr) console.error("profiles update warning:", profErr);
 

@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { useParams, Navigate, useSearchParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
@@ -632,7 +633,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
                                           <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-accent/10 text-accent">{evtVendorName}</span>
                                         )}
                                       </div>
-                                      {evt.description && <div className="text-xs text-muted-foreground mt-0.5 leading-relaxed blog-prose" dangerouslySetInnerHTML={{ __html: evt.description }} />}
+                                      {evt.description && <div className="text-xs text-muted-foreground mt-0.5 leading-relaxed blog-prose" dangerouslySetInnerHTML={{ __html: sanitizeHtml(evt.description) }} />}
                                       {evt.notes && <p className="text-xs text-muted-foreground/70 italic mt-0.5">{evt.notes}</p>}
                                       {evt.confirmation_number && (
                                         <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded mt-1 font-mono">

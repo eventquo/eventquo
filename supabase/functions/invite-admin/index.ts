@@ -61,6 +61,13 @@ Deno.serve(async (req) => {
 
     const { email, invite_role } = await req.json();
     const role = invite_role || "admin";
+    // Allowlist — org admins can only invite admin or staff, never super_admin
+    if (!["admin", "staff"].includes(role)) {
+      return new Response(JSON.stringify({ error: "Invalid invite_role" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     if (!email) {
       return new Response(JSON.stringify({ error: "Email is required" }), {
         status: 400,

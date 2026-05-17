@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback, useMemo } from "react";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
@@ -1981,7 +1982,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                               {ev.location_name && (
                                 <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2 h-2" /> {ev.location_name}</p>
                               )}
-                              {ev.description && <div className="text-[11px] text-muted-foreground leading-tight blog-prose" dangerouslySetInnerHTML={{ __html: ev.description }} />}
+                              {ev.description && <div className="text-[11px] text-muted-foreground leading-tight blog-prose" dangerouslySetInnerHTML={{ __html: sanitizeHtml(ev.description) }} />}
                               {ev.file_url && (
                                 <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[9px] text-primary hover:underline mt-0.5">
                                   <Paperclip className="w-2 h-2" /> {ev.file_name || "File"}
@@ -2197,7 +2198,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                         {ev.location_name && (
                                           <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2.5 h-2.5" /> {ev.location_name}</p>
                                         )}
-                                        {ev.description && <div className="text-[11px] text-muted-foreground mt-0.5 blog-prose" dangerouslySetInnerHTML={{ __html: ev.description }} />}
+                                        {ev.description && <div className="text-[11px] text-muted-foreground mt-0.5 blog-prose" dangerouslySetInnerHTML={{ __html: sanitizeHtml(ev.description) }} />}
                                         {ev.file_url && (
                                           <div className="flex items-center gap-2 mt-1">
                                             <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[10px] text-primary hover:underline bg-primary/5 px-1.5 py-0.5 rounded">
