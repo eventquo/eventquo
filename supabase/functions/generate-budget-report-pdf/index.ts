@@ -443,7 +443,7 @@ Deno.serve(async (req) => {
   body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; color: #1a1a1a; margin: 0; padding: 32px; background: #fff; }
   table { page-break-inside: auto; } tr { page-break-inside: avoid; page-break-after: auto; }
 </style></head><body>
-${headerHtml}
+
 ${bodyHtml}
 ${footerHtml}
 <script>setTimeout(()=>window.print(),500);</script>
