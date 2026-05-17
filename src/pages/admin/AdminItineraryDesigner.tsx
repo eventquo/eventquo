@@ -350,22 +350,44 @@ export default function AdminItineraryDesigner() {
     });
   }
 
+  async function syncPublications(currentDesignId: string) {
+    if (!orgId) return;
+    const designKind = designerKind;
+    // Remove this design from any targets that are no longer selected
+    const allTargetIds = availableTargets.map(t => t.id);
+    const toRemove = allTargetIds.filter(t => !publishedTargets.has(t));
+    if (toRemove.length) {
+      await (supabase.from("pdf_target_publications" as any) as any)
+        .delete().eq("design_id", currentDesignId).in("target", toRemove);
+    }
+    // Upsert this design for each selected target (replacing whatever was published)
+    for (const target of Array.from(publishedTargets)) {
+      await (supabase.from("pdf_target_publications" as any) as any)
+        .delete().eq("org_id", orgId).eq("target", target);
+      await (supabase.from("pdf_target_publications" as any) as any)
+        .insert({ org_id: orgId, target, design_kind: designKind, design_id: currentDesignId });
+    }
+  }
+
   async function save() {
     if (!orgId) { toast.error("No organization"); return; }
     setSaving(true);
     try {
       const payload = { name, canvas: canvas as any, is_default: isDefault, org_id: orgId };
+      let savedId = designId;
       if (isNew) {
         const { data: { user } } = await supabase.auth.getUser();
         const { data, error } = await (supabase.from(tableName as any) as any)
           .insert([{ ...payload, created_by: user?.id }])
           .select("id").single();
         if (error) throw error;
+        savedId = data.id;
         if (isDefault) {
           await (supabase.from(tableName as any) as any).update({ is_default: false })
             .eq("org_id", orgId).neq("id", data.id);
         }
-        toast.success("Design created");
+        await syncPublications(savedId!);
+        toast.success(publishedTargets.size ? `Saved & published to ${publishedTargets.size} target${publishedTargets.size === 1 ? "" : "s"}` : "Design created");
         navigate(`${baseRoute}/${data.id}`, { replace: true });
       } else {
         const { error } = await (supabase.from(tableName as any) as any).update(payload).eq("id", designId!);
@@ -374,7 +396,8 @@ export default function AdminItineraryDesigner() {
           await (supabase.from(tableName as any) as any).update({ is_default: false })
             .eq("org_id", orgId).neq("id", designId!);
         }
-        toast.success("Design saved");
+        await syncPublications(designId!);
+        toast.success(publishedTargets.size ? `Saved & published to ${publishedTargets.size} target${publishedTargets.size === 1 ? "" : "s"}` : "Design saved");
       }
     } catch (e: any) {
       toast.error(e.message ?? "Save failed");
