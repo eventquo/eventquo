@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Mail, Send, Eye, MousePointerClick, Loader2, X } from "lucide-react";
 import EmailComposer from "./EmailComposer";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 
 interface Email {
   id: string;
@@ -139,7 +140,7 @@ const EmailThreadView = ({ clientId, tripId, contactEmail, embedded }: EmailThre
         {/* Email body */}
         <div
           className="prose prose-sm max-w-none dark:prose-invert"
-          dangerouslySetInnerHTML={{ __html: latest.body || "<em>No content</em>" }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(latest.body) || "<em>No content</em>" }}
         />
 
         {/* Reply button */}
@@ -292,7 +293,7 @@ const EmailRow = ({ email }: { email: Email }) => {
             </div>
             <div
               className="prose prose-sm max-w-none dark:prose-invert"
-              dangerouslySetInnerHTML={{ __html: email.body || "<em>No content</em>" }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(email.body) || "<em>No content</em>" }}
             />
           </div>
         </DialogContent>

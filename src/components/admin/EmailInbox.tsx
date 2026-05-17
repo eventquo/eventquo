@@ -16,6 +16,7 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import EmailComposer from "./EmailComposer";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { toast } from "sonner";
 
 interface Email {
@@ -1196,7 +1197,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                   })()}
                   <div
                     className="prose prose-sm max-w-none text-foreground"
-                    dangerouslySetInnerHTML={{ __html: selectedEmail.body || "" }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedEmail.body) }}
                   />
                   {/* Reply / Forward Composer */}
                   {replyMode && (
