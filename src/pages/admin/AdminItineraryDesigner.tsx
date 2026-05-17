@@ -209,6 +209,9 @@ export default function AdminItineraryDesigner() {
   const BUDGET_TARGETS = [{ id: "budget_report", label: "Budget Report" }];
   const availableTargets = designerKind === "budget" ? BUDGET_TARGETS : ITINERARY_TARGETS;
 
+  const isNew = designId === "new";
+  const presetId = search.get("from");
+
   useEffect(() => {
     (async () => {
       setLoading(true);
