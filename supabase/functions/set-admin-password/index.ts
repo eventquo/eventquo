@@ -11,17 +11,50 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { email, password } = await req.json();
-    if (!email || !password) {
-      return new Response(JSON.stringify({ error: "email and password required" }), {
-        status: 400,
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+
+    // Require an authenticated super_admin caller (JWT-based)
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+    const anonClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user: caller }, error: callerErr } = await anonClient.auth.getUser();
+    if (callerErr || !caller) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { data: callerRole } = await adminClient
+      .from("user_roles")
+      .select("id")
+      .eq("user_id", caller.id)
+      .eq("role", "super_admin")
+      .maybeSingle();
+    if (!callerRole) {
+      return new Response(JSON.stringify({ error: "Forbidden — super_admin only" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { email, password } = await req.json();
+    if (!email || !password || typeof password !== "string" || password.length < 8) {
+      return new Response(JSON.stringify({ error: "email and password (min 8 chars) required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Find user by email
     const { data: { users } } = await adminClient.auth.admin.listUsers();
@@ -34,7 +67,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Verify super_admin role
+    // Verify target is also a super_admin (this endpoint only resets super_admin passwords)
     const { data: roleData } = await adminClient
       .from("user_roles")
       .select("role")
@@ -43,13 +76,12 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (!roleData) {
-      return new Response(JSON.stringify({ error: "Not a super_admin" }), {
+      return new Response(JSON.stringify({ error: "Target user is not a super_admin" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Set the password
     const { error } = await adminClient.auth.admin.updateUserById(user.id, { password });
 
     if (error) {
