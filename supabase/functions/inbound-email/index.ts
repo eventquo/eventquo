@@ -119,14 +119,11 @@ Deno.serve(async (req) => {
     });
   }
 
-  // Defense-in-depth: shared-secret check (only enforced when env var is set,
-  // so the UI test path and existing Postmark/Mailgun integrations keep working
-  // until you fully cut over to the Cloudflare Worker).
+  // When a shared secret is configured, ANY request lacking the correct secret
+  // is rejected (header or payload-level _secret both accepted).
   const expectedSecret = Deno.env.get("INBOUND_SHARED_SECRET");
   if (expectedSecret) {
     const provided = req.headers.get("x-eq-secret");
-    // Allow either header match OR a payload-level secret (some forwarders
-    // can't add custom headers); the Cloudflare Worker we provide uses the header.
     let payloadSecret: string | null = null;
     try {
       const cloned = req.clone();
@@ -135,13 +132,9 @@ Deno.serve(async (req) => {
     } catch { /* ignore */ }
 
     if (provided !== expectedSecret && payloadSecret !== expectedSecret) {
-      // Soft-allow legacy/unauth paths: only block if header is explicitly wrong.
-      // If neither is present, fall through (back-compat). If one is present and wrong, reject.
-      if (provided || payloadSecret) {
-        return new Response(JSON.stringify({ error: "Invalid secret" }), {
-          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+      return new Response(JSON.stringify({ error: "Invalid or missing secret" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
   }
 
