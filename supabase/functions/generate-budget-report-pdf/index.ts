@@ -59,18 +59,31 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (!trip) throw new Error("Trip not found");
 
-    // Load design (explicit, or org default, or null)
+    // Resolve design: explicit > published target > org default > none
     let design: any = null;
     if (designId) {
       const { data } = await serviceClient.from("budget_report_designs").select("*").eq("id", designId).maybeSingle();
       design = data;
     } else if (trip.org_id) {
-      const { data } = await serviceClient.from("budget_report_designs").select("*").eq("org_id", trip.org_id).eq("is_default", true).maybeSingle();
-      design = data;
+      const { data: pub } = await serviceClient
+        .from("pdf_target_publications")
+        .select("design_id")
+        .eq("org_id", trip.org_id)
+        .eq("target", "budget_report")
+        .maybeSingle();
+      if (pub?.design_id) {
+        const { data } = await serviceClient.from("budget_report_designs").select("*").eq("id", pub.design_id).maybeSingle();
+        design = data;
+      }
+      if (!design) {
+        const { data } = await serviceClient.from("budget_report_designs").select("*").eq("org_id", trip.org_id).eq("is_default", true).maybeSingle();
+        design = data;
+      }
     }
     const canvas: any = design?.canvas || null;
     const elements: any[] = canvas?.template?.elements || [];
     const flowOrder: string[] = canvas?.flowOrder || [];
+    const hasDesign = elements.length > 0;
 
     // Org branding
     let org: any = null;
