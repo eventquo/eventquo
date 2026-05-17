@@ -1687,7 +1687,7 @@ const AdminClientDetail = () => {
                             {previewEmail.cc && <span><strong className="text-foreground">CC:</strong> {previewEmail.cc}</span>}
                             <span>{previewEmail.date}</span>
                           </div>
-                          <div className="prose prose-sm max-w-none dark:prose-invert" dangerouslySetInnerHTML={{ __html: previewEmail.body || "<em>No content</em>" }} />
+                          <div className="prose prose-sm max-w-none dark:prose-invert" dangerouslySetInnerHTML={{ __html: sanitizeHtml(previewEmail.body) || "<em>No content</em>" }} />
                         </div>
                       </AlertDialogDescription>
                     </AlertDialogHeader>
