@@ -59,18 +59,31 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (!trip) throw new Error("Trip not found");
 
-    // Load design (explicit, or org default, or null)
+    // Resolve design: explicit > published target > org default > none
     let design: any = null;
     if (designId) {
       const { data } = await serviceClient.from("budget_report_designs").select("*").eq("id", designId).maybeSingle();
       design = data;
     } else if (trip.org_id) {
-      const { data } = await serviceClient.from("budget_report_designs").select("*").eq("org_id", trip.org_id).eq("is_default", true).maybeSingle();
-      design = data;
+      const { data: pub } = await serviceClient
+        .from("pdf_target_publications")
+        .select("design_id")
+        .eq("org_id", trip.org_id)
+        .eq("target", "budget_report")
+        .maybeSingle();
+      if (pub?.design_id) {
+        const { data } = await serviceClient.from("budget_report_designs").select("*").eq("id", pub.design_id).maybeSingle();
+        design = data;
+      }
+      if (!design) {
+        const { data } = await serviceClient.from("budget_report_designs").select("*").eq("org_id", trip.org_id).eq("is_default", true).maybeSingle();
+        design = data;
+      }
     }
     const canvas: any = design?.canvas || null;
     const elements: any[] = canvas?.template?.elements || [];
     const flowOrder: string[] = canvas?.flowOrder || [];
+    const hasDesign = elements.length > 0;
 
     // Org branding
     let org: any = null;
@@ -354,27 +367,61 @@ Deno.serve(async (req) => {
       : "";
     const clientName = trip.clients ? `${trip.clients.first_name || ""} ${trip.clients.last_name || ""}`.trim() : "";
 
-    // Header (logo + title)
-    const headerHtml = org?.header_image_url && /^https:\/\//.test(org.header_image_url)
-      ? `<div style="margin-bottom:18px;"><img src="${escapeHtml(org.header_image_url)}" style="max-width:100%;height:auto;" /></div>`
-      : `<div style="text-align:center;margin-bottom:18px;padding-bottom:14px;border-bottom:2px solid ${brandColor};">
-          ${org?.logo_url && /^https:\/\//.test(org.logo_url) ? `<img src="${escapeHtml(org.logo_url)}" style="max-height:60px;margin-bottom:8px;" />` : ""}
-          <div style="font-size:22px;font-weight:300;letter-spacing:.05em;color:${brandColor};">Budget Report</div>
-          <div style="font-size:14px;font-weight:600;margin-top:4px;">${escapeHtml(trip.name || "Event")}</div>
-          ${clientName ? `<div style="font-size:11px;color:#666;">${escapeHtml(clientName)}</div>` : ""}
-          ${tripDates ? `<div style="font-size:11px;color:#888;margin-top:2px;">${escapeHtml(tripDates)}</div>` : ""}
-        </div>`;
+    function escapeHtmlSafe(s: string | null | undefined) { return escapeHtml(s); }
+
+    function renderStatic(el: any): string {
+      const p = el.props || {};
+      const align = p.align ? `text-align:${p.align};` : "";
+      const fs = p.fontSize ? `font-size:${p.fontSize}px;` : "";
+      const fw = p.fontWeight ? `font-weight:${p.fontWeight};` : "";
+      const col = p.color ? `color:${p.color};` : "";
+      const ls = p.letterSpacing ? `letter-spacing:${p.letterSpacing}px;` : "";
+      switch (el.type) {
+        case "header":
+          return `<div style="${align}${fs}${fw}${col}${ls}margin-bottom:10px;">${escapeHtml(p.title || "Budget Report")}${p.showLine ? `<div style="height:2px;background:${brandColor};margin-top:6px;"></div>` : ""}</div>`;
+        case "logo":
+          if (!org?.logo_url || !/^https:\/\//.test(org.logo_url)) return "";
+          return `<div style="text-align:${p.align || "center"};margin-bottom:10px;"><img src="${escapeHtml(org.logo_url)}" style="max-height:${el.h || 60}px;" /></div>`;
+        case "event_title":
+          return `<div style="${align}${fs}${fw}${col}${ls}margin-bottom:6px;">${escapeHtml(trip.name || "")}</div>`;
+        case "event_date":
+          if (!trip.start_date) return "";
+          return `<div style="${align}${fs}${fw}${col}${ls}margin-bottom:6px;">${escapeHtml(tripDates)}</div>`;
+        case "rich_text":
+          return `<div style="${align}${fs}${fw}${col}${ls}margin-bottom:8px;">${(p.html || "").replace(/<script[\s\S]*?<\/script>/gi, "")}</div>`;
+        case "rect":
+          return `<div style="background:${p.fill || "#f7f5f2"};height:${el.h || 60}px;border-radius:${p.borderRadius || 0}px;margin-bottom:8px;"></div>`;
+        case "line":
+          return `<div style="height:${p.strokeWidth || 1}px;background:${p.stroke || "#131919"};margin:8px 0;"></div>`;
+        default:
+          return "";
+      }
+    }
 
     let bodyHtml = "";
-    if (flowOrder.length) {
-      // Render in flow order using design's per-block props
-      for (const id of flowOrder) {
-        const el = elements.find(e => e.id === id);
+    if (hasDesign) {
+      // Static elements first (sorted by y then z)
+      const staticEls = elements
+        .filter((e: any) => !["budget_summary", "budget_line_items", "budget_categories", "budget_payments"].includes(e.type))
+        .sort((a: any, b: any) => (a.y ?? 0) - (b.y ?? 0) || (a.z ?? 0) - (b.z ?? 0));
+      for (const el of staticEls) bodyHtml += renderStatic(el);
+
+      // Flow blocks in saved order
+      const order = flowOrder.length ? flowOrder : elements.filter((e: any) => e.type?.startsWith("budget_")).map((e: any) => e.id);
+      for (const id of order) {
+        const el = elements.find((e: any) => e.id === id);
         if (!el) continue;
         bodyHtml += renderBlock(el);
       }
     } else {
-      // Default layout
+      // Built-in fallback (only when org has nothing)
+      bodyHtml += `<div style="text-align:center;margin-bottom:18px;padding-bottom:14px;border-bottom:2px solid ${brandColor};">
+        ${org?.logo_url && /^https:\/\//.test(org.logo_url) ? `<img src="${escapeHtml(org.logo_url)}" style="max-height:60px;margin-bottom:8px;" />` : ""}
+        <div style="font-size:22px;font-weight:300;letter-spacing:.05em;color:${brandColor};">Budget Report</div>
+        <div style="font-size:14px;font-weight:600;margin-top:4px;">${escapeHtml(trip.name || "Event")}</div>
+        ${clientName ? `<div style="font-size:11px;color:#666;">${escapeHtml(clientName)}</div>` : ""}
+        ${tripDates ? `<div style="font-size:11px;color:#888;margin-top:2px;">${escapeHtml(tripDates)}</div>` : ""}
+      </div>`;
       bodyHtml += renderSummary({ layoutStyle: "tiles" });
       bodyHtml += renderLineItems({ layoutStyle: "table" });
       bodyHtml += renderCategories({ layoutStyle: "bars" });
@@ -396,7 +443,7 @@ Deno.serve(async (req) => {
   body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; color: #1a1a1a; margin: 0; padding: 32px; background: #fff; }
   table { page-break-inside: auto; } tr { page-break-inside: avoid; page-break-after: auto; }
 </style></head><body>
-${headerHtml}
+
 ${bodyHtml}
 ${footerHtml}
 <script>setTimeout(()=>window.print(),500);</script>

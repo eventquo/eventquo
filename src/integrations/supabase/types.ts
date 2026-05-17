@@ -5770,6 +5770,47 @@ export type Database = {
           },
         ]
       }
+      pdf_target_publications: {
+        Row: {
+          design_id: string
+          design_kind: string
+          id: string
+          org_id: string
+          published_at: string
+          published_by: string | null
+          target: Database["public"]["Enums"]["pdf_target"]
+          updated_at: string
+        }
+        Insert: {
+          design_id: string
+          design_kind: string
+          id?: string
+          org_id: string
+          published_at?: string
+          published_by?: string | null
+          target: Database["public"]["Enums"]["pdf_target"]
+          updated_at?: string
+        }
+        Update: {
+          design_id?: string
+          design_kind?: string
+          id?: string
+          org_id?: string
+          published_at?: string
+          published_by?: string | null
+          target?: Database["public"]["Enums"]["pdf_target"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pdf_target_publications_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pending_alert_digests: {
         Row: {
           action_key: string
@@ -10023,6 +10064,11 @@ export type Database = {
         | "accommodation"
         | "other"
       payment_status: "pending" | "paid" | "refunded" | "failed"
+      pdf_target:
+        | "itinerary_admin"
+        | "itinerary_client"
+        | "itinerary_vendor"
+        | "budget_report"
       todo_priority: "low" | "medium" | "high" | "urgent"
       todo_status: "open" | "in_progress" | "done" | "cancelled"
       trip_status:
@@ -10273,6 +10319,12 @@ export const Constants = {
         "other",
       ],
       payment_status: ["pending", "paid", "refunded", "failed"],
+      pdf_target: [
+        "itinerary_admin",
+        "itinerary_client",
+        "itinerary_vendor",
+        "budget_report",
+      ],
       todo_priority: ["low", "medium", "high", "urgent"],
       todo_status: ["open", "in_progress", "done", "cancelled"],
       trip_status: [
