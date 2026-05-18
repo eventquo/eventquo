@@ -155,7 +155,7 @@ const AdminSettings = () => {
     <div>
       <AdminPageHeader title="Settings" subtitle="Manage your business infrastructure in one place." />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+      <div className="flex flex-col gap-8">
         {pillars.map((pillar) => (
           <div key={pillar.key} className="flex flex-col gap-3">
             {/* Pillar header */}
@@ -173,7 +173,7 @@ const AdminSettings = () => {
             </div>
 
             {/* Cards */}
-            <div className="flex flex-col gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               {pillar.items.map((section) => (
                 <button
                   key={section.id}
