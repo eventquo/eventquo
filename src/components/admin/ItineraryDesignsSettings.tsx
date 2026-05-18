@@ -27,6 +27,7 @@ export default function ItineraryDesignsSettings() {
   const { orgId } = useOrgId();
   const navigate = useNavigate();
   const [designs, setDesigns] = useState<Design[]>([]);
+  const [publications, setPublications] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
 
   async function load() {
@@ -38,6 +39,14 @@ export default function ItineraryDesignsSettings() {
       .order("updated_at", { ascending: false });
     if (error) toast.error(error.message);
     setDesigns((data ?? []) as Design[]);
+    const { data: pubs } = await (supabase.from("pdf_target_publications" as any) as any)
+      .select("design_id,target")
+      .in("target", ["itinerary_admin", "itinerary_client", "itinerary_vendor"]);
+    const map: Record<string, string[]> = {};
+    ((pubs as any[]) || []).forEach((p: any) => {
+      (map[p.design_id] ||= []).push(p.target);
+    });
+    setPublications(map);
     setLoading(false);
   }
 
