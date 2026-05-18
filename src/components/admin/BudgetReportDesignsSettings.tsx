@@ -5,7 +5,7 @@ import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, Copy, Star, FileText } from "lucide-react";
+import { Plus, Pencil, Trash2, Copy, Star, FileText, Send } from "lucide-react";
 import { toast } from "sonner";
 
 interface Design {
