@@ -21,6 +21,7 @@ export default function BudgetReportDesignsSettings() {
   const { orgId } = useOrgId();
   const navigate = useNavigate();
   const [designs, setDesigns] = useState<Design[]>([]);
+  const [publishedIds, setPublishedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
 
   async function load() {
@@ -30,6 +31,9 @@ export default function BudgetReportDesignsSettings() {
       .order("updated_at", { ascending: false });
     if (error) toast.error(error.message);
     setDesigns((data ?? []) as Design[]);
+    const { data: pubs } = await (supabase.from("pdf_target_publications" as any) as any)
+      .select("design_id").eq("target", "budget_report");
+    setPublishedIds(new Set(((pubs as any[]) || []).map((p: any) => p.design_id)));
     setLoading(false);
   }
   useEffect(() => { load(); }, []);
