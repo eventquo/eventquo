@@ -421,10 +421,11 @@ export default function AdminItineraryDesigner() {
         </Button>
         <Separator orientation="vertical" className="h-6" />
         <Input value={name} onChange={(e) => setName(e.target.value)} className="max-w-xs h-9" />
-        <div className="flex items-center gap-2 text-sm">
-          <Switch checked={isDefault} onCheckedChange={setIsDefault} id="default" />
-          <Label htmlFor="default" className="text-xs">Default for org</Label>
-        </div>
+        <PublishMenu
+          targets={availableTargets}
+          value={publishedTargets}
+          onChange={setPublishedTargets}
+        />
         <div className="ml-auto flex items-center gap-2">
           <div className="flex items-center gap-1 text-xs text-muted-foreground">
             <span>Zoom</span>
