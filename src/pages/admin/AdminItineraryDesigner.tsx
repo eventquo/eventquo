@@ -1797,3 +1797,56 @@ function LayersPanel({
     </ul>
   );
 }
+
+function PublishMenu({
+  targets,
+  value,
+  onChange,
+}: {
+  targets: { id: string; label: string }[];
+  value: Set<string>;
+  onChange: (next: Set<string>) => void;
+}) {
+  const count = value.size;
+  function toggle(id: string, checked: boolean) {
+    const next = new Set(value);
+    if (checked) next.add(id); else next.delete(id);
+    onChange(next);
+  }
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm" className="h-9 gap-1.5">
+          <Send className="w-3.5 h-3.5" />
+          <span className="text-xs">Publish</span>
+          {count > 0 && (
+            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-[10px]">{count}</Badge>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-64 p-2">
+        <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+          Publish this design to
+        </div>
+        <div className="space-y-1">
+          {targets.map((t) => {
+            const checked = value.has(t.id);
+            return (
+              <label
+                key={t.id}
+                className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-muted cursor-pointer text-sm"
+              >
+                <Checkbox checked={checked} onCheckedChange={(c) => toggle(t.id, !!c)} />
+                <span className="flex-1">{t.label}</span>
+                {checked && <CheckIcon className="w-3.5 h-3.5 text-primary" />}
+              </label>
+            );
+          })}
+        </div>
+        <div className="px-2 pt-2 mt-1 border-t text-[11px] text-muted-foreground leading-snug">
+          Selected targets will use this design when their PDF is generated. Saved on next Save.
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
