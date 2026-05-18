@@ -5,8 +5,14 @@ import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, Copy, Star, FileText, Sparkles } from "lucide-react";
+import { Plus, Pencil, Trash2, Copy, Star, FileText, Sparkles, Send } from "lucide-react";
 import { toast } from "sonner";
+
+const TARGET_LABELS: Record<string, string> = {
+  itinerary_admin: "Admin",
+  itinerary_client: "Client",
+  itinerary_vendor: "Vendor",
+};
 
 interface Design {
   id: string;
