@@ -95,7 +95,9 @@ export default function BudgetReportDesignsSettings() {
                   <div className="font-medium truncate">{d.name}</div>
                   <div className="text-xs text-muted-foreground mt-0.5">Updated {new Date(d.updated_at).toLocaleDateString()}</div>
                 </Link>
-                {d.is_default && <Badge variant="secondary" className="gap-1"><Star className="w-3 h-3" /> Default</Badge>}
+                {publishedIds.has(d.id) && (
+                  <Badge variant="secondary" className="gap-1 shrink-0"><Send className="w-3 h-3" /> Published</Badge>
+                )}
               </div>
               <div className="flex items-center gap-1 mt-3">
                 <Button size="sm" variant="outline" onClick={() => navigate(`/admin/budget-designs/${d.id}`)}>
