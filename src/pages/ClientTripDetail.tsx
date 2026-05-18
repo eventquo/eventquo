@@ -405,7 +405,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
       printWindow.document.write("<html><body><p style='font-family:sans-serif;padding:40px;color:#666'>Generating your itinerary PDF…</p></body></html>");
     }
     try {
-      const { data, error } = await supabase.functions.invoke("generate-itinerary-pdf", { body: { tripId } });
+      const { data, error } = await supabase.functions.invoke("generate-itinerary-pdf", { body: { tripId, audience: "client" } });
       if (error) throw error;
       const html = data.html || atob(data.pdf);
       if (printWindow) {

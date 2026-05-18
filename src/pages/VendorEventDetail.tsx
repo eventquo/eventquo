@@ -329,7 +329,7 @@ const VendorEventDetail = () => {
                   try {
                     const vid = vendorIds[0] || undefined;
                     const { data, error } = await supabase.functions.invoke("generate-itinerary-pdf", {
-                      body: { tripId, vendorId: vid },
+                      body: { tripId, vendorId: vid, audience: "vendor" },
                     });
                     if (error) throw error;
                     const html = data.html;

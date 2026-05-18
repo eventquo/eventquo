@@ -5,7 +5,7 @@ import { useOrgId } from "@/hooks/useOrgId";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, Copy, Star, FileText } from "lucide-react";
+import { Plus, Pencil, Trash2, Copy, Star, FileText, Send } from "lucide-react";
 import { toast } from "sonner";
 
 interface Design {
@@ -21,6 +21,7 @@ export default function BudgetReportDesignsSettings() {
   const { orgId } = useOrgId();
   const navigate = useNavigate();
   const [designs, setDesigns] = useState<Design[]>([]);
+  const [publishedIds, setPublishedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
 
   async function load() {
@@ -30,6 +31,9 @@ export default function BudgetReportDesignsSettings() {
       .order("updated_at", { ascending: false });
     if (error) toast.error(error.message);
     setDesigns((data ?? []) as Design[]);
+    const { data: pubs } = await (supabase.from("pdf_target_publications" as any) as any)
+      .select("design_id").eq("target", "budget_report");
+    setPublishedIds(new Set(((pubs as any[]) || []).map((p: any) => p.design_id)));
     setLoading(false);
   }
   useEffect(() => { load(); }, []);
@@ -91,7 +95,9 @@ export default function BudgetReportDesignsSettings() {
                   <div className="font-medium truncate">{d.name}</div>
                   <div className="text-xs text-muted-foreground mt-0.5">Updated {new Date(d.updated_at).toLocaleDateString()}</div>
                 </Link>
-                {d.is_default && <Badge variant="secondary" className="gap-1"><Star className="w-3 h-3" /> Default</Badge>}
+                {publishedIds.has(d.id) && (
+                  <Badge variant="secondary" className="gap-1 shrink-0"><Send className="w-3 h-3" /> Published</Badge>
+                )}
               </div>
               <div className="flex items-center gap-1 mt-3">
                 <Button size="sm" variant="outline" onClick={() => navigate(`/admin/budget-designs/${d.id}`)}>
