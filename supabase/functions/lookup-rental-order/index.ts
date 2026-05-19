@@ -110,11 +110,14 @@ Deno.serve(async (req) => {
 
       // Create payment record
       if (order?.client_id && order?.total > 0) {
+        const { data: orgRow } = await supabase
+          .from("organizations").select("currency").eq("id", order.org_id).single();
+        const orgCurrency = ((orgRow as any)?.currency || "CAD").toLowerCase();
         await supabase.from("payments").insert({
           client_id: order.client_id,
           trip_id: order.trip_id || null,
           amount: Math.round(Number(order.total) * 100) / 100,
-          currency: "cad",
+          currency: orgCurrency,
           status: payment_method === "stripe" ? "pending" : "pending",
           package_type: `Rental Order: ${order.order_number}`,
         });
@@ -163,12 +166,16 @@ Deno.serve(async (req) => {
       const { default: Stripe } = await import("https://esm.sh/stripe@18.5.0");
       const stripe = new Stripe(keyRow.stripe_key_enc, { apiVersion: "2025-08-27.basil" });
 
+      const { data: orgRow2 } = await supabase
+        .from("organizations").select("currency").eq("id", order.org_id).single();
+      const orgCurrency = ((orgRow2 as any)?.currency || "CAD").toLowerCase();
+
       const origin = req.headers.get("origin") || Deno.env.get("APP_URL") || "https://eventquo.com";
 
       const session = await stripe.checkout.sessions.create({
         line_items: [{
           price_data: {
-            currency: "cad",
+            currency: orgCurrency,
             product_data: { name: `Rental Order ${order.order_number}` },
             unit_amount: Math.round(Number(order.total) * 100),
           },
