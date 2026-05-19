@@ -563,6 +563,19 @@ const AdminAppointments = () => {
           )}
         </TabsContent>
 
+        <TabsContent value="calendar">
+          {loadingEvents && (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
+              <Loader2 className="h-3 w-3 animate-spin" /> Syncing calendar events…
+            </div>
+          )}
+          <AppointmentsCalendarView
+            appointments={appointments}
+            pages={pages}
+            externalEvents={externalEvents}
+          />
+        </TabsContent>
+
         <TabsContent value="upcoming">
           {loadingEvents && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
