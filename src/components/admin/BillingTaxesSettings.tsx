@@ -105,7 +105,7 @@ const BillingTaxesSettings = () => {
     if (!orgId) return;
     const { data } = await (supabase.from("organizations") as any).select("tax_country").eq("id", orgId).maybeSingle();
     const c = (data as any)?.tax_country;
-    if (c === "US" || c === "CA" || c === "AU") setTaxCountry(c);
+    if (c === "US" || c === "CA" || c === "AU" || c === "AE") setTaxCountry(c);
     setCountryLoading(false);
   };
 
@@ -113,12 +113,16 @@ const BillingTaxesSettings = () => {
     if (!orgId) return;
     const prev = taxCountry;
     setTaxCountry(next);
-    const { error } = await (supabase.from("organizations") as any).update({ tax_country: next }).eq("id", orgId);
+    const nextCurrency = COUNTRIES.find(c => c.value === next)?.currency || "USD";
+    const { error } = await (supabase.from("organizations") as any)
+      .update({ tax_country: next, currency: nextCurrency })
+      .eq("id", orgId);
     if (error) {
       setTaxCountry(prev);
-      toast.error("Could not update country");
+      toast.error("Could not update jurisdiction");
     } else {
-      toast.success(`Tax jurisdiction set to ${COUNTRIES.find(c => c.value === next)?.label}`);
+      const label = COUNTRIES.find(c => c.value === next)?.label;
+      toast.success(`Tax jurisdiction set to ${label} — invoices will now use ${nextCurrency}`);
     }
   };
 
