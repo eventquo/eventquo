@@ -243,6 +243,7 @@ const BillingTaxesSettings = () => {
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-lg">{c.flag}</span>
                 <span className="text-sm font-medium text-foreground">{c.label}</span>
+                <span className="ml-auto text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{c.currency}</span>
               </div>
               <p className="text-xs text-muted-foreground">{c.authority}</p>
             </button>
