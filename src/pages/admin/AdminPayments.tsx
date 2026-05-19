@@ -481,7 +481,7 @@ const AdminPayments = () => {
                   </td>
                   <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{p.package_type || "—"}</td>
                   <td className="px-4 py-3 text-foreground font-medium">
-                    ${Number(p.amount).toFixed(2)} {p.currency.toUpperCase()}
+                    {fmtMoney(p.amount)} {(p.currency || orgCurrency).toUpperCase() !== orgCurrency ? `(${(p.currency || "").toUpperCase()})` : ""}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground text-xs hidden md:table-cell">
                     {p.stripe_session_id ? "Credit Card" : "eTransfer"}
