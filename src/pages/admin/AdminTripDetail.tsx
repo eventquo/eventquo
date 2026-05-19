@@ -744,7 +744,7 @@ const AdminTripDetail = () => {
             const bc = trip.status === "booked" || trip.status === "complete";
             const allTabs = [
               ...(isEventTabEnabled("details") ? [{ key: "details" as const, label: "Event Details", icon: Calendar }] : []),
-              ...(bc && isCardVisible("event_budget") && personaConfig.presetName === "PlannerQuo" ? [{ key: "budget" as const, label: "Budget", icon: DollarSign }] : []),
+              ...(bc && isCardVisible("event_budget") && personaConfig.presetName !== "PhotoQuo" ? [{ key: "budget" as const, label: "Budget", icon: DollarSign }] : []),
               ...(bc && orgAddons.event_todos && isEventTabEnabled("todos") ? [{ key: "todos" as const, label: "To-Dos", icon: CheckSquare }] : []),
               ...(isEventTabEnabled("guests") ? [{ key: "guests" as const, label: "Guest List", icon: Users }] : []),
               ...(bc && orgAddons.event_seating && isEventTabEnabled("floorplans") ? [{ key: "floorplans" as const, label: "Floor Plans", icon: LayoutGrid }] : []),
