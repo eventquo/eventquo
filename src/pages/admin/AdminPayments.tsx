@@ -16,6 +16,7 @@ import StripeSubscribersTab from "@/components/admin/StripeSubscribersTab";
 import { toast } from "sonner";
 import AddTripDialog from "@/components/admin/AddTripDialog";
 import { cn } from "@/lib/utils";
+import { useOrgCurrency } from "@/hooks/useOrgCurrency";
 
 interface PaymentRow {
   id: string;
@@ -60,6 +61,7 @@ const SUBSCRIBERS_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
 
 const AdminPayments = () => {
   const { orgId, loading: orgLoading } = useOrgId();
+  const { currency: orgCurrency, format: fmtMoney } = useOrgCurrency();
   // Section tab state removed — only sub-tabs remain
   const [accountingTab, setAccountingTab] = useState<AccountingSubTab>("invoices");
 
@@ -174,7 +176,7 @@ const AdminPayments = () => {
   };
 
   const handleChargeCard = async (payment: PaymentRow) => {
-    if (!window.confirm(`Charge $${Number(payment.amount).toFixed(2)} CAD to ${payment.clients?.first_name} ${payment.clients?.last_name}'s card on file?`)) return;
+    if (!window.confirm(`Charge ${fmtMoney(payment.amount)} to ${payment.clients?.first_name} ${payment.clients?.last_name}'s card on file?`)) return;
     setChargingCardFor(payment.id);
     try {
       const { data, error } = await supabase.functions.invoke("charge-addon", {
@@ -188,7 +190,7 @@ const AdminPayments = () => {
       if (data?.error) throw new Error(data.error);
       // Mark the pending payment as paid
       await supabase.from("payments").update({ status: "paid" as any, stripe_session_id: data?.payment_intent_id || "card_charge" }).eq("id", payment.id);
-      toast.success(`Charged $${Number(payment.amount).toFixed(2)} CAD to card`);
+      toast.success(`Charged ${fmtMoney(payment.amount)} to card`);
       fetchPayments();
     } catch (err: any) {
       toast.error(err.message || "Failed to charge card");
@@ -315,7 +317,7 @@ const AdminPayments = () => {
         client_id: selectedClientId,
         trip_id: selectedTripId || null,
         amount: invoiceTotal,
-        currency: "cad",
+        currency: orgCurrency.toLowerCase(),
         status: "pending" as any,
         package_type: invoiceDescription,
         due_date: invoiceDueDate || null,
@@ -330,7 +332,7 @@ const AdminPayments = () => {
         body: {
           client_id: selectedClientId,
           amount: invoiceTotal,
-          currency: "cad",
+          currency: orgCurrency.toLowerCase(),
           package_type: invoiceDescription,
           due_date: invoiceDueDate || null,
           trip_id: selectedTripId || null,
@@ -431,7 +433,7 @@ const AdminPayments = () => {
       {/* Stat Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         {[
-          { label: "Total Revenue", value: `$${payments.filter(p => p.status === "paid").reduce((s, p) => s + Number(p.amount || 0), 0).toLocaleString()}`, icon: DollarSign, iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+          { label: "Total Revenue", value: fmtMoney(payments.filter(p => p.status === "paid").reduce((s, p) => s + Number(p.amount || 0), 0), { showCode: false }), icon: DollarSign, iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
           { label: "Pending", value: payments.filter(p => p.status === "pending").length, icon: Clock, iconBg: "bg-icon-sky", iconColor: "text-primary" },
           { label: "Paid", value: payments.filter(p => p.status === "paid").length, icon: CheckCircle2, iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
           { label: "Refunded", value: payments.filter(p => p.status === "refunded").length, icon: ArrowDownRight, iconBg: "bg-icon-rose", iconColor: "text-destructive" },
@@ -479,7 +481,7 @@ const AdminPayments = () => {
                   </td>
                   <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">{p.package_type || "—"}</td>
                   <td className="px-4 py-3 text-foreground font-medium">
-                    ${Number(p.amount).toFixed(2)} {p.currency.toUpperCase()}
+                    {fmtMoney(p.amount)}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground text-xs hidden md:table-cell">
                     {p.stripe_session_id ? "Credit Card" : "eTransfer"}
@@ -622,7 +624,7 @@ const AdminPayments = () => {
                       <div className="flex items-center justify-between">
                         <span className="font-sans font-semibold text-foreground">{pkg.label}</span>
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold text-accent">${Number(pkg.price).toFixed(2)} CAD</span>
+                          <span className="text-sm font-semibold text-accent">{fmtMoney(pkg.price)}</span>
                           {isSelected && <Check className="w-4 h-4 text-accent" />}
                         </div>
                       </div>
@@ -659,7 +661,7 @@ const AdminPayments = () => {
                         <div className="flex items-center justify-between">
                           <span className="font-sans font-semibold text-foreground">{addon.label}</span>
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-semibold text-accent">${Number(addon.price).toFixed(2)} CAD{addon.has_quantity ? addon.unit_label : ""}</span>
+                            <span className="text-sm font-semibold text-accent">{fmtMoney(addon.price)}{addon.has_quantity ? addon.unit_label : ""}</span>
                             {isSelected && <Check className="w-4 h-4 text-accent" />}
                           </div>
                         </div>
@@ -670,7 +672,7 @@ const AdminPayments = () => {
                           <button type="button" onClick={() => setInvoiceAddons((p) => ({ ...p, [addon.id]: Math.max(1, qty - 1) }))} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">−</button>
                           <span className="text-sm font-semibold w-6 text-center">{qty}</span>
                           <button type="button" onClick={() => setInvoiceAddons((p) => ({ ...p, [addon.id]: qty + 1 }))} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">+</button>
-                          <span className="text-xs text-muted-foreground ml-auto">${addon.price * qty} CAD</span>
+                          <span className="text-xs text-muted-foreground ml-auto">{fmtMoney(addon.price * qty)}</span>
                         </div>
                       )}
                     </div>
@@ -722,7 +724,7 @@ const AdminPayments = () => {
             {invoiceTotal > 0 && (
               <div className="flex items-center justify-between mb-3">
                 <span className="text-sm font-sans font-semibold text-foreground">Total</span>
-                <span className="text-lg font-semibold text-accent">${invoiceTotal.toFixed(2)} CAD</span>
+                <span className="text-lg font-semibold text-accent">{fmtMoney(invoiceTotal)}</span>
               </div>
             )}
             {invoiceDescription && invoiceTotal > 0 && (
@@ -734,7 +736,7 @@ const AdminPayments = () => {
               className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase gap-2"
             >
               {creatingInvoice ? <Loader2 className="w-4 h-4 animate-spin" /> : <DollarSign className="w-4 h-4" />}
-              {creatingInvoice ? "Processing…" : editingPaymentId ? `Update Invoice — $${invoiceTotal.toFixed(2)} CAD` : `Create Invoice — $${invoiceTotal.toFixed(2)} CAD`}
+              {creatingInvoice ? "Processing…" : editingPaymentId ? `Update Invoice — ${fmtMoney(invoiceTotal)}` : `Create Invoice — ${fmtMoney(invoiceTotal)}`}
             </Button>
           </div>
         </DialogContent>

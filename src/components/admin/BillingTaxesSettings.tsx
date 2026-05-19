@@ -9,12 +9,13 @@ import { Separator } from "@/components/ui/separator";
 import { Plus, Trash2, Loader2, Star, Save, Receipt, Percent, CalendarClock, Globe } from "lucide-react";
 import { toast } from "sonner";
 
-type TaxCountry = "US" | "CA" | "AU";
+type TaxCountry = "US" | "CA" | "AU" | "AE";
 
-const COUNTRIES: { value: TaxCountry; label: string; flag: string; authority: string }[] = [
-  { value: "US", label: "United States", flag: "🇺🇸", authority: "IRS — Schedule C, 1099-NEC, Sales Tax" },
-  { value: "CA", label: "Canada", flag: "🇨🇦", authority: "CRA — T2125, GST/HST, T4A" },
-  { value: "AU", label: "Australia", flag: "🇦🇺", authority: "ATO — BAS, PAYG, TPAR" },
+const COUNTRIES: { value: TaxCountry; label: string; flag: string; authority: string; currency: string }[] = [
+  { value: "US", label: "United States", flag: "🇺🇸", authority: "IRS — Schedule C, 1099-NEC, Sales Tax", currency: "USD" },
+  { value: "CA", label: "Canada", flag: "🇨🇦", authority: "CRA — T2125, GST/HST, T4A", currency: "CAD" },
+  { value: "AU", label: "Australia", flag: "🇦🇺", authority: "ATO — BAS, PAYG, TPAR", currency: "AUD" },
+  { value: "AE", label: "United Arab Emirates", flag: "🇦🇪", authority: "FTA — VAT (5%), Corporate Tax", currency: "AED" },
 ];
 
 /* ────────────────────── Types ────────────────────── */
@@ -104,7 +105,7 @@ const BillingTaxesSettings = () => {
     if (!orgId) return;
     const { data } = await (supabase.from("organizations") as any).select("tax_country").eq("id", orgId).maybeSingle();
     const c = (data as any)?.tax_country;
-    if (c === "US" || c === "CA" || c === "AU") setTaxCountry(c);
+    if (c === "US" || c === "CA" || c === "AU" || c === "AE") setTaxCountry(c);
     setCountryLoading(false);
   };
 
@@ -112,12 +113,16 @@ const BillingTaxesSettings = () => {
     if (!orgId) return;
     const prev = taxCountry;
     setTaxCountry(next);
-    const { error } = await (supabase.from("organizations") as any).update({ tax_country: next }).eq("id", orgId);
+    const nextCurrency = COUNTRIES.find(c => c.value === next)?.currency || "USD";
+    const { error } = await (supabase.from("organizations") as any)
+      .update({ tax_country: next, currency: nextCurrency })
+      .eq("id", orgId);
     if (error) {
       setTaxCountry(prev);
-      toast.error("Could not update country");
+      toast.error("Could not update jurisdiction");
     } else {
-      toast.success(`Tax jurisdiction set to ${COUNTRIES.find(c => c.value === next)?.label}`);
+      const label = COUNTRIES.find(c => c.value === next)?.label;
+      toast.success(`Tax jurisdiction set to ${label} — invoices will now use ${nextCurrency}`);
     }
   };
 
@@ -223,7 +228,7 @@ const BillingTaxesSettings = () => {
         <p className="text-sm text-muted-foreground mb-5 ml-[30px]">
           Sets which country's tax forms and reports the AI Report Generator uses (Schedule C, T2125, BAS, GST/HST, 1099-NEC, T4A, TPAR, etc.).
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl">
           {COUNTRIES.map((c) => (
             <button
               key={c.value}
@@ -238,6 +243,7 @@ const BillingTaxesSettings = () => {
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-lg">{c.flag}</span>
                 <span className="text-sm font-medium text-foreground">{c.label}</span>
+                <span className="ml-auto text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{c.currency}</span>
               </div>
               <p className="text-xs text-muted-foreground">{c.authority}</p>
             </button>
