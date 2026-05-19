@@ -16,6 +16,7 @@ import StripeSubscribersTab from "@/components/admin/StripeSubscribersTab";
 import { toast } from "sonner";
 import AddTripDialog from "@/components/admin/AddTripDialog";
 import { cn } from "@/lib/utils";
+import { useOrgCurrency } from "@/hooks/useOrgCurrency";
 
 interface PaymentRow {
   id: string;
