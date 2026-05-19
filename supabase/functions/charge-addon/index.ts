@@ -108,6 +108,10 @@ serve(async (req) => {
     const stripeKey = await getOrgStripeKey(supabaseAdmin, client.org_id);
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
+    const { data: orgRow } = await supabaseAdmin
+      .from("organizations").select("currency").eq("id", client.org_id).single();
+    const orgCurrency = ((orgRow as any)?.currency || "CAD").toLowerCase();
+
     // Get default payment method
     const paymentMethods = await stripe.paymentMethods.list({
       customer: client.stripe_customer_id,
@@ -143,7 +147,7 @@ serve(async (req) => {
     // Charge the card
     const paymentIntent = await stripe.paymentIntents.create({
       amount: totalCents,
-      currency: "cad",
+      currency: orgCurrency,
       customer: client.stripe_customer_id,
       payment_method: paymentMethodId,
       off_session: true,
@@ -161,7 +165,7 @@ serve(async (req) => {
       client_id,
       trip_id,
       amount: totalCents / 100,
-      currency: "cad",
+      currency: orgCurrency,
       status: "paid",
       package_type: `Add-ons: ${descriptions.join(", ")}`,
       stripe_session_id: paymentIntent.id,

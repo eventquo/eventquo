@@ -83,6 +83,14 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Get org currency
+    const { data: orgRow } = await supabase
+      .from("organizations")
+      .select("currency")
+      .eq("id", bl.org_id)
+      .single();
+    const orgCurrency = ((orgRow as any)?.currency || "CAD").toLowerCase();
+
     // Trip + client info
     const { data: trip } = await supabase
       .from("trips")
@@ -112,7 +120,7 @@ Deno.serve(async (req) => {
       line_items: [
         {
           price_data: {
-            currency: "cad",
+            currency: orgCurrency,
             product_data: {
               name: `Deposit — ${trip?.name || "Booking"}`,
               description: `${depositPercent}% deposit of $${total.toFixed(2)} total`,
@@ -138,7 +146,7 @@ Deno.serve(async (req) => {
         client_id: trip.client_id,
         trip_id: bl.trip_id,
         amount: depositAmt,
-        currency: "cad",
+        currency: orgCurrency,
         status: "pending",
         package_type: `Booking Deposit (${depositPercent}%)`,
         stripe_session_id: session.id,

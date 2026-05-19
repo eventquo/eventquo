@@ -25,7 +25,8 @@ async function tryChargeClient(
   client: { id: string; stripe_customer_id: string; first_name: string; last_name: string },
   totalMarkupCents: number,
   tripId: string,
-  chargeableItemIds: string[]
+  chargeableItemIds: string[],
+  currency: string,
 ): Promise<{ success: boolean; paymentIntent?: any; error?: string }> {
   try {
     const customer = await stripe.customers.retrieve(client.stripe_customer_id);
@@ -43,7 +44,7 @@ async function tryChargeClient(
 
     const paymentIntent = await stripe.paymentIntents.create({
       amount: totalMarkupCents,
-      currency: "cad",
+      currency,
       customer: client.stripe_customer_id,
       payment_method: paymentMethods.data[0].id,
       off_session: true,
@@ -145,6 +146,10 @@ serve(async (req) => {
     const stripeKey = await getOrgStripeKey(supabaseAdmin, trip.org_id);
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
 
+    const { data: orgRow } = await supabaseAdmin
+      .from("organizations").select("currency").eq("id", trip.org_id).single();
+    const orgCurrency = ((orgRow as any)?.currency || "CAD").toLowerCase();
+
     const chargeableItems = items.filter(i => !i.markup_applied && i.cost && i.cost > 0);
     if (chargeableItems.length === 0) throw new Error("No uncharged items with costs found");
 
@@ -194,7 +199,7 @@ serve(async (req) => {
     let chargedClient: any = null;
 
     for (const client of clientsToTry) {
-      const result = await tryChargeClient(stripe, client, totalMarkup, tripId, chargeableItems.map(i => i.id));
+      const result = await tryChargeClient(stripe, client, totalMarkup, tripId, chargeableItems.map(i => i.id), orgCurrency);
       if (result.success) {
         successResult = result.paymentIntent;
         chargedClient = client;

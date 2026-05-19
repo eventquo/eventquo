@@ -317,11 +317,14 @@ Deno.serve(async (req) => {
 
         if ((trip as any)?.client_id) {
           const description = bl.invoice_items.map((item: any) => item.label).join(", ");
+          const { data: orgRow } = await supabase
+            .from("organizations").select("currency").eq("id", bl.org_id).single();
+          const orgCurrency = ((orgRow as any)?.currency || "CAD").toLowerCase();
           await supabase.from("payments").insert({
             client_id: (trip as any).client_id,
             trip_id: bl.trip_id,
             amount: total,
-            currency: "cad",
+            currency: orgCurrency,
             status: "pending",
             package_type: `Booking Invoice: ${description}`,
           });
