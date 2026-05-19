@@ -10,7 +10,8 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Plus, Copy, ExternalLink, Clock, Calendar, Settings2, Trash2, Code2, Loader2, Video, UserPlus } from "lucide-react";
+import { Plus, Copy, ExternalLink, Clock, Calendar, Settings2, Trash2, Code2, Loader2, Video, UserPlus, LayoutGrid } from "lucide-react";
+import AppointmentsCalendarView from "@/components/admin/AppointmentsCalendarView";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -489,6 +490,7 @@ const AdminAppointments = () => {
         <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
           <TabsList className="w-full sm:w-auto">
             <TabsTrigger value="pages" className="gap-1.5 flex-1 sm:flex-initial"><Settings2 className="h-3.5 w-3.5" /><span className="hidden sm:inline">Booking </span>Pages</TabsTrigger>
+            <TabsTrigger value="calendar" className="gap-1.5 flex-1 sm:flex-initial"><LayoutGrid className="h-3.5 w-3.5" />Calendar</TabsTrigger>
             <TabsTrigger value="upcoming" className="gap-1.5 flex-1 sm:flex-initial"><Calendar className="h-3.5 w-3.5" />Upcoming</TabsTrigger>
             <TabsTrigger value="past" className="gap-1.5 flex-1 sm:flex-initial"><Clock className="h-3.5 w-3.5" />Past</TabsTrigger>
           </TabsList>
@@ -498,7 +500,7 @@ const AdminAppointments = () => {
                 <Plus className="h-4 w-4" />New Booking Page
               </Button>
             )}
-            {(tab === "upcoming" || tab === "past") && pages.length > 0 && (
+            {(tab === "upcoming" || tab === "past" || tab === "calendar") && pages.length > 0 && (
               <Button onClick={() => setShowBook(true)} size="sm" className="gap-1.5">
                 <UserPlus className="h-4 w-4" />Book
               </Button>
@@ -559,6 +561,19 @@ const AdminAppointments = () => {
               ))}
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="calendar">
+          {loadingEvents && (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
+              <Loader2 className="h-3 w-3 animate-spin" /> Syncing calendar events…
+            </div>
+          )}
+          <AppointmentsCalendarView
+            appointments={appointments}
+            pages={pages}
+            externalEvents={externalEvents}
+          />
         </TabsContent>
 
         <TabsContent value="upcoming">
