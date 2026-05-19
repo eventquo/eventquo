@@ -500,7 +500,7 @@ const AdminAppointments = () => {
                 <Plus className="h-4 w-4" />New Booking Page
               </Button>
             )}
-            {(tab === "upcoming" || tab === "past") && pages.length > 0 && (
+            {(tab === "upcoming" || tab === "past" || tab === "calendar") && pages.length > 0 && (
               <Button onClick={() => setShowBook(true)} size="sm" className="gap-1.5">
                 <UserPlus className="h-4 w-4" />Book
               </Button>
