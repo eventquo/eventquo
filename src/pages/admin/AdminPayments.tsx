@@ -672,7 +672,7 @@ const AdminPayments = () => {
                           <button type="button" onClick={() => setInvoiceAddons((p) => ({ ...p, [addon.id]: Math.max(1, qty - 1) }))} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">−</button>
                           <span className="text-sm font-semibold w-6 text-center">{qty}</span>
                           <button type="button" onClick={() => setInvoiceAddons((p) => ({ ...p, [addon.id]: qty + 1 }))} className="w-7 h-7 rounded border border-border flex items-center justify-center text-sm hover:bg-muted">+</button>
-                          <span className="text-xs text-muted-foreground ml-auto">${addon.price * qty} CAD</span>
+                          <span className="text-xs text-muted-foreground ml-auto">{fmtMoney(addon.price * qty)}</span>
                         </div>
                       )}
                     </div>
