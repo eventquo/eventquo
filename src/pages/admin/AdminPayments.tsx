@@ -176,7 +176,7 @@ const AdminPayments = () => {
   };
 
   const handleChargeCard = async (payment: PaymentRow) => {
-    if (!window.confirm(`Charge $${Number(payment.amount).toFixed(2)} CAD to ${payment.clients?.first_name} ${payment.clients?.last_name}'s card on file?`)) return;
+    if (!window.confirm(`Charge ${fmtMoney(payment.amount)} to ${payment.clients?.first_name} ${payment.clients?.last_name}'s card on file?`)) return;
     setChargingCardFor(payment.id);
     try {
       const { data, error } = await supabase.functions.invoke("charge-addon", {
