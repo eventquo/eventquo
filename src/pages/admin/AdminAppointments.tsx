@@ -489,10 +489,10 @@ const AdminAppointments = () => {
       <Tabs value={tab} onValueChange={setTab}>
         <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
           <TabsList className="w-full sm:w-auto">
-            <TabsTrigger value="pages" className="gap-1.5 flex-1 sm:flex-initial"><Settings2 className="h-3.5 w-3.5" /><span className="hidden sm:inline">Booking </span>Pages</TabsTrigger>
             <TabsTrigger value="calendar" className="gap-1.5 flex-1 sm:flex-initial"><LayoutGrid className="h-3.5 w-3.5" />Calendar</TabsTrigger>
             <TabsTrigger value="upcoming" className="gap-1.5 flex-1 sm:flex-initial"><Calendar className="h-3.5 w-3.5" />Upcoming</TabsTrigger>
             <TabsTrigger value="past" className="gap-1.5 flex-1 sm:flex-initial"><Clock className="h-3.5 w-3.5" />Past</TabsTrigger>
+            <TabsTrigger value="pages" className="gap-1.5 flex-1 sm:flex-initial"><Settings2 className="h-3.5 w-3.5" /><span className="hidden sm:inline">Booking </span>Pages</TabsTrigger>
           </TabsList>
           <div className="flex gap-2">
             {tab === "pages" && (
