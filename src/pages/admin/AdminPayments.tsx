@@ -724,7 +724,7 @@ const AdminPayments = () => {
             {invoiceTotal > 0 && (
               <div className="flex items-center justify-between mb-3">
                 <span className="text-sm font-sans font-semibold text-foreground">Total</span>
-                <span className="text-lg font-semibold text-accent">${invoiceTotal.toFixed(2)} CAD</span>
+                <span className="text-lg font-semibold text-accent">{fmtMoney(invoiceTotal)}</span>
               </div>
             )}
             {invoiceDescription && invoiceTotal > 0 && (
