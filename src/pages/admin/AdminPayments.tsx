@@ -317,7 +317,7 @@ const AdminPayments = () => {
         client_id: selectedClientId,
         trip_id: selectedTripId || null,
         amount: invoiceTotal,
-        currency: "cad",
+        currency: orgCurrency.toLowerCase(),
         status: "pending" as any,
         package_type: invoiceDescription,
         due_date: invoiceDueDate || null,
@@ -332,7 +332,7 @@ const AdminPayments = () => {
         body: {
           client_id: selectedClientId,
           amount: invoiceTotal,
-          currency: "cad",
+          currency: orgCurrency.toLowerCase(),
           package_type: invoiceDescription,
           due_date: invoiceDueDate || null,
           trip_id: selectedTripId || null,
