@@ -61,6 +61,7 @@ const SUBSCRIBERS_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
 
 const AdminPayments = () => {
   const { orgId, loading: orgLoading } = useOrgId();
+  const { currency: orgCurrency, format: fmtMoney } = useOrgCurrency();
   // Section tab state removed — only sub-tabs remain
   const [accountingTab, setAccountingTab] = useState<AccountingSubTab>("invoices");
 
