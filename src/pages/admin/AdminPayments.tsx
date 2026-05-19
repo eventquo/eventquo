@@ -433,7 +433,7 @@ const AdminPayments = () => {
       {/* Stat Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
         {[
-          { label: "Total Revenue", value: `$${payments.filter(p => p.status === "paid").reduce((s, p) => s + Number(p.amount || 0), 0).toLocaleString()}`, icon: DollarSign, iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+          { label: "Total Revenue", value: fmtMoney(payments.filter(p => p.status === "paid").reduce((s, p) => s + Number(p.amount || 0), 0), { showCode: false }), icon: DollarSign, iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
           { label: "Pending", value: payments.filter(p => p.status === "pending").length, icon: Clock, iconBg: "bg-icon-sky", iconColor: "text-primary" },
           { label: "Paid", value: payments.filter(p => p.status === "paid").length, icon: CheckCircle2, iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
           { label: "Refunded", value: payments.filter(p => p.status === "refunded").length, icon: ArrowDownRight, iconBg: "bg-icon-rose", iconColor: "text-destructive" },
