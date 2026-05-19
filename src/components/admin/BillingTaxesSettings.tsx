@@ -228,7 +228,7 @@ const BillingTaxesSettings = () => {
         <p className="text-sm text-muted-foreground mb-5 ml-[30px]">
           Sets which country's tax forms and reports the AI Report Generator uses (Schedule C, T2125, BAS, GST/HST, 1099-NEC, T4A, TPAR, etc.).
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl">
           {COUNTRIES.map((c) => (
             <button
               key={c.value}
