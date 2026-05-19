@@ -528,11 +528,6 @@ const AdminLayout = () => {
                     <Settings className="w-4 h-4 mr-2" /> Settings
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to="/admin/migration-dashboard">
-                    <Sparkles className="w-4 h-4 mr-2" /> CRM Migration
-                  </Link>
-                </DropdownMenuItem>
                 {personaConfig.presetName !== "Paradigm" && (
                 <DropdownMenuItem asChild>
                   <Link to="/admin/billing">
