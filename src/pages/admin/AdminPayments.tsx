@@ -736,7 +736,7 @@ const AdminPayments = () => {
               className="w-full bg-accent text-accent-foreground hover:bg-accent/90 font-sans font-semibold text-xs tracking-widest uppercase gap-2"
             >
               {creatingInvoice ? <Loader2 className="w-4 h-4 animate-spin" /> : <DollarSign className="w-4 h-4" />}
-              {creatingInvoice ? "Processing…" : editingPaymentId ? `Update Invoice — $${invoiceTotal.toFixed(2)} CAD` : `Create Invoice — $${invoiceTotal.toFixed(2)} CAD`}
+              {creatingInvoice ? "Processing…" : editingPaymentId ? `Update Invoice — ${fmtMoney(invoiceTotal)}` : `Create Invoice — ${fmtMoney(invoiceTotal)}`}
             </Button>
           </div>
         </DialogContent>
