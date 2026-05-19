@@ -661,7 +661,7 @@ const AdminPayments = () => {
                         <div className="flex items-center justify-between">
                           <span className="font-sans font-semibold text-foreground">{addon.label}</span>
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-semibold text-accent">${Number(addon.price).toFixed(2)} CAD{addon.has_quantity ? addon.unit_label : ""}</span>
+                            <span className="text-sm font-semibold text-accent">{fmtMoney(addon.price)}{addon.has_quantity ? addon.unit_label : ""}</span>
                             {isSelected && <Check className="w-4 h-4 text-accent" />}
                           </div>
                         </div>
