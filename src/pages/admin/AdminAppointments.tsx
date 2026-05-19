@@ -81,7 +81,7 @@ interface ExternalCalendarEvent {
 const AdminAppointments = () => {
   const { orgId } = useOrgId();
   const { user } = useAuth();
-  const [tab, setTab] = useState("pages");
+  const [tab, setTab] = useState("calendar");
   const [pages, setPages] = useState<BookingPage[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
