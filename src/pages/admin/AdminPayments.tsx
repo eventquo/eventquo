@@ -190,7 +190,7 @@ const AdminPayments = () => {
       if (data?.error) throw new Error(data.error);
       // Mark the pending payment as paid
       await supabase.from("payments").update({ status: "paid" as any, stripe_session_id: data?.payment_intent_id || "card_charge" }).eq("id", payment.id);
-      toast.success(`Charged $${Number(payment.amount).toFixed(2)} CAD to card`);
+      toast.success(`Charged ${fmtMoney(payment.amount)} to card`);
       fetchPayments();
     } catch (err: any) {
       toast.error(err.message || "Failed to charge card");
