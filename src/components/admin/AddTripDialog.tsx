@@ -26,10 +26,12 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   clientId?: string;
   initialDate?: string;
-  onCreated: () => void;
+  initialName?: string;
+  proposalId?: string;
+  onCreated: (tripId?: string) => void;
 }
 
-const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }: Props) => {
+const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName, proposalId, onCreated }: Props) => {
   const { orgId } = useOrgId();
   const { isAtCap, activeCount, cap } = useProjectCap();
   const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "" });
