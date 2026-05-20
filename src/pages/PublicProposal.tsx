@@ -75,6 +75,12 @@ const PublicProposal = () => {
     setDecision(null);
   };
 
+  const liveSubtotal = useMemo(
+    () => items.filter(i => !i.is_optional || i.client_accepted)
+      .reduce((s, i) => s + Number(i.quantity) * Number(i.unit_price), 0),
+    [items]
+  );
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
@@ -98,13 +104,9 @@ const PublicProposal = () => {
   const requiredItems = items.filter(i => !i.is_optional);
   const optionalItems = items.filter(i => i.is_optional);
 
-  const liveSubtotal = useMemo(
-    () => items.filter(i => !i.is_optional || i.client_accepted)
-      .reduce((s, i) => s + Number(i.quantity) * Number(i.unit_price), 0),
-    [items]
-  );
   const liveTax = liveSubtotal * (Number(proposal.tax_rate || 0) / 100);
   const liveTotal = liveSubtotal + liveTax;
+
 
   const locked = proposal.status === "approved" || proposal.status === "declined" || proposal.status === "expired";
 
