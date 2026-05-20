@@ -184,33 +184,30 @@ const PublicProposal = () => {
 
         {/* Cover note */}
         {proposal.cover_note && (
-          <section className="bg-background border border-border/70 rounded-xl p-6 sm:p-7 shadow-sm">
-            <div className="whitespace-pre-wrap text-[15px] leading-relaxed text-foreground/90">
+          <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
+            <div className="whitespace-pre-wrap text-[15px] leading-relaxed text-slate-700">
               {proposal.cover_note}
             </div>
           </section>
         )}
 
         {/* Line items */}
-        <section className="bg-background border border-border/70 rounded-xl shadow-sm overflow-hidden">
-          <div
-            className="px-6 sm:px-7 py-4 border-b border-border/60 flex items-center justify-between"
-            style={{ background: `linear-gradient(180deg, ${brand}08, transparent)` }}
-          >
-            <h2 className="text-sm font-semibold text-foreground tracking-tight">What's included</h2>
-            <span className="text-[11px] uppercase tracking-wider text-muted-foreground">{currency}</span>
+        <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <div className="px-6 sm:px-8 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-900 tracking-tight">What's included</h2>
+            <span className="text-[10.5px] uppercase tracking-[0.14em] text-slate-400 font-semibold">{currency}</span>
           </div>
 
-          <div className="px-6 sm:px-7 py-2">
+          <div className="px-6 sm:px-8 py-2">
             {requiredItems.map(it => (
-              <div key={it.id} className="py-4 flex items-start justify-between gap-4 border-b border-border/40 last:border-0">
+              <div key={it.id} className="py-4 flex items-start justify-between gap-4 border-b border-slate-100 last:border-0">
                 <div className="flex-1 min-w-0">
-                  <p className="text-[14.5px] text-foreground leading-snug">{it.description || "—"}</p>
+                  <p className="text-[14.5px] text-slate-900 leading-snug">{it.description || "—"}</p>
                   {it.quantity > 1 && (
-                    <p className="text-xs text-muted-foreground mt-0.5">{it.quantity} × {fmt(it.unit_price)}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{it.quantity} × {fmt(it.unit_price)}</p>
                   )}
                 </div>
-                <p className="text-[14.5px] font-medium text-foreground whitespace-nowrap tabular-nums">
+                <p className="text-[14.5px] font-medium text-slate-900 whitespace-nowrap tabular-nums">
                   {fmt(Number(it.quantity) * Number(it.unit_price))}
                 </p>
               </div>
@@ -218,16 +215,16 @@ const PublicProposal = () => {
           </div>
 
           {optionalItems.length > 0 && (
-            <div className="px-6 sm:px-7 pt-5 pb-2 border-t border-border/60 bg-amber-50/30">
-              <div className="flex items-center gap-2 mb-2">
-                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                <h3 className="text-xs uppercase tracking-[0.14em] font-semibold text-amber-800">Enhance your package</h3>
+            <div className="px-6 sm:px-8 pt-5 pb-3 border-t border-slate-200 bg-slate-50/60">
+              <div className="flex items-center gap-2 mb-1">
+                <Sparkles className="w-3.5 h-3.5" style={{ color: brand }} />
+                <h3 className="text-[10.5px] uppercase tracking-[0.16em] font-semibold text-slate-700">Enhance your package</h3>
               </div>
-              <p className="text-xs text-amber-700/80 mb-3">Tick anything below to add it to your total in real time.</p>
+              <p className="text-xs text-slate-500 mb-3">Tick anything below to add it to your total in real time.</p>
               {optionalItems.map(it => (
                 <label
                   key={it.id}
-                  className={`flex items-center justify-between gap-4 py-3.5 px-3 -mx-3 rounded-lg cursor-pointer transition-colors ${locked ? "cursor-default" : "hover:bg-amber-100/40"}`}
+                  className={`flex items-center justify-between gap-4 py-3 px-3 -mx-3 rounded-lg transition-colors ${locked ? "cursor-default" : "cursor-pointer hover:bg-white"}`}
                 >
                   <div className="flex items-center gap-3 flex-1 min-w-0">
                     <input
@@ -235,17 +232,17 @@ const PublicProposal = () => {
                       checked={it.client_accepted}
                       onChange={() => toggleAddon(it)}
                       disabled={locked}
-                      className="w-4 h-4 rounded border-border accent-current"
+                      className="w-4 h-4 rounded border-slate-300"
                       style={{ accentColor: brand }}
                     />
                     <div className="flex-1 min-w-0">
-                      <p className="text-[14.5px] text-foreground">{it.description}</p>
+                      <p className="text-[14.5px] text-slate-900">{it.description}</p>
                       {it.quantity > 1 && (
-                        <p className="text-xs text-muted-foreground mt-0.5">{it.quantity} × {fmt(it.unit_price)}</p>
+                        <p className="text-xs text-slate-500 mt-0.5">{it.quantity} × {fmt(it.unit_price)}</p>
                       )}
                     </div>
                   </div>
-                  <p className="text-[14.5px] font-medium text-foreground whitespace-nowrap tabular-nums">
+                  <p className="text-[14.5px] font-medium text-slate-900 whitespace-nowrap tabular-nums">
                     +{fmt(Number(it.quantity) * Number(it.unit_price))}
                   </p>
                 </label>
@@ -254,22 +251,19 @@ const PublicProposal = () => {
           )}
 
           {/* Totals */}
-          <div className="px-6 sm:px-7 py-5 border-t border-border/60 bg-muted/20">
+          <div className="px-6 sm:px-8 py-6 border-t border-slate-200">
             <div className="ml-auto max-w-sm space-y-1.5 text-sm">
-              <div className="flex justify-between text-muted-foreground">
-                <span>Subtotal</span><span className="tabular-nums text-foreground">{fmt(liveSubtotal)}</span>
+              <div className="flex justify-between text-slate-500">
+                <span>Subtotal</span><span className="tabular-nums text-slate-900">{fmt(liveSubtotal)}</span>
               </div>
               {Number(proposal.tax_rate) > 0 && (
-                <div className="flex justify-between text-muted-foreground">
-                  <span>Tax ({proposal.tax_rate}%)</span><span className="tabular-nums text-foreground">{fmt(liveTax)}</span>
+                <div className="flex justify-between text-slate-500">
+                  <span>Tax ({proposal.tax_rate}%)</span><span className="tabular-nums text-slate-900">{fmt(liveTax)}</span>
                 </div>
               )}
-              <div className="flex justify-between items-baseline pt-3 mt-2 border-t border-border/60">
-                <span className="text-sm font-semibold text-foreground">Total</span>
-                <span
-                  className="text-2xl font-semibold tabular-nums"
-                  style={{ color: brand, fontFamily: "'Cormorant Garamond', Georgia, serif" }}
-                >
+              <div className="flex justify-between items-baseline pt-3 mt-2 border-t border-slate-200">
+                <span className="text-sm font-semibold text-slate-900">Total</span>
+                <span className="text-3xl font-semibold tabular-nums tracking-tight" style={{ color: brand }}>
                   {fmt(liveTotal)}
                 </span>
               </div>
@@ -279,11 +273,12 @@ const PublicProposal = () => {
 
         {/* Terms */}
         {proposal.terms && (
-          <section className="bg-background border border-border/70 rounded-xl p-6 sm:p-7 shadow-sm">
-            <h2 className="text-xs uppercase tracking-[0.14em] font-semibold text-muted-foreground mb-3">Terms &amp; Conditions</h2>
-            <div className="text-sm whitespace-pre-wrap leading-relaxed text-foreground/85">{proposal.terms}</div>
+          <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
+            <h2 className="text-[10.5px] uppercase tracking-[0.16em] font-semibold text-slate-500 mb-3">Terms &amp; Conditions</h2>
+            <div className="text-sm whitespace-pre-wrap leading-relaxed text-slate-700">{proposal.terms}</div>
           </section>
         )}
+
 
         {/* Decision */}
         {locked ? (
