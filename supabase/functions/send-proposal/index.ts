@@ -20,16 +20,17 @@ serve(async (req) => {
       { auth: { persistSession: false } }
     );
 
-    // Verify caller via user-context client (uses anon key + caller JWT)
+    // Verify caller via getClaims (compatible with new signing keys)
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("Unauthorized");
-    const userClient = createClient(
+    if (!authHeader?.startsWith("Bearer ")) throw new Error("Unauthorized");
+    const token = authHeader.replace("Bearer ", "");
+    const anonClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false } }
+      { global: { headers: { Authorization: authHeader } } }
     );
-    const { data: u } = await userClient.auth.getUser();
-    if (!u.user) throw new Error("Unauthorized");
+    const { data: claims } = await anonClient.auth.getClaims(token);
+    if (!claims?.claims?.sub) throw new Error("Unauthorized");
 
     const { data: p } = await admin.from("proposals").select("*, clients:contact_id(first_name, last_name, email), organizations:org_id(name, brand_color)").eq("id", proposal_id).single();
     if (!p) throw new Error("Proposal not found");
