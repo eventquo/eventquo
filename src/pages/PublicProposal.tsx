@@ -273,13 +273,6 @@ const PublicProposal = () => {
           </div>
         </section>
 
-        {/* Terms */}
-        {proposal.terms && (
-          <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
-            <h2 className="text-[10.5px] uppercase tracking-[0.16em] font-semibold text-slate-500 mb-3">Terms &amp; Conditions</h2>
-            <div className="text-sm whitespace-pre-wrap leading-relaxed text-slate-700">{proposal.terms}</div>
-          </section>
-        )}
 
 
         {/* Decision */}
