@@ -3,7 +3,8 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
 serve(async (req) => {
@@ -19,11 +20,20 @@ serve(async (req) => {
       { auth: { persistSession: false } }
     );
 
-    // Verify caller
-    const auth = req.headers.get("Authorization");
-    if (!auth) throw new Error("Unauthorized");
-    const { data: u } = await admin.auth.getUser(auth.replace("Bearer ", ""));
-    if (!u.user) throw new Error("Unauthorized");
+    // Verify caller via getClaims (compatible with new signing keys)
+    const authHeader = req.headers.get("Authorization");
+    console.log("[send-proposal] hasAuth:", !!authHeader, "len:", authHeader?.length);
+    if (!authHeader?.startsWith("Bearer ")) throw new Error("Unauthorized: missing bearer");
+    const token = authHeader.replace("Bearer ", "");
+    const anonClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+      { global: { headers: { Authorization: authHeader } } }
+    );
+    const { data: claims, error: claimsErr } = await anonClient.auth.getClaims(token);
+    console.log("[send-proposal] claims sub:", claims?.claims?.sub, "err:", claimsErr?.message);
+    if (!claims?.claims?.sub) throw new Error("Unauthorized: no claims");
+
 
     const { data: p } = await admin.from("proposals").select("*, clients:contact_id(first_name, last_name, email), organizations:org_id(name, brand_color)").eq("id", proposal_id).single();
     if (!p) throw new Error("Proposal not found");
