@@ -200,7 +200,8 @@ const AdminProposalEditor = () => {
   const locked = form.status === "approved" || form.status === "declined";
 
   return (
-    <div>
+    <div className="pt-4 sm:pt-6">
+
       {/* Header bar — matches sidebar logo height */}
       <div className="h-[65px] bg-background border border-border/60 rounded-xl px-4 sm:px-5 flex items-center justify-between gap-3 mb-6 max-w-7xl mx-auto">
         <div className="flex items-center gap-3 min-w-0">
