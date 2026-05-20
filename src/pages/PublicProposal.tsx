@@ -77,16 +77,16 @@ const PublicProposal = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#fafaf7]">
-        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <Loader2 className="w-6 h-6 animate-spin text-slate-400" />
       </div>
     );
   }
   if (!proposal) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-[#fafaf7]">
-        <FileSignature className="w-10 h-10 text-muted-foreground/40 mb-3" />
-        <p className="text-muted-foreground">Proposal not found or no longer available.</p>
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-white">
+        <FileSignature className="w-10 h-10 text-slate-300 mb-3" />
+        <p className="text-slate-500">Proposal not found or no longer available.</p>
       </div>
     );
   }
@@ -110,7 +110,7 @@ const PublicProposal = () => {
 
   const statusBadge = (() => {
     const map: Record<string, { bg: string; text: string; label: string }> = {
-      draft: { bg: "bg-muted", text: "text-muted-foreground", label: "Draft" },
+      draft: { bg: "bg-slate-100", text: "text-slate-600", label: "Draft" },
       sent: { bg: "bg-blue-50", text: "text-blue-700", label: "Awaiting your review" },
       viewed: { bg: "bg-blue-50", text: "text-blue-700", label: "Awaiting your review" },
       approved: { bg: "bg-emerald-50", text: "text-emerald-700", label: "Approved" },
@@ -121,57 +121,56 @@ const PublicProposal = () => {
   })();
 
   return (
-    <div className="min-h-screen bg-[#fafaf7]" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
-      {/* Brand accent bar */}
-      <div className="h-1.5 w-full" style={{ background: brand }} />
-
-      {/* Header banner */}
-      <header className="bg-background border-b border-border/60">
-        {org?.header_image_url && (
-          <div
-            className="w-full h-32 sm:h-44 bg-center bg-cover"
-            style={{ backgroundImage: `url(${org.header_image_url})` }}
+    <div className="min-h-screen bg-white text-slate-900" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
+      {/* Org header image — full width, at very top */}
+      {org?.header_image_url && (
+        <div className="w-full">
+          <img
+            src={org.header_image_url}
+            alt={org?.name || ""}
+            className="w-full h-40 sm:h-56 md:h-72 object-cover"
           />
-        )}
-        <div className="max-w-3xl mx-auto px-5 sm:px-8 py-6 flex items-center justify-between gap-4 flex-wrap">
+        </div>
+      )}
+
+      {/* Org bar */}
+      <header className="border-b border-slate-200/80 bg-white">
+        <div className="max-w-3xl mx-auto px-5 sm:px-8 py-5 flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3.5">
             {org?.logo_url ? (
-              <img src={org.logo_url} alt={org.name} className="h-11 w-auto max-w-[160px] object-contain" />
+              <img src={org.logo_url} alt={org.name} className="h-10 w-auto max-w-[160px] object-contain" />
             ) : org?.monogram_url ? (
-              <img src={org.monogram_url} alt={org.name} className="h-11 w-11 object-contain rounded-md" />
+              <img src={org.monogram_url} alt={org.name} className="h-10 w-10 object-contain rounded-md" />
             ) : (
               <div
-                className="h-11 w-11 rounded-md flex items-center justify-center text-white font-semibold text-sm tracking-wider"
+                className="h-10 w-10 rounded-md flex items-center justify-center text-white font-semibold text-sm tracking-wider"
                 style={{ background: brand }}
               >
                 {(org?.name || "").slice(0, 2).toUpperCase()}
               </div>
             )}
             <div className="leading-tight">
-              <p className="text-[15px] font-semibold text-foreground">{org?.name}</p>
-              {org?.tagline && <p className="text-xs text-muted-foreground">{org.tagline}</p>}
+              <p className="text-[15px] font-semibold text-slate-900">{org?.name}</p>
+              {org?.tagline && <p className="text-xs text-slate-500">{org.tagline}</p>}
             </div>
           </div>
-          <span className={`text-[11px] uppercase tracking-[0.12em] font-semibold px-2.5 py-1 rounded-full ${statusBadge.bg} ${statusBadge.text}`}>
+          <span className={`text-[10.5px] uppercase tracking-[0.14em] font-semibold px-2.5 py-1 rounded-full ${statusBadge.bg} ${statusBadge.text}`}>
             {statusBadge.label}
           </span>
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-5 sm:px-8 py-10 space-y-6">
+      <main className="max-w-3xl mx-auto px-5 sm:px-8 py-12 space-y-8">
         {/* Title block */}
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground mb-2 font-medium">Proposal</p>
-          <h1
-            className="text-3xl sm:text-4xl font-semibold leading-tight text-foreground"
-            style={{ fontFamily: "'Cormorant Garamond', 'Playfair Display', Georgia, serif", letterSpacing: "-0.01em" }}
-          >
+        <div className="pb-2">
+          <p className="text-[10.5px] uppercase tracking-[0.2em] text-slate-400 mb-3 font-semibold">Proposal</p>
+          <h1 className="text-3xl sm:text-[40px] font-semibold leading-[1.1] tracking-tight text-slate-900">
             {proposal.title}
           </h1>
-          <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
+          <div className="flex items-center gap-5 mt-4 text-[12.5px] text-slate-500 flex-wrap">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5" style={{ color: brand }} />
-              Prepared for you by {org?.name}
+              Prepared by {org?.name}
             </span>
             {proposal.expires_at && (
               <span className="inline-flex items-center gap-1.5">
@@ -180,6 +179,7 @@ const PublicProposal = () => {
               </span>
             )}
           </div>
+          <div className="mt-6 h-px w-12" style={{ background: brand }} />
         </div>
 
         {/* Cover note */}
