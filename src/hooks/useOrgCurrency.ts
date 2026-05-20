@@ -64,8 +64,10 @@ export function useOrgCurrency() {
         .eq("id", orgId)
         .maybeSingle();
       if (cancelled) return;
-      const raw = (data?.currency as string | null)?.toUpperCase()
-        || JURISDICTION_TO_CURRENCY[data?.tax_country as string]
+      // Tax jurisdiction is the source of truth — currency is derived from it.
+      // Fall back to the stored `currency` column only if jurisdiction isn't set.
+      const raw = JURISDICTION_TO_CURRENCY[data?.tax_country as string]
+        || (data?.currency as string | null)?.toUpperCase()
         || DEFAULT;
       const code = (["USD", "CAD", "AUD", "AED"].includes(raw) ? raw : DEFAULT) as CurrencyCode;
       setCurrency(code);
