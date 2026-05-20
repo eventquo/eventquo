@@ -32,9 +32,12 @@ serve(async (req) => {
 
 
 
-    const { data: p } = await admin.from("proposals").select("*, clients:contact_id(first_name, last_name, email), organizations:org_id(name, brand_color)").eq("id", proposal_id).single();
-    if (!p) throw new Error("Proposal not found");
+    const { data: p, error: pErr } = await admin.from("proposals").select("*, clients:contact_id(first_name, last_name, email)").eq("id", proposal_id).single();
+    console.log("[send-proposal] proposal err:", pErr?.message, "hasContact:", !!p?.clients);
+    if (!p) throw new Error("Proposal not found: " + (pErr?.message || ""));
     if (!p.clients?.email) throw new Error("Contact has no email address");
+
+    const { data: org } = await admin.from("organizations").select("name, brand_color").eq("id", p.org_id).single();
 
     const appUrl = Deno.env.get("APP_URL") || "https://eventquo.com";
     const link = `${appUrl}/p/${p.public_token}`;
