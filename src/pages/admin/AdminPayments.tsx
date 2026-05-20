@@ -426,6 +426,9 @@ const AdminPayments = () => {
       {/* Reports Tab */}
       {accountingTab === "reports" && <AccountingReports />}
 
+      {/* Proposals Tab */}
+      {accountingTab === "proposals" && <AdminProposals />}
+
       {/* Subscribers Tab — gated to swequity10 org */}
       {accountingTab === "subscribers" && orgId === SUBSCRIBERS_ORG_ID && <StripeSubscribersTab />}
 
