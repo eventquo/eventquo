@@ -35,7 +35,7 @@ const STATUS_STYLES: Record<string, string> = {
 
 const AdminProposals = () => {
   const { orgId } = useOrgId();
-  const { currency, formatMoney } = useOrgCurrency();
+  const { currency, format: formatMoney } = useOrgCurrency();
   const navigate = useNavigate();
   const [rows, setRows] = useState<Proposal[]>([]);
   const [loading, setLoading] = useState(true);
