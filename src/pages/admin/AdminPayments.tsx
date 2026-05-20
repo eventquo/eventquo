@@ -3,7 +3,7 @@ import { useOrgId } from "@/hooks/useOrgId";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import { supabase } from "@/integrations/supabase/client";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -63,12 +63,19 @@ const SUBSCRIBERS_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
 const AdminPayments = () => {
   const { orgId, loading: orgLoading } = useOrgId();
   const { currency: orgCurrency, format: fmtMoney } = useOrgCurrency();
-  // Section tab state removed — only sub-tabs remain
-  const [accountingTab, setAccountingTab] = useState<AccountingSubTab>("invoices");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = (searchParams.get("tab") as AccountingSubTab) || "invoices";
+  const [accountingTab, setAccountingTab] = useState<AccountingSubTab>(initialTab);
+
+  // Sync tab from URL (e.g. when navigating back from proposal editor)
+  useEffect(() => {
+    const t = searchParams.get("tab") as AccountingSubTab | null;
+    if (t && t !== accountingTab) setAccountingTab(t);
+  }, [searchParams]);
 
   // Default to subscribers tab for the SUBSCRIBERS_ORG_ID once orgId loads
   useEffect(() => {
-    if (orgId === SUBSCRIBERS_ORG_ID) {
+    if (orgId === SUBSCRIBERS_ORG_ID && !searchParams.get("tab")) {
       setAccountingTab("subscribers");
     }
   }, [orgId]);
