@@ -136,12 +136,17 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
         client_id: c.id,
       }));
       await supabase.from("trip_clients").insert(rows);
+
+      // Stamp the source proposal with the new event id if applicable
+      if (proposalId) {
+        await supabase.from("proposals" as any).update({ converted_event_id: trip.id }).eq("id", proposalId);
+      }
     }
 
     setSaving(false);
     resetForm();
     onOpenChange(false);
-    onCreated();
+    onCreated(trip?.id);
   };
 
   const toggleClient = (client: Client) => {
