@@ -5,8 +5,10 @@ import { useOrgCurrency } from "@/hooks/useOrgCurrency";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import { Loader2, Plus, Trash2, Send, ArrowLeft, ExternalLink, Copy, ArrowRight, Calendar } from "lucide-react";
+import {
+  Loader2, Plus, Trash2, Send, ArrowLeft, ExternalLink, Copy, ArrowRight,
+  Calendar, FileSignature, Sparkles, GripVertical, User2, Package, ScrollText,
+} from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +25,15 @@ interface LineItem {
 }
 
 interface ContactOpt { id: string; first_name: string; last_name: string; email: string | null }
+
+const STATUS_STYLES: Record<string, string> = {
+  draft: "bg-muted text-muted-foreground",
+  sent: "bg-blue-50 text-blue-700 ring-1 ring-blue-200",
+  viewed: "bg-purple-50 text-purple-700 ring-1 ring-purple-200",
+  approved: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
+  declined: "bg-rose-50 text-rose-700 ring-1 ring-rose-200",
+  expired: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
+};
 
 const AdminProposalEditor = () => {
   const { proposalId } = useParams<{ proposalId: string }>();
@@ -80,7 +91,11 @@ const AdminProposalEditor = () => {
   }, [proposalId]);
 
   const subtotal = useMemo(
-    () => items.filter(i => !i.is_optional || i.client_accepted).reduce((s, i) => s + i.quantity * i.unit_price, 0),
+    () => items.filter(i => !i.is_optional).reduce((s, i) => s + i.quantity * i.unit_price, 0),
+    [items]
+  );
+  const optionalTotal = useMemo(
+    () => items.filter(i => i.is_optional).reduce((s, i) => s + i.quantity * i.unit_price, 0),
     [items]
   );
   const taxAmt = useMemo(() => subtotal * (form.tax_rate / 100), [subtotal, form.tax_rate]);
@@ -123,7 +138,6 @@ const AdminProposalEditor = () => {
 
     if (error) { toast.error(error.message); setSaving(false); return; }
 
-    // Resync line items: delete removed, upsert remaining
     const { data: existing } = await supabase.from("proposal_line_items" as any).select("id").eq("proposal_id", proposalId);
     const existingIds = ((existing as any) || []).map((r: any) => r.id);
     const keptIds = items.filter(i => i.id).map(i => i.id);
@@ -160,7 +174,6 @@ const AdminProposalEditor = () => {
       const { error } = await supabase.functions.invoke("send-proposal", { body: { proposal_id: proposalId } });
       if (error) throw error;
       toast.success("Proposal sent to contact");
-      // refresh status
       const { data } = await supabase.from("proposals" as any).select("status, sent_at, public_token").eq("id", proposalId).single();
       setForm(prev => ({ ...prev, status: (data as any).status, public_token: (data as any).public_token }));
     } catch (e: any) {
@@ -187,134 +200,246 @@ const AdminProposalEditor = () => {
   const locked = form.status === "approved" || form.status === "declined";
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6">
-      <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
-        <button onClick={() => navigate("/admin/payments")} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="w-4 h-4" /> Back to Accounting
-        </button>
+    <div className="min-h-[calc(100vh-65px)]">
+      {/* Sticky header bar */}
+      <div className="sticky top-[65px] z-10 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 py-3 bg-background/95 backdrop-blur border-b border-border/60 flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-3 min-w-0">
+          <button onClick={() => navigate("/admin/payments?tab=proposals")} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground shrink-0">
+            <ArrowLeft className="w-4 h-4" /> Proposals
+          </button>
+          <div className="h-5 w-px bg-border" />
+          <div className="flex items-center gap-2 min-w-0">
+            <FileSignature className="w-4 h-4 text-muted-foreground shrink-0" />
+            <p className="text-sm font-medium truncate">{form.title || "Untitled Proposal"}</p>
+            <span className={cn("text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full shrink-0", STATUS_STYLES[form.status] || STATUS_STYLES.draft)}>
+              {form.status}
+            </span>
+          </div>
+        </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <span className={cn("text-[10px] uppercase tracking-wider font-semibold px-2 py-1 rounded-full",
-            form.status === "approved" ? "bg-green-100 text-green-700" :
-            form.status === "declined" ? "bg-red-100 text-red-700" :
-            form.status === "sent" || form.status === "viewed" ? "bg-blue-100 text-blue-700" :
-            "bg-muted text-muted-foreground"
-          )}>{form.status}</span>
           {form.public_token && form.status !== "draft" && (
             <>
-              <Button size="sm" variant="outline" onClick={copyLink} className="gap-1"><Copy className="w-3.5 h-3.5" /> Copy link</Button>
+              <Button size="sm" variant="ghost" onClick={copyLink} className="gap-1.5 h-8"><Copy className="w-3.5 h-3.5" /> Copy link</Button>
               <a href={`/p/${form.public_token}`} target="_blank" rel="noreferrer">
-                <Button size="sm" variant="outline" className="gap-1"><ExternalLink className="w-3.5 h-3.5" /> Preview</Button>
+                <Button size="sm" variant="ghost" className="gap-1.5 h-8"><ExternalLink className="w-3.5 h-3.5" /> Preview</Button>
               </a>
+              <div className="h-5 w-px bg-border" />
             </>
           )}
-          <Button size="sm" variant="outline" onClick={save} disabled={saving || locked}>
-            {saving && <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />} Save Draft
+          <Button size="sm" variant="outline" onClick={save} disabled={saving || locked} className="h-8">
+            {saving && <Loader2 className="w-3.5 h-3.5 animate-spin mr-1" />} Save
           </Button>
-          <Button size="sm" onClick={sendToContact} disabled={sending || !form.contact_id || locked} className="gap-1">
+          <Button size="sm" onClick={sendToContact} disabled={sending || !form.contact_id || locked} className="gap-1.5 h-8">
             {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
             {form.status === "draft" ? "Send to Contact" : "Resend"}
           </Button>
           {form.status === "approved" && !form.converted_event_id && (
-            <Button size="sm" onClick={convertToEvent} className="gap-1 bg-green-600 hover:bg-green-700 text-white">
+            <Button size="sm" onClick={convertToEvent} className="gap-1.5 h-8 bg-emerald-600 hover:bg-emerald-700 text-white">
               <ArrowRight className="w-3.5 h-3.5" /> Create Event
             </Button>
           )}
           {form.converted_event_id && (
             <Link to={`/admin/events/${form.converted_event_id}`}>
-              <Button size="sm" variant="outline" className="gap-1">View Event</Button>
+              <Button size="sm" variant="outline" className="gap-1.5 h-8">View Event</Button>
             </Link>
           )}
         </div>
       </div>
 
-      <div className="space-y-5">
-        <section className="bg-background border border-border rounded-md p-5 space-y-4">
-          <Input
-            placeholder="Proposal title"
-            value={form.title}
-            onChange={e => setForm({ ...form, title: e.target.value })}
-            className="text-lg font-medium"
-            style={{ fontSize: 18 }}
-            disabled={locked}
-          />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Contact *</label>
-              <select
-                value={form.contact_id}
-                onChange={e => setForm({ ...form, contact_id: e.target.value })}
-                disabled={locked}
-                className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
-              >
-                <option value="">— Select contact —</option>
-                {contacts.map(c => <option key={c.id} value={c.id}>{c.first_name} {c.last_name}{c.email ? ` · ${c.email}` : ""}</option>)}
-              </select>
+      <div className="max-w-7xl mx-auto py-6 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
+        {/* Main column */}
+        <div className="space-y-5 min-w-0">
+          {/* Title + meta */}
+          <section className="bg-card border border-border/70 rounded-xl p-6 shadow-sm">
+            <Input
+              placeholder="Proposal title (shown to client)"
+              value={form.title}
+              onChange={e => setForm({ ...form, title: e.target.value })}
+              className="text-xl font-semibold border-0 px-0 focus-visible:ring-0 shadow-none h-auto py-1 mb-4"
+              style={{ fontSize: 22 }}
+              disabled={locked}
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold mb-1.5 flex items-center gap-1.5"><User2 className="w-3 h-3" /> Recipient</label>
+                <select
+                  value={form.contact_id}
+                  onChange={e => setForm({ ...form, contact_id: e.target.value })}
+                  disabled={locked}
+                  className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+                >
+                  <option value="">— Select contact —</option>
+                  {contacts.map(c => <option key={c.id} value={c.id}>{c.first_name} {c.last_name}{c.email ? ` · ${c.email}` : ""}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold mb-1.5 flex items-center gap-1.5"><Calendar className="w-3 h-3" /> Valid until</label>
+                <Input type="date" value={form.expires_at} onChange={e => setForm({ ...form, expires_at: e.target.value })} disabled={locked} />
+              </div>
             </div>
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block flex items-center gap-1"><Calendar className="w-3 h-3" /> Expires</label>
-              <Input type="date" value={form.expires_at} onChange={e => setForm({ ...form, expires_at: e.target.value })} disabled={locked} />
-            </div>
-          </div>
-        </section>
+          </section>
 
-        <section className="bg-background border border-border rounded-md p-5">
-          <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2 block">Cover Note</label>
-          <Textarea
-            value={form.cover_note}
-            onChange={e => setForm({ ...form, cover_note: e.target.value })}
-            placeholder="Hi! Here's a custom proposal we put together for you…"
-            rows={4}
-            disabled={locked}
-          />
-        </section>
+          {/* Cover note */}
+          <section className="bg-card border border-border/70 rounded-xl p-6 shadow-sm">
+            <h3 className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold mb-2.5 flex items-center gap-1.5">
+              <ScrollText className="w-3 h-3" /> Cover Note
+            </h3>
+            <Textarea
+              value={form.cover_note}
+              onChange={e => setForm({ ...form, cover_note: e.target.value })}
+              placeholder="Hi! Here's a custom proposal we've put together for you…"
+              rows={4}
+              disabled={locked}
+              className="resize-none"
+            />
+          </section>
 
-        <section className="bg-background border border-border rounded-md p-5">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Line Items</h3>
-            <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => addItem(false)} disabled={locked} className="gap-1"><Plus className="w-3.5 h-3.5" /> Item</Button>
-              <Button size="sm" variant="outline" onClick={() => addItem(true)} disabled={locked} className="gap-1"><Plus className="w-3.5 h-3.5" /> Optional add-on</Button>
+          {/* Line items */}
+          <section className="bg-card border border-border/70 rounded-xl shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-border/60 flex items-center justify-between gap-2 flex-wrap">
+              <h3 className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1.5">
+                <Package className="w-3 h-3" /> Package & Add-ons
+              </h3>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => addItem(false)} disabled={locked} className="gap-1 h-8"><Plus className="w-3.5 h-3.5" /> Line item</Button>
+                <Button size="sm" variant="outline" onClick={() => addItem(true)} disabled={locked} className="gap-1 h-8 border-amber-200 text-amber-800 hover:bg-amber-50">
+                  <Sparkles className="w-3.5 h-3.5" /> Optional add-on
+                </Button>
+              </div>
             </div>
-          </div>
-          {items.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">No items yet. Add line items or upsell add-ons.</p>
-          ) : (
-            <div className="space-y-2">
-              {items.map((it, idx) => (
-                <div key={it.id || idx} className={cn("grid grid-cols-12 gap-2 items-center p-2 rounded-md border", it.is_optional ? "bg-amber-50/30 border-amber-200" : "border-border")}>
-                  <Input className="col-span-6" placeholder="Description" value={it.description} onChange={e => updateItem(idx, { description: e.target.value })} disabled={locked} />
-                  <Input className="col-span-1" type="number" min="0" step="1" value={it.quantity} onChange={e => updateItem(idx, { quantity: Number(e.target.value) })} disabled={locked} />
-                  <Input className="col-span-2" type="number" min="0" step="0.01" value={it.unit_price} onChange={e => updateItem(idx, { unit_price: Number(e.target.value) })} disabled={locked} />
-                  <div className="col-span-2 text-right text-sm font-medium">{fmt(it.quantity * it.unit_price, { showCode: false })}</div>
-                  <button onClick={() => removeItem(idx)} disabled={locked} className="col-span-1 justify-self-end text-muted-foreground hover:text-destructive disabled:opacity-30">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                  {it.is_optional && (
-                    <div className="col-span-12 text-[10px] uppercase tracking-wider text-amber-700 font-semibold">Optional add-on · Client can toggle on/off</div>
-                  )}
+
+            <div className="px-6 py-4">
+              {items.length === 0 ? (
+                <div className="text-center py-10 border-2 border-dashed border-border/60 rounded-lg">
+                  <Package className="w-7 h-7 text-muted-foreground/40 mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">Add the services and products included in this proposal.</p>
                 </div>
-              ))}
+              ) : (
+                <>
+                  {/* Column headers */}
+                  <div className="hidden sm:grid grid-cols-12 gap-2 px-2 pb-1.5 text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
+                    <div className="col-span-6">Description</div>
+                    <div className="col-span-1 text-center">Qty</div>
+                    <div className="col-span-2 text-right">Price</div>
+                    <div className="col-span-2 text-right">Amount</div>
+                  </div>
+                  <div className="space-y-1.5">
+                    {items.map((it, idx) => (
+                      <div
+                        key={it.id || idx}
+                        className={cn(
+                          "group grid grid-cols-12 gap-2 items-center p-2 rounded-lg border transition-colors",
+                          it.is_optional
+                            ? "bg-amber-50/40 border-amber-200/70"
+                            : "bg-background border-border/60 hover:border-border"
+                        )}
+                      >
+                        <div className="col-span-12 sm:col-span-6 flex items-center gap-1.5 min-w-0">
+                          <GripVertical className="w-3.5 h-3.5 text-muted-foreground/30 shrink-0 hidden sm:block" />
+                          <Input
+                            placeholder={it.is_optional ? "Optional add-on (client can toggle)" : "Service or product"}
+                            value={it.description}
+                            onChange={e => updateItem(idx, { description: e.target.value })}
+                            disabled={locked}
+                            className="border-0 shadow-none focus-visible:ring-1 h-9 px-2 bg-transparent"
+                          />
+                        </div>
+                        <Input
+                          className="col-span-3 sm:col-span-1 text-center h-9"
+                          type="number" min="0" step="1"
+                          value={it.quantity}
+                          onChange={e => updateItem(idx, { quantity: Number(e.target.value) })}
+                          disabled={locked}
+                        />
+                        <Input
+                          className="col-span-4 sm:col-span-2 text-right h-9 tabular-nums"
+                          type="number" min="0" step="0.01"
+                          value={it.unit_price}
+                          onChange={e => updateItem(idx, { unit_price: Number(e.target.value) })}
+                          disabled={locked}
+                        />
+                        <div className="col-span-4 sm:col-span-2 text-right text-sm font-semibold tabular-nums pr-1">
+                          {fmt(it.quantity * it.unit_price, { showCode: false })}
+                        </div>
+                        <button
+                          onClick={() => removeItem(idx)}
+                          disabled={locked}
+                          className="col-span-1 justify-self-end text-muted-foreground/40 hover:text-destructive disabled:opacity-30 transition-colors"
+                          aria-label="Remove line"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                        {it.is_optional && (
+                          <div className="col-span-12 px-2 text-[10px] uppercase tracking-wider text-amber-700 font-semibold inline-flex items-center gap-1">
+                            <Sparkles className="w-2.5 h-2.5" /> Optional · Client can toggle on/off
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
-          )}
+          </section>
 
-          <div className="border-t border-border mt-4 pt-4 space-y-1 text-sm max-w-xs ml-auto">
-            <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span>{fmt(subtotal, { showCode: false })}</span></div>
-            <div className="flex justify-between items-center">
-              <span className="text-muted-foreground flex items-center gap-2">Tax
-                <Input type="number" className="h-7 w-16 text-xs" value={form.tax_rate} onChange={e => setForm({ ...form, tax_rate: Number(e.target.value) })} disabled={locked} />%
-              </span>
-              <span>{fmt(taxAmt, { showCode: false })}</span>
+          {/* Terms */}
+          <section className="bg-card border border-border/70 rounded-xl p-6 shadow-sm">
+            <h3 className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold mb-2.5">Terms &amp; Conditions</h3>
+            <Textarea
+              value={form.terms}
+              onChange={e => setForm({ ...form, terms: e.target.value })}
+              placeholder="Payment terms, cancellation policy, etc."
+              rows={4}
+              disabled={locked}
+              className="resize-none"
+            />
+          </section>
+        </div>
+
+        {/* Sticky summary sidebar */}
+        <aside className="lg:sticky lg:top-[133px] h-fit space-y-4">
+          <div className="bg-card border border-border/70 rounded-xl shadow-sm overflow-hidden">
+            <div className="px-5 py-3 border-b border-border/60 bg-muted/30">
+              <h3 className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Summary</h3>
             </div>
-            <div className="flex justify-between font-bold text-base pt-1 border-t border-border">
-              <span>Total</span><span>{fmt(total)}</span>
+            <div className="p-5 space-y-2 text-sm">
+              <div className="flex justify-between text-muted-foreground">
+                <span>Subtotal</span><span className="tabular-nums text-foreground">{fmt(subtotal, { showCode: false })}</span>
+              </div>
+              <div className="flex justify-between items-center text-muted-foreground">
+                <span className="flex items-center gap-2">Tax
+                  <Input
+                    type="number"
+                    className="h-7 w-14 text-xs px-1.5 text-center"
+                    value={form.tax_rate}
+                    onChange={e => setForm({ ...form, tax_rate: Number(e.target.value) })}
+                    disabled={locked}
+                  />%
+                </span>
+                <span className="tabular-nums text-foreground">{fmt(taxAmt, { showCode: false })}</span>
+              </div>
+              <div className="flex justify-between items-baseline pt-3 mt-1 border-t border-border/60">
+                <span className="text-sm font-semibold">Total</span>
+                <span className="text-xl font-semibold tabular-nums">{fmt(total)}</span>
+              </div>
+              {optionalTotal > 0 && (
+                <p className="text-[11px] text-amber-700 pt-2 flex items-start gap-1.5">
+                  <Sparkles className="w-3 h-3 mt-0.5 shrink-0" />
+                  + up to {fmt(optionalTotal, { showCode: false })} in optional add-ons
+                </p>
+              )}
             </div>
           </div>
-        </section>
 
-        <section className="bg-background border border-border rounded-md p-5">
-          <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-2 block">Terms</label>
-          <Textarea value={form.terms} onChange={e => setForm({ ...form, terms: e.target.value })} placeholder="Payment terms, cancellation policy, etc." rows={4} disabled={locked} />
-        </section>
+          {/* Tips card */}
+          <div className="bg-gradient-to-br from-muted/40 to-background border border-border/60 rounded-xl p-4 text-xs text-muted-foreground space-y-1.5">
+            <p className="font-semibold text-foreground text-[13px]">Workflow</p>
+            <p>1. Draft your proposal with line items.</p>
+            <p>2. Send to contact via email + public link.</p>
+            <p>3. Client approves & signs digitally.</p>
+            <p>4. Convert into an event in one click.</p>
+          </div>
+        </aside>
       </div>
     </div>
   );
