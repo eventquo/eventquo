@@ -26,10 +26,12 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   clientId?: string;
   initialDate?: string;
-  onCreated: () => void;
+  initialName?: string;
+  proposalId?: string;
+  onCreated: (tripId?: string) => void;
 }
 
-const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }: Props) => {
+const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName, proposalId, onCreated }: Props) => {
   const { orgId } = useOrgId();
   const { isAtCap, activeCount, cap } = useProjectCap();
   const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "" });
@@ -76,7 +78,10 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
     if (open && initialDate) {
       setForm(prev => ({ ...prev, start_date: initialDate }));
     }
-  }, [open, initialDate]);
+    if (open && initialName) {
+      setForm(prev => ({ ...prev, name: initialName }));
+    }
+  }, [open, initialDate, initialName]);
 
   const resetForm = () => {
     setForm({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "" });
@@ -131,12 +136,17 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, onCreated }:
         client_id: c.id,
       }));
       await supabase.from("trip_clients").insert(rows);
+
+      // Stamp the source proposal with the new event id if applicable
+      if (proposalId) {
+        await supabase.from("proposals" as any).update({ converted_event_id: trip.id }).eq("id", proposalId);
+      }
     }
 
     setSaving(false);
     resetForm();
     onOpenChange(false);
-    onCreated();
+    onCreated(trip?.id);
   };
 
   const toggleClient = (client: Client) => {

@@ -8,11 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2, Pencil, Clock, ArrowDownRight, Receipt, BarChart3, Users, Calculator } from "lucide-react";
+import { Trash2, Plus, Loader2, DollarSign, CreditCard, Check, CheckCircle2, Pencil, Clock, ArrowDownRight, Receipt, BarChart3, Users, Calculator, FileSignature } from "lucide-react";
 import ExpensesTab from "@/components/admin/ExpensesTab";
 import AccountingReports from "@/components/admin/AccountingReports";
 import WriteOffsTab from "@/components/admin/WriteOffsTab";
 import StripeSubscribersTab from "@/components/admin/StripeSubscribersTab";
+import AdminProposals from "@/pages/admin/AdminProposals";
 import { toast } from "sonner";
 import AddTripDialog from "@/components/admin/AddTripDialog";
 import { cn } from "@/lib/utils";
@@ -54,7 +55,7 @@ interface InvoiceLineItem {
   is_active: boolean;
 }
 
-type AccountingSubTab = "invoices" | "expenses" | "writeoffs" | "reports" | "subscribers";
+type AccountingSubTab = "invoices" | "proposals" | "expenses" | "writeoffs" | "reports" | "subscribers";
 
 // Restricted: Stripe subscribers tab only visible to the EventQuo CRM org (swequity10@gmail.com)
 const SUBSCRIBERS_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
@@ -379,6 +380,7 @@ const AdminPayments = () => {
             {([
               { key: "subscribers" as const, label: "Subscribers", icon: Users, show: orgId === SUBSCRIBERS_ORG_ID },
               { key: "invoices" as const, label: "Invoices", icon: CreditCard, show: true },
+              { key: "proposals" as const, label: "Proposals", icon: FileSignature, show: true },
               { key: "expenses" as const, label: "Expenses", icon: Receipt, show: true },
               { key: "writeoffs" as const, label: "Write-Offs", icon: Calculator, show: true },
               { key: "reports" as const, label: "Reports", icon: BarChart3, show: true },
@@ -423,6 +425,9 @@ const AdminPayments = () => {
 
       {/* Reports Tab */}
       {accountingTab === "reports" && <AccountingReports />}
+
+      {/* Proposals Tab */}
+      {accountingTab === "proposals" && <AdminProposals />}
 
       {/* Subscribers Tab — gated to swequity10 org */}
       {accountingTab === "subscribers" && orgId === SUBSCRIBERS_ORG_ID && <StripeSubscribersTab />}

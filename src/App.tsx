@@ -64,6 +64,8 @@ const AdminForms = lazy(() => import("./pages/admin/AdminForms"));
 const AdminFormDetail = lazy(() => import("./pages/admin/AdminFormDetail"));
 const AdminVendorDetail = lazy(() => import("./pages/admin/AdminVendorDetail"));
 const AdminPayments = lazy(() => import("./pages/admin/AdminPayments"));
+const AdminProposalEditor = lazy(() => import("./pages/admin/AdminProposalEditor"));
+const PublicProposal = lazy(() => import("./pages/PublicProposal"));
 const AdminConversations = lazy(() => import("./pages/admin/AdminConversations"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const AdminProfile = lazy(() => import("./pages/admin/AdminProfile"));
@@ -228,6 +230,7 @@ const App = () => (
                 <Route path={ROUTES.blog} element={<Blog />} />
                 <Route path="/blog/:slug" element={<BlogPost />} />
                 <Route path="/tv" element={<TVDashboard />} />
+                <Route path="/p/:token" element={<PublicProposal />} />
 
                 {/* Legacy redirects */}
                 {Object.keys(REDIRECTS).map((oldPath) => (
@@ -301,6 +304,7 @@ const App = () => (
                   <Route path="forms" element={<AdminForms />} />
                   <Route path="forms/:formId" element={<AdminFormDetail />} />
                   <Route path="payments" element={<AdminPayments />} />
+                  <Route path="proposals/:proposalId" element={<AdminProposalEditor />} />
                   <Route path="conversations" element={<AdminConversations />} />
                   <Route path="inbox" element={<AdminConversations />} />
                   <Route path="messages" element={<AdminConversations />} />
