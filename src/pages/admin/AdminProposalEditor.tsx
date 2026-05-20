@@ -49,7 +49,6 @@ const AdminProposalEditor = () => {
     title: "",
     contact_id: "" as string | "",
     cover_note: "",
-    terms: "",
     tax_rate: 0,
     expires_at: "" as string | "",
     status: "draft",
@@ -69,7 +68,6 @@ const AdminProposalEditor = () => {
         title: pp.title || "",
         contact_id: pp.contact_id || "",
         cover_note: pp.cover_note || "",
-        terms: pp.terms || "",
         tax_rate: Number(pp.tax_rate || 0),
         expires_at: pp.expires_at ? pp.expires_at.slice(0, 10) : "",
         status: pp.status,
@@ -129,7 +127,6 @@ const AdminProposalEditor = () => {
       title: form.title || "Untitled Proposal",
       contact_id: form.contact_id || null,
       cover_note: form.cover_note,
-      terms: form.terms,
       tax_rate: form.tax_rate,
       expires_at: form.expires_at || null,
       subtotal,
@@ -384,18 +381,6 @@ const AdminProposalEditor = () => {
             </div>
           </section>
 
-          {/* Terms */}
-          <section className="bg-card border border-border/70 rounded-xl p-6 shadow-sm">
-            <h3 className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold mb-2.5">Terms &amp; Conditions</h3>
-            <Textarea
-              value={form.terms}
-              onChange={e => setForm({ ...form, terms: e.target.value })}
-              placeholder="Payment terms, cancellation policy, etc."
-              rows={4}
-              disabled={locked}
-              className="resize-none"
-            />
-          </section>
         </div>
 
         {/* Sticky summary sidebar */}
