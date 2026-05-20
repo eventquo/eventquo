@@ -200,9 +200,9 @@ const AdminProposalEditor = () => {
   const locked = form.status === "approved" || form.status === "declined";
 
   return (
-    <div className="-mx-3 sm:-mx-6 lg:-mx-8 -mt-3 sm:-mt-6 lg:-mt-8">
+    <div>
       {/* Header bar — matches sidebar logo height */}
-      <div className="h-[65px] bg-background border-b border-border/60 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+      <div className="h-[65px] bg-background border border-border/60 rounded-xl px-4 sm:px-5 flex items-center justify-between gap-3 mb-6 max-w-7xl mx-auto">
         <div className="flex items-center gap-3 min-w-0">
           <button onClick={() => navigate("/admin/payments?tab=proposals")} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground shrink-0">
             <ArrowLeft className="w-4 h-4" /> Proposals
