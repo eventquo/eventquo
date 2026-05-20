@@ -8,9 +8,12 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Loader2, Plus, Trash2, Send, ArrowLeft, ExternalLink, Copy, ArrowRight,
   Calendar, FileSignature, Sparkles, GripVertical, User2, Package, ScrollText,
+  Check, ChevronsUpDown,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
 interface LineItem {
   id?: string;
