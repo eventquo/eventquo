@@ -432,4 +432,51 @@ const AdminProposalEditor = () => {
   );
 };
 
+function ContactCombobox({ contacts, value, onChange, disabled }: { contacts: ContactOpt[]; value: string; onChange: (id: string) => void; disabled?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const selected = contacts.find(c => c.id === value);
+  const label = selected ? `${selected.first_name} ${selected.last_name}${selected.email ? ` · ${selected.email}` : ""}` : "— Select contact —";
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          disabled={disabled}
+          className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm flex items-center justify-between gap-2 disabled:opacity-50"
+        >
+          <span className={cn("truncate text-left", !selected && "text-muted-foreground")}>{label}</span>
+          <ChevronsUpDown className="w-4 h-4 opacity-50 shrink-0" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="p-0 w-[--radix-popover-trigger-width]" align="start">
+        <Command
+          filter={(val, search) => {
+            return val.toLowerCase().includes(search.toLowerCase()) ? 1 : 0;
+          }}
+        >
+          <CommandInput placeholder="Search contacts…" />
+          <CommandList>
+            <CommandEmpty>No contacts found.</CommandEmpty>
+            <CommandGroup>
+              {contacts.map(c => {
+                const text = `${c.first_name} ${c.last_name} ${c.email ?? ""}`.trim();
+                return (
+                  <CommandItem
+                    key={c.id}
+                    value={text}
+                    onSelect={() => { onChange(c.id); setOpen(false); }}
+                  >
+                    <Check className={cn("mr-2 h-4 w-4", value === c.id ? "opacity-100" : "opacity-0")} />
+                    <span className="truncate">{c.first_name} {c.last_name}{c.email ? <span className="text-muted-foreground"> · {c.email}</span> : null}</span>
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export default AdminProposalEditor;
