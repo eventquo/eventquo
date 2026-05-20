@@ -148,7 +148,17 @@ const BlogPost = lazy(() => import("./pages/BlogPost"));
 const SuperAdminBlog = lazy(() => import("./pages/super-admin/SuperAdminBlog"));
 const SuperAdminBlogEditor = lazy(() => import("./pages/super-admin/SuperAdminBlogEditor"));
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,           // reuse data across navigations for 1 min
+      gcTime: 5 * 60_000,          // keep cache around for 5 min
+      refetchOnWindowFocus: false, // don't refetch on every tab switch
+      refetchOnMount: false,       // reuse cache when remounting (huge for nav)
+      retry: 1,
+    },
+  },
+});
 
 const PageTracker = () => { usePageTracker(); return null; };
 

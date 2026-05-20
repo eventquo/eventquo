@@ -91,27 +91,38 @@
 </head>
 
   <body style="background-color:#13191A;">
-    <!-- Meta Pixel Code -->
+    <!-- Meta Pixel Code — deferred, skipped on app routes -->
     <script>
-      !function(f,b,e,v,n,t,s)
-      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-      n.queue=[];t=b.createElement(e);t.async=!0;
-      t.src=v;s=b.getElementsByTagName(e)[0];
-      s.parentNode.insertBefore(t,s)}(window, document,'script',
-      'https://connect.facebook.net/en_US/fbevents.js');
-      fbq('init', '193883770999452');
-      fbq('track', 'PageView');
+      (function () {
+        var p = location.pathname;
+        // Don't load tracking on signed-in app surfaces — they're slow to start
+        if (/^\/(admin|client|super-admin|tv|p\/|forms\/|schedule\/|appointment\/|setup|complete-profile|select-org|email-callback|reset-password|unsubscribe|~oauth)/.test(p)) return;
+        var load = function () {
+          if (window.fbq) return;
+          !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+          n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+          if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+          n.queue=[];t=b.createElement(e);t.async=!0;
+          t.src=v;s=b.getElementsByTagName(e)[0];
+          s.parentNode.insertBefore(t,s)}(window,document,'script',
+          'https://connect.facebook.net/en_US/fbevents.js');
+          fbq('init','193883770999452');
+          fbq('track','PageView');
+        };
+        if ('requestIdleCallback' in window) {
+          requestIdleCallback(load, { timeout: 4000 });
+        } else {
+          setTimeout(load, 2500);
+        }
+      })();
     </script>
-    <noscript><img height="1" width="1" style="display:none"
-      src="https://www.facebook.com/tr?id=193883770999452&ev=PageView&noscript=1"/></noscript>
     <!-- End Meta Pixel Code -->
+
 
     <div id="root">
       <!-- Inline splash for fast FCP — replaced when React mounts -->
       <div id="splash" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#13191A;">
-        <img src="/pwa-icon-192.png" alt="EventQuo" width="96" height="96" style="opacity:.9;" fetchpriority="high">
+        <img src="/favicon.png" alt="EventQuo" width="96" height="96" style="opacity:.9;width:96px;height:96px;" fetchpriority="high">
       </div>
       <!-- Static HTML shell for crawlers — hidden from visual users -->
       <div style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);" aria-hidden="true">
