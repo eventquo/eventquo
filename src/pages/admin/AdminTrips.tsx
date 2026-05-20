@@ -117,6 +117,22 @@ const AdminTrips = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [searchParamsRoute, setSearchParamsRoute] = useSearchParams();
+  const [proposalPrefill, setProposalPrefill] = useState<{ id: string; name: string; contactId?: string } | null>(null);
+
+  useEffect(() => {
+    const pid = searchParamsRoute.get("from_proposal");
+    if (!pid) return;
+    (async () => {
+      const { data } = await supabase.from("proposals" as any).select("id, title, contact_id").eq("id", pid).maybeSingle();
+      if (data) {
+        setProposalPrefill({ id: (data as any).id, name: (data as any).title, contactId: (data as any).contact_id });
+        setShowAddDialog(true);
+      }
+      searchParamsRoute.delete("from_proposal");
+      setSearchParamsRoute(searchParamsRoute, { replace: true });
+    })();
+  }, []);
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<FilterValues>({});
   const [typeFilter, setTypeFilter] = useState<string>("all");
