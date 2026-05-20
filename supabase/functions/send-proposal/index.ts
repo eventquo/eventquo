@@ -45,7 +45,7 @@ serve(async (req) => {
     // Send branded email via Resend
     const resendKey = Deno.env.get("RESEND_API_KEY");
     if (resendKey) {
-      const orgName = (p as any).organizations?.name || "Your planner";
+      const orgName = org?.name || "Your planner";
       const html = `
         <div style="font-family: -apple-system, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px;">
           <h2 style="color:#131919;">Hi ${p.clients.first_name},</h2>
