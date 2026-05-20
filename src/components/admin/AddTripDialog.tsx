@@ -78,7 +78,10 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
     if (open && initialDate) {
       setForm(prev => ({ ...prev, start_date: initialDate }));
     }
-  }, [open, initialDate]);
+    if (open && initialName) {
+      setForm(prev => ({ ...prev, name: initialName }));
+    }
+  }, [open, initialDate, initialName]);
 
   const resetForm = () => {
     setForm({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "" });
