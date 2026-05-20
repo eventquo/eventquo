@@ -380,6 +380,7 @@ const AdminPayments = () => {
             {([
               { key: "subscribers" as const, label: "Subscribers", icon: Users, show: orgId === SUBSCRIBERS_ORG_ID },
               { key: "invoices" as const, label: "Invoices", icon: CreditCard, show: true },
+              { key: "proposals" as const, label: "Proposals", icon: FileSignature, show: true },
               { key: "expenses" as const, label: "Expenses", icon: Receipt, show: true },
               { key: "writeoffs" as const, label: "Write-Offs", icon: Calculator, show: true },
               { key: "reports" as const, label: "Reports", icon: BarChart3, show: true },
