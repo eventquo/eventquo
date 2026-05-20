@@ -200,9 +200,9 @@ const AdminProposalEditor = () => {
   const locked = form.status === "approved" || form.status === "declined";
 
   return (
-    <div className="min-h-[calc(100vh-65px)]">
-      {/* Sticky header bar */}
-      <div className="sticky top-[65px] z-10 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 py-3 bg-background/95 backdrop-blur border-b border-border/60 flex items-center justify-between gap-3 flex-wrap">
+    <div className="max-w-7xl mx-auto">
+      {/* Header bar */}
+      <div className="flex items-center justify-between gap-3 flex-wrap mb-5">
         <div className="flex items-center gap-3 min-w-0">
           <button onClick={() => navigate("/admin/payments?tab=proposals")} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground shrink-0">
             <ArrowLeft className="w-4 h-4" /> Proposals
@@ -246,7 +246,7 @@ const AdminProposalEditor = () => {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto py-6 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
         {/* Main column */}
         <div className="space-y-5 min-w-0">
           {/* Title + meta */}
