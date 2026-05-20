@@ -1,0 +1,1 @@
+UPDATE public.organizations SET currency = CASE tax_country WHEN 'US' THEN 'USD' WHEN 'CA' THEN 'CAD' WHEN 'AU' THEN 'AUD' WHEN 'AE' THEN 'AED' ELSE COALESCE(currency,'USD') END WHERE tax_country IS NOT NULL AND currency IS DISTINCT FROM (CASE tax_country WHEN 'US' THEN 'USD' WHEN 'CA' THEN 'CAD' WHEN 'AU' THEN 'AUD' WHEN 'AE' THEN 'AED' END);
