@@ -246,7 +246,7 @@ const AdminProposalEditor = () => {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-8 pb-10 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
+      <div className="max-w-7xl mx-auto pb-10 grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
 
         {/* Main column */}
         <div className="space-y-5 min-w-0">
