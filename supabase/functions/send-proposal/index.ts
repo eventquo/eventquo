@@ -20,19 +20,16 @@ serve(async (req) => {
       { auth: { persistSession: false } }
     );
 
-    // Verify caller via getClaims (compatible with new signing keys)
+    // Verify caller
     const authHeader = req.headers.get("Authorization");
     console.log("[send-proposal] hasAuth:", !!authHeader, "len:", authHeader?.length);
     if (!authHeader?.startsWith("Bearer ")) throw new Error("Unauthorized: missing bearer");
     const token = authHeader.replace("Bearer ", "");
-    const anonClient = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } }
-    );
-    const { data: claims, error: claimsErr } = await anonClient.auth.getClaims(token);
-    console.log("[send-proposal] claims sub:", claims?.claims?.sub, "err:", claimsErr?.message);
-    if (!claims?.claims?.sub) throw new Error("Unauthorized: no claims");
+    const { data: userData, error: userErr } = await admin.auth.getUser(token);
+    console.log("[send-proposal] user:", userData?.user?.id, "err:", userErr?.message);
+    if (!userData?.user?.id) throw new Error("Unauthorized: " + (userErr?.message || "no user"));
+
+
 
 
     const { data: p } = await admin.from("proposals").select("*, clients:contact_id(first_name, last_name, email), organizations:org_id(name, brand_color)").eq("id", proposal_id).single();
