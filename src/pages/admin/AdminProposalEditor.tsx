@@ -264,15 +264,12 @@ const AdminProposalEditor = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold mb-1.5 flex items-center gap-1.5"><User2 className="w-3 h-3" /> Recipient</label>
-                <select
+                <ContactCombobox
+                  contacts={contacts}
                   value={form.contact_id}
-                  onChange={e => setForm({ ...form, contact_id: e.target.value })}
+                  onChange={(id) => setForm({ ...form, contact_id: id })}
                   disabled={locked}
-                  className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
-                >
-                  <option value="">— Select contact —</option>
-                  {contacts.map(c => <option key={c.id} value={c.id}>{c.first_name} {c.last_name}{c.email ? ` · ${c.email}` : ""}</option>)}
-                </select>
+                />
               </div>
               <div>
                 <label className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold mb-1.5 flex items-center gap-1.5"><Calendar className="w-3 h-3" /> Valid until</label>
