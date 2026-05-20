@@ -54,7 +54,7 @@ interface InvoiceLineItem {
   is_active: boolean;
 }
 
-type AccountingSubTab = "invoices" | "expenses" | "writeoffs" | "reports" | "subscribers";
+type AccountingSubTab = "invoices" | "proposals" | "expenses" | "writeoffs" | "reports" | "subscribers";
 
 // Restricted: Stripe subscribers tab only visible to the EventQuo CRM org (swequity10@gmail.com)
 const SUBSCRIBERS_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
