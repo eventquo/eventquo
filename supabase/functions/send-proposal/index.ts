@@ -19,10 +19,15 @@ serve(async (req) => {
       { auth: { persistSession: false } }
     );
 
-    // Verify caller
-    const auth = req.headers.get("Authorization");
-    if (!auth) throw new Error("Unauthorized");
-    const { data: u } = await admin.auth.getUser(auth.replace("Bearer ", ""));
+    // Verify caller via user-context client (uses anon key + caller JWT)
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) throw new Error("Unauthorized");
+    const userClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+      { global: { headers: { Authorization: authHeader } }, auth: { persistSession: false } }
+    );
+    const { data: u } = await userClient.auth.getUser();
     if (!u.user) throw new Error("Unauthorized");
 
     const { data: p } = await admin.from("proposals").select("*, clients:contact_id(first_name, last_name, email), organizations:org_id(name, brand_color)").eq("id", proposal_id).single();
