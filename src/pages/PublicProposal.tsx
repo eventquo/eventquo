@@ -282,39 +282,39 @@ const PublicProposal = () => {
 
         {/* Decision */}
         {locked ? (
-          <section className={`rounded-xl p-7 text-center border ${
+          <section className={`rounded-2xl p-8 text-center border ${
             proposal.status === "approved"
-              ? "bg-emerald-50/60 border-emerald-200"
+              ? "bg-emerald-50/70 border-emerald-200"
               : proposal.status === "declined"
-              ? "bg-rose-50/60 border-rose-200"
-              : "bg-muted border-border"
+              ? "bg-rose-50/70 border-rose-200"
+              : "bg-slate-50 border-slate-200"
           }`}>
             {proposal.status === "approved" ? (
               <>
                 <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
-                <p className="font-semibold text-foreground">Approved by {proposal.approved_by_name || "client"}</p>
-                <p className="text-xs text-muted-foreground mt-1">We'll be in touch with next steps shortly.</p>
+                <p className="font-semibold text-slate-900">Approved by {proposal.approved_by_name || "client"}</p>
+                <p className="text-xs text-slate-500 mt-1">We'll be in touch with next steps shortly.</p>
               </>
             ) : proposal.status === "declined" ? (
               <>
                 <XCircle className="w-10 h-10 text-rose-500 mx-auto mb-2" />
-                <p className="font-semibold text-foreground">Response received</p>
-                <p className="text-xs text-muted-foreground mt-1">Thank you for letting us know.</p>
+                <p className="font-semibold text-slate-900">Response received</p>
+                <p className="text-xs text-slate-500 mt-1">Thank you for letting us know.</p>
               </>
             ) : (
-              <p className="text-muted-foreground">This proposal has expired.</p>
+              <p className="text-slate-500">This proposal has expired.</p>
             )}
           </section>
         ) : !decision ? (
-          <section className="bg-background border border-border/70 rounded-xl p-6 sm:p-7 shadow-sm">
-            <h3 className="text-base font-semibold mb-1 text-foreground">Ready to move forward?</h3>
-            <p className="text-sm text-muted-foreground mb-4">
+          <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
+            <h3 className="text-base font-semibold mb-1 text-slate-900">Ready to move forward?</h3>
+            <p className="text-sm text-slate-500 mb-5">
               Approving signs this proposal digitally and locks in your selections.
             </p>
             <div className="flex gap-3 flex-col sm:flex-row">
               <Button
                 onClick={() => setDecision("approve")}
-                className="flex-1 gap-2 text-white h-11 font-semibold tracking-tight"
+                className="flex-1 gap-2 text-white h-12 font-semibold tracking-tight rounded-xl"
                 style={{ background: brand }}
               >
                 <CheckCircle2 className="w-4 h-4" /> Approve &amp; Sign
@@ -322,25 +322,25 @@ const PublicProposal = () => {
               <Button
                 onClick={() => setDecision("decline")}
                 variant="outline"
-                className="flex-1 gap-2 h-11"
+                className="flex-1 gap-2 h-12 rounded-xl border-slate-200"
               >
                 <XCircle className="w-4 h-4" /> Decline
               </Button>
             </div>
           </section>
         ) : (
-          <section className="bg-background border-2 rounded-xl p-6 sm:p-7 shadow-sm space-y-4" style={{ borderColor: decision === "approve" ? brand : undefined }}>
+          <section className="bg-white border-2 rounded-2xl p-6 sm:p-8 space-y-4" style={{ borderColor: decision === "approve" ? brand : "#e2e8f0" }}>
             <div>
-              <h3 className="text-base font-semibold text-foreground">
+              <h3 className="text-base font-semibold text-slate-900">
                 {decision === "approve" ? "Approve & sign this proposal" : "Decline this proposal"}
               </h3>
               {decision === "approve" && (
-                <p className="text-xs text-muted-foreground mt-1">By typing your full name you electronically sign and accept this proposal.</p>
+                <p className="text-xs text-slate-500 mt-1">By typing your full name you electronically sign and accept this proposal.</p>
               )}
             </div>
             {decision === "approve" && (
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Your full name</label>
+                <label className="text-xs font-medium text-slate-500 mb-1.5 block">Your full name</label>
                 <Input
                   placeholder="e.g. Jane Doe"
                   value={name}
@@ -351,7 +351,7 @@ const PublicProposal = () => {
               </div>
             )}
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1.5 block">
+              <label className="text-xs font-medium text-slate-500 mb-1.5 block">
                 {decision === "approve" ? "Comments (optional)" : "Reason (optional)"}
               </label>
               <Textarea
@@ -380,8 +380,8 @@ const PublicProposal = () => {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border/60 bg-background mt-12">
-        <div className="max-w-3xl mx-auto px-5 sm:px-8 py-7">
+      <footer className="border-t border-slate-200 bg-white mt-16">
+        <div className="max-w-3xl mx-auto px-5 sm:px-8 py-8">
           <div className="flex items-start justify-between gap-6 flex-wrap">
             <div className="flex items-center gap-3">
               {(org?.monogram_url || org?.logo_url) && (
@@ -391,24 +391,24 @@ const PublicProposal = () => {
                   className="h-8 w-auto object-contain opacity-80"
                 />
               )}
-              <div className="text-xs text-muted-foreground leading-relaxed">
-                <p className="font-medium text-foreground">{org?.name}</p>
+              <div className="text-xs text-slate-500 leading-relaxed">
+                <p className="font-medium text-slate-900">{org?.name}</p>
                 {org?.mailing_address && <p>{org.mailing_address}</p>}
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
               {org?.contact_email && (
-                <a href={`mailto:${org.contact_email}`} className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors">
+                <a href={`mailto:${org.contact_email}`} className="inline-flex items-center gap-1.5 hover:text-slate-900 transition-colors">
                   <Mail className="w-3.5 h-3.5" /> {org.contact_email}
                 </a>
               )}
               {org?.contact_phone && (
-                <a href={`tel:${org.contact_phone}`} className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors">
+                <a href={`tel:${org.contact_phone}`} className="inline-flex items-center gap-1.5 hover:text-slate-900 transition-colors">
                   <Phone className="w-3.5 h-3.5" /> {org.contact_phone}
                 </a>
               )}
               {org?.social_website && (
-                <a href={org.social_website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors">
+                <a href={org.social_website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-slate-900 transition-colors">
                   <Globe className="w-3.5 h-3.5" /> Website
                 </a>
               )}
@@ -416,7 +416,7 @@ const PublicProposal = () => {
           </div>
         </div>
         {org?.footer_image_url && (
-          <img src={org.footer_image_url} alt="" className="w-full max-h-24 object-cover opacity-90" />
+          <img src={org.footer_image_url} alt="" className="w-full max-h-24 object-cover" />
         )}
       </footer>
     </div>
