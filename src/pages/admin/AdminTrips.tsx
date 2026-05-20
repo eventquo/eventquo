@@ -902,7 +902,15 @@ const AdminTrips = () => {
         return null;
       })}
 
-      <AddTripDialog open={showAddDialog} onOpenChange={(o) => { setShowAddDialog(o); if (!o) setNewEventDate(undefined); }} initialDate={newEventDate} onCreated={fetchAll} />
+      <AddTripDialog
+        open={showAddDialog}
+        onOpenChange={(o) => { setShowAddDialog(o); if (!o) { setNewEventDate(undefined); setProposalPrefill(null); } }}
+        initialDate={newEventDate}
+        initialName={proposalPrefill?.name}
+        clientId={proposalPrefill?.contactId}
+        proposalId={proposalPrefill?.id}
+        onCreated={fetchAll}
+      />
       <FilterSidebar
         open={showFilters}
         onOpenChange={setShowFilters}
