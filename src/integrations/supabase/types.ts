@@ -6238,6 +6238,193 @@ export type Database = {
           },
         ]
       }
+      proposal_activity: {
+        Row: {
+          actor: string | null
+          created_at: string
+          event: string
+          id: string
+          meta: Json
+          proposal_id: string
+        }
+        Insert: {
+          actor?: string | null
+          created_at?: string
+          event: string
+          id?: string
+          meta?: Json
+          proposal_id: string
+        }
+        Update: {
+          actor?: string | null
+          created_at?: string
+          event?: string
+          id?: string
+          meta?: Json
+          proposal_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_activity_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proposal_line_items: {
+        Row: {
+          client_accepted: boolean
+          created_at: string
+          description: string
+          id: string
+          is_optional: boolean
+          proposal_id: string
+          quantity: number
+          sort_order: number
+          source_addon_key: string | null
+          subtotal: number
+          unit_price: number
+        }
+        Insert: {
+          client_accepted?: boolean
+          created_at?: string
+          description?: string
+          id?: string
+          is_optional?: boolean
+          proposal_id: string
+          quantity?: number
+          sort_order?: number
+          source_addon_key?: string | null
+          subtotal?: number
+          unit_price?: number
+        }
+        Update: {
+          client_accepted?: boolean
+          created_at?: string
+          description?: string
+          id?: string
+          is_optional?: boolean
+          proposal_id?: string
+          quantity?: number
+          sort_order?: number
+          source_addon_key?: string | null
+          subtotal?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_line_items_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proposals: {
+        Row: {
+          approved_at: string | null
+          approved_by_ip: string | null
+          approved_by_name: string | null
+          contact_id: string | null
+          converted_event_id: string | null
+          cover_note: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          decline_reason: string | null
+          declined_at: string | null
+          event_type_id: string | null
+          expires_at: string | null
+          id: string
+          org_id: string
+          package_id: string | null
+          public_token: string
+          sent_at: string | null
+          status: string
+          subtotal: number
+          tax_rate: number
+          terms: string | null
+          title: string
+          total: number
+          updated_at: string
+          viewed_at: string | null
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by_ip?: string | null
+          approved_by_name?: string | null
+          contact_id?: string | null
+          converted_event_id?: string | null
+          cover_note?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          decline_reason?: string | null
+          declined_at?: string | null
+          event_type_id?: string | null
+          expires_at?: string | null
+          id?: string
+          org_id: string
+          package_id?: string | null
+          public_token?: string
+          sent_at?: string | null
+          status?: string
+          subtotal?: number
+          tax_rate?: number
+          terms?: string | null
+          title?: string
+          total?: number
+          updated_at?: string
+          viewed_at?: string | null
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by_ip?: string | null
+          approved_by_name?: string | null
+          contact_id?: string | null
+          converted_event_id?: string | null
+          cover_note?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          decline_reason?: string | null
+          declined_at?: string | null
+          event_type_id?: string | null
+          expires_at?: string | null
+          id?: string
+          org_id?: string
+          package_id?: string | null
+          public_token?: string
+          sent_at?: string | null
+          status?: string
+          subtotal?: number
+          tax_rate?: number
+          terms?: string | null
+          title?: string
+          total?: number
+          updated_at?: string
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposals_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proposals_converted_event_id_fkey"
+            columns: ["converted_event_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_subscriptions: {
         Row: {
           auth: string
@@ -9819,6 +10006,7 @@ export type Database = {
           updated_at: string
         }[]
       }
+      get_proposal_by_token: { Args: { _token: string }; Returns: Json }
       get_public_known_issues: {
         Args: never
         Returns: {
@@ -9892,6 +10080,7 @@ export type Database = {
       is_staff: { Args: never; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
       is_vendor: { Args: never; Returns: boolean }
+      mark_proposal_viewed: { Args: { _token: string }; Returns: undefined }
       move_to_dlq: {
         Args: {
           dlq_name: string
@@ -9949,6 +10138,19 @@ export type Database = {
       }
       set_active_org_id: { Args: { _org_id: string }; Returns: undefined }
       staff_has_trip_access: { Args: { p_trip_id: string }; Returns: boolean }
+      submit_proposal_decision: {
+        Args: {
+          _decision: string
+          _name?: string
+          _reason?: string
+          _token: string
+        }
+        Returns: undefined
+      }
+      toggle_proposal_addon: {
+        Args: { _accepted: boolean; _line_item_id: string; _token: string }
+        Returns: undefined
+      }
       user_is_admin_of_org: {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
