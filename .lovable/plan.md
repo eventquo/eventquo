@@ -1,80 +1,93 @@
+# Proposals Feature
 
-## Why the PDFs still look like the default
+Add negotiable, contact-facing **Proposals** as a sibling to Invoices inside Accounting. Proposals live separately from invoices/payments so the Accounting Invoices view stays clean. When approved, an admin manually converts a proposal into a new event (carrying over package, add-ons, and line items).
 
-Two real problems, not one:
+## 1. Where it lives
 
-1. **The designer never drives the layout.** The itinerary generator only reads which *block types* exist in the canvas and uses them as on/off feature flags — the actual rendering still uses the hard‑coded built‑in HTML. The budget generator does respect `flowOrder` but only for the main body; the header, default fallback, and styles are still hard‑coded. Every per‑element prop you set (fonts, colors, padding, columns, table styles, table vs cards vs list, dividers, etc.) is ignored on the itinerary side and partially ignored on the budget side.
-2. **There is no real “publish” concept.** The only thing a design can do today is be `is_default=true` for the org. Client portal, vendor portal, and the admin event view each guess: client/vendor pages never even pass a `designId`, they just call the function and hope the right default is picked. There is no way to say “publish this design as the Client Itinerary” vs “as the Vendor Itinerary.”
+- **Accounting → new "Proposals" tab** (sibling to Invoices). Top-level CTA "+ New Proposal".
+- Accounting Invoices list is untouched; proposals never appear there.
+- Contact detail page → new "Proposals" sub-section listing that contact's proposals (read-only links into the Proposals tab editor).
 
-This plan fixes both.
+## 2. Proposal builder (super intuitive, single page)
 
-## What we’re building
+Layout: left = editor, right = live preview that mirrors what the client sees.
 
-A **theme‑builder model**: each org designs PDF templates, then publishes each saved design to one or more *PDF targets*. Whenever any part of the app generates that PDF, it loads the design currently published to that target and renders it block‑by‑block from the canvas.
+Sections, top-to-bottom:
+1. **Header** — Title, attached **Contact** (searchable picker, required), Event type, Expiry date.
+2. **Cover note** — Rich-text intro / scope of work.
+3. **Package** — Pick from existing **Pre-built packages** (reuses Package & Add-on Builder). Auto-fills line items; fully editable after insertion.
+4. **Line items** — qty, description, unit price, tax. Subtotal / tax / total auto-computed using org currency (`useOrgCurrency`).
+5. **Optional add-ons** — Toggleable upsell rows the client can check on/off; total updates live in their view.
+6. **Terms** — Rich-text.
+7. **Footer actions** — Save Draft · Preview · **Send to Contact** (generates public link + emails it).
 
-### PDF targets (first pass)
+Statuses: `draft → sent → viewed → approved | declined | expired`.
 
-- `itinerary_admin` — Admin event view → full itinerary download
-- `itinerary_client` — Client portal → trip PDF
-- `itinerary_vendor` — Vendor portal + admin “vendor PDF” → filtered itinerary
-- `budget_report` — Admin budget report sheet
+## 3. Client-facing public link
 
-### Publishing model
+- Route: `/p/:token` (token = unguessable, stored on proposal row).
+- No login. Renders cover note, package, line items, optional add-ons (toggleable), totals.
+- Buttons: **Approve**, **Decline** (with optional comment), **Request changes** (comment thread).
+- Approve captures name + timestamp + IP; locks the proposal.
+- Email notifications to org admin on view / approve / decline / comment (reuses `send-alert-email`).
 
-- **Global per org.** One published design per target per org. Changing the published design instantly changes what every event renders for that target. No per‑event overrides yet.
+## 4. Approval → Event conversion (manual)
 
-## Database changes
+On an approved proposal, admin sees **"Create Event from Proposal"** button.
+- Opens existing event creation flow pre-filled with: client (from attached contact), package, line items, add-ons (only the ones the client toggled on), totals.
+- Proposal row links back to the new event for traceability.
+- Optional checkbox on conversion: "Also create first invoice now" (routes through existing invoice creation).
 
-- New table `public.pdf_target_publications`:
-  - `org_id`, `target` (enum/text constrained to the 4 values above), `design_id`, `design_kind` (`itinerary` | `budget`), `published_by`, `published_at`, `updated_at`.
-  - Unique `(org_id, target)`.
-  - RLS: org admins read/write their own row; super admins all.
-- Backfill: for each org that has an `itinerary_designs.is_default = true`, publish that design to `itinerary_admin`, `itinerary_client`, `itinerary_vendor`. Same for `budget_report_designs` → `budget_report`.
-- Keep `is_default` column intact as a fallback; new code reads the publication table first.
+## 5. Event creation — "Start from previous proposal"
 
-## Designer UI changes (`AdminItineraryDesigner`)
+In the New Event dialog, add a top-of-flow toggle:
+- **Start from scratch** (current behavior)
+- **Start from proposal** → picker of recent proposals (approved listed first, then drafts/sent). Selecting one prefills the event the same way conversion does.
 
-- Replace the single “Default for org” switch with a **Publish** menu in the top bar:
-  - Multi‑select: “Publish this design to: ☐ Admin Itinerary, ☐ Client Itinerary, ☐ Vendor Itinerary” (itinerary kind) or just “Budget Report” (budget kind).
-  - Saving writes to `pdf_target_publications` and shows toast “Published to N targets.”
-- Each design card in `ItineraryDesignsSettings` / `BudgetReportDesignsSettings` shows pills for which targets it is currently published to (e.g. `Client • Vendor`). Replaces the lone ★ Default badge.
-- Add a “Preview as: Admin / Client / Vendor” dropdown in the designer header that opens the live PDF in a new tab using the current design.
+## 6. Data model (technical)
 
-## Edge function rewrite (the real fix to “still default”)
+New tables:
 
-### `generate-itinerary-pdf`
+- **`proposals`**
+  - `id`, `org_id`, `contact_id` (→ `clients`), `title`, `status`, `cover_note` (html), `terms` (html)
+  - `subtotal`, `tax_rate`, `total`, `currency`
+  - `public_token` (unique), `expires_at`, `sent_at`, `viewed_at`, `approved_at`, `declined_at`
+  - `approved_by_name`, `approved_by_ip`
+  - `converted_event_id` (→ `trips`, nullable)
+  - `package_id` (→ existing packages, nullable — for reference only; line items are denormalized)
+  - `created_by`, timestamps
 
-Accept `audience` as before (`admin` | `client` | `vendor`). Resolve the design in this order:
-1. Explicit `designId` arg (admin “try this template” preview).
-2. `pdf_target_publications` row for `(org_id, "itinerary_" + audience)`.
-3. Legacy `is_default = true` fallback.
-4. Built‑in starter layout (only if the org truly has nothing).
+- **`proposal_line_items`** — `id`, `proposal_id`, `sort_order`, `description`, `quantity`, `unit_price`, `tax_rate`, `subtotal`, `is_optional` (bool), `client_accepted` (bool, default true for required / false for optional until toggled), `source_addon_id` (nullable).
 
-Then **render from the canvas**, not from the hard‑coded template:
+- **`proposal_comments`** — `id`, `proposal_id`, `author_type` ('client'|'admin'), `author_name`, `body`, `created_at`.
 
-- Build the page HTML by iterating `template.elements` sorted by `z` for static elements (header, logo, event_title, event_date, sunset_time, page_numbers, rich_text, image, rect, circle, line) using their saved geometry (`x/y/w/h`), and `flowOrder` for variable blocks (`itinerary_list`, `contacts_vendors`, `contacts_party`, `floor_planner`, `planner_details`, `internal_notes`).
-- Each block type gets a `renderItineraryList(props)`, `renderContactsVendors(props)` etc. that uses the canvas `props` (fonts, colors, table vs list vs timeline, table header bg/color, stripe, card radius, accent color, columns, fields toggles, etc.) instead of the current hard‑coded `.timeline-row`, `.vendor-pill`, `.date-header` CSS.
-- Audience filtering (internal notes hidden for client/vendor, vendor‑filtered events) stays, but is applied to the data passed into the renderers.
+- **`proposal_activity`** — `id`, `proposal_id`, `event` ('sent'|'viewed'|'approved'|'declined'|'commented'|'converted'), `meta jsonb`, `created_at`.
 
-### `generate-budget-report-pdf`
+RLS: standard org-scoped via `get_user_org_id()`. Public read via SECURITY DEFINER RPC `get_proposal_by_token(_token)` + `submit_proposal_decision(_token, …)` / `add_proposal_comment(_token, …)` — same pattern used by existing booking-lookup hardening.
 
-- Same resolution order, target `budget_report`.
-- Extend the existing render path to also render the **header/title block from the canvas** (logo, event_title, event_date, rich_text, shapes) instead of the hard‑coded gold border. The four flow renderers already respect `props`; keep those but route through the new resolver and remove the silent “default layout” unless no design is published.
+## 7. Edge functions
 
-## Frontend call‑site changes
+- `send-proposal` — generate token if missing, send branded email with link, log activity, set `sent_at`.
+- `proposal-decision` — accept/decline payload from public page, write activity, fire `send-alert-email` + push notification to org admins.
 
-- `ClientTripDetail.downloadPdf`: invoke with `{ tripId, audience: "client" }` (no `designId`).
-- `VendorEventDetail` PDF button: invoke with `{ tripId, audience: "vendor", vendorId }`.
-- `ItineraryBlocksSection` admin download: keep the optional “try a template” design picker, but default `audience` to `admin` and let the function resolve the published design when no explicit pick is made.
-- `EventBudgetReport`: same pattern — picker remains for ad‑hoc previews, default resolution uses the published `budget_report` design.
+## 8. Files to add / edit
 
-## Out of scope (call out to the user)
+New:
+- `src/pages/admin/AdminProposals.tsx` (list view)
+- `src/pages/admin/AdminProposalEditor.tsx` (builder)
+- `src/pages/PublicProposal.tsx` (public `/p/:token`)
+- `src/components/admin/proposals/*` (LineItemsTable, AddOnPicker, StatusBadge, ActivityTimeline, ContactPicker)
+- `supabase/functions/send-proposal/index.ts`
+- `supabase/functions/proposal-decision/index.ts`
 
-- Per‑event design overrides.
-- True paginated PDF binary output (we continue to return HTML the browser prints — the existing flow).
-- A new Industry preset catalog. We migrate any existing designs as‑is.
+Edit:
+- Accounting hub (add Proposals tab next to Invoices)
+- New Event dialog (add "Start from proposal" option)
+- Contact detail (Proposals section)
+- `src/App.tsx` (route for `/p/:token` and admin proposal routes)
 
-## Validation
+## 9. Out of scope (flag for follow-up)
 
-- After migration, open each: Admin event → Itinerary PDF, Client portal → PDF, Vendor portal → PDF, Admin → Budget report. Confirm each reflects the *published* design’s colors, fonts, block ordering, and per‑block style props rather than the old default.
-- Change a published design (e.g. swap the line‑items block from table to cards, change accent color) and re‑download from all four surfaces to confirm the change propagates.
+- Stripe deposit-on-approval (can be a later toggle: "require deposit to approve").
+- E-signature on proposal (separate from Agreements module).
+- Versioning / revision history beyond the activity log.
