@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import OrgOverridesCard from "@/components/super-admin/OrgOverridesCard";
 import OrgModulesCard from "@/components/super-admin/OrgModulesCard";
+import OrgPartnersCard from "@/components/super-admin/OrgPartnersCard";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { PLAN_TIERS } from "@/hooks/useAuth";
