@@ -152,7 +152,7 @@ export default function AppointmentsCalendarView({ appointments, pages, external
   const monthExt = entries.filter((e) => e.kind === "ext" && e.isStart && isSameMonth(e.date, cursor)).length;
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden">
+    <div className="rounded-xl border border-border bg-card overflow-hidden flex flex-col h-full">
       <div className="flex items-center justify-between px-4 py-3 border-b border-border flex-wrap gap-2">
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" className="h-8 w-8 p-0" onClick={() => setCursor(subMonths(cursor, 1))}>
@@ -184,7 +184,7 @@ export default function AppointmentsCalendarView({ appointments, pages, external
         ))}
       </div>
 
-      <div className="grid grid-cols-7 auto-rows-fr">
+      <div className="grid grid-cols-7 auto-rows-fr flex-1 min-h-0">
         {days.map((day) => {
           const key = format(day, "yyyy-MM-dd");
           const dayEntries = entriesByDay.get(key) || [];
