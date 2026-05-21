@@ -302,6 +302,7 @@ const SuperAdminPartnerDetail = () => {
           <TabsTrigger value="members">Members ({members.length})</TabsTrigger>
           <TabsTrigger value="students">Students ({students.length})</TabsTrigger>
           <TabsTrigger value="orgs">Linked Orgs ({orgs.length})</TabsTrigger>
+          <TabsTrigger value="admins">Partner Admins ({partnerUsers.length})</TabsTrigger>
         </TabsList>
 
         {/* BRANDING */}
