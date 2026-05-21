@@ -6,6 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Plus, Trash2, Loader2, Pencil, FileText, ArrowLeft, Save } from "lucide-react";
 import { toast } from "sonner";
 import RichTextEditor from "./RichTextEditor";
+import PartnerBadge from "@/components/partner/PartnerBadge";
+import PartnerInfoCard from "@/components/partner/PartnerInfoCard";
+import { usePartnerInfoForTemplates } from "@/hooks/usePartnerTemplates";
 
 interface Template {
   id: string;
@@ -13,6 +16,8 @@ interface Template {
   body: string;
   created_at: string;
   updated_at: string;
+  partner_id?: string | null;
+  org_id?: string | null;
 }
 
 const AVAILABLE_TOKENS = [
@@ -47,7 +52,7 @@ const AgreementTemplatesSettings = () => {
 
   const fetchTemplates = async () => {
     if (!orgId) return;
-    const { data } = await (supabase.from("agreement_templates" as any).select("*").eq("org_id", orgId).order("created_at", { ascending: false }) as any);
+    const { data } = await (supabase.from("agreement_templates" as any).select("*").or(`org_id.eq.${orgId},partner_id.not.is.null`).order("created_at", { ascending: false }) as any);
     setTemplates((data as Template[]) || []);
     setLoading(false);
   };
