@@ -10460,6 +10460,7 @@ export type Database = {
         | "vendor"
         | "staff"
         | "referrer"
+        | "partner_admin"
       comm_type:
         | "email"
         | "call"
@@ -10708,6 +10709,7 @@ export const Constants = {
         "vendor",
         "staff",
         "referrer",
+        "partner_admin",
       ],
       comm_type: [
         "email",

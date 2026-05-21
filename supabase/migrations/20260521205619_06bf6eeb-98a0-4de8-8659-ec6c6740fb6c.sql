@@ -1,0 +1,2 @@
+-- Partner self-service portal
+ALTER TYPE public.app_role ADD VALUE IF NOT EXISTS 'partner_admin';
