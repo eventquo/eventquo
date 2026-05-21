@@ -148,8 +148,8 @@ export default function AppointmentsCalendarView({ appointments, pages, external
   }, [entries]);
 
   const today = new Date();
-  const monthAppts = entries.filter((e) => e.kind === "appt" && isSameMonth(e.date, cursor)).length;
-  const monthExt = entries.filter((e) => e.kind === "ext" && isSameMonth(e.date, cursor)).length;
+  const monthAppts = entries.filter((e) => e.kind === "appt" && e.isStart && isSameMonth(e.date, cursor)).length;
+  const monthExt = entries.filter((e) => e.kind === "ext" && e.isStart && isSameMonth(e.date, cursor)).length;
 
   return (
     <div className="rounded-xl border border-border bg-card overflow-hidden">
