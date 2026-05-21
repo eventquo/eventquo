@@ -43,8 +43,8 @@ interface ExternalEvent {
 }
 
 type CalEntry =
-  | { kind: "appt"; id: string; date: Date; title: string; color: string; time: string; raw: Appointment }
-  | { kind: "ext"; id: string; date: Date; title: string; color: string; time: string; raw: ExternalEvent };
+  | { kind: "appt"; id: string; date: Date; title: string; color: string; time: string; raw: Appointment; isStart: boolean; isEnd: boolean; isMulti: boolean }
+  | { kind: "ext"; id: string; date: Date; title: string; color: string; time: string; raw: ExternalEvent; isStart: boolean; isEnd: boolean; isMulti: boolean };
 
 interface Props {
   appointments: Appointment[];
@@ -61,40 +61,72 @@ export default function AppointmentsCalendarView({ appointments, pages, external
     return m;
   }, [pages]);
 
+  const expandDays = (start: Date, end: Date, allDay: boolean): Date[] => {
+    const s = startOfDay(start);
+    // For all-day events the end is typically exclusive; back off by 1ms
+    const effectiveEnd = allDay ? new Date(end.getTime() - 1) : end;
+    let e = startOfDay(effectiveEnd);
+    if (e < s) e = s;
+    const out: Date[] = [];
+    for (let d = s; d <= e; d = addDays(d, 1)) out.push(d);
+    return out;
+  };
+
   const entries = useMemo<CalEntry[]>(() => {
     const list: CalEntry[] = [];
     appointments.forEach((a) => {
       if (a.status === "cancelled") return;
       try {
-        const d = parseISO(a.start_time);
+        const start = parseISO(a.start_time);
+        const end = a.end_time ? parseISO(a.end_time) : start;
         const page = pageMap.get(a.booking_page_id);
-        list.push({
-          kind: "appt",
-          id: a.id,
-          date: d,
-          title: a.guest_name || page?.title || "Appointment",
-          color: page?.color || "#7c3aed",
-          time: format(d, "h:mm a"),
-          raw: a,
+        const days = expandDays(start, end, false);
+        const isMulti = days.length > 1;
+        days.forEach((d, i) => {
+          list.push({
+            kind: "appt",
+            id: a.id,
+            date: d,
+            title: a.guest_name || page?.title || "Appointment",
+            color: page?.color || "#7c3aed",
+            time: i === 0 ? format(start, "h:mm a") : "→",
+            raw: a,
+            isStart: i === 0,
+            isEnd: i === days.length - 1,
+            isMulti,
+          });
         });
       } catch { /* skip */ }
     });
     externalEvents.forEach((e) => {
       try {
-        const d = new Date(e.start);
-        if (isNaN(d.getTime())) return;
-        list.push({
-          kind: "ext",
-          id: e.id,
-          date: d,
-          title: e.title || "Calendar Event",
-          color: e.provider === "outlook" ? "#0078d4" : "#34a853",
-          time: e.all_day ? "All day" : format(d, "h:mm a"),
-          raw: e,
+        const start = new Date(e.start);
+        const end = e.end ? new Date(e.end) : start;
+        if (isNaN(start.getTime())) return;
+        const days = expandDays(start, isNaN(end.getTime()) ? start : end, e.all_day);
+        const isMulti = days.length > 1;
+        days.forEach((d, i) => {
+          list.push({
+            kind: "ext",
+            id: e.id,
+            date: d,
+            title: e.title || "Calendar Event",
+            color: e.provider === "outlook" ? "#0078d4" : "#34a853",
+            time: e.all_day ? "All day" : (i === 0 ? format(start, "h:mm a") : "→"),
+            raw: e,
+            isStart: i === 0,
+            isEnd: i === days.length - 1,
+            isMulti,
+          });
         });
       } catch { /* skip */ }
     });
-    return list.sort((a, b) => a.date.getTime() - b.date.getTime());
+    return list.sort((a, b) => {
+      const diff = a.date.getTime() - b.date.getTime();
+      if (diff !== 0) return diff;
+      // multi-day events first within a day
+      return (b.isMulti ? 1 : 0) - (a.isMulti ? 1 : 0);
+    });
   }, [appointments, externalEvents, pageMap]);
 
   const monthStart = startOfMonth(cursor);
