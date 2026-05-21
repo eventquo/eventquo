@@ -372,6 +372,13 @@ const App = () => (
                   <Route path="agreement" element={<ReferrerAgreement />} />
                 </Route>
 
+                {/* Partner self-service portal */}
+                <Route path="/partner" element={<PartnerPortalLayout />}>
+                  <Route index element={<PartnerDashboard />} />
+                  <Route path="members" element={<PartnerMembers />} />
+                  <Route path="students" element={<PartnerStudents />} />
+                </Route>
+
                 <Route path="/partners/:slug" element={<PublicPartner />} />
 
                 <Route path="*" element={<NotFound />} />
