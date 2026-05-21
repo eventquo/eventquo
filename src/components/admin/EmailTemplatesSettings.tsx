@@ -38,6 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import PartnerPublishMenu from "@/components/partner/PartnerPublishMenu";
 
 interface Template {
   id: string;
