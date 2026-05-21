@@ -729,6 +729,7 @@ const SuperAdminPlannerDetail = () => {
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
               <OrgOverridesCard orgId={orgId} />
               <OrgModulesCard orgId={orgId} />
+              <OrgPartnersCard orgId={orgId} />
             </div>
           )}
         </div>
