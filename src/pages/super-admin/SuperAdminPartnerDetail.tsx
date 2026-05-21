@@ -93,6 +93,53 @@ const SuperAdminPartnerDetail = () => {
   const [orgResults, setOrgResults] = useState<{ id: string; name: string }[]>([]);
   const [searchingOrgs, setSearchingOrgs] = useState(false);
 
+  const [partnerUsers, setPartnerUsers] = useState<PartnerUser[]>([]);
+  const [adminEmail, setAdminEmail] = useState("");
+  const [invitingAdmin, setInvitingAdmin] = useState(false);
+
+  const loadPartnerUsers = useCallback(async (pid: string) => {
+    const { data } = await supabase
+      .from("partner_users" as any)
+      .select("id,user_id,email,full_name,created_at")
+      .eq("partner_id", pid)
+      .order("created_at", { ascending: false });
+    setPartnerUsers(((data as unknown) as PartnerUser[]) || []);
+  }, []);
+
+  const inviteAdmin = async () => {
+    if (!adminEmail.trim() || !id) return;
+    setInvitingAdmin(true);
+    try {
+      const email = adminEmail.trim().toLowerCase();
+      const { data: users, error: ue } = await supabase.rpc("get_all_auth_users" as any);
+      if (ue) throw ue;
+      const match = ((users as any[]) || []).find((u) => (u.email || "").toLowerCase() === email);
+      if (!match) {
+        toast.error("No user with that email. They must sign up first, then come back here to add them.");
+        return;
+      }
+      const { error } = await (supabase.from("partner_users" as any).insert({
+        partner_id: id,
+        user_id: match.id,
+        email,
+      }) as any);
+      if (error) throw error;
+      toast.success(`Added ${email} as partner admin. They can now log in and visit /partner.`);
+      setAdminEmail("");
+      loadPartnerUsers(id);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to add partner admin");
+    } finally {
+      setInvitingAdmin(false);
+    }
+  };
+
+  const removeAdmin = async (uid: string) => {
+    if (!confirm("Remove partner admin access for this user?")) return;
+    await (supabase.from("partner_users" as any).delete().eq("id", uid) as any);
+    if (id) loadPartnerUsers(id);
+  };
+
   const searchOrgs = useCallback(async (q: string) => {
     if (!q.trim()) { setOrgResults([]); return; }
     setSearchingOrgs(true);
