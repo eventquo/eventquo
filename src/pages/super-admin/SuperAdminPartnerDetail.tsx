@@ -578,6 +578,41 @@ const SuperAdminPartnerDetail = () => {
             Orgs are also auto-linked when they sign up through the configured referrer.
           </p>
         </TabsContent>
+
+        {/* PARTNER ADMINS */}
+        <TabsContent value="admins" className="space-y-3">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-2">
+            <Label className="text-white text-sm">Give a user login access to the partner portal</Label>
+            <p className="text-xs text-white/50">
+              The user must already have an EventQuo account. They'll be able to log in and manage members &amp; students at <code className="text-blue-300">/partner</code>.
+            </p>
+            <div className="flex gap-2 pt-1">
+              <Input
+                placeholder="user@example.com"
+                value={adminEmail}
+                onChange={(e) => setAdminEmail(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && inviteAdmin()}
+              />
+              <Button onClick={inviteAdmin} disabled={invitingAdmin || !adminEmail.trim()} className="gap-1.5">
+                <Plus className="w-4 h-4" /> {invitingAdmin ? "Adding…" : "Add"}
+              </Button>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            {partnerUsers.map((pu) => (
+              <div key={pu.id} className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm text-white truncate">{pu.full_name || pu.email}</div>
+                  <div className="text-[11px] text-white/40 truncate">{pu.email}</div>
+                </div>
+                <Button variant="ghost" size="sm" className="text-red-400" onClick={() => removeAdmin(pu.id)}>
+                  <Trash2 className="w-3.5 h-3.5 mr-1" /> Remove
+                </Button>
+              </div>
+            ))}
+            {partnerUsers.length === 0 && <p className="text-sm text-white/40 text-center py-6">No partner admins yet.</p>}
+          </div>
+        </TabsContent>
       </Tabs>
     </div>
   );
