@@ -478,7 +478,35 @@ const SuperAdminPartnerDetail = () => {
         </TabsContent>
 
         {/* LINKED ORGS */}
-        <TabsContent value="orgs" className="space-y-1.5">
+        <TabsContent value="orgs" className="space-y-3">
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-2">
+            <Label className="text-white text-sm">Manually link an organization</Label>
+            <div className="flex gap-2">
+              <Input
+                value={orgSearch}
+                onChange={(e) => { setOrgSearch(e.target.value); searchOrgs(e.target.value); }}
+                placeholder="Search organizations by name…"
+                className="bg-white/5 border-white/10 text-white"
+              />
+            </div>
+            {searchingOrgs && <p className="text-xs text-white/40">Searching…</p>}
+            {orgResults.length > 0 && (
+              <div className="space-y-1 max-h-64 overflow-y-auto">
+                {orgResults.map((o) => {
+                  const already = orgs.some((x) => x.org_id === o.id);
+                  return (
+                    <div key={o.id} className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2">
+                      <span className="text-sm text-white">{o.name}</span>
+                      <Button size="sm" variant="ghost" disabled={already} onClick={() => linkOrg(o.id, o.name)} className="text-blue-300 hover:text-blue-200">
+                        {already ? "Linked" : <><Plus className="w-3.5 h-3.5 mr-1" />Link</>}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
           {orgs.map((o) => (
             <div key={o.id} className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 flex items-center gap-3">
               <div className="flex-1">
@@ -490,7 +518,7 @@ const SuperAdminPartnerDetail = () => {
           ))}
           {orgs.length === 0 && <p className="text-sm text-white/40 text-center py-6">No organizations linked yet.</p>}
           <p className="text-xs text-white/40 mt-2">
-            Orgs are auto-linked when they sign up through the configured referrer. Manual linking from the org page is also supported.
+            Orgs are also auto-linked when they sign up through the configured referrer.
           </p>
         </TabsContent>
       </Tabs>
