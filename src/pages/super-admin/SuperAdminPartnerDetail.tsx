@@ -65,6 +65,14 @@ interface OrgLink {
 
 interface Referrer { id: string; name: string | null; email: string | null; referral_code: string; }
 
+interface PartnerUser {
+  id: string;
+  user_id: string;
+  email: string;
+  full_name: string | null;
+  created_at: string;
+}
+
 const SuperAdminPartnerDetail = () => {
   const { id } = useParams();
   const [partner, setPartner] = useState<Partner | null>(null);
