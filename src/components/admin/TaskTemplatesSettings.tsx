@@ -256,6 +256,13 @@ const TaskTemplatesSettings = () => {
                     </span>
                   </div>
                   <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
+                    <PartnerPublishMenu
+                      table="event_task_templates"
+                      rowId={t.id}
+                      partnerId={t.partner_id}
+                      visibleToAll={(t as any).visible_to_all}
+                      onChanged={fetchTemplates}
+                    />
                     <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => exportTemplateCsv(t)} title="Export CSV">
                       <Download className="w-3.5 h-3.5" />
                     </Button>
