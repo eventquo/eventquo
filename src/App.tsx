@@ -359,7 +359,6 @@ const App = () => (
                   <Route path="partners/:id" element={<SuperAdminPartnerDetail />} />
                   <Route path="blog" element={<SuperAdminBlog />} />
                 </Route>
-                </Route>
 
                 {/* Referrer portal */}
                 <Route path="/referrer" element={<ReferrerLayout />}>
@@ -368,6 +367,8 @@ const App = () => (
                   <Route path="payouts" element={<ReferrerPayouts />} />
                   <Route path="agreement" element={<ReferrerAgreement />} />
                 </Route>
+
+                <Route path="/partners/:slug" element={<PublicPartner />} />
 
                 <Route path="*" element={<NotFound />} />
               </Routes>
