@@ -355,7 +355,10 @@ const App = () => (
                   <Route path="settings" element={<SuperAdminSiteSettings />} />
                   <Route path="referrals" element={<SuperAdminReferrals />} />
                   <Route path="referral-settings" element={<SuperAdminReferralSettings />} />
+                  <Route path="partners" element={<SuperAdminPartners />} />
+                  <Route path="partners/:id" element={<SuperAdminPartnerDetail />} />
                   <Route path="blog" element={<SuperAdminBlog />} />
+                </Route>
                 </Route>
 
                 {/* Referrer portal */}
