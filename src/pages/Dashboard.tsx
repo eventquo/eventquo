@@ -116,6 +116,11 @@ const Dashboard = () => {
     return <Navigate to="/complete-profile" replace />;
   }
 
+  // Partner admins go to the partner portal
+  if (partnerCheck.checked && partnerCheck.partnerId && role !== "super_admin" && role !== "admin") {
+    return <Navigate to="/partner" replace />;
+  }
+
   // Redirect super_admins to platform panel, admins to admin panel, vendors to vendor portal
   if (role === "super_admin") {
     return <Navigate to="/super-admin" replace />;
