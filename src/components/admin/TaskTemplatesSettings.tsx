@@ -12,12 +12,16 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import TaskTemplateCsvImportDialog from "./TaskTemplateCsvImportDialog";
 import RichTextEditor from "./RichTextEditor";
 import { isDueImmediate, isDaysAfterEvent, decodeDaysAfter, encodeDaysAfter, dueDateLabel, getDueMode, getDueNumber, DUE_IMMEDIATE } from "@/utils/taskDueDateEncoding";
+import PartnerInfoCard from "@/components/partner/PartnerInfoCard";
+import PartnerBadge from "@/components/partner/PartnerBadge";
+import { usePartnerInfoForTemplates } from "@/hooks/usePartnerTemplates";
 
 interface Template {
   id: string;
   name: string;
-  org_id: string;
+  org_id: string | null;
   created_at: string;
+  partner_id?: string | null;
 }
 
 interface TemplateItem {
