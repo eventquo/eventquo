@@ -114,6 +114,10 @@ const ReferrerDashboard = lazy(() => import("./pages/referrer/ReferrerDashboard"
 const ReferrerReferrals = lazy(() => import("./pages/referrer/ReferrerReferrals"));
 const ReferrerPayouts = lazy(() => import("./pages/referrer/ReferrerPayouts"));
 const ReferrerAgreement = lazy(() => import("./pages/referrer/ReferrerAgreement"));
+const PartnerPortalLayout = lazy(() => import("./components/partner/PartnerPortalLayout"));
+const PartnerDashboard = lazy(() => import("./pages/partner/PartnerDashboard"));
+const PartnerMembers = lazy(() => import("./pages/partner/PartnerMembers"));
+const PartnerStudents = lazy(() => import("./pages/partner/PartnerStudents"));
 const BetaSignup = lazy(() => import("./pages/BetaSignup"));
 const BetaFull = lazy(() => import("./pages/BetaFull"));
 const KnownIssues = lazy(() => import("./pages/KnownIssues"));
