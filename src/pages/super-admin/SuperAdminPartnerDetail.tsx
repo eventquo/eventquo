@@ -65,6 +65,14 @@ interface OrgLink {
 
 interface Referrer { id: string; name: string | null; email: string | null; referral_code: string; }
 
+interface PartnerUser {
+  id: string;
+  user_id: string;
+  email: string;
+  full_name: string | null;
+  created_at: string;
+}
+
 const SuperAdminPartnerDetail = () => {
   const { id } = useParams();
   const [partner, setPartner] = useState<Partner | null>(null);
@@ -84,6 +92,53 @@ const SuperAdminPartnerDetail = () => {
   const [orgSearch, setOrgSearch] = useState("");
   const [orgResults, setOrgResults] = useState<{ id: string; name: string }[]>([]);
   const [searchingOrgs, setSearchingOrgs] = useState(false);
+
+  const [partnerUsers, setPartnerUsers] = useState<PartnerUser[]>([]);
+  const [adminEmail, setAdminEmail] = useState("");
+  const [invitingAdmin, setInvitingAdmin] = useState(false);
+
+  const loadPartnerUsers = useCallback(async (pid: string) => {
+    const { data } = await supabase
+      .from("partner_users" as any)
+      .select("id,user_id,email,full_name,created_at")
+      .eq("partner_id", pid)
+      .order("created_at", { ascending: false });
+    setPartnerUsers(((data as unknown) as PartnerUser[]) || []);
+  }, []);
+
+  const inviteAdmin = async () => {
+    if (!adminEmail.trim() || !id) return;
+    setInvitingAdmin(true);
+    try {
+      const email = adminEmail.trim().toLowerCase();
+      const { data: users, error: ue } = await supabase.rpc("get_all_auth_users" as any);
+      if (ue) throw ue;
+      const match = ((users as any[]) || []).find((u) => (u.email || "").toLowerCase() === email);
+      if (!match) {
+        toast.error("No user with that email. They must sign up first, then come back here to add them.");
+        return;
+      }
+      const { error } = await (supabase.from("partner_users" as any).insert({
+        partner_id: id,
+        user_id: match.id,
+        email,
+      }) as any);
+      if (error) throw error;
+      toast.success(`Added ${email} as partner admin. They can now log in and visit /partner.`);
+      setAdminEmail("");
+      loadPartnerUsers(id);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to add partner admin");
+    } finally {
+      setInvitingAdmin(false);
+    }
+  };
+
+  const removeAdmin = async (uid: string) => {
+    if (!confirm("Remove partner admin access for this user?")) return;
+    await (supabase.from("partner_users" as any).delete().eq("id", uid) as any);
+    if (id) loadPartnerUsers(id);
+  };
 
   const searchOrgs = useCallback(async (q: string) => {
     if (!q.trim()) { setOrgResults([]); return; }
@@ -126,8 +181,9 @@ const SuperAdminPartnerDetail = () => {
       id: r.id, org_id: r.org_id, linked_via: r.linked_via, org_name: r.organizations?.name,
     })));
     setReferrers((refs as Referrer[]) || []);
+    loadPartnerUsers(id);
     setLoading(false);
-  }, [id]);
+  }, [id, loadPartnerUsers]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -246,6 +302,7 @@ const SuperAdminPartnerDetail = () => {
           <TabsTrigger value="members">Members ({members.length})</TabsTrigger>
           <TabsTrigger value="students">Students ({students.length})</TabsTrigger>
           <TabsTrigger value="orgs">Linked Orgs ({orgs.length})</TabsTrigger>
+          <TabsTrigger value="admins">Partner Admins ({partnerUsers.length})</TabsTrigger>
         </TabsList>
 
         {/* BRANDING */}
@@ -520,6 +577,41 @@ const SuperAdminPartnerDetail = () => {
           <p className="text-xs text-white/40 mt-2">
             Orgs are also auto-linked when they sign up through the configured referrer.
           </p>
+        </TabsContent>
+
+        {/* PARTNER ADMINS */}
+        <TabsContent value="admins" className="space-y-3">
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-2">
+            <Label className="text-white text-sm">Give a user login access to the partner portal</Label>
+            <p className="text-xs text-white/50">
+              The user must already have an EventQuo account. They'll be able to log in and manage members &amp; students at <code className="text-blue-300">/partner</code>.
+            </p>
+            <div className="flex gap-2 pt-1">
+              <Input
+                placeholder="user@example.com"
+                value={adminEmail}
+                onChange={(e) => setAdminEmail(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && inviteAdmin()}
+              />
+              <Button onClick={inviteAdmin} disabled={invitingAdmin || !adminEmail.trim()} className="gap-1.5">
+                <Plus className="w-4 h-4" /> {invitingAdmin ? "Adding…" : "Add"}
+              </Button>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            {partnerUsers.map((pu) => (
+              <div key={pu.id} className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm text-white truncate">{pu.full_name || pu.email}</div>
+                  <div className="text-[11px] text-white/40 truncate">{pu.email}</div>
+                </div>
+                <Button variant="ghost" size="sm" className="text-red-400" onClick={() => removeAdmin(pu.id)}>
+                  <Trash2 className="w-3.5 h-3.5 mr-1" /> Remove
+                </Button>
+              </div>
+            ))}
+            {partnerUsers.length === 0 && <p className="text-sm text-white/40 text-center py-6">No partner admins yet.</p>}
+          </div>
         </TabsContent>
       </Tabs>
     </div>
