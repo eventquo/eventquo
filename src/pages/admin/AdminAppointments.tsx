@@ -483,30 +483,31 @@ const AdminAppointments = () => {
   }
 
   return (
-    <div>
-      <AdminPageHeader title="Appointments" subtitle="Create scheduling pages and manage bookings." />
+    <div className="flex flex-col h-[calc(100vh-1rem)]">
+      <Tabs value={tab} onValueChange={setTab} className="flex flex-col flex-1 min-h-0">
+        <AdminPageHeader
+          title="Appointments"
+          tabs={
+            <TabsList className="ml-2">
+              <TabsTrigger value="calendar" className="gap-1.5"><LayoutGrid className="h-3.5 w-3.5" />Calendar</TabsTrigger>
+              <TabsTrigger value="upcoming" className="gap-1.5"><Calendar className="h-3.5 w-3.5" />Upcoming</TabsTrigger>
+              <TabsTrigger value="past" className="gap-1.5"><Clock className="h-3.5 w-3.5" />Past</TabsTrigger>
+              <TabsTrigger value="pages" className="gap-1.5"><Settings2 className="h-3.5 w-3.5" /><span className="hidden sm:inline">Booking </span>Pages</TabsTrigger>
+            </TabsList>
+          }
+        >
+          {tab === "pages" && (
+            <Button onClick={openCreate} size="sm" className="gap-1.5">
+              <Plus className="h-4 w-4" /><span className="hidden sm:inline">New Booking Page</span>
+            </Button>
+          )}
+          {(tab === "upcoming" || tab === "past" || tab === "calendar") && pages.length > 0 && (
+            <Button onClick={() => setShowBook(true)} size="sm" className="gap-1.5">
+              <UserPlus className="h-4 w-4" />Book
+            </Button>
+          )}
+        </AdminPageHeader>
 
-      <Tabs value={tab} onValueChange={setTab}>
-        <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
-          <TabsList className="w-full sm:w-auto">
-            <TabsTrigger value="calendar" className="gap-1.5 flex-1 sm:flex-initial"><LayoutGrid className="h-3.5 w-3.5" />Calendar</TabsTrigger>
-            <TabsTrigger value="upcoming" className="gap-1.5 flex-1 sm:flex-initial"><Calendar className="h-3.5 w-3.5" />Upcoming</TabsTrigger>
-            <TabsTrigger value="past" className="gap-1.5 flex-1 sm:flex-initial"><Clock className="h-3.5 w-3.5" />Past</TabsTrigger>
-            <TabsTrigger value="pages" className="gap-1.5 flex-1 sm:flex-initial"><Settings2 className="h-3.5 w-3.5" /><span className="hidden sm:inline">Booking </span>Pages</TabsTrigger>
-          </TabsList>
-          <div className="flex gap-2">
-            {tab === "pages" && (
-              <Button onClick={openCreate} size="sm" className="gap-1.5">
-                <Plus className="h-4 w-4" />New Booking Page
-              </Button>
-            )}
-            {(tab === "upcoming" || tab === "past" || tab === "calendar") && pages.length > 0 && (
-              <Button onClick={() => setShowBook(true)} size="sm" className="gap-1.5">
-                <UserPlus className="h-4 w-4" />Book
-              </Button>
-            )}
-          </div>
-        </div>
 
         <TabsContent value="pages">
           {pages.length === 0 ? (
