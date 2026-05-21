@@ -38,6 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import PartnerPublishMenu from "@/components/partner/PartnerPublishMenu";
 
 interface Template {
   id: string;
@@ -438,7 +439,14 @@ const EmailTemplatesSettings = () => {
                             <p className="text-[10px] text-muted-foreground">{formatDate(t.updated_at)}</p>
                           </div>
                         </div>
-                        <div onClick={(e) => e.stopPropagation()}>
+                        <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-0.5">
+                          <PartnerPublishMenu
+                            table="message_templates"
+                            rowId={t.id}
+                            partnerId={t.partner_id}
+                            visibleToAll={(t as any).visible_to_all}
+                            onChanged={fetchTemplates}
+                          />
                           <ActionMenu t={t} />
                         </div>
                       </div>
@@ -545,12 +553,21 @@ const EmailTemplatesSettings = () => {
                           <TableCell className="text-sm text-muted-foreground py-4">{t.subject || "—"}</TableCell>
                           <TableCell className="text-sm text-muted-foreground py-4">{formatDate(t.updated_at)}</TableCell>
                           <TableCell className="py-4" onClick={(e) => e.stopPropagation()}>
-                            <button
-                              onClick={() => handleDelete(t.id)}
-                              className="p-1.5 rounded-md text-muted-foreground/50 hover:text-destructive hover:bg-destructive/10 transition-colors"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                            <div className="flex items-center justify-end gap-0.5">
+                              <PartnerPublishMenu
+                                table="message_templates"
+                                rowId={t.id}
+                                partnerId={t.partner_id}
+                                visibleToAll={(t as any).visible_to_all}
+                                onChanged={fetchTemplates}
+                              />
+                              <button
+                                onClick={() => handleDelete(t.id)}
+                                className="p-1.5 rounded-md text-muted-foreground/50 hover:text-destructive hover:bg-destructive/10 transition-colors"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))

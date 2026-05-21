@@ -9,6 +9,7 @@ import RichTextEditor from "./RichTextEditor";
 import PartnerBadge from "@/components/partner/PartnerBadge";
 import PartnerInfoCard from "@/components/partner/PartnerInfoCard";
 import { usePartnerInfoForTemplates } from "@/hooks/usePartnerTemplates";
+import PartnerPublishMenu from "@/components/partner/PartnerPublishMenu";
 
 interface Template {
   id: string;
@@ -190,6 +191,13 @@ const AgreementTemplatesSettings = () => {
                 </p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
+                <PartnerPublishMenu
+                  table="agreement_templates"
+                  rowId={t.id}
+                  partnerId={t.partner_id}
+                  visibleToAll={(t as any).visible_to_all}
+                  onChanged={fetchTemplates}
+                />
                 <button onClick={() => openEdit(t)} className="p-1.5 text-muted-foreground hover:text-foreground transition-colors" title={isPartnerTemplate(t) ? "View" : "Edit"}>
                   <Pencil className="w-4 h-4" />
                 </button>
