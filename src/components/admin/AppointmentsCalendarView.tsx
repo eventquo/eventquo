@@ -218,15 +218,23 @@ export default function AppointmentsCalendarView({ appointments, pages, external
                   <Popover key={e.kind + e.id}>
                     <PopoverTrigger asChild>
                       <button
-                        className="text-left text-[10px] leading-tight px-1.5 py-0.5 rounded truncate hover:opacity-80 transition-opacity"
+                        className={`text-left text-[10px] leading-tight px-1.5 py-0.5 truncate hover:opacity-80 transition-opacity ${
+                          e.isMulti
+                            ? `${e.isStart ? "rounded-l" : ""} ${e.isEnd ? "rounded-r" : ""}`
+                            : "rounded"
+                        }`}
                         style={{
                           backgroundColor: e.color + "20",
                           color: e.color,
-                          borderLeft: `2px solid ${e.color}`,
+                          borderLeft: e.isStart || !e.isMulti ? `2px solid ${e.color}` : undefined,
                         }}
                         title={`${e.time} · ${e.title}`}
                       >
-                        <span className="font-medium">{e.time}</span> {e.title}
+                        {e.isMulti && !e.isStart ? (
+                          <span className="opacity-70">↳ {e.title}</span>
+                        ) : (
+                          <><span className="font-medium">{e.time}</span> {e.title}</>
+                        )}
                       </button>
                     </PopoverTrigger>
                     <PopoverContent className="w-64 text-xs space-y-1.5" align="start">
