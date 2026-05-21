@@ -181,8 +181,9 @@ const SuperAdminPartnerDetail = () => {
       id: r.id, org_id: r.org_id, linked_via: r.linked_via, org_name: r.organizations?.name,
     })));
     setReferrers((refs as Referrer[]) || []);
+    loadPartnerUsers(id);
     setLoading(false);
-  }, [id]);
+  }, [id, loadPartnerUsers]);
 
   useEffect(() => { load(); }, [load]);
 
