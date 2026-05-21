@@ -49,6 +49,8 @@ interface Template {
   category_id: string | null;
   created_at: string;
   updated_at: string;
+  partner_id?: string | null;
+  org_id?: string | null;
 }
 
 export interface TemplateCategory {
@@ -166,7 +168,8 @@ const EmailTemplatesSettings = () => {
 
   const fetchTemplates = async () => {
     if (!orgId) return;
-    const { data } = await (supabase.from("message_templates" as any).select("*").eq("org_id", orgId).order("name") as any);
+    // Org templates + partner-published templates visible via RLS.
+    const { data } = await (supabase.from("message_templates" as any).select("*").or(`org_id.eq.${orgId},partner_id.not.is.null`).order("name") as any);
     setTemplates((data as Template[]) || []);
     setLoading(false);
   };

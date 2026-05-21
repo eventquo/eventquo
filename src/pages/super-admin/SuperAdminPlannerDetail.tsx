@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import OrgOverridesCard from "@/components/super-admin/OrgOverridesCard";
 import OrgModulesCard from "@/components/super-admin/OrgModulesCard";
+import OrgPartnersCard from "@/components/super-admin/OrgPartnersCard";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { PLAN_TIERS } from "@/hooks/useAuth";
@@ -729,6 +730,7 @@ const SuperAdminPlannerDetail = () => {
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
               <OrgOverridesCard orgId={orgId} />
               <OrgModulesCard orgId={orgId} />
+              <OrgPartnersCard orgId={orgId} />
             </div>
           )}
         </div>

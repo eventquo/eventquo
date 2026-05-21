@@ -6,6 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Plus, Trash2, Loader2, Pencil, FileText, ArrowLeft, Save } from "lucide-react";
 import { toast } from "sonner";
 import RichTextEditor from "./RichTextEditor";
+import PartnerBadge from "@/components/partner/PartnerBadge";
+import PartnerInfoCard from "@/components/partner/PartnerInfoCard";
+import { usePartnerInfoForTemplates } from "@/hooks/usePartnerTemplates";
 
 interface Template {
   id: string;
@@ -13,6 +16,8 @@ interface Template {
   body: string;
   created_at: string;
   updated_at: string;
+  partner_id?: string | null;
+  org_id?: string | null;
 }
 
 const AVAILABLE_TOKENS = [
@@ -47,7 +52,7 @@ const AgreementTemplatesSettings = () => {
 
   const fetchTemplates = async () => {
     if (!orgId) return;
-    const { data } = await (supabase.from("agreement_templates" as any).select("*").eq("org_id", orgId).order("created_at", { ascending: false }) as any);
+    const { data } = await (supabase.from("agreement_templates" as any).select("*").or(`org_id.eq.${orgId},partner_id.not.is.null`).order("created_at", { ascending: false }) as any);
     setTemplates((data as Template[]) || []);
     setLoading(false);
   };
@@ -137,7 +142,13 @@ const AgreementTemplatesSettings = () => {
     );
   }
 
+  const partnerInfos = usePartnerInfoForTemplates(templates.map((t) => t.partner_id));
+  const partnerById = new Map(partnerInfos.map((p) => [p.id, p]));
+  const sortedTemplates = [...templates].sort((a, b) => (a.partner_id ? -1 : 1) - (b.partner_id ? -1 : 1));
+  const isPartnerTemplate = (t: Template) => !!t.partner_id;
+
   return (
+    <div className={partnerInfos.length ? "grid gap-6 lg:grid-cols-[1fr_320px]" : ""}>
     <div>
       <div className="flex items-center justify-between mb-2">
         <div>
@@ -156,10 +167,21 @@ const AgreementTemplatesSettings = () => {
         </div>
       ) : (
         <div className="space-y-3 mt-4">
-          {templates.map((t) => (
-            <div key={t.id} className="bg-muted/30 border border-border rounded-sm p-4 flex items-start justify-between gap-3">
+          {sortedTemplates.map((t) => {
+            const partner = t.partner_id ? partnerById.get(t.partner_id) : null;
+            return (
+            <div
+              key={t.id}
+              className="border rounded-sm p-4 flex items-start justify-between gap-3"
+              style={partner
+                ? { borderColor: `${partner.badge_color}55`, background: `linear-gradient(135deg, ${partner.badge_color}10, transparent)` }
+                : undefined}
+            >
               <div className="min-w-0 flex-1">
-                <h4 className="font-sans font-medium text-foreground">{t.name}</h4>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="font-sans font-medium text-foreground">{t.name}</h4>
+                  {partner && <PartnerBadge label={partner.badge_label} color={partner.badge_color} />}
+                </div>
                 <p className="text-xs text-muted-foreground mt-1 line-clamp-2"
                    dangerouslySetInnerHTML={{ __html: t.body || "No content" }}
                 />
@@ -168,15 +190,24 @@ const AgreementTemplatesSettings = () => {
                 </p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <button onClick={() => openEdit(t)} className="p-1.5 text-muted-foreground hover:text-foreground transition-colors" title="Edit">
+                <button onClick={() => openEdit(t)} className="p-1.5 text-muted-foreground hover:text-foreground transition-colors" title={isPartnerTemplate(t) ? "View" : "Edit"}>
                   <Pencil className="w-4 h-4" />
                 </button>
-                <button onClick={() => handleDelete(t.id)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors" title="Delete">
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {!isPartnerTemplate(t) && (
+                  <button onClick={() => handleDelete(t.id)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors" title="Delete">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
-          ))}
+            );
+          })}
+        </div>
+      )}
+    </div>
+      {partnerInfos.length > 0 && (
+        <div className="hidden lg:block">
+          <PartnerInfoCard partners={partnerInfos} />
         </div>
       )}
     </div>
