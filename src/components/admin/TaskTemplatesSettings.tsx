@@ -213,6 +213,8 @@ const TaskTemplatesSettings = () => {
   return (
     <div className={partnerInfos.length ? "grid gap-6 lg:grid-cols-[1fr_320px]" : ""}>
     <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
           <h2 className="text-lg font-semibold text-foreground">Event Task Templates</h2>
           <p className="text-sm text-muted-foreground">Create reusable task checklists for events. Assign role labels and due dates relative to the event date.</p>
         </div>
