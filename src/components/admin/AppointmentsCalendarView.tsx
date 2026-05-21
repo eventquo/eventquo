@@ -184,7 +184,7 @@ export default function AppointmentsCalendarView({ appointments, pages, external
         ))}
       </div>
 
-      <div className="grid grid-cols-7 auto-rows-fr">
+      <div className="grid grid-cols-7 auto-rows-fr flex-1 min-h-0">
         {days.map((day) => {
           const key = format(day, "yyyy-MM-dd");
           const dayEntries = entriesByDay.get(key) || [];
