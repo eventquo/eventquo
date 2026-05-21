@@ -406,6 +406,12 @@ const TaskTemplatesSettings = () => {
         onImported={() => { fetchTemplates(); }}
       />
     </div>
+    {partnerInfos.length > 0 && (
+      <aside className="lg:block">
+        <PartnerInfoCard partners={partnerInfos} />
+      </aside>
+    )}
+    </div>
   );
 };
 
