@@ -15,6 +15,7 @@ import { isDueImmediate, isDaysAfterEvent, decodeDaysAfter, encodeDaysAfter, due
 import PartnerInfoCard from "@/components/partner/PartnerInfoCard";
 import PartnerBadge from "@/components/partner/PartnerBadge";
 import { usePartnerInfoForTemplates } from "@/hooks/usePartnerTemplates";
+import PartnerPublishMenu from "@/components/partner/PartnerPublishMenu";
 
 interface Template {
   id: string;
