@@ -237,13 +237,19 @@ const TaskTemplatesSettings = () => {
         </div>
       ) : (
         <div className="space-y-3">
-          {templates.map(t => (
+          {sortedTemplates.map(t => {
+            const partner = t.partner_id ? partnerById.get(t.partner_id) : null;
+            return (
             <Collapsible key={t.id} open={expandedId === t.id} onOpenChange={() => toggleExpand(t.id)}>
-              <div className="rounded-xl border bg-card overflow-hidden">
+              <div
+                className="rounded-xl border bg-card overflow-hidden"
+                style={partner ? { borderColor: `${partner.badge_color}55`, background: `linear-gradient(135deg, ${partner.badge_color}08, transparent)` } : undefined}
+              >
                 <CollapsibleTrigger className="w-full flex items-center justify-between px-4 py-3 hover:bg-muted/30 transition-colors">
                   <div className="flex items-center gap-3">
                     {expandedId === t.id ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
                     <span className="font-medium text-sm text-foreground">{t.name}</span>
+                    {partner && <PartnerBadge label={partner.badge_label} color={partner.badge_color} />}
                     <span className="text-[11px] text-muted-foreground bg-muted rounded-full px-2 py-0.5">
                       {items[t.id]?.length ?? "…"} tasks
                     </span>
