@@ -5854,6 +5854,41 @@ export type Database = {
           },
         ]
       }
+      partner_users: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string | null
+          id: string
+          partner_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          full_name?: string | null
+          id?: string
+          partner_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string | null
+          id?: string
+          partner_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_users_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       partners: {
         Row: {
           badge_color: string
@@ -10335,6 +10370,7 @@ export type Database = {
         }[]
       }
       get_user_org_id: { Args: never; Returns: string }
+      get_user_partner_id: { Args: never; Returns: string }
       get_users_last_sign_in: {
         Args: { user_ids: string[] }
         Returns: {
@@ -10368,6 +10404,7 @@ export type Database = {
         Returns: boolean
       }
       is_admin: { Args: never; Returns: boolean }
+      is_partner_admin_of: { Args: { _partner_id: string }; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
       is_vendor: { Args: never; Returns: boolean }
