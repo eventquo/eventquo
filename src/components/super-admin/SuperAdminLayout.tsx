@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   Users, BarChart3, CreditCard, LogOut, Menu, X, Zap, TrendingUp, Headphones, Megaphone,
   FlaskConical, ShieldCheck, Bug, FileText, GraduationCap, BookOpen, ChevronRight, Settings, Link2,
-  LayoutDashboard, MoreHorizontal, MessageSquare, Building2, PenSquare,
+  LayoutDashboard, MoreHorizontal, MessageSquare, Building2, PenSquare, Sparkles,
 } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -59,6 +59,7 @@ const navGroups: NavGroup[] = [
     title: "Referrals",
     items: [
       { to: "/super-admin/referrals", icon: Link2, label: "Referrers" },
+      { to: "/super-admin/partners", icon: Sparkles, label: "Partners" },
       { to: "/super-admin/referral-settings", icon: Settings, label: "Settings" },
     ],
   },

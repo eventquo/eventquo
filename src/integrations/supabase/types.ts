@@ -59,7 +59,9 @@ export type Database = {
           id: string
           name: string
           org_id: string | null
+          partner_id: string | null
           updated_at: string
+          visible_to_all: boolean
         }
         Insert: {
           body?: string
@@ -67,7 +69,9 @@ export type Database = {
           id?: string
           name: string
           org_id?: string | null
+          partner_id?: string | null
           updated_at?: string
+          visible_to_all?: boolean
         }
         Update: {
           body?: string
@@ -75,7 +79,9 @@ export type Database = {
           id?: string
           name?: string
           org_id?: string | null
+          partner_id?: string | null
           updated_at?: string
+          visible_to_all?: boolean
         }
         Relationships: [
           {
@@ -83,6 +89,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agreement_templates_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
         ]
@@ -2814,22 +2827,28 @@ export type Database = {
           created_at: string
           id: string
           name: string
-          org_id: string
+          org_id: string | null
+          partner_id: string | null
           updated_at: string
+          visible_to_all: boolean
         }
         Insert: {
           created_at?: string
           id?: string
           name: string
-          org_id: string
+          org_id?: string | null
+          partner_id?: string | null
           updated_at?: string
+          visible_to_all?: boolean
         }
         Update: {
           created_at?: string
           id?: string
           name?: string
-          org_id?: string
+          org_id?: string | null
+          partner_id?: string | null
           updated_at?: string
+          visible_to_all?: boolean
         }
         Relationships: [
           {
@@ -2837,6 +2856,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_task_templates_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
         ]
@@ -4620,41 +4646,47 @@ export type Database = {
         Row: {
           category: string | null
           created_at: string
-          created_by: string
+          created_by: string | null
           description: string | null
           id: string
           is_industry: boolean
           name: string
-          org_id: string
+          org_id: string | null
+          partner_id: string | null
           payload: Json
           template_data: Json
           updated_at: string
+          visible_to_all: boolean
         }
         Insert: {
           category?: string | null
           created_at?: string
-          created_by: string
+          created_by?: string | null
           description?: string | null
           id?: string
           is_industry?: boolean
           name: string
-          org_id: string
+          org_id?: string | null
+          partner_id?: string | null
           payload?: Json
           template_data?: Json
           updated_at?: string
+          visible_to_all?: boolean
         }
         Update: {
           category?: string | null
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           description?: string | null
           id?: string
           is_industry?: boolean
           name?: string
-          org_id?: string
+          org_id?: string | null
+          partner_id?: string | null
           payload?: Json
           template_data?: Json
           updated_at?: string
+          visible_to_all?: boolean
         }
         Relationships: [
           {
@@ -4662,6 +4694,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itinerary_templates_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
         ]
@@ -4782,8 +4821,10 @@ export type Database = {
           id: string
           name: string
           org_id: string | null
+          partner_id: string | null
           subject: string | null
           updated_at: string
+          visible_to_all: boolean
         }
         Insert: {
           body?: string
@@ -4794,8 +4835,10 @@ export type Database = {
           id?: string
           name: string
           org_id?: string | null
+          partner_id?: string | null
           subject?: string | null
           updated_at?: string
+          visible_to_all?: boolean
         }
         Update: {
           body?: string
@@ -4806,8 +4849,10 @@ export type Database = {
           id?: string
           name?: string
           org_id?: string | null
+          partner_id?: string | null
           subject?: string | null
           updated_at?: string
+          visible_to_all?: boolean
         }
         Relationships: [
           {
@@ -4822,6 +4867,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_templates_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
         ]
@@ -5229,6 +5281,48 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      org_partners: {
+        Row: {
+          created_at: string
+          id: string
+          linked_at: string
+          linked_via: string
+          org_id: string
+          partner_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          linked_at?: string
+          linked_via?: string
+          org_id: string
+          partner_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          linked_at?: string
+          linked_via?: string
+          org_id?: string
+          partner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_partners_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_partners_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
             referencedColumns: ["id"]
           },
         ]
@@ -5665,6 +5759,198 @@ export type Database = {
           user_agent?: string | null
         }
         Relationships: []
+      }
+      partner_members: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string | null
+          id: string
+          notes: string | null
+          partner_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          full_name?: string | null
+          id?: string
+          notes?: string | null
+          partner_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string | null
+          id?: string
+          notes?: string | null
+          partner_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_members_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_students: {
+        Row: {
+          actual_graduation_date: string | null
+          cohort: string | null
+          created_at: string
+          email: string
+          expected_graduation_date: string | null
+          full_name: string | null
+          id: string
+          notes: string | null
+          partner_id: string
+          school: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          actual_graduation_date?: string | null
+          cohort?: string | null
+          created_at?: string
+          email: string
+          expected_graduation_date?: string | null
+          full_name?: string | null
+          id?: string
+          notes?: string | null
+          partner_id: string
+          school?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          actual_graduation_date?: string | null
+          cohort?: string | null
+          created_at?: string
+          email?: string
+          expected_graduation_date?: string | null
+          full_name?: string | null
+          id?: string
+          notes?: string | null
+          partner_id?: string
+          school?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_students_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partners: {
+        Row: {
+          badge_color: string
+          badge_label: string
+          code: string
+          created_at: string
+          discount_count: number
+          discount_eligibility: string
+          discount_percent: number
+          discount_unit: string
+          featured_on_homepage: boolean
+          homepage_sort_order: number
+          id: string
+          info_description: string | null
+          info_logo_url: string | null
+          info_title: string | null
+          is_active: boolean
+          logo_url: string | null
+          members_portal_enabled: boolean
+          name: string
+          referrer_id: string | null
+          slug: string
+          student_after_count: number
+          student_after_percent: number
+          student_after_unit: string
+          student_free_months: number
+          student_program_enabled: boolean
+          students_portal_enabled: boolean
+          updated_at: string
+        }
+        Insert: {
+          badge_color?: string
+          badge_label?: string
+          code: string
+          created_at?: string
+          discount_count?: number
+          discount_eligibility?: string
+          discount_percent?: number
+          discount_unit?: string
+          featured_on_homepage?: boolean
+          homepage_sort_order?: number
+          id?: string
+          info_description?: string | null
+          info_logo_url?: string | null
+          info_title?: string | null
+          is_active?: boolean
+          logo_url?: string | null
+          members_portal_enabled?: boolean
+          name: string
+          referrer_id?: string | null
+          slug: string
+          student_after_count?: number
+          student_after_percent?: number
+          student_after_unit?: string
+          student_free_months?: number
+          student_program_enabled?: boolean
+          students_portal_enabled?: boolean
+          updated_at?: string
+        }
+        Update: {
+          badge_color?: string
+          badge_label?: string
+          code?: string
+          created_at?: string
+          discount_count?: number
+          discount_eligibility?: string
+          discount_percent?: number
+          discount_unit?: string
+          featured_on_homepage?: boolean
+          homepage_sort_order?: number
+          id?: string
+          info_description?: string | null
+          info_logo_url?: string | null
+          info_title?: string | null
+          is_active?: boolean
+          logo_url?: string | null
+          members_portal_enabled?: boolean
+          name?: string
+          referrer_id?: string | null
+          slug?: string
+          student_after_count?: number
+          student_after_percent?: number
+          student_after_unit?: string
+          student_free_months?: number
+          student_program_enabled?: boolean
+          students_portal_enabled?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partners_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "referrers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       payment_terms: {
         Row: {
@@ -9996,6 +10282,7 @@ export type Database = {
         }[]
       }
       get_org_by_inbound_id: { Args: { _inbound_id: string }; Returns: string }
+      get_org_partner_ids: { Args: { _org_id: string }; Returns: string[] }
       get_org_payment_key_status: {
         Args: { _provider: string }
         Returns: {
@@ -10075,6 +10362,10 @@ export type Database = {
       invoke_edge_function: {
         Args: { _fn_name: string; _payload: Json }
         Returns: number
+      }
+      is_active_partner_member: {
+        Args: { _email: string; _partner_id: string }
+        Returns: boolean
       }
       is_admin: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }

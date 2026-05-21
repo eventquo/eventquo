@@ -12,12 +12,16 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import TaskTemplateCsvImportDialog from "./TaskTemplateCsvImportDialog";
 import RichTextEditor from "./RichTextEditor";
 import { isDueImmediate, isDaysAfterEvent, decodeDaysAfter, encodeDaysAfter, dueDateLabel, getDueMode, getDueNumber, DUE_IMMEDIATE } from "@/utils/taskDueDateEncoding";
+import PartnerInfoCard from "@/components/partner/PartnerInfoCard";
+import PartnerBadge from "@/components/partner/PartnerBadge";
+import { usePartnerInfoForTemplates } from "@/hooks/usePartnerTemplates";
 
 interface Template {
   id: string;
   name: string;
-  org_id: string;
+  org_id: string | null;
   created_at: string;
+  partner_id?: string | null;
 }
 
 interface TemplateItem {
@@ -61,7 +65,8 @@ const TaskTemplatesSettings = () => {
 
   const fetchTemplates = useCallback(async () => {
     if (!orgId) return;
-    const { data } = await (supabase.from("event_task_templates" as any).select("*").eq("org_id", orgId).order("created_at") as any);
+    // Returns own-org templates AND partner templates the org has access to (via RLS).
+    const { data } = await (supabase.from("event_task_templates" as any).select("*").or(`org_id.eq.${orgId},partner_id.not.is.null`).order("created_at") as any);
     setTemplates((data as Template[]) || []);
     setLoading(false);
   }, [orgId]);
@@ -201,7 +206,12 @@ const TaskTemplatesSettings = () => {
     }
   };
 
+  const partnerInfos = usePartnerInfoForTemplates(templates.map(t => t.partner_id));
+  const partnerById = new Map(partnerInfos.map(p => [p.id, p]));
+  const sortedTemplates = [...templates].sort((a, b) => (a.partner_id ? -1 : 1) - (b.partner_id ? -1 : 1));
+
   return (
+    <div className={partnerInfos.length ? "grid gap-6 lg:grid-cols-[1fr_320px]" : ""}>
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
@@ -227,13 +237,19 @@ const TaskTemplatesSettings = () => {
         </div>
       ) : (
         <div className="space-y-3">
-          {templates.map(t => (
+          {sortedTemplates.map(t => {
+            const partner = t.partner_id ? partnerById.get(t.partner_id) : null;
+            return (
             <Collapsible key={t.id} open={expandedId === t.id} onOpenChange={() => toggleExpand(t.id)}>
-              <div className="rounded-xl border bg-card overflow-hidden">
+              <div
+                className="rounded-xl border bg-card overflow-hidden"
+                style={partner ? { borderColor: `${partner.badge_color}55`, background: `linear-gradient(135deg, ${partner.badge_color}08, transparent)` } : undefined}
+              >
                 <CollapsibleTrigger className="w-full flex items-center justify-between px-4 py-3 hover:bg-muted/30 transition-colors">
                   <div className="flex items-center gap-3">
                     {expandedId === t.id ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
                     <span className="font-medium text-sm text-foreground">{t.name}</span>
+                    {partner && <PartnerBadge label={partner.badge_label} color={partner.badge_color} />}
                     <span className="text-[11px] text-muted-foreground bg-muted rounded-full px-2 py-0.5">
                       {items[t.id]?.length ?? "…"} tasks
                     </span>
@@ -290,7 +306,8 @@ const TaskTemplatesSettings = () => {
                 </CollapsibleContent>
               </div>
             </Collapsible>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -395,6 +412,12 @@ const TaskTemplatesSettings = () => {
         onOpenChange={setShowCsvImport}
         onImported={() => { fetchTemplates(); }}
       />
+    </div>
+    {partnerInfos.length > 0 && (
+      <aside className="lg:block">
+        <PartnerInfoCard partners={partnerInfos} />
+      </aside>
+    )}
     </div>
   );
 };

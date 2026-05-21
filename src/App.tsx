@@ -106,6 +106,9 @@ const SuperAdminUsers = lazy(() => import("./pages/super-admin/SuperAdminUsers")
 const SuperAdminSiteSettings = lazy(() => import("./pages/super-admin/SuperAdminSiteSettings"));
 const SuperAdminReferrals = lazy(() => import("./pages/super-admin/SuperAdminReferrals"));
 const SuperAdminReferralSettings = lazy(() => import("./pages/super-admin/SuperAdminReferralSettings"));
+const SuperAdminPartners = lazy(() => import("./pages/super-admin/SuperAdminPartners"));
+const SuperAdminPartnerDetail = lazy(() => import("./pages/super-admin/SuperAdminPartnerDetail"));
+const PublicPartner = lazy(() => import("./pages/PublicPartner"));
 const ReferrerLayout = lazy(() => import("./components/referrer/ReferrerLayout"));
 const ReferrerDashboard = lazy(() => import("./pages/referrer/ReferrerDashboard"));
 const ReferrerReferrals = lazy(() => import("./pages/referrer/ReferrerReferrals"));
@@ -352,6 +355,8 @@ const App = () => (
                   <Route path="settings" element={<SuperAdminSiteSettings />} />
                   <Route path="referrals" element={<SuperAdminReferrals />} />
                   <Route path="referral-settings" element={<SuperAdminReferralSettings />} />
+                  <Route path="partners" element={<SuperAdminPartners />} />
+                  <Route path="partners/:id" element={<SuperAdminPartnerDetail />} />
                   <Route path="blog" element={<SuperAdminBlog />} />
                 </Route>
 
@@ -362,6 +367,8 @@ const App = () => (
                   <Route path="payouts" element={<ReferrerPayouts />} />
                   <Route path="agreement" element={<ReferrerAgreement />} />
                 </Route>
+
+                <Route path="/partners/:slug" element={<PublicPartner />} />
 
                 <Route path="*" element={<NotFound />} />
               </Routes>
