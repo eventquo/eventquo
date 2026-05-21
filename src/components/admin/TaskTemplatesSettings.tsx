@@ -65,7 +65,8 @@ const TaskTemplatesSettings = () => {
 
   const fetchTemplates = useCallback(async () => {
     if (!orgId) return;
-    const { data } = await (supabase.from("event_task_templates" as any).select("*").eq("org_id", orgId).order("created_at") as any);
+    // Returns own-org templates AND partner templates the org has access to (via RLS).
+    const { data } = await (supabase.from("event_task_templates" as any).select("*").or(`org_id.eq.${orgId},partner_id.not.is.null`).order("created_at") as any);
     setTemplates((data as Template[]) || []);
     setLoading(false);
   }, [orgId]);
