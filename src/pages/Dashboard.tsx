@@ -23,6 +23,17 @@ const Dashboard = () => {
   const [fetching, setFetching] = useState(true);
   const [settingUp, setSettingUp] = useState(false);
   const [adminOrgCheck, setAdminOrgCheck] = useState<{ checked: boolean; needsPicker: boolean }>({ checked: false, needsPicker: false });
+  const [partnerCheck, setPartnerCheck] = useState<{ checked: boolean; partnerId: string | null }>({ checked: false, partnerId: null });
+
+  useEffect(() => {
+    if (!user) { setPartnerCheck({ checked: true, partnerId: null }); return; }
+    supabase
+      .from("partner_users" as any)
+      .select("partner_id")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data }) => setPartnerCheck({ checked: true, partnerId: (data as any)?.partner_id || null }));
+  }, [user]);
 
   // For admins, check whether they belong to multiple orgs and need to pick one
   useEffect(() => {
