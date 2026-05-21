@@ -81,6 +81,33 @@ const SuperAdminPartnerDetail = () => {
   const [studentName, setStudentName] = useState("");
 
   const [orgs, setOrgs] = useState<OrgLink[]>([]);
+  const [orgSearch, setOrgSearch] = useState("");
+  const [orgResults, setOrgResults] = useState<{ id: string; name: string }[]>([]);
+  const [searchingOrgs, setSearchingOrgs] = useState(false);
+
+  const searchOrgs = useCallback(async (q: string) => {
+    if (!q.trim()) { setOrgResults([]); return; }
+    setSearchingOrgs(true);
+    const { data } = await supabase
+      .from("organizations")
+      .select("id,name")
+      .ilike("name", `%${q.trim()}%`)
+      .order("name")
+      .limit(20);
+    setOrgResults(((data as any) || []) as { id: string; name: string }[]);
+    setSearchingOrgs(false);
+  }, []);
+
+  const linkOrg = async (orgId: string, orgName: string) => {
+    if (!id) return;
+    const { error } = await (supabase.from("org_partners" as any).insert({
+      org_id: orgId, partner_id: id, linked_via: "manual",
+    }) as any);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`Linked ${orgName}`);
+    setOrgSearch(""); setOrgResults([]);
+    load();
+  };
 
   const load = useCallback(async () => {
     if (!id) return;
