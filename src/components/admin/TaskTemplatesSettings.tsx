@@ -306,7 +306,8 @@ const TaskTemplatesSettings = () => {
                 </CollapsibleContent>
               </div>
             </Collapsible>
-          ))}
+            );
+          })}
         </div>
       )}
 
