@@ -224,10 +224,12 @@ const AdminClients = () => {
         return allRows;
       };
 
+      // Only fetch data needed to render the list up front. The email-recency
+      // map is only used by the optional "days_since_emailed" filter, so we
+      // defer it and load it in the background after the list is visible.
       const relatedDataPromise = Promise.all([
         supabase.from("tags" as any).select("id, name, color").eq("org_id", orgId).order("name") as any,
-        fetchAllRows("contact_tags", "client_id, tag_id"),
-        fetchAllRows("client_comments", "client_id, created_at", { comm_type: "email" }, "created_at"),
+        fetchAllRows("contact_tags", "client_id, tag_id", { org_id: orgId }),
         supabase.from("client_types").select("key, label, color").eq("org_id", orgId).order("sort_order"),
         (supabase.from("pipeline_stages" as any).select("id, name, client_type_key").eq("org_id", orgId).order("sort_order") as any),
       ]);
@@ -248,7 +250,7 @@ const AdminClients = () => {
         from += clientPageSize;
       }
 
-      const [{ data: tags }, ct, comms, { data: types }, { data: stages }] = await relatedDataPromise;
+      const [{ data: tags }, ct, { data: types }, { data: stages }] = await relatedDataPromise;
 
       setClients(allClients);
       setAllTags((tags as any[]) || []);
@@ -260,11 +262,27 @@ const AdminClients = () => {
         map[row.client_id].push(row.tag_id);
       }
       setContactTagMap(map);
-      const emailMap: Record<string, string> = {};
-      for (const row of (comms || []) as any[]) {
-        if (!emailMap[row.client_id]) emailMap[row.client_id] = row.created_at;
-      }
-      setLastEmailMap(emailMap);
+
+      // Defer last-email lookup — only needed by the "days since emailed"
+      // filter. Load it in the background so the list renders immediately.
+      (async () => {
+        try {
+          const comms = await fetchAllRows(
+            "client_comments",
+            "client_id, created_at",
+            { comm_type: "email", org_id: orgId },
+            "created_at",
+          );
+          const emailMap: Record<string, string> = {};
+          for (const row of comms as any[]) {
+            // ascending order — overwrite to keep the most recent
+            emailMap[row.client_id] = row.created_at;
+          }
+          setLastEmailMap(emailMap);
+        } catch (e) {
+          console.warn("Deferred last-email load failed", e);
+        }
+      })();
     } catch (error) {
       console.error("Fetch clients error:", error);
       toast.error("Failed to load contacts");
