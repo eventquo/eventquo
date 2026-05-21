@@ -1,93 +1,115 @@
-# Proposals Feature
+# Partner Program
 
-Add negotiable, contact-facing **Proposals** as a sibling to Invoices inside Accounting. Proposals live separately from invoices/payments so the Accounting Invoices view stays clean. When approved, an admin manually converts a proposal into a new event (carrying over package, add-ons, and line items).
+Build a full Partner system (e.g. "ABC") that links to existing Referrals, publishes branded templates across the app, manages members/students, applies discounts, and can be featured on the home page.
 
-## 1. Where it lives
+## 1. Super Admin: Partners Module
 
-- **Accounting → new "Proposals" tab** (sibling to Invoices). Top-level CTA "+ New Proposal".
-- Accounting Invoices list is untouched; proposals never appear there.
-- Contact detail page → new "Proposals" sub-section listing that contact's proposals (read-only links into the Proposals tab editor).
+New route `/super-admin/partners` with list + detail pages.
 
-## 2. Proposal builder (super intuitive, single page)
+**Partner record** fields:
+- Name, slug, short code (e.g. `ABC`)
+- Logo, badge label ("ABC Approved"), badge color
+- "What this means" card: title + description + logo (shown next to templates)
+- Linked referrer (optional — ties to existing `referrers` table so signups via that referrer auto-link)
+- Discount: percent off, duration unit (months / years / lifetime), duration count
+- Discount eligibility: `all_referrals` | `active_members_only`
+- Student program enabled (bool), student discount fields (free months + then % off for X duration)
+- Members portal enabled (bool), Students portal enabled (bool)
+- Featured on homepage (bool) + sort order
+- Active toggle
 
-Layout: left = editor, right = live preview that mirrors what the client sees.
+**Members tab** (per partner): list of `partner_members` with status `active | inactive`, join date, notes. Manual add by email + bulk CSV import. When a user's email matches an active member, they get the partner discount.
 
-Sections, top-to-bottom:
-1. **Header** — Title, attached **Contact** (searchable picker, required), Event type, Expiry date.
-2. **Cover note** — Rich-text intro / scope of work.
-3. **Package** — Pick from existing **Pre-built packages** (reuses Package & Add-on Builder). Auto-fills line items; fully editable after insertion.
-4. **Line items** — qty, description, unit price, tax. Subtotal / tax / total auto-computed using org currency (`useOrgCurrency`).
-5. **Optional add-ons** — Toggleable upsell rows the client can check on/off; total updates live in their view.
-6. **Terms** — Rich-text.
-7. **Footer actions** — Save Draft · Preview · **Send to Contact** (generates public link + emails it).
+**Students tab** (per partner): `partner_students` with status `registered | enrolled | graduated`, expected/actual graduation date, school cohort, notes. Graduation date reminders surface in partner dashboard.
 
-Statuses: `draft → sent → viewed → approved | declined | expired`.
+**Templates tab** (per partner): super admin uploads partner-published templates for each type:
+- Event Task Templates
+- Agreement Templates
+- Message Templates (email + SMS)
+- Itinerary Templates
 
-## 3. Client-facing public link
+Each gets a `partner_id` and inherits the partner badge.
 
-- Route: `/p/:token` (token = unguessable, stored on proposal row).
-- No login. Renders cover note, package, line items, optional add-ons (toggleable), totals.
-- Buttons: **Approve**, **Decline** (with optional comment), **Request changes** (comment thread).
-- Approve captures name + timestamp + IP; locks the proposal.
-- Email notifications to org admin on view / approve / decline / comment (reuses `send-alert-email`).
+## 2. Linking an Org to a Partner
 
-## 4. Approval → Event conversion (manual)
+Two paths, both supported:
+- **Automatic via referral**: when a signup comes through a referrer linked to a partner, the new org is auto-tagged with `partner_id`.
+- **Manual**: super admin tags any org with a partner from the org detail page.
 
-On an approved proposal, admin sees **"Create Event from Proposal"** button.
-- Opens existing event creation flow pre-filled with: client (from attached contact), package, line items, add-ons (only the ones the client toggled on), totals.
-- Proposal row links back to the new event for traceability.
-- Optional checkbox on conversion: "Also create first invoice now" (routes through existing invoice creation).
+Org may have multiple partner links (`org_partners` join table). Discount applies if eligibility rule passes (all-referrals vs. active-member email match).
 
-## 5. Event creation — "Start from previous proposal"
+## 3. Templates in User Settings
 
-In the New Event dialog, add a top-of-flow toggle:
-- **Start from scratch** (current behavior)
-- **Start from proposal** → picker of recent proposals (approved listed first, then drafts/sent). Selecting one prefills the event the same way conversion does.
+For every template settings page (Task Templates, Agreements, Messages, Itineraries):
 
-## 6. Data model (technical)
+- Fetch partner templates where `partner_id` is linked to the org (or marked `visible_to_all = true`).
+- Render partner templates with a distinctive style: partner badge pill ("ABC Approved"), subtle gradient background, partner brand color border — visually separated from user-created templates.
+- Sort partner templates first.
+- Right-hand "What is [Badge]?" info card appears when at least one partner template is visible. Uses two-column layout (templates list left, sticky card right, stacks on mobile). Card shows partner logo, title, description from partner record.
 
-New tables:
+Users can clone a partner template into their own list but not edit the original.
 
-- **`proposals`**
-  - `id`, `org_id`, `contact_id` (→ `clients`), `title`, `status`, `cover_note` (html), `terms` (html)
-  - `subtotal`, `tax_rate`, `total`, `currency`
-  - `public_token` (unique), `expires_at`, `sent_at`, `viewed_at`, `approved_at`, `declined_at`
-  - `approved_by_name`, `approved_by_ip`
-  - `converted_event_id` (→ `trips`, nullable)
-  - `package_id` (→ existing packages, nullable — for reference only; line items are denormalized)
-  - `created_by`, timestamps
+## 4. Discount Application
 
-- **`proposal_line_items`** — `id`, `proposal_id`, `sort_order`, `description`, `quantity`, `unit_price`, `tax_rate`, `subtotal`, `is_optional` (bool), `client_accepted` (bool, default true for required / false for optional until toggled), `source_addon_id` (nullable).
+Extend existing subscription/billing flow:
+- On checkout / subscription creation, look up org's linked partners.
+- Resolve best applicable discount (highest %, respecting eligibility + duration).
+- Apply via Stripe coupon (auto-create coupon per partner discount config) or store as `org_discount_override` for manual billing flows.
+- Student program: applies free-months grace, then transitions to ongoing partner discount until duration ends.
 
-- **`proposal_comments`** — `id`, `proposal_id`, `author_type` ('client'|'admin'), `author_name`, `body`, `created_at`.
+Super admin can preview & override per-org.
 
-- **`proposal_activity`** — `id`, `proposal_id`, `event` ('sent'|'viewed'|'approved'|'declined'|'commented'|'converted'), `meta jsonb`, `created_at`.
+## 5. Homepage Featured Partners
 
-RLS: standard org-scoped via `get_user_org_id()`. Public read via SECURITY DEFINER RPC `get_proposal_by_token(_token)` + `submit_proposal_decision(_token, …)` / `add_proposal_comment(_token, …)` — same pattern used by existing booking-lookup hardening.
+New section on `/` (Index) below an existing band: "Trusted by" or "Partners" strip showing logos for partners where `featured_on_homepage = true`, sorted by `sort_order`. Click → public partner landing page (`/partners/:slug`) with description, badge, and student/member portal CTAs if enabled.
 
-## 7. Edge functions
+## 6. Visibility flags per template
 
-- `send-proposal` — generate token if missing, send branded email with link, log activity, set `sent_at`.
-- `proposal-decision` — accept/decline payload from public page, write activity, fire `send-alert-email` + push notification to org admins.
+Each partner template has `visible_to_all` toggle:
+- `false` (default): only orgs linked to the partner see it.
+- `true`: visible across all orgs (with the badge + info card).
 
-## 8. Files to add / edit
+## Technical Details
 
-New:
-- `src/pages/admin/AdminProposals.tsx` (list view)
-- `src/pages/admin/AdminProposalEditor.tsx` (builder)
-- `src/pages/PublicProposal.tsx` (public `/p/:token`)
-- `src/components/admin/proposals/*` (LineItemsTable, AddOnPicker, StatusBadge, ActivityTimeline, ContactPicker)
-- `supabase/functions/send-proposal/index.ts`
-- `supabase/functions/proposal-decision/index.ts`
+**New tables**
+- `partners` — name, slug, code, logo_url, badge_label, badge_color, info_title, info_description, info_logo_url, referrer_id (nullable FK), discount_percent, discount_unit, discount_count, discount_eligibility, student_program_enabled, student_free_months, student_after_percent, student_after_unit, student_after_count, members_portal_enabled, students_portal_enabled, featured_on_homepage, homepage_sort_order, is_active
+- `partner_members` — partner_id, email (lowercased, unique per partner), full_name, status, notes
+- `partner_students` — partner_id, email, full_name, status, school, expected_grad_date, actual_grad_date, notes
+- `org_partners` — org_id, partner_id, linked_via (`referral` | `manual`), linked_at, unique(org_id, partner_id)
 
-Edit:
-- Accounting hub (add Proposals tab next to Invoices)
-- New Event dialog (add "Start from proposal" option)
-- Contact detail (Proposals section)
-- `src/App.tsx` (route for `/p/:token` and admin proposal routes)
+**Schema additions to existing template tables** (`event_task_templates`, `agreement_templates`, `message_templates`, `itinerary_templates`):
+- `partner_id uuid null references partners(id) on delete set null`
+- `visible_to_all boolean default false`
+- Index on `partner_id`
 
-## 9. Out of scope (flag for follow-up)
+**RLS**
+- `partners`, `partner_members`, `partner_students`: super_admin full access; partner-linked org admins read-only on their partner's info.
+- `org_partners`: super_admin manage; org admin read for own org.
+- Template tables: extend existing SELECT policies with `OR (partner_id IS NOT NULL AND (visible_to_all OR EXISTS (SELECT 1 FROM org_partners WHERE org_id = get_user_org_id() AND partner_id = templates.partner_id)))`. INSERT/UPDATE/DELETE on partner rows restricted to super_admin.
 
-- Stripe deposit-on-approval (can be a later toggle: "require deposit to approve").
-- E-signature on proposal (separate from Agreements module).
-- Versioning / revision history beyond the activity log.
+**Functions**
+- `get_org_partner_discount(_org_id)` → returns best applicable discount row.
+- `link_org_to_partner_via_referral()` trigger on new org creation when `referred_by` matches a referrer linked to a partner.
+- `is_active_partner_member(_email, _partner_id)` for eligibility check.
+
+**Frontend**
+- `src/pages/super-admin/SuperAdminPartners.tsx` (list) + `SuperAdminPartnerDetail.tsx` (tabs: Overview, Members, Students, Templates, Branding).
+- `src/components/partner/PartnerTemplateCard.tsx` — shared styling (gradient + badge).
+- `src/components/partner/PartnerInfoCard.tsx` — the right-hand "What is X Approved?" card.
+- Update `TaskTemplatesSettings.tsx`, agreements/messages/itinerary template settings to: fetch partner templates, two-column layout when partner templates exist, render `PartnerInfoCard`.
+- `src/components/PartnersStrip.tsx` for homepage; mount in `src/pages/Index.tsx`.
+- `src/pages/PublicPartner.tsx` at `/partners/:slug`.
+- Add nav entry in `SuperAdminLayout.tsx`.
+
+**Migration order**
+1. Create `partners`, `partner_members`, `partner_students`, `org_partners` + RLS.
+2. Add `partner_id` + `visible_to_all` to four template tables.
+3. Add helper functions + referral-link trigger.
+4. Build Super Admin Partners UI.
+5. Update template settings pages with partner rendering + info card.
+6. Add discount resolution to billing/subscription flow.
+7. Add homepage strip + public partner page.
+
+## Out of scope (call out for next round)
+- Detailed Stripe coupon auto-sync logic — confirm whether to push coupons to Stripe or stay in-app.
+- Partner self-service portal (partner-side login to manage own members/students). For now super admin manages everything.
