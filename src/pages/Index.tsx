@@ -8,6 +8,7 @@ import { motion } from "framer-motion";
 import { CalendarCheck, Users, CreditCard, BarChart3, Shield, Zap, CheckCircle2, Sparkles, Search, Target, Workflow, FileSpreadsheet, ArrowRight } from "lucide-react";
 import { PLAN_TIERS } from "@/hooks/useAuth";
 import { ROUTES } from "@/lib/routes";
+import PartnersStrip from "@/components/PartnersStrip";
 
 const features = [
   { icon: CalendarCheck, title: "Event Management", desc: "Create, organize, and track every detail of your events from start to finish." },
@@ -266,6 +267,9 @@ const Index = () => {
             </div>
           </div>
         </section>
+
+        {/* Featured Partners */}
+        <PartnersStrip />
 
         {/* Social proof */}
         <section className="py-16 bg-muted">
