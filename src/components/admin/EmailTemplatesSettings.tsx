@@ -438,7 +438,14 @@ const EmailTemplatesSettings = () => {
                             <p className="text-[10px] text-muted-foreground">{formatDate(t.updated_at)}</p>
                           </div>
                         </div>
-                        <div onClick={(e) => e.stopPropagation()}>
+                        <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-0.5">
+                          <PartnerPublishMenu
+                            table="message_templates"
+                            rowId={t.id}
+                            partnerId={t.partner_id}
+                            visibleToAll={(t as any).visible_to_all}
+                            onChanged={fetchTemplates}
+                          />
                           <ActionMenu t={t} />
                         </div>
                       </div>
