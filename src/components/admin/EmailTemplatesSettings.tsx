@@ -49,6 +49,8 @@ interface Template {
   category_id: string | null;
   created_at: string;
   updated_at: string;
+  partner_id?: string | null;
+  org_id?: string | null;
 }
 
 export interface TemplateCategory {
