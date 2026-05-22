@@ -1256,7 +1256,7 @@ const AdminClients = () => {
         {(() => {
           const dynamicCards = clientTypes.slice(0, 2).map((t, i) => ({
             label: t.label,
-            value: clients.filter(c => c.client_type === t.key).length,
+            value: statsSummary.byType[t.key] || 0,
             icon: i === 0 ? Sparkles : UserCheck,
             filterKey: "client_type",
             filterVal: t.key,
@@ -1264,13 +1264,13 @@ const AdminClients = () => {
             iconColor: i === 0 ? "text-icon-taupe" : "text-primary",
           }));
           const fallbackCards = clientTypes.length === 0 ? [
-            { label: "Leads", value: clients.filter(c => c.client_type === "lead").length, icon: Sparkles, filterKey: "client_type", filterVal: "lead", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
-            { label: "Booked", value: clients.filter(c => c.client_type === "booked").length, icon: UserCheck, filterKey: "client_type", filterVal: "booked", iconBg: "bg-icon-sky", iconColor: "text-primary" },
+            { label: "Leads", value: statsSummary.byType.lead || 0, icon: Sparkles, filterKey: "client_type", filterVal: "lead", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+            { label: "Booked", value: statsSummary.byType.booked || 0, icon: UserCheck, filterKey: "client_type", filterVal: "booked", iconBg: "bg-icon-sky", iconColor: "text-primary" },
           ] : dynamicCards;
           const stats = [
-            { label: "Total Contacts", value: clients.length, icon: Users, filterKey: null as string | null, filterVal: null as string | null, iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
+            { label: "Total Contacts", value: statsSummary.total, icon: Users, filterKey: null as string | null, filterVal: null as string | null, iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
             ...fallbackCards,
-            { label: "Portal Access", value: clients.filter(c => c.has_portal_access).length, icon: Shield, filterKey: "has_portal_access", filterVal: "true", iconBg: "bg-icon-lavender", iconColor: "text-primary" },
+            { label: "Portal Access", value: statsSummary.portal, icon: Shield, filterKey: "has_portal_access", filterVal: "true", iconBg: "bg-icon-lavender", iconColor: "text-primary" },
           ];
           return stats;
         })().map((stat) => {
@@ -1303,7 +1303,7 @@ const AdminClients = () => {
                   <stat.icon className={`w-4 h-4 sm:w-5 sm:h-5 ${stat.iconColor}`} />
                 </div>
               </div>
-              <p className="text-xl sm:text-2xl font-semibold text-foreground">{stat.value}</p>
+              <p className="text-xl sm:text-2xl font-semibold text-foreground">{statsLoading ? <span className="inline-block h-7 w-12 rounded-md bg-muted animate-pulse align-middle" /> : stat.value}</p>
               <p className="text-[10px] sm:text-xs tracking-widest uppercase text-muted-foreground mt-0.5 sm:mt-1">{stat.label}</p>
             </button>
           );
@@ -1460,10 +1460,23 @@ const AdminClients = () => {
           </table>
         </div>
       )}
-      {isStreamingClients && (
-        <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          <span>Showing {loadedClientCount} contacts so far — loading the rest…</span>
+      {(isStreamingClients || hasMoreClients || !allClientsLoaded) && !initialLoading && (
+        <div className="mt-3 space-y-3">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            {isStreamingClients && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            <span>
+              Loaded {loadedClientCount}{statsSummary.total ? ` of ${statsSummary.total}` : ""} contacts
+              {hasMoreClients ? " — scroll to load more" : allClientsLoaded ? " — all contacts loaded" : ""}
+            </span>
+          </div>
+          <div ref={loadMoreSentinelRef} className="h-4 w-full" aria-hidden="true" />
+          {hasMoreClients && !isStreamingClients && (
+            <div>
+              <Button type="button" variant="outline" size="sm" onClick={() => void loadMoreClients()}>
+                Load more contacts
+              </Button>
+            </div>
+          )}
         </div>
       )}
       </>
