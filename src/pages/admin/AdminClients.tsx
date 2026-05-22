@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { formatPhone } from "@/lib/utils";
-import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield, ShieldCheck, AlertTriangle, Building2, ChevronDown, ChevronRight, Zap, X } from "lucide-react";
+import { Plus, Search, Trash2, Upload, Filter, Check, ArrowUp, ArrowDown, Users, UserCheck, Sparkles, Shield, ShieldCheck, AlertTriangle, Building2, ChevronDown, ChevronRight, Zap, X, Loader2 } from "lucide-react";
 import AiContactSearchDialog from "@/components/admin/AiContactSearchDialog";
 import GravatarAvatar from "@/components/admin/GravatarAvatar";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 import AddClientDialog from "@/components/admin/AddClientDialog";
 import CsvImportDialog from "@/components/admin/CsvImportDialog";
 import FilterSidebar, { FilterFieldConfig, FilterValues } from "@/components/admin/FilterSidebar";
@@ -85,6 +85,8 @@ const GROUP_BY_OPTIONS: GroupByOption[] = [
 ];
 
 const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key);
+const INITIAL_CLIENT_BATCH_SIZE = 20;
+const STREAMING_CLIENT_BATCH_SIZE = 250;
 
 const STATIC_FILTER_FIELDS: FilterFieldConfig[] = [
   { key: "name", label: "Name", type: "text", placeholder: "Search by name…", group: "basics" },
@@ -149,7 +151,9 @@ const AdminClients = () => {
   const [mergeIds, setMergeIds] = useState<string[] | null>(null);
   const [vendorIds, setVendorIds] = useState<string[] | null>(null);
   const [showFilters, setShowFilters] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [isStreamingClients, setIsStreamingClients] = useState(false);
+  const [loadedClientCount, setLoadedClientCount] = useState(0);
   const [allTags, setAllTags] = useState<{ id: string; name: string; color: string }[]>([]);
   const [contactTagMap, setContactTagMap] = useState<Record<string, string[]>>({});
   const [lastEmailMap, setLastEmailMap] = useState<Record<string, string>>({});
@@ -159,6 +163,8 @@ const AdminClients = () => {
   const [deleteProgress, setDeleteProgress] = useState<{ current: number; total: number } | null>(null);
   const [singleDelete, setSingleDelete] = useState<{ current: number; total: number; label: string } | null>(null);
   const [showAiSearch, setShowAiSearch] = useState(false);
+  const fetchRequestRef = useRef(0);
+  const lastLoadedOrgRef = useRef<string | null>(null);
 
   // View settings (auto-persisted to localStorage)
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("contacts", DEFAULT_VISIBLE);
@@ -197,13 +203,26 @@ const AdminClients = () => {
 
   const fetchClients = async () => {
     if (!orgId) return;
-    setLoading(true);
+    const requestId = ++fetchRequestRef.current;
+    const sameOrgRefresh = lastLoadedOrgRef.current === orgId;
+    lastLoadedOrgRef.current = orgId;
+
+    if (!sameOrgRefresh) {
+      setClients([]);
+      setAllTags([]);
+      setContactTagMap({});
+      setLastEmailMap({});
+      setClientTypes([]);
+      setPipelineStages([]);
+      setSelectedIds(new Set());
+      setLoadedClientCount(0);
+    }
+
+    setInitialLoading(!sameOrgRefresh || clients.length === 0);
+    setIsStreamingClients(false);
 
     try {
-      const clientPageSize = 1000;
-      let from = 0;
-      let hasMore = true;
-      const allClients: Client[] = [];
+      const isCurrentRequest = () => fetchRequestRef.current === requestId;
 
       // Paginated fetch helpers for related data that may exceed 1000 rows
       const fetchAllRows = async (table: string, select: string, filters?: Record<string, string>, orderCol?: string) => {
@@ -224,70 +243,103 @@ const AdminClients = () => {
         return allRows;
       };
 
-      // Only fetch data needed to render the list up front. The email-recency
-      // map is only used by the optional "days_since_emailed" filter, so we
-      // defer it and load it in the background after the list is visible.
-      const relatedDataPromise = Promise.all([
-        supabase.from("tags" as any).select("id, name, color").eq("org_id", orgId).order("name") as any,
-        fetchAllRows("contact_tags", "client_id, tag_id", { org_id: orgId }),
-        supabase.from("client_types").select("key, label, color").eq("org_id", orgId).order("sort_order"),
-        (supabase.from("pipeline_stages" as any).select("id, name, client_type_key").eq("org_id", orgId).order("sort_order") as any),
-      ]);
+      const { data, error } = await supabase
+        .from("clients")
+        .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status, pipeline_stage_id, pipeline_stage_dates")
+        .eq("org_id", orgId)
+        .order("created_at", { ascending: false })
+        .range(0, INITIAL_CLIENT_BATCH_SIZE - 1);
 
-      while (hasMore) {
-        const { data, error } = await supabase
-          .from("clients")
-          .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status, pipeline_stage_id, pipeline_stage_dates")
-          .eq("org_id", orgId)
-          .order("created_at", { ascending: false })
-          .range(from, from + clientPageSize - 1);
+      if (error) throw error;
+      if (!isCurrentRequest()) return;
 
-        if (error) throw error;
+      const initialBatch = (data as Client[]) || [];
+      setClients(initialBatch);
+      setLoadedClientCount(initialBatch.length);
+      setInitialLoading(false);
 
-        const batch = (data as Client[]) || [];
-        allClients.push(...batch);
-        hasMore = batch.length === clientPageSize;
-        from += clientPageSize;
-      }
+      window.setTimeout(() => {
+        void (async () => {
+          try {
+            const [{ data: tags }, ct, { data: types }, { data: stages }] = await Promise.all([
+              supabase.from("tags" as any).select("id, name, color").eq("org_id", orgId).order("name") as any,
+              fetchAllRows("contact_tags", "client_id, tag_id", { org_id: orgId }),
+              supabase.from("client_types").select("key, label, color").eq("org_id", orgId).order("sort_order"),
+              (supabase.from("pipeline_stages" as any).select("id, name, client_type_key").eq("org_id", orgId).order("sort_order") as any),
+            ]);
+            if (!isCurrentRequest()) return;
 
-      const [{ data: tags }, ct, { data: types }, { data: stages }] = await relatedDataPromise;
+            setAllTags((tags as any[]) || []);
+            setClientTypes((types as any[]) || []);
+            setPipelineStages((stages as any[]) || []);
+            const map: Record<string, string[]> = {};
+            for (const row of (ct || []) as any[]) {
+              if (!map[row.client_id]) map[row.client_id] = [];
+              map[row.client_id].push(row.tag_id);
+            }
+            setContactTagMap(map);
 
-      setClients(allClients);
-      setAllTags((tags as any[]) || []);
-      setClientTypes((types as any[]) || []);
-      setPipelineStages((stages as any[]) || []);
-      const map: Record<string, string[]> = {};
-      for (const row of (ct || []) as any[]) {
-        if (!map[row.client_id]) map[row.client_id] = [];
-        map[row.client_id].push(row.tag_id);
-      }
-      setContactTagMap(map);
+            const comms = await fetchAllRows(
+              "client_comments",
+              "client_id, created_at",
+              { comm_type: "email", org_id: orgId },
+              "created_at",
+            );
+            if (!isCurrentRequest()) return;
 
-      // Defer last-email lookup — only needed by the "days since emailed"
-      // filter. Load it in the background so the list renders immediately.
-      (async () => {
-        try {
-          const comms = await fetchAllRows(
-            "client_comments",
-            "client_id, created_at",
-            { comm_type: "email", org_id: orgId },
-            "created_at",
-          );
-          const emailMap: Record<string, string> = {};
-          for (const row of comms as any[]) {
-            // ascending order — overwrite to keep the most recent
-            emailMap[row.client_id] = row.created_at;
+            const emailMap: Record<string, string> = {};
+            for (const row of comms as any[]) {
+              emailMap[row.client_id] = row.created_at;
+            }
+            setLastEmailMap(emailMap);
+          } catch (e) {
+            console.warn("Deferred contacts related-data load failed", e);
           }
-          setLastEmailMap(emailMap);
-        } catch (e) {
-          console.warn("Deferred last-email load failed", e);
-        }
-      })();
+        })();
+
+        if (initialBatch.length < INITIAL_CLIENT_BATCH_SIZE) return;
+
+        void (async () => {
+          setIsStreamingClients(true);
+          let from = INITIAL_CLIENT_BATCH_SIZE;
+          let streamedClients = [...initialBatch];
+
+          try {
+            while (true) {
+              const { data: moreData, error: moreError } = await supabase
+                .from("clients")
+                .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status, pipeline_stage_id, pipeline_stage_dates")
+                .eq("org_id", orgId)
+                .order("created_at", { ascending: false })
+                .range(from, from + STREAMING_CLIENT_BATCH_SIZE - 1);
+
+              if (moreError) throw moreError;
+              if (!isCurrentRequest()) return;
+
+              const batch = (moreData as Client[]) || [];
+              if (batch.length === 0) break;
+
+              streamedClients = streamedClients.concat(batch);
+              setClients(streamedClients);
+              setLoadedClientCount(streamedClients.length);
+
+              if (batch.length < STREAMING_CLIENT_BATCH_SIZE) break;
+              from += STREAMING_CLIENT_BATCH_SIZE;
+            }
+          } catch (e) {
+            console.warn("Deferred contacts batch load failed", e);
+          } finally {
+            if (isCurrentRequest()) setIsStreamingClients(false);
+          }
+        })();
+      }, 0);
     } catch (error) {
       console.error("Fetch clients error:", error);
       toast.error("Failed to load contacts");
-    } finally {
-      setLoading(false);
+      if (fetchRequestRef.current === requestId) {
+        setInitialLoading(false);
+        setIsStreamingClients(false);
+      }
     }
   };
 
@@ -403,8 +455,8 @@ const AdminClients = () => {
 
   // Restore scroll position after the list finishes loading (only when returning from detail)
   useEffect(() => {
-    if (!loading) restoreScrollIfReturning();
-  }, [loading, restoreScrollIfReturning]);
+    if (!initialLoading && !isStreamingClients) restoreScrollIfReturning();
+  }, [initialLoading, isStreamingClients, restoreScrollIfReturning]);
 
 
   const bulkDelete = async () => {
@@ -1256,8 +1308,13 @@ const AdminClients = () => {
 
       {visibleSections.includes("data_table") && (
       <>
-      {loading ? (
-        <p className="text-muted-foreground text-sm">Loading…</p>
+      {initialLoading ? (
+        <div className="space-y-3">
+          <Skeleton className="h-11 w-full rounded-xl" />
+          <Skeleton className="h-16 w-full rounded-xl" />
+          <Skeleton className="h-16 w-full rounded-xl" />
+          <Skeleton className="h-16 w-full rounded-xl" />
+        </div>
       ) : filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No contacts found.</p>
       ) : isMobile ? (
@@ -1330,6 +1387,12 @@ const AdminClients = () => {
             {renderTableHeader()}
             <tbody>{filtered.map(renderRow)}</tbody>
           </table>
+        </div>
+      )}
+      {isStreamingClients && (
+        <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          <span>Showing {loadedClientCount} contacts so far — loading the rest…</span>
         </div>
       )}
       </>
