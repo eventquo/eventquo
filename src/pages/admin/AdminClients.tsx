@@ -351,18 +351,7 @@ const AdminClients = () => {
         .from("clients")
         .select(CLIENT_SELECT)
         .eq("org_id", orgId)
-        .or(
-          debouncedSearch.trim()
-            ? [
-                `first_name.ilike.%${debouncedSearch.trim()}%`,
-                `last_name.ilike.%${debouncedSearch.trim()}%`,
-                `email.ilike.%${debouncedSearch.trim()}%`,
-                `phone.ilike.%${debouncedSearch.trim()}%`,
-                `company_name.ilike.%${debouncedSearch.trim()}%`,
-                `location.ilike.%${debouncedSearch.trim()}%`,
-              ].join(",")
-            : "id.not.is.null"
-        )
+        .or(quickSearchClause)
         .order("created_at", { ascending: false })
         .range(0, INITIAL_CLIENT_BATCH_SIZE - 1);
 
@@ -425,7 +414,7 @@ const AdminClients = () => {
         setHasMoreClients(false);
       }
     }
-  }, [orgId, clients.length, fetchAllRows, fetchStatsSummary, debouncedSearch]);
+  }, [orgId, clients.length, fetchAllRows, fetchStatsSummary, quickSearchClause]);
 
   const typeLabels: Record<string, string> = useMemo(() => {
     const map: Record<string, string> = { ...FALLBACK_TYPE_LABELS };
