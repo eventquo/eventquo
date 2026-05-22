@@ -55,6 +55,12 @@ interface Client {
   pipeline_stage_dates: Record<string, string> | null;
 }
 
+interface ClientStatsSummary {
+  total: number;
+  portal: number;
+  byType: Record<string, number>;
+}
+
 const FALLBACK_TYPE_LABELS: Record<string, string> = {
   lead: "Lead",
   booked: "Booked",
@@ -85,6 +91,7 @@ const GROUP_BY_OPTIONS: GroupByOption[] = [
 ];
 
 const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key);
+const CLIENT_SELECT = "id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status, pipeline_stage_id, pipeline_stage_dates";
 const INITIAL_CLIENT_BATCH_SIZE = 20;
 const STREAMING_CLIENT_BATCH_SIZE = 250;
 
@@ -154,6 +161,10 @@ const AdminClients = () => {
   const [initialLoading, setInitialLoading] = useState(true);
   const [isStreamingClients, setIsStreamingClients] = useState(false);
   const [loadedClientCount, setLoadedClientCount] = useState(0);
+  const [hasMoreClients, setHasMoreClients] = useState(false);
+  const [allClientsLoaded, setAllClientsLoaded] = useState(false);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsSummary, setStatsSummary] = useState<ClientStatsSummary>({ total: 0, portal: 0, byType: {} });
   const [allTags, setAllTags] = useState<{ id: string; name: string; color: string }[]>([]);
   const [contactTagMap, setContactTagMap] = useState<Record<string, string[]>>({});
   const [lastEmailMap, setLastEmailMap] = useState<Record<string, string>>({});
@@ -165,6 +176,9 @@ const AdminClients = () => {
   const [showAiSearch, setShowAiSearch] = useState(false);
   const fetchRequestRef = useRef(0);
   const lastLoadedOrgRef = useRef<string | null>(null);
+  const nextClientOffsetRef = useRef(0);
+  const clientPagingLockRef = useRef(false);
+  const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
 
   // View settings (auto-persisted to localStorage)
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("contacts", DEFAULT_VISIBLE);
