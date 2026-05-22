@@ -307,8 +307,9 @@ const AdminClients = () => {
   const fetchClients = useCallback(async () => {
     if (!orgId) return;
     const requestId = ++fetchRequestRef.current;
-    const sameOrgRefresh = lastLoadedOrgRef.current === orgId;
-    lastLoadedOrgRef.current = orgId;
+    const scopeKey = `${orgId}::${debouncedSearch.trim().toLowerCase()}`;
+    const sameOrgRefresh = lastLoadedScopeRef.current === scopeKey;
+    lastLoadedScopeRef.current = scopeKey;
     nextClientOffsetRef.current = 0;
     clientPagingLockRef.current = false;
 
@@ -338,6 +339,18 @@ const AdminClients = () => {
         .from("clients")
         .select(CLIENT_SELECT)
         .eq("org_id", orgId)
+        .or(
+          debouncedSearch.trim()
+            ? [
+                `first_name.ilike.%${debouncedSearch.trim()}%`,
+                `last_name.ilike.%${debouncedSearch.trim()}%`,
+                `email.ilike.%${debouncedSearch.trim()}%`,
+                `phone.ilike.%${debouncedSearch.trim()}%`,
+                `company_name.ilike.%${debouncedSearch.trim()}%`,
+                `location.ilike.%${debouncedSearch.trim()}%`,
+              ].join(",")
+            : "id.not.is.null"
+        )
         .order("created_at", { ascending: false })
         .range(0, INITIAL_CLIENT_BATCH_SIZE - 1);
 
@@ -400,7 +413,7 @@ const AdminClients = () => {
         setHasMoreClients(false);
       }
     }
-  }, [orgId, clients.length, fetchAllRows, fetchStatsSummary]);
+  }, [orgId, clients.length, fetchAllRows, fetchStatsSummary, debouncedSearch]);
 
   const typeLabels: Record<string, string> = useMemo(() => {
     const map: Record<string, string> = { ...FALLBACK_TYPE_LABELS };
