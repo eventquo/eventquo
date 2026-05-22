@@ -215,11 +215,96 @@ const AdminClients = () => {
     window.addEventListener("mouseup", onUp);
   }, [colWidthOf]);
 
-  const fetchClients = async () => {
+  const fetchAllRows = useCallback(async (table: string, select: string, filters?: Record<string, string>, orderCol?: string) => {
+    const pageSize = 1000;
+    let offset = 0;
+    let allRows: any[] = [];
+    let more = true;
+    while (more) {
+      let q = (supabase.from(table as any) as any).select(select).range(offset, offset + pageSize - 1);
+      if (filters) Object.entries(filters).forEach(([k, v]) => { q = q.eq(k, v); });
+      if (orderCol) q = q.order(orderCol);
+      const { data } = await q;
+      const batch = data || [];
+      allRows = allRows.concat(batch);
+      more = batch.length === pageSize;
+      offset += pageSize;
+    }
+    return allRows;
+  }, []);
+
+  const fetchStatsSummary = useCallback(async (requestId: number, currentOrgId: string) => {
+    setStatsLoading(true);
+    try {
+      const { data } = await fetchAllRows("clients", "client_type, has_portal_access", { org_id: currentOrgId });
+      if (fetchRequestRef.current !== requestId) return;
+
+      const summary = (data || []).reduce<ClientStatsSummary>((acc, row: any) => {
+        acc.total += 1;
+        if (row.has_portal_access) acc.portal += 1;
+        if (row.client_type) acc.byType[row.client_type] = (acc.byType[row.client_type] || 0) + 1;
+        return acc;
+      }, { total: 0, portal: 0, byType: {} });
+
+      setStatsSummary(summary);
+    } catch (error) {
+      console.warn("Contacts stats load failed", error);
+    } finally {
+      if (fetchRequestRef.current === requestId) setStatsLoading(false);
+    }
+  }, [fetchAllRows]);
+
+  const loadMoreClients = useCallback(async () => {
+    if (!orgId || clientPagingLockRef.current || !hasMoreClients) return;
+    const requestId = fetchRequestRef.current;
+    clientPagingLockRef.current = true;
+    setIsStreamingClients(true);
+
+    try {
+      const from = nextClientOffsetRef.current;
+      const { data, error } = await supabase
+        .from("clients")
+        .select(CLIENT_SELECT)
+        .eq("org_id", orgId)
+        .order("created_at", { ascending: false })
+        .range(from, from + STREAMING_CLIENT_BATCH_SIZE - 1);
+
+      if (error) throw error;
+      if (fetchRequestRef.current !== requestId) return;
+
+      const batch = (data as Client[]) || [];
+      if (batch.length === 0) {
+        setHasMoreClients(false);
+        setAllClientsLoaded(true);
+        return;
+      }
+
+      nextClientOffsetRef.current = from + batch.length;
+      setClients(prev => {
+        const seen = new Set(prev.map(client => client.id));
+        const merged = batch.filter(client => !seen.has(client.id));
+        return prev.concat(merged);
+      });
+      setLoadedClientCount(prev => prev + batch.length);
+
+      const hasMore = batch.length === STREAMING_CLIENT_BATCH_SIZE;
+      setHasMoreClients(hasMore);
+      setAllClientsLoaded(!hasMore);
+    } catch (error) {
+      console.warn("Contacts paging load failed", error);
+    } finally {
+      if (fetchRequestRef.current === requestId) setIsStreamingClients(false);
+      clientPagingLockRef.current = false;
+    }
+  }, [orgId, hasMoreClients]);
+
+  const fetchClients = useCallback(async () => {
     if (!orgId) return;
     const requestId = ++fetchRequestRef.current;
     const sameOrgRefresh = lastLoadedOrgRef.current === orgId;
     lastLoadedOrgRef.current = orgId;
+    nextClientOffsetRef.current = 0;
+    clientPagingLockRef.current = false;
 
     if (!sameOrgRefresh) {
       setClients([]);
@@ -230,36 +315,22 @@ const AdminClients = () => {
       setPipelineStages([]);
       setSelectedIds(new Set());
       setLoadedClientCount(0);
+      setStatsSummary({ total: 0, portal: 0, byType: {} });
     }
 
     setInitialLoading(!sameOrgRefresh || clients.length === 0);
     setIsStreamingClients(false);
+    setHasMoreClients(false);
+    setAllClientsLoaded(false);
+
+    void fetchStatsSummary(requestId, orgId);
 
     try {
       const isCurrentRequest = () => fetchRequestRef.current === requestId;
 
-      // Paginated fetch helpers for related data that may exceed 1000 rows
-      const fetchAllRows = async (table: string, select: string, filters?: Record<string, string>, orderCol?: string) => {
-        const pageSize = 1000;
-        let offset = 0;
-        let allRows: any[] = [];
-        let more = true;
-        while (more) {
-          let q = (supabase.from(table as any) as any).select(select).range(offset, offset + pageSize - 1);
-          if (filters) Object.entries(filters).forEach(([k, v]) => { q = q.eq(k, v); });
-          if (orderCol) q = q.order(orderCol);
-          const { data } = await q;
-          const batch = data || [];
-          allRows = allRows.concat(batch);
-          more = batch.length === pageSize;
-          offset += pageSize;
-        }
-        return allRows;
-      };
-
       const { data, error } = await supabase
         .from("clients")
-        .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status, pipeline_stage_id, pipeline_stage_dates")
+        .select(CLIENT_SELECT)
         .eq("org_id", orgId)
         .order("created_at", { ascending: false })
         .range(0, INITIAL_CLIENT_BATCH_SIZE - 1);
@@ -268,8 +339,11 @@ const AdminClients = () => {
       if (!isCurrentRequest()) return;
 
       const initialBatch = (data as Client[]) || [];
+      nextClientOffsetRef.current = initialBatch.length;
       setClients(initialBatch);
       setLoadedClientCount(initialBatch.length);
+      setHasMoreClients(initialBatch.length === INITIAL_CLIENT_BATCH_SIZE);
+      setAllClientsLoaded(initialBatch.length < INITIAL_CLIENT_BATCH_SIZE);
       setInitialLoading(false);
 
       window.setTimeout(() => {
@@ -310,42 +384,6 @@ const AdminClients = () => {
             console.warn("Deferred contacts related-data load failed", e);
           }
         })();
-
-        if (initialBatch.length < INITIAL_CLIENT_BATCH_SIZE) return;
-
-        void (async () => {
-          setIsStreamingClients(true);
-          let from = INITIAL_CLIENT_BATCH_SIZE;
-          let streamedClients = [...initialBatch];
-
-          try {
-            while (true) {
-              const { data: moreData, error: moreError } = await supabase
-                .from("clients")
-                .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, notes, company_name, website, location, source, email_status, pipeline_stage_id, pipeline_stage_dates")
-                .eq("org_id", orgId)
-                .order("created_at", { ascending: false })
-                .range(from, from + STREAMING_CLIENT_BATCH_SIZE - 1);
-
-              if (moreError) throw moreError;
-              if (!isCurrentRequest()) return;
-
-              const batch = (moreData as Client[]) || [];
-              if (batch.length === 0) break;
-
-              streamedClients = streamedClients.concat(batch);
-              setClients(streamedClients);
-              setLoadedClientCount(streamedClients.length);
-
-              if (batch.length < STREAMING_CLIENT_BATCH_SIZE) break;
-              from += STREAMING_CLIENT_BATCH_SIZE;
-            }
-          } catch (e) {
-            console.warn("Deferred contacts batch load failed", e);
-          } finally {
-            if (isCurrentRequest()) setIsStreamingClients(false);
-          }
-        })();
       }, 0);
     } catch (error) {
       console.error("Fetch clients error:", error);
@@ -353,9 +391,10 @@ const AdminClients = () => {
       if (fetchRequestRef.current === requestId) {
         setInitialLoading(false);
         setIsStreamingClients(false);
+        setHasMoreClients(false);
       }
     }
-  };
+  }, [orgId, clients.length, fetchAllRows, fetchStatsSummary]);
 
   const typeLabels: Record<string, string> = useMemo(() => {
     const map: Record<string, string> = { ...FALLBACK_TYPE_LABELS };
