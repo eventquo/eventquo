@@ -190,6 +190,18 @@ const AdminClients = () => {
     return () => window.clearTimeout(timeout);
   }, [search]);
 
+  const normalizedSearch = debouncedSearch.trim();
+  const quickSearchClause = normalizedSearch
+    ? [
+        `first_name.ilike.%${normalizedSearch}%`,
+        `last_name.ilike.%${normalizedSearch}%`,
+        `email.ilike.%${normalizedSearch}%`,
+        `phone.ilike.%${normalizedSearch}%`,
+        `company_name.ilike.%${normalizedSearch}%`,
+        `location.ilike.%${normalizedSearch}%`,
+      ].join(",")
+    : "id.not.is.null";
+
   const CONTACT_SECTIONS: SectionDef[] = [
     { key: "stat_cards", label: "Stat Cards", description: "Overview metrics at the top of the page" },
     { key: "search_bar", label: "Search & View Settings", description: "Quick search and table configuration" },
