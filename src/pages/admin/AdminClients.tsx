@@ -440,7 +440,25 @@ const AdminClients = () => {
     [allTags, leadTypeOptions, pipelineStages, cfFilterFields]
   );
 
-  useEffect(() => { if (!orgLoading && orgId) fetchClients(); }, [orgId, orgLoading]);
+  useEffect(() => { if (!orgLoading && orgId) void fetchClients(); }, [orgId, orgLoading, fetchClients]);
+
+  useEffect(() => {
+    if (!hasMoreClients || !loadMoreSentinelRef.current) return;
+
+    const sentinel = loadMoreSentinelRef.current;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const [entry] = entries;
+        if (entry?.isIntersecting) {
+          void loadMoreClients();
+        }
+      },
+      { rootMargin: "400px 0px" }
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMoreClients, loadMoreClients]);
 
   // Auto-load saved filter from URL param
   useEffect(() => {
