@@ -653,17 +653,6 @@ const AdminClients = () => {
 
   const filtered = useMemo(() => {
     let result = clients.filter((c) => {
-      const q = search.toLowerCase();
-      if (q) {
-        const matchesSearch =
-          c.first_name.toLowerCase().includes(q) ||
-          (c.last_name?.toLowerCase().includes(q) ?? false) ||
-          (c.email?.toLowerCase().includes(q) ?? false) ||
-          (c.phone?.includes(q) ?? false) ||
-          (c.company_name?.toLowerCase().includes(q) ?? false) ||
-          (c.location?.toLowerCase().includes(q) ?? false);
-        if (!matchesSearch) return false;
-      }
       // Legacy support: a saved filter using the old `client_type` key still works
       if (filters.client_type && c.client_type !== filters.client_type) return false;
       if (filters.name && !((`${c.first_name} ${c.last_name || ''}`).toLowerCase().includes(filters.name.toLowerCase()))) return false;
@@ -786,7 +775,7 @@ const AdminClients = () => {
     }
 
     return result;
-  }, [clients, search, filters, contactTagMap, lastEmailMap, sort, matchesCustomFilters, aiFilterIds]);
+  }, [clients, filters, contactTagMap, lastEmailMap, sort, matchesCustomFilters, aiFilterIds]);
 
   // Grouping logic
   const pipelineStageMap = useMemo(() => new Map(pipelineStages.map(s => [s.id, s.name])), [pipelineStages]);
