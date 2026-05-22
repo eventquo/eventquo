@@ -338,7 +338,7 @@ const AdminClients = () => {
       setStatsSummary({ total: 0, portal: 0, byType: {} });
     }
 
-    setInitialLoading(!sameOrgRefresh || clients.length === 0);
+    setInitialLoading(!sameOrgRefresh);
     setIsStreamingClients(false);
     setHasMoreClients(false);
     setAllClientsLoaded(false);
@@ -415,7 +415,7 @@ const AdminClients = () => {
         setHasMoreClients(false);
       }
     }
-  }, [orgId, clients.length, fetchAllRows, fetchStatsSummary, quickSearchClause]);
+  }, [orgId, fetchAllRows, fetchStatsSummary, quickSearchClause]);
 
   const typeLabels: Record<string, string> = useMemo(() => {
     const map: Record<string, string> = { ...FALLBACK_TYPE_LABELS };
