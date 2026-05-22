@@ -284,6 +284,7 @@ const AdminClients = () => {
         .from("clients")
         .select(CLIENT_SELECT)
         .eq("org_id", orgId)
+        .or(quickSearchClause)
         .order("created_at", { ascending: false })
         .range(from, from + STREAMING_CLIENT_BATCH_SIZE - 1);
 
@@ -314,7 +315,7 @@ const AdminClients = () => {
       if (fetchRequestRef.current === requestId) setIsStreamingClients(false);
       clientPagingLockRef.current = false;
     }
-  }, [orgId, hasMoreClients]);
+  }, [orgId, hasMoreClients, quickSearchClause]);
 
   const fetchClients = useCallback(async () => {
     if (!orgId) return;
