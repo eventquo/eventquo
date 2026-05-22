@@ -175,14 +175,20 @@ const AdminClients = () => {
   const [singleDelete, setSingleDelete] = useState<{ current: number; total: number; label: string } | null>(null);
   const [showAiSearch, setShowAiSearch] = useState(false);
   const fetchRequestRef = useRef(0);
-  const lastLoadedOrgRef = useRef<string | null>(null);
+  const lastLoadedScopeRef = useRef<string | null>(null);
   const nextClientOffsetRef = useRef(0);
   const clientPagingLockRef = useRef(false);
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
 
   // View settings (auto-persisted to localStorage)
   const { visibleColumns, groupBy, sort, columnWidths, setVisibleColumns, setGroupBy, setSort, setColumnWidths } = useCrmViewSettings("contacts", DEFAULT_VISIBLE);
   const { filterFields: cfFilterFields, matchesCustomFilters } = useCustomFieldFilters("contact");
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedSearch(search), 250);
+    return () => window.clearTimeout(timeout);
+  }, [search]);
 
   const CONTACT_SECTIONS: SectionDef[] = [
     { key: "stat_cards", label: "Stat Cards", description: "Overview metrics at the top of the page" },
