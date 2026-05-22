@@ -1308,8 +1308,13 @@ const AdminClients = () => {
 
       {visibleSections.includes("data_table") && (
       <>
-      {loading ? (
-        <p className="text-muted-foreground text-sm">Loading…</p>
+      {initialLoading ? (
+        <div className="space-y-3">
+          <Skeleton className="h-11 w-full rounded-xl" />
+          <Skeleton className="h-16 w-full rounded-xl" />
+          <Skeleton className="h-16 w-full rounded-xl" />
+          <Skeleton className="h-16 w-full rounded-xl" />
+        </div>
       ) : filtered.length === 0 ? (
         <p className="text-muted-foreground text-sm">No contacts found.</p>
       ) : isMobile ? (
@@ -1382,6 +1387,12 @@ const AdminClients = () => {
             {renderTableHeader()}
             <tbody>{filtered.map(renderRow)}</tbody>
           </table>
+        </div>
+      )}
+      {isStreamingClients && (
+        <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          <span>Showing {loadedClientCount} contacts so far — loading the rest…</span>
         </div>
       )}
       </>
