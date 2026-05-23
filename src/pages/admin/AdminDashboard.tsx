@@ -105,46 +105,69 @@ const AdminDashboard = () => {
 
   useEffect(() => {
     if (orgLoading || !orgId) return;
-    const fetchAllClients = async (): Promise<any[]> => {
-      const pageSize = 1000;
-      let from = 0;
-      const all: any[] = [];
-      while (true) {
-        const { data, error } = await supabase
-          .from("clients")
-          .select("id, first_name, last_name, client_type, pipeline_stage_id, created_at")
-          .eq("org_id", orgId)
-          .order("created_at", { ascending: false })
-          .range(from, from + pageSize - 1);
-        if (error || !data || data.length === 0) break;
-        all.push(...data);
-        if (data.length < pageSize) break;
-        from += pageSize;
-      }
-      return all;
-    };
+    let cancelled = false;
 
-    const fetchStats = async () => {
-      const [
-        clients,
-        { data: trips },
-        { data: vendors },
-        { data: payments },
-        { data: types },
-        { data: stages },
-      ] = await Promise.all([
-        fetchAllClients(),
-        supabase.from("trips").select("id, name, destination, start_date, status, client_id").eq("org_id", orgId).order("start_date", { ascending: true }),
-        supabase.from("vendors").select("id").eq("org_id", orgId),
-        supabase.from("payments").select("id, status, amount, created_at, clients!inner(org_id)").eq("clients.org_id", orgId),
+    // 1. Fast aggregate stats via RPC (single round-trip, server-side aggregation)
+    (async () => {
+      const { data, error } = await supabase.rpc("get_admin_dashboard_stats" as any, { p_org_id: orgId });
+      if (cancelled) return;
+      if (error || !data) {
+        console.error("[Dashboard] stats RPC failed", error);
+        setLoading(false);
+        return;
+      }
+      const d = data as any;
+      const monthlyEarnings: MonthlyEarning[] = (d.monthlyEarnings || []).map((m: any) => ({ month: m.month, amount: Number(m.amount || 0) }));
+
+      setStats({
+        totalClients: d.totalClients || 0,
+        leads: d.leads || 0,
+        booked: d.booked || 0,
+        current: d.current || 0,
+        totalEvents: d.totalEvents || 0,
+        activeEvents: d.activeEvents || 0,
+        totalVendors: d.totalVendors || 0,
+        pendingPayments: d.pendingPayments || 0,
+        totalRevenue: Number(d.totalRevenue || 0),
+        monthlyEarnings,
+        pipelineStageCounts: (d.pipelineStageCounts || []).map((p: any) => ({ stageId: p.stageId, count: p.count })),
+        clientTypeCounts: d.clientTypeCounts || {},
+        recentClients: d.recentClients || [],
+        upcomingEvents: d.upcomingEvents || [],
+      });
+      setLoading(false);
+
+      // For Swequity10 org, fold in Stripe subscription revenue (background, non-blocking)
+      const SWEQUITY10_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
+      if (orgId === SWEQUITY10_ORG_ID) {
+        try {
+          const { data: subData } = await supabase.functions.invoke("get-org-subscription-earnings");
+          const subMonthly: { month: string; amount: number }[] = subData?.monthly || [];
+          if (cancelled || !subMonthly.length) return;
+          setStats(prev => {
+            if (!prev) return prev;
+            const map = new Map(prev.monthlyEarnings.map(m => [m.month, m.amount]));
+            for (const sm of subMonthly) {
+              if (map.has(sm.month)) map.set(sm.month, (map.get(sm.month) || 0) + Number(sm.amount || 0));
+            }
+            return { ...prev, monthlyEarnings: Array.from(map.entries()).map(([month, amount]) => ({ month, amount })) };
+          });
+        } catch (e) {
+          console.error("[Dashboard] Failed to fetch subscription earnings", e);
+        }
+      }
+    })();
+
+    // 2. Config (client types & pipeline stages) — parallel, independent
+    (async () => {
+      const [{ data: types }, { data: stages }] = await Promise.all([
         supabase.from("client_types").select("key, label, color, sort_order").eq("org_id", orgId).order("sort_order"),
         supabase.from("pipeline_stages").select("id, name, color, sort_order").eq("org_id", orgId).order("sort_order"),
       ]);
-
+      if (cancelled) return;
       if (stages && stages.length > 0) {
         setPipelineStages(stages.map((s: any) => ({ id: s.id, name: s.name, color: s.color })));
       }
-
       if (types && types.length > 0) {
         setClientTypes(types.map((t: any) => ({ key: t.key, label: t.label, color: t.color })));
       } else {
@@ -154,76 +177,10 @@ const AdminDashboard = () => {
           { key: "current", label: "Current", color: "#9ca3af" },
         ]);
       }
+    })();
 
-      const clientList = clients || [];
-      const tripList = trips || [];
-      const paymentList = payments || [];
-
-      const paidPayments = paymentList.filter(p => p.status === "paid");
-      const totalRevenue = paidPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
-
-      const monthlyMap = new window.Map<string, number>();
-      const now2 = new Date();
-      for (let i = 5; i >= 0; i--) {
-        const d = new Date(now2.getFullYear(), now2.getMonth() - i, 1);
-        const key = d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
-        monthlyMap.set(key, 0);
-      }
-      for (const p of paidPayments) {
-        const d = new Date(p.created_at);
-        const key = d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
-        if (monthlyMap.has(key)) monthlyMap.set(key, (monthlyMap.get(key) || 0) + Number(p.amount || 0));
-      }
-      // For Swequity10 org, merge in Stripe subscription revenue
-      const SWEQUITY10_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
-      if (orgId === SWEQUITY10_ORG_ID) {
-        try {
-          const { data: subData } = await supabase.functions.invoke("get-org-subscription-earnings");
-          const subMonthly: { month: string; amount: number }[] = subData?.monthly || [];
-          for (const sm of subMonthly) {
-            if (monthlyMap.has(sm.month)) {
-              monthlyMap.set(sm.month, (monthlyMap.get(sm.month) || 0) + Number(sm.amount || 0));
-            }
-          }
-        } catch (e) {
-          console.error("[Dashboard] Failed to fetch subscription earnings", e);
-        }
-      }
-      const monthlyEarnings = Array.from(monthlyMap.entries()).map(([month, amount]) => ({ month, amount }));
-
-      // Compute pipeline stage counts
-      const stageCounts = new Map<string | null, number>();
-      for (const c of clientList) {
-        const sid = (c as any).pipeline_stage_id || null;
-        stageCounts.set(sid, (stageCounts.get(sid) || 0) + 1);
-      }
-      const pipelineStageCounts = Array.from(stageCounts.entries()).map(([stageId, count]) => ({ stageId, count }));
-
-      // Compute client type counts
-      const ctCounts: Record<string, number> = {};
-      for (const c of clientList) {
-        ctCounts[c.client_type] = (ctCounts[c.client_type] || 0) + 1;
-      }
-
-      setStats({
-        totalClients: clientList.length,
-        leads: clientList.filter(c => c.client_type === "lead").length,
-        booked: clientList.filter(c => c.client_type === "booked").length,
-        current: clientList.filter(c => c.client_type === "current").length,
-        totalEvents: tripList.length,
-        activeEvents: tripList.filter(t => ["draft", "published", "editing", "inquiry", "booking", "booked"].includes(t.status)).length,
-        totalVendors: (vendors || []).length,
-        pendingPayments: paymentList.filter(p => p.status === "pending").length,
-        totalRevenue,
-        monthlyEarnings,
-        pipelineStageCounts,
-        clientTypeCounts: ctCounts,
-        recentClients: clientList.slice(0, 5),
-        upcomingEvents: tripList
-          .filter(t => t.start_date && new Date(t.start_date) >= new Date())
-          .slice(0, 5),
-      });
-      
+    // 3. Today's outbound email count — parallel, independent
+    (async () => {
       const todayStart = new Date();
       todayStart.setUTCHours(0, 0, 0, 0);
       const { count: emailCount } = await supabase
@@ -231,11 +188,11 @@ const AdminDashboard = () => {
         .select("id", { count: "exact", head: true })
         .eq("direction", "outbound")
         .gte("sent_at", todayStart.toISOString());
+      if (cancelled) return;
       setEmailsSentToday(emailCount || 0);
-      
-      setLoading(false);
-    };
-    fetchStats();
+    })();
+
+    return () => { cancelled = true; };
   }, [orgId, orgLoading]);
 
   const handleDragEnd = useCallback((event: DragEndEvent) => {
