@@ -213,8 +213,15 @@ const AdminDashboard = () => {
     }
   }, [layout, isEditing, moveCard]);
 
-  if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
-  if (!stats) return null;
+  // Render shell immediately — individual widgets show skeletons until data arrives
+
+  const fmtStat = (val: number | string) => loading ? "—" : val;
+  const statCards = [
+    { label: "Total Revenue", value: loading ? "—" : `$${stats.totalRevenue.toLocaleString()}`, icon: DollarSign, to: "/admin/payments", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
+    { label: "Total Contacts", value: fmtStat(stats.totalClients), icon: Users, to: "/admin/clients", iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
+    { label: "Active Events", value: fmtStat(stats.activeEvents), icon: CalendarCheck, to: "/admin/events", iconBg: "bg-icon-sky", iconColor: "text-primary" },
+    { label: "Pending Payments", value: fmtStat(stats.pendingPayments), icon: CreditCard, to: "/admin/payments", iconBg: "bg-icon-rose", iconColor: "text-destructive" },
+  ];
 
   const statCards = [
     { label: "Total Revenue", value: `$${stats.totalRevenue.toLocaleString()}`, icon: DollarSign, to: "/admin/payments", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
