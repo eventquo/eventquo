@@ -56,7 +56,13 @@ interface Stats {
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const [stats, setStats] = useState<Stats | null>(null);
+  const EMPTY_STATS: Stats = {
+    totalClients: 0, leads: 0, booked: 0, current: 0,
+    totalEvents: 0, activeEvents: 0, totalVendors: 0, pendingPayments: 0,
+    totalRevenue: 0, monthlyEarnings: [], recentClients: [], upcomingEvents: [],
+    pipelineStageCounts: [], clientTypeCounts: {},
+  };
+  const [stats, setStats] = useState<Stats>(EMPTY_STATS);
   const [loading, setLoading] = useState(true);
   const [emailsSentToday, setEmailsSentToday] = useState(0);
   const [clientTypes, setClientTypes] = useState<{ key: string; label: string; color: string }[]>([]);
