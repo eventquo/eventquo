@@ -10287,6 +10287,7 @@ export type Database = {
       }
       generate_inbound_id: { Args: never; Returns: string }
       get_active_beta_count: { Args: never; Returns: number }
+      get_admin_dashboard_stats: { Args: { p_org_id: string }; Returns: Json }
       get_all_auth_users: {
         Args: never
         Returns: {
