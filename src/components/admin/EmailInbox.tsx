@@ -18,6 +18,9 @@ import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import EmailComposer from "./EmailComposer";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { toast } from "sonner";
+import EmailFolderRail from "./EmailFolderRail";
+import { useEmailActions } from "@/hooks/useEmailActions";
+
 
 interface Email {
   id: string;
@@ -500,6 +503,23 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const [selectMode, setSelectMode] = useState(false);
   const [replyMode, setReplyMode] = useState<"reply" | "forward" | null>(null);
   const [syncingInbox, setSyncingInbox] = useState(false);
+  const [selectedFolder, setSelectedFolder] = useState<{ id: string; type: string } | null>(null);
+  const [folderEmailIds, setFolderEmailIds] = useState<Set<string> | null>(null);
+  const { run: runAction } = useEmailActions();
+
+  // When a folder is selected, fetch the email_ids that belong to it.
+  useEffect(() => {
+    if (!selectedFolder) { setFolderEmailIds(null); return; }
+    (async () => {
+      const { data } = await (supabase as any)
+        .from("email_message_folders")
+        .select("email_id")
+        .eq("folder_id", selectedFolder.id)
+        .limit(2000);
+      setFolderEmailIds(new Set((data || []).map((r: any) => r.email_id)));
+    })();
+  }, [selectedFolder]);
+
 
   const handleSyncEntireInbox = async () => {
     if (syncingInbox) return;
@@ -612,7 +632,15 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
         return tags ? tags.has(filterTagId) : false;
       }
       return true;
+    })
+    .filter(e => {
+      // Folder filter (Gmail/Outlook parity)
+      if (!selectedFolder) return !(e as any).is_trashed;
+      if (selectedFolder.type === "trash") return (e as any).is_trashed === true;
+      if (!folderEmailIds) return false;
+      return folderEmailIds.has(e.id) && !(e as any).is_trashed;
     });
+
 
   const unreadCount = directionFilter === "inbound"
     ? emails.filter(e => e.direction === "inbound" && !e.is_read).length
@@ -809,7 +837,14 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
         </div>
       )}
       <div className="flex-1 flex overflow-hidden min-h-0">
+        {!isMobile && (
+          <EmailFolderRail
+            selectedFolderId={selectedFolder?.id ?? null}
+            onSelect={(f) => setSelectedFolder(f ? { id: f.id, type: f.type } : null)}
+          />
+        )}
         {/* Email List */}
+
         {showList && (
           <div className={`${isMobile ? "w-full" : "w-96"} border-r flex flex-col`}>
             <div className="px-3 sm:px-4 py-3 border-b space-y-2.5 sm:space-y-2">
