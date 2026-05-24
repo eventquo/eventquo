@@ -159,7 +159,21 @@ Deno.serve(async (req) => {
           received_at: message.date || message.received_at || new Date().toISOString(),
           sent_at: direction === "outbound" ? (message.date || new Date().toISOString()) : null,
           is_read: direction === "outbound",
+        }).select("id").single().then(async ({ data: insertedRow }: any) => {
+          // Sync folder membership + read/star flags from the provider payload.
+          if (insertedRow?.id) {
+            const providerFolderIds = extractFolderIds(message);
+            if (providerFolderIds.length > 0) {
+              try { await setEmailFolders(supabaseAdmin, insertedRow.id, emailAccount.id, providerFolderIds); } catch (e) { console.warn("setEmailFolders failed:", e); }
+            }
+            await supabaseAdmin.from("emails").update({
+              is_read: message.unread === undefined ? direction === "outbound" : !message.unread,
+              is_starred: !!message.starred,
+              provider_updated_at: new Date().toISOString(),
+            }).eq("id", insertedRow.id);
+          }
         });
+
 
         // ── Auto-flag unverified contacts (5+ outbound emails, 0 opens) ──
         if (direction === "outbound" && clientId) {
