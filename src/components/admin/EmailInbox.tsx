@@ -18,6 +18,9 @@ import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import EmailComposer from "./EmailComposer";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { toast } from "sonner";
+import EmailFolderRail from "./EmailFolderRail";
+import { useEmailActions } from "@/hooks/useEmailActions";
+
 
 interface Email {
   id: string;
