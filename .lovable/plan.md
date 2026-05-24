@@ -1,115 +1,154 @@
-# Partner Program
 
-Build a full Partner system (e.g. "ABC") that links to existing Referrals, publishes branded templates across the app, manages members/students, applies discounts, and can be featured on the home page.
+# Make the Inbox Work Like Gmail / Outlook
 
-## 1. Super Admin: Partners Module
+Today the inbox is **one-way and flat**: Nylas pushes incoming messages into the `emails` table, we store them with `is_read` and a `client_id`, and that's it. There are no folders, no labels, no archive/trash/star, no "move", and nothing we do in EventQuo is ever pushed back to Gmail/Outlook. That's why it feels like a separate space.
 
-New route `/super-admin/partners` with list + detail pages.
+To make it feel like Gmail/Outlook itself — same folders, same counts, same read/unread, same deletions, in both directions — we need to rebuild the inbox around the provider's own model and make every action round-trip through Nylas.
 
-**Partner record** fields:
-- Name, slug, short code (e.g. `ABC`)
-- Logo, badge label ("ABC Approved"), badge color
-- "What this means" card: title + description + logo (shown next to templates)
-- Linked referrer (optional — ties to existing `referrers` table so signups via that referrer auto-link)
-- Discount: percent off, duration unit (months / years / lifetime), duration count
-- Discount eligibility: `all_referrals` | `active_members_only`
-- Student program enabled (bool), student discount fields (free months + then % off for X duration)
-- Members portal enabled (bool), Students portal enabled (bool)
-- Featured on homepage (bool) + sort order
-- Active toggle
+---
 
-**Members tab** (per partner): list of `partner_members` with status `active | inactive`, join date, notes. Manual add by email + bulk CSV import. When a user's email matches an active member, they get the partner discount.
+## What "feels the same" actually means
 
-**Students tab** (per partner): `partner_students` with status `registered | enrolled | graduated`, expected/actual graduation date, school cohort, notes. Graduation date reminders surface in partner dashboard.
+Five things must always match between Gmail/Outlook and EventQuo:
 
-**Templates tab** (per partner): super admin uploads partner-published templates for each type:
-- Event Task Templates
-- Agreement Templates
-- Message Templates (email + SMS)
-- Itinerary Templates
+1. **Folder/label structure** (Inbox, Sent, Drafts, Spam, Trash, Archive, All Mail, plus user folders/labels like "Clients/2026")
+2. **Per-message state** (read/unread, starred/flagged, folder/labels)
+3. **Lifecycle events** (new message, moved, deleted, restored, permanently deleted)
+4. **Outbound actions** (send, reply, forward, draft save) appear in the provider's Sent/Drafts
+5. **Threads** (conversations grouped exactly as the provider groups them)
 
-Each gets a `partner_id` and inherits the partner badge.
+---
 
-## 2. Linking an Org to a Partner
+## Plan
 
-Two paths, both supported:
-- **Automatic via referral**: when a signup comes through a referrer linked to a partner, the new org is auto-tagged with `partner_id`.
-- **Manual**: super admin tags any org with a partner from the org detail page.
+### 1. Model folders & labels as first-class data
 
-Org may have multiple partner links (`org_partners` join table). Discount applies if eligibility rule passes (all-referrals vs. active-member email match).
+New tables (provider-agnostic, works for both Gmail labels and Outlook folders):
 
-## 3. Templates in User Settings
+- `email_folders` — one row per provider folder/label per connected account
+  - account_id, provider_folder_id, name, parent_id, type (`inbox|sent|drafts|trash|spam|archive|all|important|starred|custom`), unread_count, total_count, color, is_system
+- `email_message_folders` — join table (a Gmail message can be in multiple labels; Outlook message lives in one folder, modeled as a single row)
+  - email_id, folder_id
 
-For every template settings page (Task Templates, Agreements, Messages, Itineraries):
+Extend `emails`:
+- `is_starred bool`, `is_trashed bool`, `is_draft bool`, `is_archived bool`
+- `provider_updated_at timestamptz` (last state we know from provider)
+- `sync_version int` (optimistic concurrency for outbound actions)
+- `pending_action jsonb` (queued change waiting to be pushed to provider)
 
-- Fetch partner templates where `partner_id` is linked to the org (or marked `visible_to_all = true`).
-- Render partner templates with a distinctive style: partner badge pill ("ABC Approved"), subtle gradient background, partner brand color border — visually separated from user-created templates.
-- Sort partner templates first.
-- Right-hand "What is [Badge]?" info card appears when at least one partner template is visible. Uses two-column layout (templates list left, sticky card right, stacks on mobile). Card shows partner logo, title, description from partner record.
+### 2. Real-time inbound sync (Provider → EventQuo)
 
-Users can clone a partner template into their own list but not edit the original.
+Expand `email-webhook` to handle the full Nylas v3 event set, not just `message.created`:
 
-## 4. Discount Application
+- `message.created` → insert + attach folders
+- `message.updated` → update read/star/folder membership
+- `message.deleted` → mark trashed or hard-delete
+- `folder.created/updated/deleted` → mirror into `email_folders`
+- `thread.replied` → re-thread
 
-Extend existing subscription/billing flow:
-- On checkout / subscription creation, look up org's linked partners.
-- Resolve best applicable discount (highest %, respecting eligibility + duration).
-- Apply via Stripe coupon (auto-create coupon per partner discount config) or store as `org_discount_override` for manual billing flows.
-- Student program: applies free-months grace, then transitions to ongoing partner discount until duration ends.
+Each handler is **idempotent** and uses `provider_updated_at` to ignore stale events.
 
-Super admin can preview & override per-org.
+### 3. Real-time outbound sync (EventQuo → Provider)
 
-## 5. Homepage Featured Partners
+New edge function `email-action-dispatcher` invoked by the UI for every state change:
 
-New section on `/` (Index) below an existing band: "Trusted by" or "Partners" strip showing logos for partners where `featured_on_homepage = true`, sorted by `sort_order`. Click → public partner landing page (`/partners/:slug`) with description, badge, and student/member portal CTAs if enabled.
+- Mark read/unread → Nylas `PUT /messages/{id} { unread }`
+- Star/flag → `PUT /messages/{id} { starred }`
+- Move/label → `PUT /messages/{id} { folders: [...] }`
+- Delete → `PUT` to Trash, second delete from Trash → `DELETE /messages/{id}`
+- Send → `POST /messages/send` (provider writes to Sent automatically)
+- Save draft → `POST /drafts` then `PUT /drafts/{id}`
 
-## 6. Visibility flags per template
+Write pattern: **optimistic local update → call provider → reconcile via webhook**. If the provider call fails we revert and surface a toast.
 
-Each partner template has `visible_to_all` toggle:
-- `false` (default): only orgs linked to the partner see it.
-- `true`: visible across all orgs (with the badge + info card).
+### 4. Backfill & reconciliation
 
-## Technical Details
+Replace `sync-inbox-full` with `sync-inbox-incremental`:
 
-**New tables**
-- `partners` — name, slug, code, logo_url, badge_label, badge_color, info_title, info_description, info_logo_url, referrer_id (nullable FK), discount_percent, discount_unit, discount_count, discount_eligibility, student_program_enabled, student_free_months, student_after_percent, student_after_unit, student_after_count, members_portal_enabled, students_portal_enabled, featured_on_homepage, homepage_sort_order, is_active
-- `partner_members` — partner_id, email (lowercased, unique per partner), full_name, status, notes
-- `partner_students` — partner_id, email, full_name, status, school, expected_grad_date, actual_grad_date, notes
-- `org_partners` — org_id, partner_id, linked_via (`referral` | `manual`), linked_at, unique(org_id, partner_id)
+- First connect: pull all folders, then page through every folder using Nylas cursors (not just received_after).
+- Subsequent runs: use the per-account `delta_cursor` Nylas returns so we only fetch changes since last sync. Runs every 5 min as a safety net in case webhooks are missed.
+- One-time migration job to backfill `email_folders` and `email_message_folders` for existing accounts.
 
-**Schema additions to existing template tables** (`event_task_templates`, `agreement_templates`, `message_templates`, `itinerary_templates`):
-- `partner_id uuid null references partners(id) on delete set null`
-- `visible_to_all boolean default false`
-- Index on `partner_id`
+### 5. UI rebuild — Gmail-style three-pane
 
-**RLS**
-- `partners`, `partner_members`, `partner_students`: super_admin full access; partner-linked org admins read-only on their partner's info.
-- `org_partners`: super_admin manage; org admin read for own org.
-- Template tables: extend existing SELECT policies with `OR (partner_id IS NOT NULL AND (visible_to_all OR EXISTS (SELECT 1 FROM org_partners WHERE org_id = get_user_org_id() AND partner_id = templates.partner_id)))`. INSERT/UPDATE/DELETE on partner rows restricted to super_admin.
+Replace the current `EmailInbox.tsx` (1,290 lines, flat list) with:
 
-**Functions**
-- `get_org_partner_discount(_org_id)` → returns best applicable discount row.
-- `link_org_to_partner_via_referral()` trigger on new org creation when `referred_by` matches a referrer linked to a partner.
-- `is_active_partner_member(_email, _partner_id)` for eligibility check.
+- **Left rail**: folder tree from `email_folders` with live unread counts (Postgres realtime subscription on `email_folders`)
+- **Middle pane**: thread list for the selected folder, infinite scroll, search via Nylas search API for full-fidelity results
+- **Right pane**: `EmailThreadView` with reply/forward/move/delete/star/label actions, all wired to `email-action-dispatcher`
+- Keyboard shortcuts (`e` archive, `#` delete, `r` reply, `j/k` navigate) for Gmail muscle memory
+- Drafts auto-save every 2s into Nylas drafts (so they show in Gmail/Outlook draft folder too)
 
-**Frontend**
-- `src/pages/super-admin/SuperAdminPartners.tsx` (list) + `SuperAdminPartnerDetail.tsx` (tabs: Overview, Members, Students, Templates, Branding).
-- `src/components/partner/PartnerTemplateCard.tsx` — shared styling (gradient + badge).
-- `src/components/partner/PartnerInfoCard.tsx` — the right-hand "What is X Approved?" card.
-- Update `TaskTemplatesSettings.tsx`, agreements/messages/itinerary template settings to: fetch partner templates, two-column layout when partner templates exist, render `PartnerInfoCard`.
-- `src/components/PartnersStrip.tsx` for homepage; mount in `src/pages/Index.tsx`.
-- `src/pages/PublicPartner.tsx` at `/partners/:slug`.
-- Add nav entry in `SuperAdminLayout.tsx`.
+### 6. Threading
 
-**Migration order**
-1. Create `partners`, `partner_members`, `partner_students`, `org_partners` + RLS.
-2. Add `partner_id` + `visible_to_all` to four template tables.
-3. Add helper functions + referral-link trigger.
-4. Build Super Admin Partners UI.
-5. Update template settings pages with partner rendering + info card.
-6. Add discount resolution to billing/subscription flow.
-7. Add homepage strip + public partner page.
+Use `thread_id` from Nylas verbatim. Add a `email_threads` table with denormalized `subject`, `participants`, `last_message_at`, `unread`, `folder_ids[]` for fast list rendering — kept in sync via trigger when `emails` rows change.
 
-## Out of scope (call out for next round)
-- Detailed Stripe coupon auto-sync logic — confirm whether to push coupons to Stripe or stay in-app.
-- Partner self-service portal (partner-side login to manage own members/students). For now super admin manages everything.
+### 7. Conflict & failure handling
+
+- **Provider wins on conflict** (Gmail/Outlook is source of truth) — if both sides changed between syncs, the provider's `updated_at` overwrites local.
+- **Action queue** in `email_pending_actions` so an outbound action survives an edge function cold-start; retried by the existing `process-email-queue` cron infra.
+- **Webhook health monitor**: if no webhook event for an account in >15 min, trigger an incremental delta sync.
+
+---
+
+## Technical details
+
+```text
+┌────────────┐   webhook    ┌──────────────────┐
+│ Gmail/MSFT │ ───────────► │ email-webhook    │ ──► emails / folders tables
+│  (Nylas)   │              │ (idempotent)     │
+└────────────┘              └──────────────────┘
+       ▲                            ▲
+       │ Nylas REST                 │ Postgres realtime
+       │                            │
+┌────────────────────────┐   ┌────────────────────┐
+│ email-action-dispatcher│◄──│ EmailInbox UI      │
+└────────────────────────┘   └────────────────────┘
+```
+
+**Provider field mapping**
+
+| EventQuo                | Gmail            | Outlook          |
+|-------------------------|------------------|------------------|
+| folder type `inbox`     | label `INBOX`    | folder `inbox`   |
+| folder type `sent`      | label `SENT`     | `sentitems`      |
+| folder type `trash`     | `TRASH`          | `deleteditems`   |
+| folder type `archive`   | (no label)       | `archive`        |
+| `is_starred`            | label `STARRED`  | `flag.status`    |
+| `is_read`               | `UNREAD` removed | `isRead`         |
+
+Nylas v3 abstracts both, so we always call `folders` endpoints regardless of provider.
+
+**Files added**
+- `supabase/migrations/<ts>_email_folders.sql` — tables, indexes, RLS
+- `supabase/functions/email-action-dispatcher/index.ts`
+- `supabase/functions/sync-inbox-incremental/index.ts`
+- `src/components/admin/inbox/FolderTree.tsx`
+- `src/components/admin/inbox/ThreadList.tsx`
+- `src/components/admin/inbox/ThreadPane.tsx`
+- `src/hooks/useInboxFolders.ts`, `useThreadActions.ts`
+
+**Files changed**
+- `supabase/functions/email-webhook/index.ts` — full event coverage + folder events
+- `src/components/admin/EmailInbox.tsx` — becomes the 3-pane shell
+- `src/components/admin/EmailThreadView.tsx` — wire actions to dispatcher
+
+---
+
+## Phased rollout (so you ship value early)
+
+1. **Folders read-only**: model + backfill + folder tree in UI. You see real Gmail folders with correct counts. (~1–2 days build)
+2. **Bidirectional state**: read/unread, star, move, delete round-trip both ways. (~2 days)
+3. **Sent & Drafts parity**: outgoing mail and drafts written via Nylas so they appear in Gmail Sent/Drafts natively. (~1 day)
+4. **Search + threading polish**: server-side Nylas search, keyboard shortcuts, delta-sync watchdog. (~1 day)
+
+After phase 2 it already "feels like Gmail." Phases 3–4 close the remaining gaps.
+
+---
+
+## Questions before I build
+
+- **Scope**: Gmail only first, or Gmail + Outlook in the same phase? (Both work through Nylas, but Outlook has folder-not-label semantics worth testing separately.)
+- **Trash behavior**: when a user clicks Delete in EventQuo, should it go to provider Trash (Gmail behavior, recoverable) or hard-delete? Recommend Trash.
+- **Drafts**: do you want EventQuo's templates/AI writer to save drafts into Gmail Drafts so they're editable from the phone too? Recommend yes.
+- **Phase 1 only or full plan**? I can ship phase 1 (folders visible, counts correct) as a single PR if you want immediate visible progress.
