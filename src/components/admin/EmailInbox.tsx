@@ -503,6 +503,23 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const [selectMode, setSelectMode] = useState(false);
   const [replyMode, setReplyMode] = useState<"reply" | "forward" | null>(null);
   const [syncingInbox, setSyncingInbox] = useState(false);
+  const [selectedFolder, setSelectedFolder] = useState<{ id: string; type: string } | null>(null);
+  const [folderEmailIds, setFolderEmailIds] = useState<Set<string> | null>(null);
+  const { run: runAction } = useEmailActions();
+
+  // When a folder is selected, fetch the email_ids that belong to it.
+  useEffect(() => {
+    if (!selectedFolder) { setFolderEmailIds(null); return; }
+    (async () => {
+      const { data } = await (supabase as any)
+        .from("email_message_folders")
+        .select("email_id")
+        .eq("folder_id", selectedFolder.id)
+        .limit(2000);
+      setFolderEmailIds(new Set((data || []).map((r: any) => r.email_id)));
+    })();
+  }, [selectedFolder]);
+
 
   const handleSyncEntireInbox = async () => {
     if (syncingInbox) return;
