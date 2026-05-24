@@ -632,7 +632,15 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
         return tags ? tags.has(filterTagId) : false;
       }
       return true;
+    })
+    .filter(e => {
+      // Folder filter (Gmail/Outlook parity)
+      if (!selectedFolder) return !(e as any).is_trashed;
+      if (selectedFolder.type === "trash") return (e as any).is_trashed === true;
+      if (!folderEmailIds) return false;
+      return folderEmailIds.has(e.id) && !(e as any).is_trashed;
     });
+
 
   const unreadCount = directionFilter === "inbound"
     ? emails.filter(e => e.direction === "inbound" && !e.is_read).length
