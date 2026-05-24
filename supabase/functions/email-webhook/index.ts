@@ -601,9 +601,103 @@ Deno.serve(async (req) => {
         break;
       }
 
+      // ── Message state changed in the provider (read/unread, star, folder move) ──
+      case "message.updated": {
+        const obj = eventData.object || eventData;
+        const messageId = obj.id || obj.message_id;
+        const accountId = extractGrantId(eventData, payload);
+        if (!messageId || !accountId) break;
+
+        const { data: account } = await supabaseAdmin
+          .from("connected_email_accounts")
+          .select("id, user_id")
+          .eq("account_id", accountId)
+          .eq("is_active", true)
+          .limit(1);
+        if (!account || account.length === 0) break;
+        const acctRow = account[0];
+
+        const { data: emails } = await supabaseAdmin
+          .from("emails")
+          .select("id")
+          .eq("external_message_id", messageId)
+          .eq("account_id", acctRow.id)
+          .limit(1);
+        if (!emails || emails.length === 0) break;
+
+        const emailId = emails[0].id;
+        await supabaseAdmin.from("emails").update({
+          is_read: obj.unread === undefined ? undefined : !obj.unread,
+          is_starred: obj.starred,
+          provider_updated_at: new Date().toISOString(),
+        }).eq("id", emailId);
+
+        const providerFolderIds = extractFolderIds(obj);
+        if (providerFolderIds.length > 0) {
+          try { await setEmailFolders(supabaseAdmin, emailId, acctRow.id, providerFolderIds); } catch (e) { console.warn("setEmailFolders failed:", e); }
+        }
+        break;
+      }
+
+      // ── Message deleted in the provider ──
+      case "message.deleted":
+      case "message.trashed": {
+        const obj = eventData.object || eventData;
+        const messageId = obj.id || obj.message_id;
+        if (!messageId) break;
+
+        await supabaseAdmin
+          .from("emails")
+          .update({ is_trashed: true, provider_updated_at: new Date().toISOString() })
+          .eq("external_message_id", messageId);
+        break;
+      }
+
+      // ── Folder / label created/updated/deleted ──
+      case "folder.created":
+      case "folder.updated":
+      case "label.created":
+      case "label.updated": {
+        const obj = eventData.object || eventData;
+        const accountId = extractGrantId(eventData, payload);
+        if (!obj?.id || !accountId) break;
+
+        const { data: account } = await supabaseAdmin
+          .from("connected_email_accounts")
+          .select("id")
+          .eq("account_id", accountId)
+          .eq("is_active", true)
+          .limit(1);
+        if (account && account.length > 0) {
+          try { await upsertFolder(supabaseAdmin, account[0].id, obj); } catch (e) { console.warn("upsertFolder failed:", e); }
+        }
+        break;
+      }
+
+      case "folder.deleted":
+      case "label.deleted": {
+        const obj = eventData.object || eventData;
+        const accountId = extractGrantId(eventData, payload);
+        if (!obj?.id || !accountId) break;
+        const { data: account } = await supabaseAdmin
+          .from("connected_email_accounts")
+          .select("id")
+          .eq("account_id", accountId)
+          .limit(1);
+        if (account && account.length > 0) {
+          await supabaseAdmin
+            .from("email_folders")
+            .delete()
+            .eq("account_id", account[0].id)
+            .eq("provider_folder_id", String(obj.id));
+        }
+        break;
+      }
+
       default:
         console.log("Unhandled webhook event type:", eventType);
     }
+
 
     return new Response(JSON.stringify({ received: true }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
