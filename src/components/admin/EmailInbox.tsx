@@ -837,7 +837,14 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
         </div>
       )}
       <div className="flex-1 flex overflow-hidden min-h-0">
+        {!isMobile && (
+          <EmailFolderRail
+            selectedFolderId={selectedFolder?.id ?? null}
+            onSelect={(f) => setSelectedFolder(f ? { id: f.id, type: f.type } : null)}
+          />
+        )}
         {/* Email List */}
+
         {showList && (
           <div className={`${isMobile ? "w-full" : "w-96"} border-r flex flex-col`}>
             <div className="px-3 sm:px-4 py-3 border-b space-y-2.5 sm:space-y-2">
