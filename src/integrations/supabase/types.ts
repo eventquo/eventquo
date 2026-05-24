@@ -1590,10 +1590,13 @@ export type Database = {
           access_token: string
           account_id: string
           created_at: string
+          delta_cursor: string | null
           display_name: string | null
           email_address: string | null
           id: string
           is_active: boolean
+          last_folder_sync_at: string | null
+          last_message_sync_at: string | null
           last_sent_pull_at: string | null
           last_sync_at: string | null
           provider_name: string
@@ -1605,10 +1608,13 @@ export type Database = {
           access_token: string
           account_id: string
           created_at?: string
+          delta_cursor?: string | null
           display_name?: string | null
           email_address?: string | null
           id?: string
           is_active?: boolean
+          last_folder_sync_at?: string | null
+          last_message_sync_at?: string | null
           last_sent_pull_at?: string | null
           last_sync_at?: string | null
           provider_name: string
@@ -1620,10 +1626,13 @@ export type Database = {
           access_token?: string
           account_id?: string
           created_at?: string
+          delta_cursor?: string | null
           display_name?: string | null
           email_address?: string | null
           id?: string
           is_active?: boolean
+          last_folder_sync_at?: string | null
+          last_message_sync_at?: string | null
           last_sent_pull_at?: string | null
           last_sync_at?: string | null
           provider_name?: string
@@ -2229,6 +2238,72 @@ export type Database = {
           },
         ]
       }
+      email_folders: {
+        Row: {
+          account_id: string
+          attributes: Json
+          color: string | null
+          created_at: string
+          display_name: string | null
+          id: string
+          is_system: boolean
+          name: string
+          parent_id: string | null
+          provider_folder_id: string
+          total_count: number
+          type: string
+          unread_count: number
+          updated_at: string
+        }
+        Insert: {
+          account_id: string
+          attributes?: Json
+          color?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          is_system?: boolean
+          name: string
+          parent_id?: string | null
+          provider_folder_id: string
+          total_count?: number
+          type?: string
+          unread_count?: number
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          attributes?: Json
+          color?: string | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          is_system?: boolean
+          name?: string
+          parent_id?: string | null
+          provider_folder_id?: string
+          total_count?: number
+          type?: string
+          unread_count?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_folders_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "connected_email_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_folders_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "email_folders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_link_tags: {
         Row: {
           created_at: string
@@ -2264,6 +2339,96 @@ export type Database = {
             columns: ["tag_id"]
             isOneToOne: false
             referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_message_folders: {
+        Row: {
+          created_at: string
+          email_id: string
+          folder_id: string
+        }
+        Insert: {
+          created_at?: string
+          email_id: string
+          folder_id: string
+        }
+        Update: {
+          created_at?: string
+          email_id?: string
+          folder_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_message_folders_email_id_fkey"
+            columns: ["email_id"]
+            isOneToOne: false
+            referencedRelation: "emails"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_message_folders_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "email_folders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_pending_actions: {
+        Row: {
+          account_id: string
+          action: string
+          attempts: number
+          created_at: string
+          email_id: string | null
+          external_message_id: string | null
+          id: string
+          last_error: string | null
+          payload: Json
+          processed_at: string | null
+          status: string
+        }
+        Insert: {
+          account_id: string
+          action: string
+          attempts?: number
+          created_at?: string
+          email_id?: string | null
+          external_message_id?: string | null
+          id?: string
+          last_error?: string | null
+          payload?: Json
+          processed_at?: string | null
+          status?: string
+        }
+        Update: {
+          account_id?: string
+          action?: string
+          attempts?: number
+          created_at?: string
+          email_id?: string | null
+          external_message_id?: string | null
+          id?: string
+          last_error?: string | null
+          payload?: Json
+          processed_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_pending_actions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "connected_email_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_pending_actions_email_id_fkey"
+            columns: ["email_id"]
+            isOneToOne: false
+            referencedRelation: "emails"
             referencedColumns: ["id"]
           },
         ]
@@ -2418,16 +2583,22 @@ export type Database = {
           direction: string
           external_message_id: string | null
           id: string
+          is_archived: boolean
+          is_draft: boolean
           is_read: boolean
+          is_starred: boolean
+          is_trashed: boolean
           last_clicked_at: string | null
           last_opened_at: string | null
           opens_count: number
+          provider_updated_at: string | null
           received_at: string | null
           recipient: string
           send_status: string
           sender: string
           sent_at: string | null
           subject: string | null
+          sync_version: number
           thread_id: string | null
           trip_id: string | null
           updated_at: string
@@ -2448,16 +2619,22 @@ export type Database = {
           direction?: string
           external_message_id?: string | null
           id?: string
+          is_archived?: boolean
+          is_draft?: boolean
           is_read?: boolean
+          is_starred?: boolean
+          is_trashed?: boolean
           last_clicked_at?: string | null
           last_opened_at?: string | null
           opens_count?: number
+          provider_updated_at?: string | null
           received_at?: string | null
           recipient: string
           send_status?: string
           sender: string
           sent_at?: string | null
           subject?: string | null
+          sync_version?: number
           thread_id?: string | null
           trip_id?: string | null
           updated_at?: string
@@ -2478,16 +2655,22 @@ export type Database = {
           direction?: string
           external_message_id?: string | null
           id?: string
+          is_archived?: boolean
+          is_draft?: boolean
           is_read?: boolean
+          is_starred?: boolean
+          is_trashed?: boolean
           last_clicked_at?: string | null
           last_opened_at?: string | null
           opens_count?: number
+          provider_updated_at?: string | null
           received_at?: string | null
           recipient?: string
           send_status?: string
           sender?: string
           sent_at?: string | null
           subject?: string | null
+          sync_version?: number
           thread_id?: string | null
           trip_id?: string | null
           updated_at?: string
