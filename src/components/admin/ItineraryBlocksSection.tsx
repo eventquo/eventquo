@@ -274,6 +274,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [pdfAudience, setPdfAudience] = useState<"admin" | "vendor" | "client">("admin");
   const [pdfHideInternalNotes, setPdfHideInternalNotes] = useState(true);
   const [pdfDesignId, setPdfDesignId] = useState<string>("");
+  const [pdfFilterVendorId, setPdfFilterVendorId] = useState<string>("all");
   const [pdfDesigns, setPdfDesigns] = useState<Array<{ id: string; name: string; is_default: boolean }>>([]);
 
   useEffect(() => {
@@ -1183,7 +1184,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("Not authenticated");
       const res = await supabase.functions.invoke("generate-itinerary-pdf", {
-        body: { tripId, includeItinerary: pdfIncludeItinerary, includeVendorList: pdfIncludeVendorList, attachmentMode: pdfAttachmentMode, audience: pdfAudience, hideInternalNotes: pdfHideInternalNotes, designId: pdfDesignId || null },
+        body: { tripId, includeItinerary: pdfIncludeItinerary, includeVendorList: pdfIncludeVendorList, attachmentMode: pdfAttachmentMode, audience: pdfAudience, hideInternalNotes: pdfHideInternalNotes, designId: pdfDesignId || null, vendorId: pdfFilterVendorId && pdfFilterVendorId !== "all" ? pdfFilterVendorId : undefined },
       });
       if (res.error) throw new Error(res.error.message);
       const { html } = res.data;
@@ -1831,6 +1832,25 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                   {pdfAttachmentMode === "image" ? "Image files will be embedded inline in the PDF" : "Attachments will appear as clickable links"}
                 </p>
               </div>
+            </div>
+            <div className="border-t border-border pt-3">
+              <p className="text-xs font-medium text-foreground mb-2">Filter by vendor</p>
+              <Select value={pdfFilterVendorId} onValueChange={setPdfFilterVendorId}>
+                <SelectTrigger className="h-9 text-xs">
+                  <SelectValue placeholder="All vendors" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All vendors (full itinerary)</SelectItem>
+                  {usedVendors.map(v => (
+                    <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-[10px] text-muted-foreground mt-1">
+                {pdfFilterVendorId !== "all"
+                  ? "Only events assigned to this vendor will appear in the PDF."
+                  : "PDF will include every event in the itinerary."}
+              </p>
             </div>
             <Button onClick={handleDownloadFullPdf} disabled={generatingPdf || (!pdfIncludeItinerary && !pdfIncludeVendorList)} className="w-full gap-1.5">
               <FileText className="w-4 h-4" /> {generatingPdf ? "Generating…" : "Generate & Print"}
