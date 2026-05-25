@@ -1986,7 +1986,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-[13px] font-medium text-foreground leading-tight">{ev.title}</span>
+                                <span className="text-[13px] font-medium text-foreground leading-tight break-words">{ev.title}</span>
                                 {ev.client_editable === false && (
                                   <span className="text-[9px] inline-flex items-center gap-0.5 text-muted-foreground bg-muted px-1.5 py-px rounded-full" title="Locked"><Lock className="w-2 h-2" /></span>
                                 )}
@@ -2000,12 +2000,12 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                                 ))}
                               </div>
                               {ev.location_name && (
-                                <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5"><MapPin className="w-2 h-2" /> {ev.location_name}</p>
+                                <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5 break-words"><MapPin className="w-2 h-2 shrink-0" /> {ev.location_name}</p>
                               )}
-                              {ev.description && <div className="text-[11px] text-muted-foreground leading-tight blog-prose" dangerouslySetInnerHTML={{ __html: sanitizeHtml(ev.description) }} />}
+                              {ev.description && <div className="text-[11px] text-muted-foreground leading-snug mt-0.5 break-words [&_*]:!text-[11px] [&_*]:!leading-snug [&_p]:!m-0 [&_p+p]:!mt-1 [&_h1]:!font-semibold [&_h2]:!font-semibold [&_h3]:!font-semibold [&_a]:!text-primary [&_a]:!underline" dangerouslySetInnerHTML={{ __html: sanitizeHtml(ev.description) }} />}
                               {ev.file_url && (
-                                <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[9px] text-primary hover:underline mt-0.5">
-                                  <Paperclip className="w-2 h-2" /> {ev.file_name || "File"}
+                                <a href={ev.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[9px] text-primary hover:underline mt-0.5 break-all">
+                                  <Paperclip className="w-2 h-2 shrink-0" /> {ev.file_name || "File"}
                                 </a>
                               )}
                             </div>
