@@ -1833,6 +1833,25 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                 </p>
               </div>
             </div>
+            <div className="border-t border-border pt-3">
+              <p className="text-xs font-medium text-foreground mb-2">Filter by vendor</p>
+              <Select value={pdfFilterVendorId} onValueChange={setPdfFilterVendorId}>
+                <SelectTrigger className="h-9 text-xs">
+                  <SelectValue placeholder="All vendors" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All vendors (full itinerary)</SelectItem>
+                  {usedVendors.map(v => (
+                    <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-[10px] text-muted-foreground mt-1">
+                {pdfFilterVendorId !== "all"
+                  ? "Only events assigned to this vendor will appear in the PDF."
+                  : "PDF will include every event in the itinerary."}
+              </p>
+            </div>
             <Button onClick={handleDownloadFullPdf} disabled={generatingPdf || (!pdfIncludeItinerary && !pdfIncludeVendorList)} className="w-full gap-1.5">
               <FileText className="w-4 h-4" /> {generatingPdf ? "Generating…" : "Generate & Print"}
             </Button>
