@@ -649,6 +649,8 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const markAsRead = async (emailId: string) => {
     setEmails(prev => prev.map(e => e.id === emailId ? { ...e, is_read: true } : e));
     await supabase.from("emails").update({ is_read: true } as any).eq("id", emailId);
+    // Push to Gmail/Outlook so it shows as read there too
+    runAction([emailId], "mark_read").catch(() => {});
   };
 
   const handleSelectEmail = (email: Email) => {
@@ -668,13 +670,26 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
       const batch = ids.slice(i, i + 50);
       await supabase.from("emails").update({ is_read: true } as any).in("id", batch);
     }
+    // Sync to provider in the background
+    runAction(ids, "mark_read").catch(() => {});
   };
+
+  const isViewingTrash = selectedFolder?.type === "trash";
 
   const handleDeleteSingle = async (emailId: string) => {
     setEmails(prev => prev.filter(e => e.id !== emailId));
     if (selectedEmail?.id === emailId) setSelectedEmail(null);
-    await supabase.from("emails").delete().eq("id", emailId);
-    toast.success("Email deleted");
+    if (isViewingTrash) {
+      // Already in Trash → permanent delete on provider + local
+      await supabase.from("emails").delete().eq("id", emailId);
+      runAction([emailId], "delete").catch(() => {});
+      toast.success("Email permanently deleted");
+    } else {
+      // Move to provider Trash; webhook will reconcile
+      await supabase.from("emails").update({ is_trashed: true } as any).eq("id", emailId);
+      runAction([emailId], "trash").catch(() => {});
+      toast.success("Moved to Trash");
+    }
   };
 
   const handleDeleteSelected = async () => {
@@ -686,11 +701,21 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
     setEmails(prev => prev.filter(e => !ids.includes(e.id)));
     if (selectedEmail && ids.includes(selectedEmail.id)) setSelectedEmail(null);
 
-    for (let i = 0; i < ids.length; i += 50) {
-      const batch = ids.slice(i, i + 50);
-      await supabase.from("emails").delete().in("id", batch);
+    if (isViewingTrash) {
+      for (let i = 0; i < ids.length; i += 50) {
+        const batch = ids.slice(i, i + 50);
+        await supabase.from("emails").delete().in("id", batch);
+      }
+      runAction(ids, "delete").catch(() => {});
+      toast.success(`Permanently deleted ${ids.length} email${ids.length > 1 ? "s" : ""}`);
+    } else {
+      for (let i = 0; i < ids.length; i += 50) {
+        const batch = ids.slice(i, i + 50);
+        await supabase.from("emails").update({ is_trashed: true } as any).in("id", batch);
+      }
+      runAction(ids, "trash").catch(() => {});
+      toast.success(`Moved ${ids.length} email${ids.length > 1 ? "s" : ""} to Trash`);
     }
-    toast.success(`Deleted ${ids.length} email${ids.length > 1 ? "s" : ""}`);
     setDeleting(false);
   };
 
