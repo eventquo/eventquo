@@ -274,6 +274,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   const [pdfAudience, setPdfAudience] = useState<"admin" | "vendor" | "client">("admin");
   const [pdfHideInternalNotes, setPdfHideInternalNotes] = useState(true);
   const [pdfDesignId, setPdfDesignId] = useState<string>("");
+  const [pdfFilterVendorId, setPdfFilterVendorId] = useState<string>("all");
   const [pdfDesigns, setPdfDesigns] = useState<Array<{ id: string; name: string; is_default: boolean }>>([]);
 
   useEffect(() => {
