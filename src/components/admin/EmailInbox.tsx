@@ -932,16 +932,14 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                   </label>
                   {selectedIds.size > 0 && (
                     <div className="flex items-center gap-1">
-                      {directionFilter === "inbound" && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground"
-                          onClick={handleMarkSelectedAsRead}
-                        >
-                          <CheckCheck className="w-3 h-3" /> Read
-                        </Button>
-                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground"
+                        onClick={handleMarkSelectedAsRead}
+                      >
+                        <CheckCheck className="w-3 h-3" /> Read
+                      </Button>
                       <BulkTagButton allTags={allTags} onApply={handleBulkTagApply} />
                       <Button
                         variant="ghost"
