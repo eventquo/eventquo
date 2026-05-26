@@ -496,13 +496,11 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedEmail, setSelectedEmail] = useState<Email | null>(null);
-  const [directionFilter, setDirectionFilter] = useState<"inbound" | "outbound">("inbound");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showComposer, setShowComposer] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [replyMode, setReplyMode] = useState<"reply" | "forward" | null>(null);
-  const [syncingInbox, setSyncingInbox] = useState(false);
   const [selectedFolder, setSelectedFolder] = useState<{ id: string; type: string } | null>(null);
   const [folderEmailIds, setFolderEmailIds] = useState<Set<string> | null>(null);
   const { run: runAction } = useEmailActions();
