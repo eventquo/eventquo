@@ -880,59 +880,12 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                         Compose
                       </Button>
                     )}
-                    {hasConnectedInbox && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-9 sm:h-8 text-xs gap-1.5 rounded-lg"
-                            onClick={handleSyncEntireInbox}
-                            disabled={syncingInbox}
-                          >
-                            {syncingInbox ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-                            <span className="hidden sm:inline">Sync Inbox</span>
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent side="bottom">
-                          Pull all messages from your mailbox. Emails matched to existing contacts will appear in their communications timeline.
-                        </TooltipContent>
-                      </Tooltip>
-                    )}
                     <div className="flex-1" />
-                    <div className="inline-flex items-center rounded-full border border-border bg-muted p-0.5">
-                      <button
-                        onClick={() => { setDirectionFilter("inbound"); setSelectedEmail(null); }}
-                        style={directionFilter === "inbound" && accentColor
-                          ? { backgroundColor: accentColor, color: "#fff", boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }
-                          : undefined}
-                        className={`px-3 py-1.5 sm:py-1 text-xs font-medium flex items-center gap-1.5 transition-colors rounded-full ${
-                          directionFilter === "inbound" && !accentColor
-                            ? "bg-background text-foreground shadow-sm"
-                            : directionFilter !== "inbound" ? "text-muted-foreground hover:text-foreground" : ""
-                        }`}
-                      >
-                        <Mail className="w-3.5 h-3.5 sm:w-3 sm:h-3" /> Received
-                        {directionFilter === "inbound" && unreadCount > 0 && (
-                          <Badge variant="destructive" className="text-[10px] px-1 py-0 min-w-[16px] h-[16px] flex items-center justify-center ml-0.5">
-                            {unreadCount}
-                          </Badge>
-                        )}
-                      </button>
-                      <button
-                        onClick={() => { setDirectionFilter("outbound"); setSelectedEmail(null); }}
-                        style={directionFilter === "outbound" && accentColor
-                          ? { backgroundColor: accentColor, color: "#fff", boxShadow: "0 1px 2px rgba(0,0,0,0.05)" }
-                          : undefined}
-                        className={`px-3 py-1.5 sm:py-1 text-xs font-medium flex items-center gap-1.5 transition-colors rounded-full ${
-                          directionFilter === "outbound" && !accentColor
-                            ? "bg-background text-foreground shadow-sm"
-                            : directionFilter !== "outbound" ? "text-muted-foreground hover:text-foreground" : ""
-                        }`}
-                      >
-                        <Send className="w-3.5 h-3.5 sm:w-3 sm:h-3" /> Sent
-                      </button>
-                    </div>
+                    {unreadCount > 0 && (
+                      <Badge variant="destructive" className="text-[10px] px-1.5 py-0 h-[18px] flex items-center justify-center">
+                        {unreadCount} unread
+                      </Badge>
+                    )}
                   </div>
                 </>
               )}
