@@ -757,7 +757,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
     setSelectedIds(new Set());
   };
 
-  useEffect(() => { setSelectedIds(new Set()); setSelectMode(false); }, [directionFilter]);
+  useEffect(() => { setSelectedIds(new Set()); setSelectMode(false); }, [selectedFolder?.id]);
 
   const handleCreateContactFromEmail = async (email: Email) => {
     if (!orgId) { toast.error("Organization not found"); return; }
