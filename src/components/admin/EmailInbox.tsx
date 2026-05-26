@@ -168,11 +168,11 @@ const SwipeableEmailRow = ({
           </div>
         )}
 
-        {/* Main row content */}
+        {/* Main row content — Gmail-style single-line */}
         <div
-          className={`relative z-10 flex items-start gap-0 transition-transform ${
+          className={`relative z-10 flex items-center gap-0 transition-transform ${
             swiping ? "" : "duration-200"
-          } ${isActive ? "bg-muted" : isUnread ? "bg-accent/5" : "bg-card"}`}
+          } ${isActive ? "bg-accent/10" : isUnread ? "bg-card" : "bg-muted/40"} hover:shadow-sm`}
           style={{ transform: isMobile ? `translateX(${swipeX}px)` : undefined }}
           onTouchStart={isMobile ? handleTouchStart : undefined}
           onTouchMove={isMobile ? handleTouchMove : undefined}
@@ -181,18 +181,18 @@ const SwipeableEmailRow = ({
           {/* Selection circle */}
           {(isSelectMode || !isMobile) && (
             <div
-              className="flex items-center justify-center pl-3 pt-4 shrink-0"
+              className="flex items-center justify-center pl-3 shrink-0"
               onClick={(e) => { e.stopPropagation(); onSelect(); }}
             >
               <div
                 className={`flex items-center justify-center rounded-full border-2 transition-all cursor-pointer
-                  ${isMobile ? "w-7 h-7" : "w-5 h-5"}
+                  ${isMobile ? "w-7 h-7" : "w-[18px] h-[18px]"}
                   ${isSelected
                     ? "bg-primary border-primary text-primary-foreground"
                     : "border-muted-foreground/40 hover:border-primary"
                   }`}
               >
-                {isSelected && <Check className={isMobile ? "w-4 h-4" : "w-3 h-3"} />}
+                {isSelected && <Check className={isMobile ? "w-4 h-4" : "w-2.5 h-2.5"} />}
               </div>
             </div>
           )}
@@ -202,93 +202,116 @@ const SwipeableEmailRow = ({
               if (isSelectMode) { onSelect(); return; }
               onTap();
             }}
-            className="w-full text-left px-3 py-3.5 sm:py-3 min-w-0"
+            className="w-full text-left px-3 py-2.5 sm:py-2 min-w-0 flex items-center gap-3"
           >
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 mb-0.5">
-                  {isUnread && <span className="w-2 h-2 rounded-full bg-primary shrink-0" />}
-                  {isOutbound ? (
-                    <Send className="w-3 h-3 text-primary shrink-0" />
-                  ) : (
-                    <Mail className="w-3 h-3 text-muted-foreground shrink-0" />
-                  )}
-                  <span className={`text-sm truncate ${isUnread ? "font-semibold text-foreground" : "font-medium text-foreground"}`}>
-                    {isOutbound ? email.recipient : email.sender}
-                  </span>
+            {/* Avatar circle (Gmail-style) */}
+            {!isMobile && (() => {
+              const from = isOutbound ? email.recipient : email.sender;
+              const cleanName = from.replace(/<.*>/, "").trim() || from;
+              const initial = (cleanName[0] || "?").toUpperCase();
+              // Stable color from string hash
+              const hash = Array.from(from).reduce((a, c) => a + c.charCodeAt(0), 0);
+              const palette = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#14b8a6"];
+              const bg = palette[hash % palette.length];
+              return (
+                <div
+                  className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold"
+                  style={{ backgroundColor: bg }}
+                >
+                  {initial}
                 </div>
+              );
+            })()}
+
+            <div className="min-w-0 flex-1">
+              {/* Line 1: sender (+ outbound icon) + time */}
+              <div className="flex items-center gap-2 min-w-0">
+                {isOutbound && (
+                  <Send className="w-3 h-3 text-muted-foreground shrink-0" />
+                )}
+                <span className={`text-[13px] truncate ${isUnread ? "font-bold text-foreground" : "font-medium text-foreground/90"}`}>
+                  {(isOutbound ? email.recipient : email.sender).replace(/<.*>/, "").trim() || (isOutbound ? email.recipient : email.sender)}
+                </span>
                 {client && (
-                  <p className="text-[10px] text-primary truncate">
-                    {client.first_name} {client.last_name}
-                  </p>
+                  <span className="text-[10px] text-primary truncate shrink-0">
+                    · {client.first_name} {client.last_name}
+                  </span>
                 )}
-                <p className={`text-sm truncate mt-0.5 ${isUnread ? "font-semibold text-foreground" : "font-medium text-foreground"}`}>
-                  {email.subject || "(no subject)"}
-                </p>
-                <p className="text-xs text-muted-foreground truncate mt-0.5">
-                  {stripHtml(email.body || "").substring(0, 80)}
-                </p>
-                {emailTags.size > 0 && (
-                  <div className="flex items-center gap-1 mt-1 flex-wrap">
-                    {allTags.filter(t => emailTags.has(t.id)).map(tag => (
-                      <span
-                        key={tag.id}
-                        className="inline-flex items-center gap-1 px-1.5 py-0 rounded-full text-[9px] font-medium border border-border"
-                        style={{ backgroundColor: `${tag.color}18` }}
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
-                        {tag.name}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="flex flex-col items-end gap-1 shrink-0">
-                <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                <div className="flex-1" />
+                <span className={`text-[11px] whitespace-nowrap shrink-0 ${isUnread ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
                   {new Date(timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                 </span>
-                {!isMobile && (
-                  <InlineEmailTagPicker
-                    emailId={email.id}
-                    allTags={allTags}
-                    assignedTagIds={emailTags}
-                    onToggle={onToggleTag}
-                  />
-                )}
-                {isOutbound && !isMobile && (
-                  <TooltipProvider>
-                    <div className="flex items-center gap-1">
-                      {email.opens_count > 0 && (
-                        <Tooltip>
-                          <TooltipTrigger>
-                            <div className="flex items-center gap-0.5 text-emerald-600">
-                              <Eye className="w-3 h-3" />
-                              <span className="text-[10px] font-medium">{email.opens_count}</span>
-                            </div>
-                          </TooltipTrigger>
-                          <TooltipContent side="left" className="text-xs">
-                            Opened {email.opens_count} time{email.opens_count !== 1 ? "s" : ""}
-                          </TooltipContent>
-                        </Tooltip>
-                      )}
-                      {email.clicks_count > 0 && (
-                        <Tooltip>
-                          <TooltipTrigger>
-                            <div className="flex items-center gap-0.5 text-blue-600">
-                              <MousePointerClick className="w-3 h-3" />
-                              <span className="text-[10px] font-medium">{email.clicks_count}</span>
-                            </div>
-                          </TooltipTrigger>
-                          <TooltipContent side="left" className="text-xs">
-                            {email.clicks_count} link click{email.clicks_count !== 1 ? "s" : ""}
-                          </TooltipContent>
-                        </Tooltip>
-                      )}
-                    </div>
-                  </TooltipProvider>
-                )}
               </div>
+
+              {/* Line 2: subject — snippet */}
+              <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
+                <span className={`text-[13px] truncate ${isUnread ? "font-semibold text-foreground" : "text-foreground/80"}`}>
+                  {email.subject || "(no subject)"}
+                </span>
+                <span className="text-[13px] text-muted-foreground truncate">
+                  — {stripHtml(email.body || "").substring(0, 100)}
+                </span>
+              </div>
+
+              {/* Line 3: tags + tracking (compact) */}
+              {(emailTags.size > 0 || (isOutbound && (email.opens_count > 0 || email.clicks_count > 0))) && (
+                <div className="flex items-center gap-1 mt-1 flex-wrap">
+                  {allTags.filter(t => emailTags.has(t.id)).map(tag => (
+                    <span
+                      key={tag.id}
+                      className="inline-flex items-center gap-1 px-1.5 py-0 rounded-full text-[9px] font-medium border border-border"
+                      style={{ backgroundColor: `${tag.color}18` }}
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
+                      {tag.name}
+                    </span>
+                  ))}
+                  {isOutbound && !isMobile && (
+                    <TooltipProvider>
+                      <div className="flex items-center gap-1.5 ml-1">
+                        {email.opens_count > 0 && (
+                          <Tooltip>
+                            <TooltipTrigger>
+                              <div className="flex items-center gap-0.5 text-emerald-600">
+                                <Eye className="w-3 h-3" />
+                                <span className="text-[10px] font-medium">{email.opens_count}</span>
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent side="left" className="text-xs">
+                              Opened {email.opens_count} time{email.opens_count !== 1 ? "s" : ""}
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                        {email.clicks_count > 0 && (
+                          <Tooltip>
+                            <TooltipTrigger>
+                              <div className="flex items-center gap-0.5 text-blue-600">
+                                <MousePointerClick className="w-3 h-3" />
+                                <span className="text-[10px] font-medium">{email.clicks_count}</span>
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent side="left" className="text-xs">
+                              {email.clicks_count} link click{email.clicks_count !== 1 ? "s" : ""}
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                      </div>
+                    </TooltipProvider>
+                  )}
+                </div>
+              )}
             </div>
+
+            {!isMobile && (
+              <div className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                <InlineEmailTagPicker
+                  emailId={email.id}
+                  allTags={allTags}
+                  assignedTagIds={emailTags}
+                  onToggle={onToggleTag}
+                />
+              </div>
+            )}
           </button>
         </div>
       </div>
