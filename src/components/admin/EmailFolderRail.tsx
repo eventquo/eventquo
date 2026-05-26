@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Inbox, Send, FileText, Trash2, AlertOctagon, Archive, Star, Tag, RefreshCw, Loader2, ChevronDown, ChevronRight } from "lucide-react";
 import { useEmailFolders, EmailFolder } from "@/hooks/useEmailFolders";
 import { supabase } from "@/integrations/supabase/client";
