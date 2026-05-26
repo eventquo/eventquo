@@ -617,7 +617,6 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const q = search.toLowerCase().trim();
 
   const filtered = emails
-    .filter(e => e.direction === directionFilter)
     .filter(e =>
       !q ||
       (e.subject && e.subject.toLowerCase().includes(q)) ||
@@ -634,16 +633,20 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
       return true;
     })
     .filter(e => {
-      // Folder filter (Gmail/Outlook parity)
-      if (!selectedFolder) return !(e as any).is_trashed;
+      // Folder filter — folder selection is the single source of truth for which
+      // emails to show (Gmail/Outlook parity). Default selection is Inbox.
+      if (!selectedFolder) {
+        // Until a folder loads, hide trashed messages.
+        return !(e as any).is_trashed;
+      }
       if (selectedFolder.type === "trash") return (e as any).is_trashed === true;
       if (!folderEmailIds) return false;
       return folderEmailIds.has(e.id) && !(e as any).is_trashed;
     });
 
 
-  const unreadCount = directionFilter === "inbound"
-    ? emails.filter(e => e.direction === "inbound" && !e.is_read).length
+  const unreadCount = selectedFolder?.type === "inbox" || !selectedFolder
+    ? emails.filter(e => e.direction === "inbound" && !e.is_read && !(e as any).is_trashed).length
     : 0;
 
   const markAsRead = async (emailId: string) => {
