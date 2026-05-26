@@ -960,15 +960,13 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
             {/* Mobile select-mode bottom bar */}
             {isMobile && selectMode && selectedIds.size > 0 && (
               <div className="flex items-center justify-around border-b bg-muted/50 py-2">
-                {directionFilter === "inbound" && (
-                  <button
-                    onClick={handleMarkSelectedAsRead}
-                    className="flex flex-col items-center gap-1 text-foreground active:text-primary px-3 py-1"
-                  >
-                    <CheckCheck className="w-5 h-5" />
-                    <span className="text-[10px] font-medium">Read</span>
-                  </button>
-                )}
+                <button
+                  onClick={handleMarkSelectedAsRead}
+                  className="flex flex-col items-center gap-1 text-foreground active:text-primary px-3 py-1"
+                >
+                  <CheckCheck className="w-5 h-5" />
+                  <span className="text-[10px] font-medium">Read</span>
+                </button>
                 <BulkTagButton allTags={allTags} onApply={handleBulkTagApply} isMobile />
                 <button
                   onClick={handleDeleteSelected}
