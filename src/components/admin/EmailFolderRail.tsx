@@ -104,18 +104,6 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect }: Props) => {
           </div>
         ) : (
           <>
-            <button
-              onClick={() => onSelect(null)}
-              className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-md text-sm transition-colors ${
-                selectedFolderId === null
-                  ? "bg-primary/10 text-primary font-medium"
-                  : "text-foreground hover:bg-muted"
-              }`}
-            >
-              <Inbox className="w-4 h-4 shrink-0" />
-              <span className="flex-1 text-left">All</span>
-            </button>
-
             {system.map(renderRow)}
 
             {custom.length > 0 && (
