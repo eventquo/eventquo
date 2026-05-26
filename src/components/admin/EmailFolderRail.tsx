@@ -30,12 +30,19 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect }: Props) => {
   const [syncing, setSyncing] = useState(false);
   const [customOpen, setCustomOpen] = useState(true);
 
+  // Auto-select Inbox on first load so the main view is the inbox (not "all mail")
+  useEffect(() => {
+    if (loading || selectedFolderId) return;
+    const inbox = folders.find((f) => f.type === "inbox");
+    if (inbox) onSelect(inbox);
+  }, [loading, folders, selectedFolderId, onSelect]);
+
   const handleSync = async () => {
     if (syncing) return;
     setSyncing(true);
-    const tid = toast.loading("Syncing folders & messages from your provider…");
+    const tid = toast.loading("Syncing all folders & messages from your provider…");
     try {
-      const { error } = await supabase.functions.invoke("sync-inbox-incremental", { body: {} });
+      const { error } = await supabase.functions.invoke("sync-inbox-incremental", { body: { full: true } });
       if (error) throw error;
       toast.success("Inbox in sync with your provider.", { id: tid });
     } catch (e: any) {
