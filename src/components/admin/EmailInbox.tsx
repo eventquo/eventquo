@@ -839,18 +839,20 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
           />
         </div>
       )}
-      <div className="flex-1 flex overflow-hidden min-h-0">
+      <div className="flex-1 flex overflow-hidden min-h-0 bg-muted/30">
         {!isMobile && (
           <EmailFolderRail
             selectedFolderId={selectedFolder?.id ?? null}
             onSelect={(f) => setSelectedFolder(f ? { id: f.id, type: f.type } : null)}
+            onCompose={hasConnectedInbox ? () => { setShowComposer(true); setSelectedEmail(null); } : undefined}
+            accentColor={accentColor}
           />
         )}
         {/* Email List */}
 
         {showList && (
-          <div className={`${isMobile ? "w-full" : "w-96"} border-r flex flex-col`}>
-            <div className="px-3 sm:px-4 py-3 border-b space-y-2.5 sm:space-y-2">
+          <div className={`${isMobile ? "w-full bg-card" : "flex-1 max-w-[480px] bg-card rounded-tl-2xl border-l border-t border-border"} flex flex-col overflow-hidden`}>
+            <div className="px-3 sm:px-4 pt-3 pb-2 border-b border-border space-y-2">
               {/* Select mode header on mobile */}
               {isMobile && selectMode ? (
                 <div className="flex items-center justify-between">
@@ -866,27 +868,27 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                 </div>
               ) : (
                 <>
-                  {/* Row 1: Compose + Direction toggle */}
-                  <div className="flex items-center gap-2">
-                    {hasConnectedInbox && (
+                  {/* Mobile-only Compose row */}
+                  {isMobile && hasConnectedInbox && (
+                    <div className="flex items-center gap-2">
                       <Button
                         variant="default"
                         size="sm"
-                        className="h-9 sm:h-8 text-xs gap-1.5 rounded-lg"
+                        className="h-9 text-xs gap-1.5 rounded-full"
                         style={accentColor ? { backgroundColor: accentColor, borderColor: accentColor, color: "#fff" } : undefined}
                         onClick={() => { setShowComposer(!showComposer); setSelectedEmail(null); }}
                       >
-                        <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                        <Plus className="w-4 h-4" />
                         Compose
                       </Button>
-                    )}
-                    <div className="flex-1" />
-                    {unreadCount > 0 && (
-                      <Badge variant="destructive" className="text-[10px] px-1.5 py-0 h-[18px] flex items-center justify-center">
-                        {unreadCount} unread
-                      </Badge>
-                    )}
-                  </div>
+                      <div className="flex-1" />
+                      {unreadCount > 0 && (
+                        <span className="text-[11px] font-semibold text-muted-foreground">
+                          {unreadCount} unread
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
 
