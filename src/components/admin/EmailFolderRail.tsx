@@ -1,19 +1,27 @@
 import { useEffect, useState } from "react";
-import { Inbox, Send, FileText, Trash2, AlertOctagon, Archive, Star, Tag, RefreshCw, Loader2, ChevronDown, ChevronRight, Pencil } from "lucide-react";
+import { Inbox, Send, FileText, Trash2, AlertOctagon, Archive, Star, Tag, RefreshCw, Loader2, ChevronDown, ChevronRight, Pencil, Clock, CalendarClock, Users, Info, MessagesSquare, Percent, ShoppingBag, User, Mails } from "lucide-react";
 import { useEmailFolders, EmailFolder } from "@/hooks/useEmailFolders";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 const TYPE_META: Record<string, { icon: any; label: string; order: number }> = {
-  inbox:     { icon: Inbox,        label: "Inbox",      order: 0 },
-  starred:   { icon: Star,         label: "Starred",    order: 1 },
-  important: { icon: Tag,          label: "Important",  order: 2 },
-  sent:      { icon: Send,         label: "Sent",       order: 3 },
-  drafts:    { icon: FileText,     label: "Drafts",     order: 4 },
-  archive:   { icon: Archive,      label: "Archive",    order: 5 },
-  spam:      { icon: AlertOctagon, label: "Spam",       order: 6 },
-  trash:     { icon: Trash2,       label: "Trash",      order: 7 },
-  all:       { icon: Inbox,        label: "All Mail",   order: 8 },
+  inbox:       { icon: Inbox,         label: "Inbox",      order: 0 },
+  starred:     { icon: Star,          label: "Starred",    order: 1 },
+  snoozed:     { icon: Clock,         label: "Snoozed",    order: 2 },
+  sent:        { icon: Send,          label: "Sent",       order: 3 },
+  drafts:      { icon: FileText,      label: "Drafts",     order: 4 },
+  important:   { icon: Tag,           label: "Important",  order: 5 },
+  scheduled:   { icon: CalendarClock, label: "Scheduled",  order: 6 },
+  all:         { icon: Mails,         label: "All Mail",   order: 7 },
+  archive:     { icon: Archive,       label: "Archive",    order: 8 },
+  spam:        { icon: AlertOctagon,  label: "Spam",       order: 9 },
+  trash:       { icon: Trash2,        label: "Trash",      order: 10 },
+  social:      { icon: Users,         label: "Social",     order: 11 },
+  updates:     { icon: Info,          label: "Updates",    order: 12 },
+  forums:      { icon: MessagesSquare,label: "Forums",     order: 13 },
+  promotions:  { icon: Percent,       label: "Promotions", order: 14 },
+  purchases:   { icon: ShoppingBag,   label: "Purchases",  order: 15 },
+  personal:    { icon: User,          label: "Personal",   order: 16 },
 };
 
 interface Props {
