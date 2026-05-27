@@ -76,25 +76,47 @@ export async function syncAccountFolders(
   apiKey: string,
   account: { id: string; account_id: string },
 ): Promise<Map<string, { id: string; type: string }>> {
+  const map = new Map<string, { id: string; type: string }>();
+
+  // 1) List user-visible folders/labels.
   const url = `${NYLAS_BASE}/grants/${account.account_id}/folders?limit=200`;
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
   });
-  if (!res.ok) {
-    console.warn("syncAccountFolders failed:", res.status, await res.text());
-    return new Map();
-  }
-  const json = await res.json();
-  const folders: any[] = json.data || [];
-
-  const map = new Map<string, { id: string; type: string }>();
-  for (const f of folders) {
-    try {
-      const row = await upsertFolder(supabaseAdmin, account.id, f);
-      map.set(String(f.id), row);
-    } catch {
-      // ignore individual folder failure
+  if (res.ok) {
+    const json = await res.json();
+    const folders: any[] = json.data || [];
+    for (const f of folders) {
+      try {
+        const row = await upsertFolder(supabaseAdmin, account.id, f);
+        map.set(String(f.id), row);
+      } catch { /* ignore */ }
     }
+  } else {
+    console.warn("syncAccountFolders list failed:", res.status, await res.text());
+  }
+
+  // 2) Gmail system labels are NOT returned by the listing endpoint —
+  //    fetch each well-known label by id so users get Inbox/Sent/Trash/etc.
+  const GMAIL_SYSTEM_IDS = [
+    "INBOX", "SENT", "DRAFT", "TRASH", "SPAM", "IMPORTANT", "STARRED",
+    "CATEGORY_PERSONAL", "CATEGORY_SOCIAL", "CATEGORY_UPDATES",
+    "CATEGORY_FORUMS", "CATEGORY_PROMOTIONS",
+  ];
+  for (const sid of GMAIL_SYSTEM_IDS) {
+    if (map.has(sid)) continue;
+    try {
+      const r = await fetch(`${NYLAS_BASE}/grants/${account.account_id}/folders/${sid}`, {
+        headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+      });
+      if (!r.ok) continue;
+      const j = await r.json();
+      const f = j.data;
+      if (!f) continue;
+      if (!f.display_name && !f.name) f.display_name = sid;
+      const row = await upsertFolder(supabaseAdmin, account.id, f);
+      map.set(String(f.id || sid), row);
+    } catch { /* ignore */ }
   }
 
   await supabaseAdmin
