@@ -157,7 +157,7 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentC
           </div>
         ) : (
           <>
-            {system.map(renderRow)}
+            {system.map((f) => renderRow(f))}
 
             {custom.length > 0 && (
               <div className="pt-3">
@@ -168,7 +168,7 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentC
                   {customOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                   Labels
                 </button>
-                {customOpen && custom.map(renderRow)}
+                {customOpen && renderTree(root, 0)}
               </div>
             )}
 
