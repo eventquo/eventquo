@@ -1,19 +1,27 @@
 import { useEffect, useState } from "react";
-import { Inbox, Send, FileText, Trash2, AlertOctagon, Archive, Star, Tag, RefreshCw, Loader2, ChevronDown, ChevronRight, Pencil } from "lucide-react";
+import { Inbox, Send, FileText, Trash2, AlertOctagon, Archive, Star, Tag, RefreshCw, Loader2, ChevronDown, ChevronRight, Pencil, Clock, CalendarClock, Users, Info, MessagesSquare, Percent, ShoppingBag, User, Mails } from "lucide-react";
 import { useEmailFolders, EmailFolder } from "@/hooks/useEmailFolders";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 const TYPE_META: Record<string, { icon: any; label: string; order: number }> = {
-  inbox:     { icon: Inbox,        label: "Inbox",      order: 0 },
-  starred:   { icon: Star,         label: "Starred",    order: 1 },
-  important: { icon: Tag,          label: "Important",  order: 2 },
-  sent:      { icon: Send,         label: "Sent",       order: 3 },
-  drafts:    { icon: FileText,     label: "Drafts",     order: 4 },
-  archive:   { icon: Archive,      label: "Archive",    order: 5 },
-  spam:      { icon: AlertOctagon, label: "Spam",       order: 6 },
-  trash:     { icon: Trash2,       label: "Trash",      order: 7 },
-  all:       { icon: Inbox,        label: "All Mail",   order: 8 },
+  inbox:       { icon: Inbox,         label: "Inbox",      order: 0 },
+  starred:     { icon: Star,          label: "Starred",    order: 1 },
+  snoozed:     { icon: Clock,         label: "Snoozed",    order: 2 },
+  sent:        { icon: Send,          label: "Sent",       order: 3 },
+  drafts:      { icon: FileText,      label: "Drafts",     order: 4 },
+  important:   { icon: Tag,           label: "Important",  order: 5 },
+  scheduled:   { icon: CalendarClock, label: "Scheduled",  order: 6 },
+  all:         { icon: Mails,         label: "All Mail",   order: 7 },
+  archive:     { icon: Archive,       label: "Archive",    order: 8 },
+  spam:        { icon: AlertOctagon,  label: "Spam",       order: 9 },
+  trash:       { icon: Trash2,        label: "Trash",      order: 10 },
+  social:      { icon: Users,         label: "Social",     order: 11 },
+  updates:     { icon: Info,          label: "Updates",    order: 12 },
+  forums:      { icon: MessagesSquare,label: "Forums",     order: 13 },
+  promotions:  { icon: Percent,       label: "Promotions", order: 14 },
+  purchases:   { icon: ShoppingBag,   label: "Purchases",  order: 15 },
+  personal:    { icon: User,          label: "Personal",   order: 16 },
 };
 
 interface Props {
@@ -58,21 +66,24 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentC
     .sort((a, b) => (TYPE_META[a.type]?.order ?? 99) - (TYPE_META[b.type]?.order ?? 99));
   const custom = folders.filter((f) => !f.is_system);
 
-  const renderRow = (f: EmailFolder) => {
+  const renderRow = (f: EmailFolder, depth = 0, overrideLabel?: string) => {
     const meta = TYPE_META[f.type];
     const Icon = meta?.icon || Tag;
-    const label = meta?.label || f.display_name || f.name;
+    const label = overrideLabel || meta?.label || f.display_name || f.name;
     const isActive = selectedFolderId === f.id;
     return (
       <button
         key={f.id}
         onClick={() => onSelect(f)}
-        className={`group w-full flex items-center gap-4 pl-6 pr-4 h-8 rounded-r-full text-[13px] transition-colors -ml-2 ${
+        className={`group w-full flex items-center gap-3 pr-4 h-8 rounded-r-full text-[13px] transition-colors -ml-2 ${
           isActive
             ? "bg-accent/15 text-foreground font-bold"
             : "text-foreground/80 hover:bg-muted font-normal"
         }`}
-        style={isActive && accentColor ? { backgroundColor: `${accentColor}22`, color: accentColor } : undefined}
+        style={{
+          paddingLeft: `${24 + depth * 16}px`,
+          ...(isActive && accentColor ? { backgroundColor: `${accentColor}22`, color: accentColor } : {}),
+        }}
       >
         <Icon className="w-[18px] h-[18px] shrink-0" />
         <span className="truncate flex-1 text-left">{label}</span>
@@ -83,6 +94,37 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentC
         )}
       </button>
     );
+  };
+
+  // Build a hierarchical tree from "Parent/Child/Sub" label names.
+  type Node = { folder?: EmailFolder; segment: string; children: Map<string, Node> };
+  const root: Node = { segment: "", children: new Map() };
+  for (const f of custom) {
+    const path = (f.display_name || f.name).split("/").map((s) => s.trim()).filter(Boolean);
+    let node = root;
+    for (let i = 0; i < path.length; i++) {
+      const seg = path[i];
+      if (!node.children.has(seg)) node.children.set(seg, { segment: seg, children: new Map() });
+      node = node.children.get(seg)!;
+      if (i === path.length - 1) node.folder = f;
+    }
+  }
+  const renderTree = (node: Node, depth: number): JSX.Element[] => {
+    const rows: JSX.Element[] = [];
+    for (const child of node.children.values()) {
+      if (child.folder) {
+        rows.push(renderRow(child.folder, depth, child.segment));
+      } else {
+        rows.push(
+          <div key={`group-${depth}-${child.segment}`} className="flex items-center gap-3 h-8 text-[13px] text-foreground/60" style={{ paddingLeft: `${24 + depth * 16}px` }}>
+            <Tag className="w-[18px] h-[18px] shrink-0 opacity-60" />
+            <span className="truncate">{child.segment}</span>
+          </div>
+        );
+      }
+      rows.push(...renderTree(child, depth + 1));
+    }
+    return rows;
   };
 
   return (
@@ -115,7 +157,7 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentC
           </div>
         ) : (
           <>
-            {system.map(renderRow)}
+            {system.map((f) => renderRow(f))}
 
             {custom.length > 0 && (
               <div className="pt-3">
@@ -126,7 +168,7 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentC
                   {customOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                   Labels
                 </button>
-                {customOpen && custom.map(renderRow)}
+                {customOpen && renderTree(root, 0)}
               </div>
             )}
 

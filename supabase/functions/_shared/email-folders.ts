@@ -20,6 +20,14 @@ export function classifyFolder(folder: any): string {
   if (has("all") || name === "all mail") return "all";
   if (has("important")) return "important";
   if (has("starred") || has("flagged")) return "starred";
+  if (has("snoozed") || name === "snoozed") return "snoozed";
+  if (has("scheduled") || name === "scheduled") return "scheduled";
+  if (name === "category_social" || name === "social") return "social";
+  if (name === "category_updates" || name === "updates") return "updates";
+  if (name === "category_forums" || name === "forums") return "forums";
+  if (name === "category_promotions" || name === "promotions") return "promotions";
+  if (name === "category_purchases" || name === "purchases") return "purchases";
+  if (name === "category_personal" || name === "personal") return "personal";
   return "custom";
 }
 
