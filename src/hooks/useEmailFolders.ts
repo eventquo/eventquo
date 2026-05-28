@@ -11,7 +11,20 @@ export interface EmailFolder {
   unread_count: number;
   total_count: number;
   is_system: boolean;
+  synthetic?: boolean;
 }
+
+const FALLBACK_SYSTEM_FOLDERS: Array<{ type: string; label: string }> = [
+  { type: "inbox", label: "Inbox" },
+  { type: "starred", label: "Starred" },
+  { type: "sent", label: "Sent" },
+  { type: "drafts", label: "Drafts" },
+  { type: "important", label: "Important" },
+  { type: "all", label: "All Mail" },
+  { type: "archive", label: "Archive" },
+  { type: "spam", label: "Spam" },
+  { type: "trash", label: "Trash" },
+];
 
 /**
  * Load all Gmail/Outlook folders + labels for the current user's connected
@@ -37,14 +50,42 @@ export const useEmailFolders = () => {
       return;
     }
 
-    const { data } = await (supabase as any)
-      .from("email_folders")
-      .select("id, account_id, name, display_name, type, unread_count, total_count, is_system")
-      .in("account_id", accountIds)
-      .order("type", { ascending: true })
-      .order("name", { ascending: true });
+    const [{ data }, { count: inboxUnreadCount }] = await Promise.all([
+      (supabase as any)
+        .from("email_folders")
+        .select("id, account_id, name, display_name, type, unread_count, total_count, is_system")
+        .in("account_id", accountIds)
+        .order("type", { ascending: true })
+        .order("name", { ascending: true }),
+      supabase
+        .from("emails")
+        .select("id", { count: "exact", head: true })
+        .eq("direction", "inbound")
+        .eq("is_read", false)
+        .eq("is_trashed", false)
+        .eq("is_draft", false)
+        .eq("is_archived", false),
+    ]);
 
-    setFolders((data as EmailFolder[]) || []);
+    const nextFolders = ([...(data as EmailFolder[] | null) || []] as EmailFolder[]);
+    const fallbackAccountId = accountIds[0];
+
+    for (const fallback of FALLBACK_SYSTEM_FOLDERS) {
+      if (nextFolders.some((folder) => folder.type === fallback.type)) continue;
+      nextFolders.push({
+        id: `synthetic:${fallback.type}`,
+        account_id: fallbackAccountId,
+        name: fallback.label,
+        display_name: fallback.label,
+        type: fallback.type,
+        unread_count: fallback.type === "inbox" ? inboxUnreadCount ?? 0 : 0,
+        total_count: 0,
+        is_system: true,
+        synthetic: true,
+      });
+    }
+
+    setFolders(nextFolders);
     setLoading(false);
   }, [user]);
 

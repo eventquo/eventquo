@@ -3,6 +3,22 @@
 
 export const NYLAS_BASE = "https://api.us.nylas.com/v3";
 
+const SYNTHETIC_GMAIL_SYSTEM_FOLDERS = [
+  { id: "INBOX", name: "Inbox", display_name: "Inbox", type: "inbox" },
+  { id: "STARRED", name: "Starred", display_name: "Starred", type: "starred" },
+  { id: "IMPORTANT", name: "Important", display_name: "Important", type: "important" },
+  { id: "SENT", name: "Sent", display_name: "Sent", type: "sent" },
+  { id: "DRAFT", name: "Drafts", display_name: "Drafts", type: "drafts" },
+  { id: "TRASH", name: "Trash", display_name: "Trash", type: "trash" },
+  { id: "SPAM", name: "Spam", display_name: "Spam", type: "spam" },
+  { id: "CATEGORY_PERSONAL", name: "Personal", display_name: "Personal", type: "personal" },
+  { id: "CATEGORY_SOCIAL", name: "Social", display_name: "Social", type: "social" },
+  { id: "CATEGORY_UPDATES", name: "Updates", display_name: "Updates", type: "updates" },
+  { id: "CATEGORY_FORUMS", name: "Forums", display_name: "Forums", type: "forums" },
+  { id: "CATEGORY_PROMOTIONS", name: "Promotions", display_name: "Promotions", type: "promotions" },
+  { id: "ALL_MAIL", name: "All Mail", display_name: "All Mail", type: "all" },
+];
+
 /** Map a Nylas folder/label to one of our canonical types. */
 export function classifyFolder(folder: any): string {
   const attrs: string[] = Array.isArray(folder.attributes) ? folder.attributes.map((a: string) => a.toLowerCase()) : [];
@@ -37,7 +53,7 @@ export async function upsertFolder(
   accountRowId: string,
   folder: any,
 ): Promise<{ id: string; type: string }> {
-  const type = classifyFolder(folder);
+  const type = folder.type && folder.is_system ? String(folder.type) : classifyFolder(folder);
   const providerId = String(folder.id);
   const name = folder.name || folder.display_name || providerId;
 
@@ -96,26 +112,19 @@ export async function syncAccountFolders(
     console.warn("syncAccountFolders list failed:", res.status, await res.text());
   }
 
-  // 2) Gmail system labels are NOT returned by the listing endpoint —
-  //    fetch each well-known label by id so users get Inbox/Sent/Trash/etc.
-  const GMAIL_SYSTEM_IDS = [
-    "INBOX", "SENT", "DRAFT", "TRASH", "SPAM", "IMPORTANT", "STARRED",
-    "CATEGORY_PERSONAL", "CATEGORY_SOCIAL", "CATEGORY_UPDATES",
-    "CATEGORY_FORUMS", "CATEGORY_PROMOTIONS",
-  ];
-  for (const sid of GMAIL_SYSTEM_IDS) {
-    if (map.has(sid)) continue;
+  // 2) Ensure standard Gmail system folders exist even when the provider API
+  //    only returns custom labels for this account.
+  for (const folder of SYNTHETIC_GMAIL_SYSTEM_FOLDERS) {
+    if (map.has(folder.id)) continue;
     try {
-      const r = await fetch(`${NYLAS_BASE}/grants/${account.account_id}/folders/${sid}`, {
-        headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+      const row = await upsertFolder(supabaseAdmin, account.id, {
+        ...folder,
+        attributes: [folder.id],
+        unread_count: folder.type === "inbox" ? 0 : 0,
+        total_count: 0,
+        is_system: true,
       });
-      if (!r.ok) continue;
-      const j = await r.json();
-      const f = j.data;
-      if (!f) continue;
-      if (!f.display_name && !f.name) f.display_name = sid;
-      const row = await upsertFolder(supabaseAdmin, account.id, f);
-      map.set(String(f.id || sid), row);
+      map.set(folder.id, row);
     } catch { /* ignore */ }
   }
 
