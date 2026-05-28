@@ -531,6 +531,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   // When a folder is selected, fetch the email_ids that belong to it.
   useEffect(() => {
     if (!selectedFolder) { setFolderEmailIds(null); return; }
+    if ((selectedFolder as any).id?.startsWith("synthetic:")) { setFolderEmailIds(null); return; }
     (async () => {
       const { data } = await (supabase as any)
         .from("email_message_folders")
@@ -636,6 +637,17 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
       if (!selectedFolder) {
         // Until a folder loads, hide trashed messages.
         return !(e as any).is_trashed;
+      }
+      if (selectedFolder.id.startsWith("synthetic:")) {
+        if (selectedFolder.type === "inbox") return e.direction === "inbound" && !(e as any).is_trashed && !(e as any).is_draft && !(e as any).is_archived;
+        if (selectedFolder.type === "sent") return e.direction === "outbound" && !(e as any).is_draft && !(e as any).is_trashed;
+        if (selectedFolder.type === "drafts") return (e as any).is_draft === true;
+        if (selectedFolder.type === "trash") return (e as any).is_trashed === true;
+        if (selectedFolder.type === "archive") return (e as any).is_archived === true && !(e as any).is_trashed;
+        if (selectedFolder.type === "starred") return (e as any).is_starred === true && !(e as any).is_trashed;
+        if (selectedFolder.type === "important") return !(e as any).is_trashed;
+        if (selectedFolder.type === "spam") return false;
+        if (selectedFolder.type === "all") return !(e as any).is_trashed;
       }
       if (selectedFolder.type === "trash") return (e as any).is_trashed === true;
       if (!folderEmailIds) return false;
