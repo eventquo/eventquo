@@ -114,17 +114,9 @@ serve(async (req) => {
       const dtmfCbParams = new URLSearchParams({ org_id: orgId, conference });
       const dtmfCbUrl = `${supabaseUrl}/functions/v1/twilio-conference-events?event=dtmf&${dtmfCbParams.toString()}`;
 
-      const announceText = callerName
-        ? `Incoming call from ${callerName}, ${formatNumberForSpeech(callerNumber)}`
-        : `Incoming call from ${formatNumberForSpeech(callerNumber)}`;
-
-      // Whisper, then join the conference. Capture DTMF for transfers.
+      // Whisper disabled — connect immediately when the admin answers.
       const twiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-  <Say voice="Polly.Joanna">${escapeXml(announceText)}. Press any key to accept.</Say>
-  <Gather numDigits="1" timeout="3" actionOnEmptyResult="true">
-    <Say voice="Polly.Joanna">Connecting now.</Say>
-  </Gather>
   <Dial action="${escapeXml(supabaseUrl)}/functions/v1/twilio-conference-events?event=after_leave" timeout="60">
     <Conference
       startConferenceOnEnter="true"
@@ -138,6 +130,7 @@ serve(async (req) => {
     </Conference>
   </Dial>
 </Response>`;
+
 
       return new Response(twiml, { headers: { "Content-Type": "text/xml" } });
     }
