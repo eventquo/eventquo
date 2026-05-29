@@ -920,7 +920,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
         {/* Email List */}
 
         {showList && (
-          <div className={`${isMobile ? "w-full bg-card" : "flex-1 max-w-[480px] bg-card rounded-tl-2xl border-l border-t border-border"} flex flex-col overflow-hidden`}>
+          <div className={`${isMobile ? "w-full bg-card" : "flex-1 max-w-[480px] bg-card border-l border-t border-border"} flex flex-col overflow-hidden`}>
             <div className="px-3 sm:px-4 pt-3 pb-2 border-b border-border space-y-2">
               {/* Select mode header on mobile */}
               {isMobile && selectMode ? (
@@ -1100,7 +1100,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
 
         {/* Email Detail */}
         {showDetail && (
-          <div className={`flex-1 flex flex-col ${isMobile ? "bg-card" : "bg-card rounded-tl-2xl border-l border-t border-border ml-px overflow-hidden"}`}>
+          <div className={`flex-1 flex flex-col ${isMobile ? "bg-card" : "bg-card border-l border-t border-border ml-px overflow-hidden"}`}>
 
             {selectedEmail ? (
               <>
