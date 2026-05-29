@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
-import { Inbox, Send, FileText, Trash2, AlertOctagon, Archive, Star, Tag, RefreshCw, Loader2, ChevronDown, ChevronRight, Pencil, Clock, CalendarClock, Users, Info, MessagesSquare, Percent, ShoppingBag, User, Mails } from "lucide-react";
+import { Inbox, Send, FileText, Trash2, AlertOctagon, Archive, Star, Tag, RefreshCw, Loader2, ChevronDown, ChevronRight, Pencil, Clock, CalendarClock, Users, Info, MessagesSquare, Percent, ShoppingBag, User, Mails, Plus } from "lucide-react";
 import { useEmailFolders, EmailFolder } from "@/hooks/useEmailFolders";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const TYPE_META: Record<string, { icon: any; label: string; order: number }> = {
   inbox:       { icon: Inbox,         label: "Inbox",      order: 0 },
