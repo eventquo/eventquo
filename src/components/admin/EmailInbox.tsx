@@ -54,6 +54,8 @@ interface TagRow {
   color: string;
 }
 
+const FLAG_BACKED_FOLDER_TYPES = new Set(["inbox", "sent", "drafts", "trash", "archive", "starred", "all"]);
+
 /* ─── Swipeable Email Row ─── */
 const SwipeableEmailRow = ({
   email,
@@ -531,7 +533,10 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   // When a folder is selected, fetch the email_ids that belong to it.
   useEffect(() => {
     if (!selectedFolder) { setFolderEmailIds(null); return; }
-    if ((selectedFolder as any).id?.startsWith("synthetic:")) { setFolderEmailIds(null); return; }
+    if ((selectedFolder as any).id?.startsWith("synthetic:") || FLAG_BACKED_FOLDER_TYPES.has(selectedFolder.type)) {
+      setFolderEmailIds(null);
+      return;
+    }
     (async () => {
       const { data } = await (supabase as any)
         .from("email_message_folders")
@@ -572,9 +577,39 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const fetchEmails = useCallback(async () => {
     if (!user) return;
 
-    const { data, error } = await supabase
+    let query = supabase
       .from("emails")
-      .select("*")
+      .select("*");
+
+    const folderType = selectedFolder?.type ?? "inbox";
+    const useFlagBackedQuery = !selectedFolder || selectedFolder.id.startsWith("synthetic:") || FLAG_BACKED_FOLDER_TYPES.has(folderType);
+
+    if (useFlagBackedQuery) {
+      if (folderType === "inbox") {
+        query = query
+          .eq("direction", "inbound")
+          .not("is_trashed", "is", "true")
+          .not("is_draft", "is", "true")
+          .not("is_archived", "is", "true");
+      } else if (folderType === "sent") {
+        query = query
+          .eq("direction", "outbound")
+          .not("is_trashed", "is", "true")
+          .not("is_draft", "is", "true");
+      } else if (folderType === "drafts") {
+        query = query.eq("is_draft", true);
+      } else if (folderType === "trash") {
+        query = query.eq("is_trashed", true);
+      } else if (folderType === "archive") {
+        query = query.eq("is_archived", true).not("is_trashed", "is", "true");
+      } else if (folderType === "starred") {
+        query = query.eq("is_starred", true).not("is_trashed", "is", "true");
+      } else if (folderType === "all") {
+        query = query.not("is_trashed", "is", "true");
+      }
+    }
+
+    const { data, error } = await query
       .order("created_at", { ascending: false })
       .limit(200);
 
@@ -599,7 +634,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
       }
     }
     setLoading(false);
-  }, [user, fetchEmailTags]);
+  }, [user, fetchEmailTags, selectedFolder]);
 
   useEffect(() => {
     fetchEmails();
@@ -638,15 +673,14 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
         // Until a folder loads, hide trashed messages.
         return !(e as any).is_trashed;
       }
-      if (selectedFolder.id.startsWith("synthetic:")) {
+      const useFlagBackedFilter = selectedFolder.id.startsWith("synthetic:") || FLAG_BACKED_FOLDER_TYPES.has(selectedFolder.type);
+      if (useFlagBackedFilter) {
         if (selectedFolder.type === "inbox") return e.direction === "inbound" && !(e as any).is_trashed && !(e as any).is_draft && !(e as any).is_archived;
         if (selectedFolder.type === "sent") return e.direction === "outbound" && !(e as any).is_draft && !(e as any).is_trashed;
         if (selectedFolder.type === "drafts") return (e as any).is_draft === true;
         if (selectedFolder.type === "trash") return (e as any).is_trashed === true;
         if (selectedFolder.type === "archive") return (e as any).is_archived === true && !(e as any).is_trashed;
         if (selectedFolder.type === "starred") return (e as any).is_starred === true && !(e as any).is_trashed;
-        if (selectedFolder.type === "important") return !(e as any).is_trashed;
-        if (selectedFolder.type === "spam") return false;
         if (selectedFolder.type === "all") return !(e as any).is_trashed;
       }
       if (selectedFolder.type === "trash") return (e as any).is_trashed === true;
