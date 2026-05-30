@@ -37,7 +37,7 @@ const PartnerDashboard = () => {
         supabase.from("partner_students" as any).select("id", { count: "exact", head: true }).eq("partner_id", id),
         supabase.from("org_partners" as any).select("id", { count: "exact", head: true }).eq("partner_id", id),
       ]);
-      const part = p as Partner | null;
+      const part = (p as unknown) as Partner | null;
       setPartner(part);
       setStats({ members: members || 0, activeMembers: activeMembers || 0, students: students || 0, orgs: orgs || 0 });
 
