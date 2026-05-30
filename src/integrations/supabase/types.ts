@@ -10512,6 +10512,10 @@ export type Database = {
           updated_at: string
         }[]
       }
+      get_partner_referral_stats: {
+        Args: { _partner_id: string }
+        Returns: Json
+      }
       get_proposal_by_token: { Args: { _token: string }; Returns: Json }
       get_public_known_issues: {
         Args: never
