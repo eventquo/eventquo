@@ -1,9 +1,10 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Plus, Trash2, Search } from "lucide-react";
+import { Loader2, Plus, Trash2, Search, Upload, Download } from "lucide-react";
 import { toast } from "sonner";
+import { parseCsv, pickField } from "@/lib/parseCsv";
 
 interface Member {
   id: string;
@@ -13,6 +14,9 @@ interface Member {
   created_at: string;
 }
 
+const DARK_INPUT =
+  "bg-white/[0.04] border-white/10 text-white placeholder:text-white/40 focus-visible:ring-white/20";
+
 const PartnerMembers = () => {
   const [partnerId, setPartnerId] = useState<string | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -20,6 +24,8 @@ const PartnerMembers = () => {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [query, setQuery] = useState("");
+  const [importing, setImporting] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async (pid: string) => {
     setLoading(true);
@@ -67,6 +73,51 @@ const PartnerMembers = () => {
     setMembers((prev) => prev.filter((x) => x.id !== id));
   };
 
+  const downloadTemplate = () => {
+    const csv = "email,full_name,status\njane@example.com,Jane Smith,active\njohn@example.com,John Doe,inactive\n";
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "members-template.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCsv = async (file: File) => {
+    if (!partnerId) return;
+    setImporting(true);
+    try {
+      const text = await file.text();
+      const rows = parseCsv(text);
+      if (!rows.length) { toast.error("CSV is empty"); return; }
+      const payload = rows
+        .map((r) => {
+          const e = pickField(r, "email", "email address", "e-mail").toLowerCase();
+          if (!e || !e.includes("@")) return null;
+          const status = (pickField(r, "status", "active") || "active").toLowerCase();
+          return {
+            partner_id: partnerId,
+            email: e,
+            full_name: pickField(r, "full_name", "name", "full name") || null,
+            status: status === "inactive" ? "inactive" : "active",
+          };
+        })
+        .filter(Boolean) as any[];
+      if (!payload.length) { toast.error("No valid emails found"); return; }
+      const { error } = await (supabase
+        .from("partner_members" as any)
+        .upsert(payload, { onConflict: "partner_id,email" }) as any);
+      if (error) { toast.error(error.message); return; }
+      toast.success(`Imported ${payload.length} member${payload.length === 1 ? "" : "s"}`);
+      load(partnerId);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to import");
+    } finally {
+      setImporting(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
   const filtered = members.filter((m) =>
     !query.trim() ||
     m.email.toLowerCase().includes(query.toLowerCase()) ||
@@ -75,24 +126,41 @@ const PartnerMembers = () => {
 
   return (
     <div className="space-y-5 max-w-5xl">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Members</h1>
-        <p className="text-sm text-white/60 mt-1">Add the people in your organization. Active members get your partner discount on EventQuo.</p>
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold text-white">Members</h1>
+          <p className="text-sm text-white/60 mt-1">Add the people in your organization. Active members get your partner discount on EventQuo.</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={downloadTemplate} className="gap-1.5 bg-white/[0.04] border-white/10 text-white hover:bg-white/10 hover:text-white">
+            <Download className="w-3.5 h-3.5" /> Template
+          </Button>
+          <Button variant="outline" size="sm" disabled={importing || !partnerId} onClick={() => fileRef.current?.click()} className="gap-1.5 bg-white/[0.04] border-white/10 text-white hover:bg-white/10 hover:text-white">
+            {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />} Import CSV
+          </Button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".csv,text/csv"
+            className="hidden"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) handleCsv(f); }}
+          />
+        </div>
       </div>
 
       <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-        <Input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="text-base" style={{ fontSize: 16 }} />
-        <Input placeholder="Full name (optional)" value={name} onChange={(e) => setName(e.target.value)} className="text-base" style={{ fontSize: 16 }} />
+        <Input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className={DARK_INPUT} style={{ fontSize: 16 }} />
+        <Input placeholder="Full name (optional)" value={name} onChange={(e) => setName(e.target.value)} className={DARK_INPUT} style={{ fontSize: 16 }} />
         <Button onClick={add} disabled={!email.trim()} className="gap-1.5"><Plus className="w-4 h-4" /> Add</Button>
       </div>
 
       <div className="relative">
-        <Search className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2 z-10" />
         <Input
           placeholder="Search members…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="pl-9"
+          className={`pl-9 ${DARK_INPUT}`}
           style={{ fontSize: 16 }}
         />
       </div>
