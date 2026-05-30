@@ -272,7 +272,7 @@ const SuperAdminPartnerDetail = () => {
   const update = <K extends keyof Partner>(k: K, v: Partner[K]) => setPartner({ ...partner, [k]: v });
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-6 max-w-5xl [&_input]:bg-white/[0.04] [&_input]:border-white/10 [&_input]:text-white [&_input]:placeholder:text-white/40 [&_textarea]:bg-white/[0.04] [&_textarea]:border-white/10 [&_textarea]:text-white [&_textarea]:placeholder:text-white/40 [&_[role=combobox]]:bg-white/[0.04] [&_[role=combobox]]:border-white/10 [&_[role=combobox]]:text-white [&_input[type=color]]:bg-transparent [&_input[type=color]]:p-0">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Link to="/super-admin/partners" className="text-white/60 hover:text-white">
