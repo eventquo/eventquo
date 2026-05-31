@@ -17,7 +17,7 @@ const corsHeaders = {
 };
 
 const PAGE_LIMIT = 50;
-const MAX_PAGES = 200;
+const MAX_PAGES = 500;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
