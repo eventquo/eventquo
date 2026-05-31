@@ -54,8 +54,6 @@ interface TagRow {
   color: string;
 }
 
-const FLAG_BACKED_FOLDER_TYPES = new Set(["inbox", "sent", "drafts", "trash", "archive", "starred", "all"]);
-
 /* ─── Swipeable Email Row ─── */
 const SwipeableEmailRow = ({
   email,
@@ -527,25 +525,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const [selectMode, setSelectMode] = useState(false);
   const [replyMode, setReplyMode] = useState<"reply" | "forward" | null>(null);
   const [selectedFolder, setSelectedFolder] = useState<{ id: string; type: string } | null>(null);
-  const [folderEmailIds, setFolderEmailIds] = useState<Set<string> | null>(null);
   const { run: runAction } = useEmailActions();
-
-  // When a folder is selected, fetch the email_ids that belong to it.
-  useEffect(() => {
-    if (!selectedFolder) { setFolderEmailIds(null); return; }
-    if ((selectedFolder as any).id?.startsWith("synthetic:") || FLAG_BACKED_FOLDER_TYPES.has(selectedFolder.type)) {
-      setFolderEmailIds(null);
-      return;
-    }
-    (async () => {
-      const { data } = await (supabase as any)
-        .from("email_message_folders")
-        .select("email_id")
-        .eq("folder_id", selectedFolder.id)
-        .limit(2000);
-      setFolderEmailIds(new Set((data || []).map((r: any) => r.email_id)));
-    })();
-  }, [selectedFolder]);
 
 
   const [creatingContact, setCreatingContact] = useState(false);
@@ -582,9 +562,9 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
       .select("*");
 
     const folderType = selectedFolder?.type ?? "inbox";
-    const useFlagBackedQuery = !selectedFolder || selectedFolder.id.startsWith("synthetic:") || FLAG_BACKED_FOLDER_TYPES.has(folderType);
+    const useSyntheticFallback = !selectedFolder || selectedFolder.id.startsWith("synthetic:");
 
-    if (useFlagBackedQuery) {
+    if (useSyntheticFallback) {
       if (folderType === "inbox") {
         query = query
           .eq("direction", "inbound")
@@ -607,6 +587,11 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
       } else if (folderType === "all") {
         query = query.not("is_trashed", "is", "true");
       }
+    } else {
+      query = (supabase as any)
+        .from("emails")
+        .select("*, email_message_folders!inner(folder_id)")
+        .eq("email_message_folders.folder_id", selectedFolder.id);
     }
 
     const { data, error } = await query
@@ -673,8 +658,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
         // Until a folder loads, hide trashed messages.
         return !(e as any).is_trashed;
       }
-      const useFlagBackedFilter = selectedFolder.id.startsWith("synthetic:") || FLAG_BACKED_FOLDER_TYPES.has(selectedFolder.type);
-      if (useFlagBackedFilter) {
+      if (selectedFolder.id.startsWith("synthetic:")) {
         if (selectedFolder.type === "inbox") return e.direction === "inbound" && !(e as any).is_trashed && !(e as any).is_draft && !(e as any).is_archived;
         if (selectedFolder.type === "sent") return e.direction === "outbound" && !(e as any).is_draft && !(e as any).is_trashed;
         if (selectedFolder.type === "drafts") return (e as any).is_draft === true;
@@ -683,9 +667,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
         if (selectedFolder.type === "starred") return (e as any).is_starred === true && !(e as any).is_trashed;
         if (selectedFolder.type === "all") return !(e as any).is_trashed;
       }
-      if (selectedFolder.type === "trash") return (e as any).is_trashed === true;
-      if (!folderEmailIds) return false;
-      return folderEmailIds.has(e.id) && !(e as any).is_trashed;
+      return true;
     });
 
 
