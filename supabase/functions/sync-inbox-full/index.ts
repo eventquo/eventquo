@@ -16,7 +16,7 @@ const corsHeaders = {
 
 const NYLAS_BASE = "https://api.us.nylas.com/v3";
 const PAGE_LIMIT = 50;
-const MAX_PAGES = 200; // 10k messages cap per run as a safety bound
+const MAX_PAGES = 500; // 25k messages cap per run as a safety bound
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
