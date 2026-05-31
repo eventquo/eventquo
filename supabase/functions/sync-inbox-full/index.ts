@@ -6,6 +6,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { ingestNylasMessage } from "../_shared/ingest-email.ts";
+import { syncAccountFolders, setEmailFolders, extractFolderIds } from "../_shared/email-folders.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -86,6 +87,8 @@ Deno.serve(async (req) => {
       let pages = 0;
 
       try {
+        await syncAccountFolders(supabaseAdmin, NYLAS_API_KEY, acct);
+
         while (pages < MAX_PAGES) {
           const url = new URL(`${NYLAS_BASE}/grants/${acct.account_id}/messages`);
           url.searchParams.set("limit", String(PAGE_LIMIT));
@@ -115,6 +118,20 @@ Deno.serve(async (req) => {
               { id: acct.id, user_id: acct.user_id, email_address: acct.email_address },
               msg,
             );
+            if (result.emailId) {
+              const providerFolderIds = extractFolderIds(msg);
+              if (providerFolderIds.length > 0) {
+                await setEmailFolders(supabaseAdmin, result.emailId, acct.id, providerFolderIds);
+              }
+              await supabaseAdmin
+                .from("emails")
+                .update({
+                  is_read: msg.unread === false || msg.unread === undefined ? true : !msg.unread,
+                  is_starred: !!msg.starred,
+                  provider_updated_at: new Date().toISOString(),
+                })
+                .eq("id", result.emailId);
+            }
             if (result.status === "inserted") inserted++;
             else if (result.status === "duplicate") duplicates++;
             else skipped++;
