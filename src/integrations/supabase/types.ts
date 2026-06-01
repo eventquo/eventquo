@@ -8495,6 +8495,68 @@ export type Database = {
           },
         ]
       }
+      support_canned_responses: {
+        Row: {
+          body_html: string
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          shared: boolean
+          updated_at: string
+        }
+        Insert: {
+          body_html: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          shared?: boolean
+          updated_at?: string
+        }
+        Update: {
+          body_html?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          shared?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      support_csat_ratings: {
+        Row: {
+          comment: string | null
+          id: string
+          rating: number
+          submitted_at: string
+          ticket_id: string
+        }
+        Insert: {
+          comment?: string | null
+          id?: string
+          rating: number
+          submitted_at?: string
+          ticket_id: string
+        }
+        Update: {
+          comment?: string | null
+          id?: string
+          rating?: number
+          submitted_at?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_csat_ratings_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: true
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       support_messages: {
         Row: {
           content: string
@@ -8532,6 +8594,318 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_rep_assignments: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          org_id: string | null
+          partner_id: string | null
+          rep_user_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          org_id?: string | null
+          partner_id?: string | null
+          rep_user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          org_id?: string | null
+          partner_id?: string | null
+          rep_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_rep_assignments_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_rep_assignments_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_reps: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string
+          email: string
+          id: string
+          is_active: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name: string
+          email: string
+          id?: string
+          is_active?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string
+          email?: string
+          id?: string
+          is_active?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      support_sla_policies: {
+        Row: {
+          created_at: string
+          first_response_minutes: number
+          id: string
+          is_default: boolean
+          name: string
+          priority: string
+          resolution_minutes: number
+        }
+        Insert: {
+          created_at?: string
+          first_response_minutes?: number
+          id?: string
+          is_default?: boolean
+          name: string
+          priority: string
+          resolution_minutes?: number
+        }
+        Update: {
+          created_at?: string
+          first_response_minutes?: number
+          id?: string
+          is_default?: boolean
+          name?: string
+          priority?: string
+          resolution_minutes?: number
+        }
+        Relationships: []
+      }
+      support_ticket_attachments: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_path: string
+          id: string
+          message_id: string | null
+          mime_type: string | null
+          size_bytes: number | null
+          ticket_id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_path: string
+          id?: string
+          message_id?: string | null
+          mime_type?: string | null
+          size_bytes?: number | null
+          ticket_id: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          id?: string
+          message_id?: string | null
+          mime_type?: string | null
+          size_bytes?: number | null
+          ticket_id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_ticket_attachments_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "support_ticket_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_ticket_attachments_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_ticket_messages: {
+        Row: {
+          author_email: string | null
+          author_name: string | null
+          author_role: string
+          author_user_id: string | null
+          body_html: string
+          created_at: string
+          email_message_id: string | null
+          id: string
+          is_internal_note: boolean
+          ticket_id: string
+        }
+        Insert: {
+          author_email?: string | null
+          author_name?: string | null
+          author_role: string
+          author_user_id?: string | null
+          body_html: string
+          created_at?: string
+          email_message_id?: string | null
+          id?: string
+          is_internal_note?: boolean
+          ticket_id: string
+        }
+        Update: {
+          author_email?: string | null
+          author_name?: string | null
+          author_role?: string
+          author_user_id?: string | null
+          body_html?: string
+          created_at?: string
+          email_message_id?: string | null
+          id?: string
+          is_internal_note?: boolean
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_ticket_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          assigned_rep_id: string | null
+          category: string | null
+          closed_at: string | null
+          created_at: string
+          csat_token: string
+          description_html: string | null
+          external_message_id: string | null
+          first_responded_at: string | null
+          first_response_due_at: string | null
+          id: string
+          org_id: string | null
+          partner_id: string | null
+          priority: string
+          requester_email: string
+          requester_name: string | null
+          requester_role: string
+          requester_user_id: string | null
+          resolution_due_at: string | null
+          resolved_at: string | null
+          sla_policy_id: string | null
+          source: string
+          status: string
+          subject: string
+          tags: string[]
+          ticket_number: number
+          updated_at: string
+        }
+        Insert: {
+          assigned_rep_id?: string | null
+          category?: string | null
+          closed_at?: string | null
+          created_at?: string
+          csat_token?: string
+          description_html?: string | null
+          external_message_id?: string | null
+          first_responded_at?: string | null
+          first_response_due_at?: string | null
+          id?: string
+          org_id?: string | null
+          partner_id?: string | null
+          priority?: string
+          requester_email: string
+          requester_name?: string | null
+          requester_role?: string
+          requester_user_id?: string | null
+          resolution_due_at?: string | null
+          resolved_at?: string | null
+          sla_policy_id?: string | null
+          source?: string
+          status?: string
+          subject: string
+          tags?: string[]
+          ticket_number?: number
+          updated_at?: string
+        }
+        Update: {
+          assigned_rep_id?: string | null
+          category?: string | null
+          closed_at?: string | null
+          created_at?: string
+          csat_token?: string
+          description_html?: string | null
+          external_message_id?: string | null
+          first_responded_at?: string | null
+          first_response_due_at?: string | null
+          id?: string
+          org_id?: string | null
+          partner_id?: string | null
+          priority?: string
+          requester_email?: string
+          requester_name?: string | null
+          requester_role?: string
+          requester_user_id?: string | null
+          resolution_due_at?: string | null
+          resolved_at?: string | null
+          sla_policy_id?: string | null
+          source?: string
+          status?: string
+          subject?: string
+          tags?: string[]
+          ticket_number?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_tickets_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_tickets_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_tickets_sla_policy_id_fkey"
+            columns: ["sla_policy_id"]
+            isOneToOne: false
+            referencedRelation: "support_sla_policies"
             referencedColumns: ["id"]
           },
         ]
@@ -10661,6 +11035,12 @@ export type Database = {
           _reason?: string
           _token: string
         }
+        Returns: undefined
+      }
+      support_is_rep: { Args: { _uid: string }; Returns: boolean }
+      support_resolve_rep: { Args: { _org_id: string }; Returns: string }
+      support_submit_csat: {
+        Args: { _comment: string; _rating: number; _token: string }
         Returns: undefined
       }
       toggle_proposal_addon: {
