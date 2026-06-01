@@ -1,154 +1,105 @@
+# Support Ticketing System
 
-# Make the Inbox Work Like Gmail / Outlook
+A full FreshDesk-style ticketing module with portals for admins, partners, clients, and vendors, plus email-to-ticket and dedicated-rep routing.
 
-Today the inbox is **one-way and flat**: Nylas pushes incoming messages into the `emails` table, we store them with `is_read` and a `client_id`, and that's it. There are no folders, no labels, no archive/trash/star, no "move", and nothing we do in EventQuo is ever pushed back to Gmail/Outlook. That's why it feels like a separate space.
+## 1. Database schema (one migration)
 
-To make it feel like Gmail/Outlook itself — same folders, same counts, same read/unread, same deletions, in both directions — we need to rebuild the inbox around the provider's own model and make every action round-trip through Nylas.
+New tables (all RLS + GRANTs):
 
----
+- **support_reps** — Super-admin team members who can be assigned. Fields: `user_id`, `display_name`, `email`, `avatar_url`, `is_active`.
+- **support_rep_assignments** — Routing rules.
+  - `partner_id` (nullable) — default rep for every org belonging to this partner.
+  - `org_id` (nullable) — per-org override (wins over partner default).
+  - `rep_user_id` — assigned support rep.
+  - Unique on `(partner_id)` where org_id null, and on `(org_id)` where partner_id null.
+- **support_tickets**
+  - `org_id`, `partner_id` (denormalized), `requester_user_id`, `requester_email`, `requester_name`, `requester_role` (admin/partner_admin/client/vendor)
+  - `subject`, `description_html`, `status` (open/pending/on_hold/resolved/closed), `priority` (low/normal/high/urgent), `source` (portal/email/chat)
+  - `assigned_rep_id`, `category`, `tags text[]`
+  - `sla_policy_id`, `first_response_due_at`, `resolution_due_at`, `first_responded_at`, `resolved_at`, `closed_at`
+  - `external_message_id` (for email-to-ticket dedup), `ticket_number` (serial per project)
+- **support_ticket_messages** — Threaded replies. `ticket_id`, `author_user_id`, `author_role`, `body_html`, `is_internal_note`, `email_message_id`.
+- **support_ticket_attachments** — `ticket_id`, `message_id`, `file_path`, `mime_type`, `size_bytes`.
+- **support_sla_policies** — `name`, `priority`, `first_response_minutes`, `resolution_minutes`, `business_hours_only`, `is_default`.
+- **support_canned_responses** — `name`, `body_html`, `created_by`, `shared` boolean.
+- **support_csat_ratings** — `ticket_id`, `rating` (1-5), `comment`, `submitted_at`.
 
-## What "feels the same" actually means
+Storage bucket: `support-attachments` (private).
 
-Five things must always match between Gmail/Outlook and EventQuo:
+Helper RPC `resolve_ticket_rep(_org_id uuid)` → returns rep user_id by checking org override first, then partner default, then NULL (unassigned bucket).
 
-1. **Folder/label structure** (Inbox, Sent, Drafts, Spam, Trash, Archive, All Mail, plus user folders/labels like "Clients/2026")
-2. **Per-message state** (read/unread, starred/flagged, folder/labels)
-3. **Lifecycle events** (new message, moved, deleted, restored, permanently deleted)
-4. **Outbound actions** (send, reply, forward, draft save) appear in the provider's Sent/Drafts
-5. **Threads** (conversations grouped exactly as the provider groups them)
+Trigger `assign_ticket_rep_on_insert` → calls resolver, fills `assigned_rep_id`, `partner_id`, applies default SLA.
 
----
+## 2. Edge functions
 
-## Plan
+- **support-create-ticket** — Validates input, inserts ticket + first message, handles attachments, sends notification email to assigned rep + confirmation to requester.
+- **support-reply-ticket** — Adds a message, updates status, sends email notification to the other party.
+- **support-inbound-email** — Reuses Nylas inbox. Webhook/hook that:
+  - Parses inbound email; if subject contains `[Ticket #N]` → appends as reply.
+  - Otherwise creates new ticket with `source='email'`, resolves requester by email lookup across `profiles`, `clients`, `vendors`, `partner_users`.
+- **support-csat-submit** — Public endpoint with token to submit rating.
 
-### 1. Model folders & labels as first-class data
+## 3. UI — Super Admin
 
-New tables (provider-agnostic, works for both Gmail labels and Outlook folders):
+- `/super-admin/support` — Tickets queue. Filters: status, priority, rep, partner, org, tag, search. Bulk actions (assign, status, tag, delete). Stats header (open, overdue, unassigned, CSAT).
+- `/super-admin/support/:id` — Ticket detail. Two-column: conversation thread + sidebar (requester, org/partner, status/priority/rep/tags pickers, SLA timers, internal notes toggle, canned responses inserter).
+- `/super-admin/support/settings` — Tabs:
+  - **Reps** — Add/remove support reps.
+  - **Routing** — Per-partner default rep + per-org overrides table.
+  - **SLA policies** — CRUD.
+  - **Canned responses** — CRUD.
 
-- `email_folders` — one row per provider folder/label per connected account
-  - account_id, provider_folder_id, name, parent_id, type (`inbox|sent|drafts|trash|spam|archive|all|important|starred|custom`), unread_count, total_count, color, is_system
-- `email_message_folders` — join table (a Gmail message can be in multiple labels; Outlook message lives in one folder, modeled as a single row)
-  - email_id, folder_id
+## 4. UI — Portals (ticket submission + history)
 
-Extend `emails`:
-- `is_starred bool`, `is_trashed bool`, `is_draft bool`, `is_archived bool`
-- `provider_updated_at timestamptz` (last state we know from provider)
-- `sync_version int` (optimistic concurrency for outbound actions)
-- `pending_action jsonb` (queued change waiting to be pushed to provider)
+Add a "Support" page in each portal layout:
 
-### 2. Real-time inbound sync (Provider → EventQuo)
+- `/admin/support` — Admin (CRM owner) tickets.
+- `/partner/support` — Partner admin tickets.
+- `/client/support` — Client tickets (within client portal).
+- `/vendor/support` — Vendor tickets.
 
-Expand `email-webhook` to handle the full Nylas v3 event set, not just `message.created`:
+Each portal page:
+- List of own tickets with status pills.
+- "New ticket" dialog (subject, priority, description, attachments).
+- Ticket detail with threaded conversation, reply box, CSAT prompt when resolved.
 
-- `message.created` → insert + attach folders
-- `message.updated` → update read/star/folder membership
-- `message.deleted` → mark trashed or hard-delete
-- `folder.created/updated/deleted` → mirror into `email_folders`
-- `thread.replied` → re-thread
+The existing **SupportChat** component is kept but a banner directs users to the new ticketing system; we'll leave chat as-is to avoid scope creep.
 
-Each handler is **idempotent** and uses `provider_updated_at` to ignore stale events.
-
-### 3. Real-time outbound sync (EventQuo → Provider)
-
-New edge function `email-action-dispatcher` invoked by the UI for every state change:
-
-- Mark read/unread → Nylas `PUT /messages/{id} { unread }`
-- Star/flag → `PUT /messages/{id} { starred }`
-- Move/label → `PUT /messages/{id} { folders: [...] }`
-- Delete → `PUT` to Trash, second delete from Trash → `DELETE /messages/{id}`
-- Send → `POST /messages/send` (provider writes to Sent automatically)
-- Save draft → `POST /drafts` then `PUT /drafts/{id}`
-
-Write pattern: **optimistic local update → call provider → reconcile via webhook**. If the provider call fails we revert and surface a toast.
-
-### 4. Backfill & reconciliation
-
-Replace `sync-inbox-full` with `sync-inbox-incremental`:
-
-- First connect: pull all folders, then page through every folder using Nylas cursors (not just received_after).
-- Subsequent runs: use the per-account `delta_cursor` Nylas returns so we only fetch changes since last sync. Runs every 5 min as a safety net in case webhooks are missed.
-- One-time migration job to backfill `email_folders` and `email_message_folders` for existing accounts.
-
-### 5. UI rebuild — Gmail-style three-pane
-
-Replace the current `EmailInbox.tsx` (1,290 lines, flat list) with:
-
-- **Left rail**: folder tree from `email_folders` with live unread counts (Postgres realtime subscription on `email_folders`)
-- **Middle pane**: thread list for the selected folder, infinite scroll, search via Nylas search API for full-fidelity results
-- **Right pane**: `EmailThreadView` with reply/forward/move/delete/star/label actions, all wired to `email-action-dispatcher`
-- Keyboard shortcuts (`e` archive, `#` delete, `r` reply, `j/k` navigate) for Gmail muscle memory
-- Drafts auto-save every 2s into Nylas drafts (so they show in Gmail/Outlook draft folder too)
-
-### 6. Threading
-
-Use `thread_id` from Nylas verbatim. Add a `email_threads` table with denormalized `subject`, `participants`, `last_message_at`, `unread`, `folder_ids[]` for fast list rendering — kept in sync via trigger when `emails` rows change.
-
-### 7. Conflict & failure handling
-
-- **Provider wins on conflict** (Gmail/Outlook is source of truth) — if both sides changed between syncs, the provider's `updated_at` overwrites local.
-- **Action queue** in `email_pending_actions` so an outbound action survives an edge function cold-start; retried by the existing `process-email-queue` cron infra.
-- **Webhook health monitor**: if no webhook event for an account in >15 min, trigger an incremental delta sync.
-
----
-
-## Technical details
+## 5. Routing logic
 
 ```text
-┌────────────┐   webhook    ┌──────────────────┐
-│ Gmail/MSFT │ ───────────► │ email-webhook    │ ──► emails / folders tables
-│  (Nylas)   │              │ (idempotent)     │
-└────────────┘              └──────────────────┘
-       ▲                            ▲
-       │ Nylas REST                 │ Postgres realtime
-       │                            │
-┌────────────────────────┐   ┌────────────────────┐
-│ email-action-dispatcher│◄──│ EmailInbox UI      │
-└────────────────────────┘   └────────────────────┘
+on ticket insert:
+  partner_id = org_partners lookup (first partner of org)
+  override = support_rep_assignments where org_id = ticket.org_id
+  if override: rep = override.rep_user_id
+  elif partner_id: rep = support_rep_assignments where partner_id = partner_id
+  else: rep = NULL  (lands in "Unassigned" queue)
 ```
 
-**Provider field mapping**
+## 6. Notifications
 
-| EventQuo                | Gmail            | Outlook          |
-|-------------------------|------------------|------------------|
-| folder type `inbox`     | label `INBOX`    | folder `inbox`   |
-| folder type `sent`      | label `SENT`     | `sentitems`      |
-| folder type `trash`     | `TRASH`          | `deleteditems`   |
-| folder type `archive`   | (no label)       | `archive`        |
-| `is_starred`            | label `STARRED`  | `flag.status`    |
-| `is_read`               | `UNREAD` removed | `isRead`         |
+- Email to assigned rep on new ticket and on requester reply.
+- Email to requester on rep reply (excluding internal notes) and status change to resolved (with CSAT link).
+- Push notification (reuses `send-push-notification`) to rep.
 
-Nylas v3 abstracts both, so we always call `folders` endpoints regardless of provider.
+## 7. Out of scope for v1
 
-**Files added**
-- `supabase/migrations/<ts>_email_folders.sql` — tables, indexes, RLS
-- `supabase/functions/email-action-dispatcher/index.ts`
-- `supabase/functions/sync-inbox-incremental/index.ts`
-- `src/components/admin/inbox/FolderTree.tsx`
-- `src/components/admin/inbox/ThreadList.tsx`
-- `src/components/admin/inbox/ThreadPane.tsx`
-- `src/hooks/useInboxFolders.ts`, `useThreadActions.ts`
+- Business-hours SLA calendars (only flat minutes).
+- Multi-language templates.
+- AI auto-categorization (placeholder hook only).
+- Twitter/social ticket sources.
 
-**Files changed**
-- `supabase/functions/email-webhook/index.ts` — full event coverage + folder events
-- `src/components/admin/EmailInbox.tsx` — becomes the 3-pane shell
-- `src/components/admin/EmailThreadView.tsx` — wire actions to dispatcher
+## Technical notes
 
----
+- `assigned_rep_id` references `auth.users.id` (no FK) since reps are super-admins.
+- RLS:
+  - Super admins: full access.
+  - Assigned rep: read/write own assigned tickets.
+  - Requester: read/write own tickets only (via `requester_user_id = auth.uid()` or `requester_email = lower(jwt email)`).
+  - Internal notes hidden from requester via column-level filtering in select policies or by always querying through a `SECURITY DEFINER` RPC `get_ticket_thread(_id, _viewer)`.
+- Ticket numbers: per-project sequence `support_ticket_number_seq`.
+- Email-to-ticket: matches subject regex `\[Ticket #(\d+)\]`; replies append using `In-Reply-To` if present.
+- Reuse existing Lovable Cloud email infra for outbound notifications.
+- Storage policies on `support-attachments` keyed by ticket folder; signed URLs for downloads.
 
-## Phased rollout (so you ship value early)
-
-1. **Folders read-only**: model + backfill + folder tree in UI. You see real Gmail folders with correct counts. (~1–2 days build)
-2. **Bidirectional state**: read/unread, star, move, delete round-trip both ways. (~2 days)
-3. **Sent & Drafts parity**: outgoing mail and drafts written via Nylas so they appear in Gmail Sent/Drafts natively. (~1 day)
-4. **Search + threading polish**: server-side Nylas search, keyboard shortcuts, delta-sync watchdog. (~1 day)
-
-After phase 2 it already "feels like Gmail." Phases 3–4 close the remaining gaps.
-
----
-
-## Questions before I build
-
-- **Scope**: Gmail only first, or Gmail + Outlook in the same phase? (Both work through Nylas, but Outlook has folder-not-label semantics worth testing separately.)
-- **Trash behavior**: when a user clicks Delete in EventQuo, should it go to provider Trash (Gmail behavior, recoverable) or hard-delete? Recommend Trash.
-- **Drafts**: do you want EventQuo's templates/AI writer to save drafts into Gmail Drafts so they're editable from the phone too? Recommend yes.
-- **Phase 1 only or full plan**? I can ship phase 1 (folders visible, counts correct) as a single PR if you want immediate visible progress.
+After approval I'll ship in order: migration → edge functions → super admin UI → portal pages → email-to-ticket wiring.
