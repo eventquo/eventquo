@@ -28,6 +28,7 @@ const navItems = [
   { to: "/portal/approvals", icon: ThumbsUp, label: "Approvals" },
   { to: "/portal/gallery", icon: Images, label: "Gallery" },
   { to: "/portal/files", icon: FolderOpen, label: "My Files" },
+  { to: "/portal/support", icon: LifeBuoy, label: "Support" },
 ];
 
 const ClientLayoutInner = () => {
