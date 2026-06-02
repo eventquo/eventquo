@@ -156,6 +156,8 @@ export default function SuperAdminTickets() {
           {selectedId && <TicketDetail ticketId={selectedId} staffMode onBack={() => setSelectedId(null)} />}
         </DialogContent>
       </Dialog>
+
+      <NewTicketDialog open={newOpen} onOpenChange={setNewOpen} onCreated={(id) => setSelectedId(id)} />
     </div>
   );
 }
