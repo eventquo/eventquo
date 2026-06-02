@@ -72,6 +72,17 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
   useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
+    if (!staffMode) return;
+    (async () => {
+      const { data: r } = await supabase.from("support_reps").select("user_id, is_active").eq("is_active", true);
+      const ids = (r || []).map((x: any) => x.user_id);
+      if (!ids.length) { setReps([]); return; }
+      const { data: profs } = await supabase.from("profiles").select("id, full_name, email").in("id", ids);
+      setReps((profs || []).map((p: any) => ({ user_id: p.id, display_name: p.full_name || p.email })));
+    })();
+  }, [staffMode]);
+
+  useEffect(() => {
     const ch = supabase
       .channel(`ticket-${ticketId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_ticket_messages", filter: `ticket_id=eq.${ticketId}` },
