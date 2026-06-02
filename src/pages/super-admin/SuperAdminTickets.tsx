@@ -45,6 +45,7 @@ export default function SuperAdminTickets() {
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [me, setMe] = useState<string | null>(null);
+  const [newOpen, setNewOpen] = useState(false);
 
   useEffect(() => { supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null)); }, []);
 
