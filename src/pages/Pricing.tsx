@@ -110,7 +110,7 @@ const Pricing = () => {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6 }}
             >
-              <Rocket className="w-3.5 h-3.5 inline mr-1.5" /> Startup Founder Pricing
+              <Rocket className="w-3.5 h-3.5 inline mr-1.5" /> Simple, Transparent Pricing
             </motion.p>
             <motion.h1
               className="text-4xl md:text-5xl lg:text-6xl font-serif font-light text-primary-foreground tracking-wide leading-tight max-w-3xl mx-auto"
@@ -118,8 +118,7 @@ const Pricing = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.2 }}
             >
-              Lock In Today's Prices —{" "}
-              <span className="text-accent italic text-gray-500">Before They Go Up</span>
+              Pricing Plans for Every Event Professional
             </motion.h1>
             <motion.p
               className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"
@@ -127,9 +126,8 @@ const Pricing = () => {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.8, delay: 0.5 }}
             >
-              We're a startup keeping prices low to grow alongside early adopters like you.
-              These rates won't last forever — but sign up now and{" "}
-              <strong className="text-primary-foreground">your price is locked in for life</strong>.
+              All plans include a 14-day free trial with unlimited events and contacts.
+              No credit card required to get started.
             </motion.p>
             <motion.div
               className="mt-6 inline-flex items-center gap-2 text-accent font-sans text-sm font-medium"
@@ -138,7 +136,7 @@ const Pricing = () => {
               transition={{ duration: 0.6, delay: 0.7 }}
             >
               <ShieldCheck className="w-4 h-4" />
-              <span>Founder pricing guaranteed — we'll honor your rate forever</span>
+              <span>Price lock guarantee — no surprise increases</span>
             </motion.div>
           </div>
         </section>
