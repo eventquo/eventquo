@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { useLocation } from "react-router-dom";
-import { Bug, Lightbulb, Camera, Loader2, Send, X, LifeBuoy } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Bug, Lightbulb, Camera, Loader2, Send, X, LifeBuoy, Ticket } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -32,8 +32,19 @@ const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
   const [capturing, setCapturing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const location = useLocation();
-  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { user, role } = useAuth();
   const [profileInfo, setProfileInfo] = useState<{ name: string; email: string; orgName: string; orgId: string | null } | null>(null);
+
+  const getTicketsLink = () => {
+    if (role === "super_admin") return "/super-admin/tickets";
+    if (role === "admin") return "/admin/support";
+    if (role === "vendor") return "/vendor-portal/support";
+    if (role === "client") return "/portal/support";
+    if (role === "staff") return "/staff/support";
+    if ((role as any) === "partner_admin") return "/partner/support";
+    return null;
+  };
 
   const loadProfileInfo = async () => {
     if (!user) return;
@@ -201,6 +212,21 @@ const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
               <Lightbulb className="w-4 h-4" /> Feature
             </button>
           </div>
+
+          {/* View my tickets shortcut */}
+          {getTicketsLink() && (
+            <button
+              type="button"
+              onClick={() => { setOpen(false); navigate(getTicketsLink()!); }}
+              className="mt-3 w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-sm border border-border bg-muted/30 hover:bg-muted transition-colors text-sm font-sans"
+            >
+              <span className="flex items-center gap-2 text-foreground">
+                <Ticket className="w-4 h-4" />
+                View my tickets
+              </span>
+              <span className="text-xs text-muted-foreground">Check status of past requests →</span>
+            </button>
+          )}
 
           {/* Priority — support only */}
           {type === "support" && (
