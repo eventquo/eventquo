@@ -702,6 +702,14 @@ const AdminClients = () => {
 
   const activeFilterCount = Object.values(filters).filter(v => v !== "" && v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0)).length;
 
+  // When filters are active, ensure all contacts are loaded so filtering is accurate
+  useEffect(() => {
+    if (activeFilterCount > 0 && hasMoreClients && !isStreamingClients && !initialLoading) {
+      void loadAllClients();
+    }
+  }, [activeFilterCount, hasMoreClients, isStreamingClients, initialLoading, loadAllClients]);
+
+
   const filtered = useMemo(() => {
     let result = clients.filter((c) => {
       // Legacy support: a saved filter using the old `client_type` key still works
