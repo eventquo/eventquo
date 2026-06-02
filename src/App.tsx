@@ -118,6 +118,12 @@ const PartnerPortalLayout = lazy(() => import("./components/partner/PartnerPorta
 const PartnerDashboard = lazy(() => import("./pages/partner/PartnerDashboard"));
 const PartnerMembers = lazy(() => import("./pages/partner/PartnerMembers"));
 const PartnerStudents = lazy(() => import("./pages/partner/PartnerStudents"));
+const PartnerSupport = lazy(() => import("./pages/partner/PartnerSupport"));
+const AdminSupport = lazy(() => import("./pages/admin/AdminSupport"));
+const ClientSupport = lazy(() => import("./pages/client/ClientSupport"));
+const VendorSupport = lazy(() => import("./pages/vendor/VendorSupport"));
+const SuperAdminTickets = lazy(() => import("./pages/super-admin/SuperAdminTickets"));
+const SuperAdminTicketSettings = lazy(() => import("./pages/super-admin/SuperAdminTicketSettings"));
 const BetaSignup = lazy(() => import("./pages/BetaSignup"));
 const BetaFull = lazy(() => import("./pages/BetaFull"));
 const KnownIssues = lazy(() => import("./pages/KnownIssues"));
