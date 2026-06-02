@@ -646,10 +646,10 @@ const Pricing = () => {
                 Get Started
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-primary-foreground mb-4">
-                Today's Price. Yours Forever.
+                Start Your Free Trial Today
               </h2>
               <p className="text-primary-foreground/70 font-sans mb-4 max-w-xl mx-auto tracking-wide">
-                We're growing fast, and these introductory founder prices won't be around much longer. Lock yours in today and we'll honor it for life.
+                Join thousands of event professionals using EventQuo to manage their business. No credit card required.
               </p>
               <p className="text-accent font-sans text-sm font-medium mb-8">
                 🔒 No surprise price increases — ever.
