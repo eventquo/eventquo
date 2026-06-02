@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   Users, BarChart3, CreditCard, LogOut, Menu, X, Zap, TrendingUp, Headphones, Megaphone,
   FlaskConical, ShieldCheck, Bug, FileText, GraduationCap, BookOpen, ChevronRight, Settings, Link2,
-  LayoutDashboard, MoreHorizontal, MessageSquare, Building2, PenSquare, Sparkles,
+  LayoutDashboard, MoreHorizontal, MessageSquare, Building2, PenSquare, Sparkles, Ticket,
 } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
