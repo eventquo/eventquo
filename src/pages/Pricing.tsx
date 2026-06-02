@@ -439,14 +439,11 @@ const Pricing = () => {
               custom={0}
               variants={fadeUp}
             >
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/10 text-accent-foreground text-[10px] font-sans font-bold tracking-widest uppercase mb-4">
-                🔒 Founder Rates — Locked In For Life
-              </span>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-3">
-                Startup Pricing That Won't Last
+                Choose Your Plan
               </h2>
               <p className="text-muted-foreground font-sans">
-                These are our introductory prices. Sign up today and this rate is yours forever — guaranteed.
+                All plans include unlimited events and contacts. Upgrade or downgrade anytime.
               </p>
             </motion.div>
 
