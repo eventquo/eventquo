@@ -317,6 +317,57 @@ const AdminClients = () => {
     }
   }, [orgId, hasMoreClients, quickSearchClause]);
 
+  const loadAllClients = useCallback(async () => {
+    if (!orgId || clientPagingLockRef.current) return;
+    const requestId = fetchRequestRef.current;
+    clientPagingLockRef.current = true;
+    setIsStreamingClients(true);
+
+    try {
+      const pageSize = 1000;
+      // eslint-disable-next-line no-constant-condition
+      while (true) {
+        const from = nextClientOffsetRef.current;
+        const { data, error } = await supabase
+          .from("clients")
+          .select(CLIENT_SELECT)
+          .eq("org_id", orgId)
+          .or(quickSearchClause)
+          .order("created_at", { ascending: false })
+          .range(from, from + pageSize - 1);
+
+        if (error) throw error;
+        if (fetchRequestRef.current !== requestId) return;
+
+        const batch = (data as Client[]) || [];
+        if (batch.length === 0) {
+          setHasMoreClients(false);
+          setAllClientsLoaded(true);
+          break;
+        }
+
+        nextClientOffsetRef.current = from + batch.length;
+        setClients(prev => {
+          const seen = new Set(prev.map(client => client.id));
+          const merged = batch.filter(client => !seen.has(client.id));
+          return prev.concat(merged);
+        });
+        setLoadedClientCount(prev => prev + batch.length);
+
+        if (batch.length < pageSize) {
+          setHasMoreClients(false);
+          setAllClientsLoaded(true);
+          break;
+        }
+      }
+    } catch (error) {
+      console.warn("Contacts load-all failed", error);
+    } finally {
+      if (fetchRequestRef.current === requestId) setIsStreamingClients(false);
+      clientPagingLockRef.current = false;
+    }
+  }, [orgId, quickSearchClause]);
+
   const fetchClients = useCallback(async () => {
     if (!orgId) return;
     const requestId = ++fetchRequestRef.current;
@@ -650,6 +701,14 @@ const AdminClients = () => {
   };
 
   const activeFilterCount = Object.values(filters).filter(v => v !== "" && v !== undefined && v !== null && !(Array.isArray(v) && v.length === 0)).length;
+
+  // When filters are active, ensure all contacts are loaded so filtering is accurate
+  useEffect(() => {
+    if (activeFilterCount > 0 && hasMoreClients && !isStreamingClients && !initialLoading) {
+      void loadAllClients();
+    }
+  }, [activeFilterCount, hasMoreClients, isStreamingClients, initialLoading, loadAllClients]);
+
 
   const filtered = useMemo(() => {
     let result = clients.filter((c) => {
@@ -1481,9 +1540,12 @@ const AdminClients = () => {
           </div>
           <div ref={loadMoreSentinelRef} className="h-4 w-full" aria-hidden="true" />
           {hasMoreClients && !isStreamingClients && (
-            <div>
+            <div className="flex flex-wrap items-center gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => void loadMoreClients()}>
                 Load more contacts
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => void loadAllClients()}>
+                Load all contacts
               </Button>
             </div>
           )}
