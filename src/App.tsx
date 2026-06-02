@@ -346,7 +346,9 @@ const App = () => (
                   <Route path="appointments" element={<AdminAppointments />} />
                   <Route path="migration-dashboard" element={<AdminMigrationDashboard />} />
                   <Route path="agreements" element={<AdminAgreements />} />
+                  <Route path="support" element={<AdminSupport />} />
                 </Route>
+
 
                 {/* Super Admin Platform */}
                 <Route path="/super-admin" element={<SuperAdminLayout />}>
