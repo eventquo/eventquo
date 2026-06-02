@@ -131,6 +131,14 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
     if (error) toast.error(error.message);
   };
 
+  const updateAssignee = async (rep_user_id: string) => {
+    if (!ticket) return;
+    const next = rep_user_id || null;
+    const { error } = await supabase.from("support_tickets").update({ assigned_rep_id: next }).eq("id", ticket.id);
+    if (error) toast.error(error.message);
+    else { setTicket((prev) => prev ? { ...prev, assigned_rep_id: next } : prev); toast.success(next ? "Assigned" : "Unassigned"); }
+  };
+
   const submitCsat = async (r: number) => {
     if (!ticket) return;
     setRating(r);
