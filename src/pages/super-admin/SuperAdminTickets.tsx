@@ -1,12 +1,13 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Inbox, Search, Settings as SettingsIcon } from "lucide-react";
+import { Loader2, Inbox, Search, Settings as SettingsIcon, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Link } from "react-router-dom";
 import TicketDetail from "@/components/support/TicketDetail";
+import NewTicketDialog from "@/components/support/NewTicketDialog";
 
 interface Ticket {
   id: string;
