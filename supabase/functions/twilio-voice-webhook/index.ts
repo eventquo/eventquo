@@ -182,9 +182,12 @@ serve(async (req) => {
       dialChildren.push(`    <Number>${escapeXml(phone)}</Number>`);
     }
 
+    // callerId MUST be a Twilio-owned or verified number, otherwise Twilio rejects the
+    // outbound leg with "this call cannot be completed as dialed". Use the business
+    // (called) number as the displayed caller ID for the forwarded leg.
     const directTwiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-  <Dial action="${escapedVoicemailCallbackUrl}" timeout="25" answerOnBridge="true" callerId="${escapeXml(callerNumber)}">
+  <Dial action="${escapedVoicemailCallbackUrl}" timeout="25" answerOnBridge="true" callerId="${escapeXml(calledNumber)}">
 ${dialChildren.join("\n")}
   </Dial>
 </Response>`;
