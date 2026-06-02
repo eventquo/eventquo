@@ -227,7 +227,13 @@ const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
               Subject
             </label>
             <Input
-              placeholder={type === "bug" ? "Brief description of the issue…" : "What would you like to see?"}
+              placeholder={
+                type === "bug"
+                  ? "Brief description of the issue…"
+                  : type === "feature"
+                  ? "What would you like to see?"
+                  : "How can we help?"
+              }
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               className="text-sm"
@@ -243,7 +249,9 @@ const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
               placeholder={
                 type === "bug"
                   ? "1. What were you doing?\n2. What did you expect to happen?\n3. What happened instead?"
-                  : "Describe the feature you'd like and how it would help you…"
+                  : type === "feature"
+                  ? "Describe the feature you'd like and how it would help you…"
+                  : "Please share as much detail as possible so we can help…"
               }
               value={description}
               onChange={(e) => setDescription(e.target.value)}
