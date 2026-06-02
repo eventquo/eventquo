@@ -46,6 +46,7 @@ const allNavItems = [
   { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two", hideOnMobile: true, sidebarKey: "forms" },
   { to: "/admin/agreements", icon: ScrollText, label: "Agreements", notifyKey: "agreements" as const, alwaysVisible: true },
   { to: "/admin/payments", icon: CreditCard, label: "Accounting", minTier: "package_two", sidebarKey: "payments" },
+  { to: "/admin/support", icon: LifeBuoy, label: "Support", alwaysVisible: true },
 ];
 
 const COLLAPSED_KEY = "eq-sidebar-collapsed";
