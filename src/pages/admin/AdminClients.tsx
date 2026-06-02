@@ -317,6 +317,57 @@ const AdminClients = () => {
     }
   }, [orgId, hasMoreClients, quickSearchClause]);
 
+  const loadAllClients = useCallback(async () => {
+    if (!orgId || clientPagingLockRef.current) return;
+    const requestId = fetchRequestRef.current;
+    clientPagingLockRef.current = true;
+    setIsStreamingClients(true);
+
+    try {
+      const pageSize = 1000;
+      // eslint-disable-next-line no-constant-condition
+      while (true) {
+        const from = nextClientOffsetRef.current;
+        const { data, error } = await supabase
+          .from("clients")
+          .select(CLIENT_SELECT)
+          .eq("org_id", orgId)
+          .or(quickSearchClause)
+          .order("created_at", { ascending: false })
+          .range(from, from + pageSize - 1);
+
+        if (error) throw error;
+        if (fetchRequestRef.current !== requestId) return;
+
+        const batch = (data as Client[]) || [];
+        if (batch.length === 0) {
+          setHasMoreClients(false);
+          setAllClientsLoaded(true);
+          break;
+        }
+
+        nextClientOffsetRef.current = from + batch.length;
+        setClients(prev => {
+          const seen = new Set(prev.map(client => client.id));
+          const merged = batch.filter(client => !seen.has(client.id));
+          return prev.concat(merged);
+        });
+        setLoadedClientCount(prev => prev + batch.length);
+
+        if (batch.length < pageSize) {
+          setHasMoreClients(false);
+          setAllClientsLoaded(true);
+          break;
+        }
+      }
+    } catch (error) {
+      console.warn("Contacts load-all failed", error);
+    } finally {
+      if (fetchRequestRef.current === requestId) setIsStreamingClients(false);
+      clientPagingLockRef.current = false;
+    }
+  }, [orgId, quickSearchClause]);
+
   const fetchClients = useCallback(async () => {
     if (!orgId) return;
     const requestId = ++fetchRequestRef.current;
