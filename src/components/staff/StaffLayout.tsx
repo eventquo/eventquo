@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import {
-  CalendarCheck, LogOut, Menu, LayoutDashboard, ChevronUp, HandCoins, User, Megaphone, FileText,
+  CalendarCheck, LogOut, Menu, LayoutDashboard, ChevronUp, HandCoins, User, Megaphone, FileText, LifeBuoy,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
