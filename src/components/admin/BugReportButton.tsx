@@ -307,7 +307,7 @@ const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
               className="flex-1 gap-2"
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              Send {type === "bug" ? "Bug Report" : "Feature Request"}
+              Send {type === "bug" ? "Bug Report" : type === "feature" ? "Feature Request" : "Support Ticket"}
             </Button>
             <Button variant="ghost" onClick={() => setOpen(false)}>
               Cancel
