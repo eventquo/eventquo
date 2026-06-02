@@ -32,8 +32,19 @@ const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
   const [capturing, setCapturing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const location = useLocation();
-  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { user, role } = useAuth();
   const [profileInfo, setProfileInfo] = useState<{ name: string; email: string; orgName: string; orgId: string | null } | null>(null);
+
+  const getTicketsLink = () => {
+    if (role === "super_admin") return "/super-admin/tickets";
+    if (role === "admin") return "/admin/support";
+    if (role === "vendor") return "/vendor-portal/support";
+    if (role === "client") return "/portal/support";
+    if (role === "staff") return "/staff/support";
+    if (role === "partner_admin") return "/partner/support";
+    return null;
+  };
 
   const loadProfileInfo = async () => {
     if (!user) return;
