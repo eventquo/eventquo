@@ -54,6 +54,16 @@ serve(async (req) => {
           .update({ status: dialCallStatus })
           .eq("twilio_sid", callSid);
       }
+    } else if (dialCallStatus === "completed" && callSid) {
+      // Forwarded call was answered and has now ended — mark it as answered in the log.
+      await supabaseAdmin
+        .from("call_log")
+        .update({ status: "answered" })
+        .eq("twilio_sid", callSid);
+      return new Response("<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response/>", { headers: { "Content-Type": "text/xml" } });
+    }
+
+    if (dialCallStatus && dialCallStatus !== "completed") {
 
       // Greeting: prefer the audio URL passed in by the voice webhook (resolved from active schedule).
       // Fall back to the text greeting param, then to the org's default greeting.
