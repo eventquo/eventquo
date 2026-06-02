@@ -90,31 +90,61 @@ const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
     }
     setSubmitting(true);
     try {
-      const { error } = await supabase.functions.invoke("submit-bug-report", {
-        body: {
-          type,
-          subject: subject.trim(),
-          description: description.trim(),
-          screenshot,
-          userInfo: {
-            email: user?.email || "Unknown",
-            name: profileInfo?.name || "Unknown",
-            orgName: profileInfo?.orgName || "Unknown",
-            currentPage: location.pathname,
-            userAgent: navigator.userAgent,
-            screenSize: `${window.innerWidth}x${window.innerHeight}`,
-            timestamp: new Date().toISOString(),
+      if (type === "support") {
+        if (!user) throw new Error("Not signed in");
+        const { data: ticket, error: ticketErr } = await supabase
+          .from("support_tickets")
+          .insert({
+            org_id: profileInfo?.orgId ?? null,
+            requester_user_id: user.id,
+            requester_email: profileInfo?.email || user.email || "unknown@unknown.com",
+            requester_name: profileInfo?.name || user.email,
+            requester_role: "admin",
+            subject: subject.trim(),
+            description_html: `<p>${description.replace(/\n/g, "<br/>")}</p>`,
+            priority,
+            source: "portal",
+          })
+          .select("id")
+          .single();
+        if (ticketErr || !ticket) throw ticketErr || new Error("Failed to create ticket");
+        await supabase.from("support_ticket_messages").insert({
+          ticket_id: ticket.id,
+          author_user_id: user.id,
+          author_name: profileInfo?.name || user.email,
+          author_email: profileInfo?.email || user.email,
+          author_role: "admin",
+          body_html: `<p>${description.replace(/\n/g, "<br/>")}</p>`,
+          is_internal_note: false,
+        });
+        toast.success("Support ticket created — we'll be in touch shortly");
+      } else {
+        const { error } = await supabase.functions.invoke("submit-bug-report", {
+          body: {
+            type,
+            subject: subject.trim(),
+            description: description.trim(),
+            screenshot,
+            userInfo: {
+              email: user?.email || "Unknown",
+              name: profileInfo?.name || "Unknown",
+              orgName: profileInfo?.orgName || "Unknown",
+              currentPage: location.pathname,
+              userAgent: navigator.userAgent,
+              screenSize: `${window.innerWidth}x${window.innerHeight}`,
+              timestamp: new Date().toISOString(),
+            },
           },
-        },
-      });
-      if (error) throw error;
-      toast.success(
-        type === "bug" ? "Bug report sent — thank you!" : "Feature request sent — thank you!"
-      );
+        });
+        if (error) throw error;
+        toast.success(
+          type === "bug" ? "Bug report sent — thank you!" : "Feature request sent — thank you!"
+        );
+      }
       resetForm();
       setOpen(false);
     } catch (err: any) {
-      toast.error("Failed to send report. Please try again.");
+      toast.error(err?.message || "Failed to send. Please try again.");
       console.error(err);
     }
     setSubmitting(false);
@@ -124,40 +154,32 @@ const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
     setSubject("");
     setDescription("");
     setScreenshot(null);
-    setType("bug");
+    setPriority("normal");
+    setType("support");
   };
 
   return (
     <>
-      {/* Floating button — desktop only, hidden when dismissed */}
-      {!dismissed && (
-        <div className="fixed bottom-6 right-6 z-50 hidden lg:flex items-center gap-1">
-          <button
-            onClick={handleOpen}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/90 transition-all text-sm font-sans font-medium group"
-            title="Report a bug or request a feature"
-          >
-            <Bug className="w-4 h-4" />
-            <span className="group-hover:inline">Feedback</span>
-          </button>
-          <button
-            onClick={onDismiss}
-            className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/80 text-primary-foreground shadow-lg hover:bg-primary/70 transition-all"
-            title="Dismiss feedback button"
-          >
-            <X className="w-3 h-3" />
-          </button>
-        </div>
-      )}
-
       <Dialog open={open} onOpenChange={(v) => { if (!v) setOpen(false); }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="font-serif text-xl">Send Feedback</DialogTitle>
+            <DialogTitle className="font-serif text-xl">
+              {type === "support" ? "Contact Support" : "Send Feedback"}
+            </DialogTitle>
           </DialogHeader>
 
           {/* Type toggle */}
           <div className="flex gap-2 mt-2">
+            <button
+              onClick={() => setType("support")}
+              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-sm text-sm font-sans font-medium border transition-colors ${
+                type === "support"
+                  ? "bg-primary/10 border-primary text-primary"
+                  : "border-border text-muted-foreground hover:border-foreground/30"
+              }`}
+            >
+              <LifeBuoy className="w-4 h-4" /> Support
+            </button>
             <button
               onClick={() => setType("bug")}
               className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-sm text-sm font-sans font-medium border transition-colors ${
@@ -166,7 +188,7 @@ const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
                   : "border-border text-muted-foreground hover:border-foreground/30"
               }`}
             >
-              <Bug className="w-4 h-4" /> Bug Report
+              <Bug className="w-4 h-4" /> Bug
             </button>
             <button
               onClick={() => setType("feature")}
@@ -176,9 +198,28 @@ const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
                   : "border-border text-muted-foreground hover:border-foreground/30"
               }`}
             >
-              <Lightbulb className="w-4 h-4" /> Feature Request
+              <Lightbulb className="w-4 h-4" /> Feature
             </button>
           </div>
+
+          {/* Priority — support only */}
+          {type === "support" && (
+            <div className="mt-3">
+              <label className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-1 block">
+                Priority
+              </label>
+              <select
+                value={priority}
+                onChange={(e) => setPriority(e.target.value as any)}
+                className="w-full text-sm border border-border rounded-sm px-3 py-2 bg-background"
+              >
+                <option value="low">Low</option>
+                <option value="normal">Normal</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
+              </select>
+            </div>
+          )}
 
           {/* Subject */}
           <div className="mt-3">
