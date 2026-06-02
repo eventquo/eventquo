@@ -434,7 +434,7 @@ const AdminLayout = () => {
 
           </nav>
 
-          {/* Feedback — desktop, positioned above collapse */}
+          {/* Support — desktop, positioned above collapse */}
           <div className="px-3 pb-1">
             <Tooltip delayDuration={0}>
               <TooltipTrigger asChild>
@@ -444,17 +444,16 @@ const AdminLayout = () => {
                   }}
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-sans text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all w-full",
-                    !feedbackDismissed && "hidden",
                     collapsed && "justify-center"
                   )}
                 >
-                  <Bug className="w-[18px] h-[18px] shrink-0" />
-                  {!collapsed && "Feedback"}
+                  <LifeBuoy className="w-[18px] h-[18px] shrink-0" />
+                  {!collapsed && "Support"}
                 </button>
               </TooltipTrigger>
               {collapsed && (
                 <TooltipContent side="right" sideOffset={8}>
-                  <p>Feedback</p>
+                  <p>Support</p>
                 </TooltipContent>
               )}
             </Tooltip>
