@@ -213,6 +213,21 @@ const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
             </button>
           </div>
 
+          {/* View my tickets shortcut */}
+          {getTicketsLink() && (
+            <button
+              type="button"
+              onClick={() => { setOpen(false); navigate(getTicketsLink()!); }}
+              className="mt-3 w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-sm border border-border bg-muted/30 hover:bg-muted transition-colors text-sm font-sans"
+            >
+              <span className="flex items-center gap-2 text-foreground">
+                <Ticket className="w-4 h-4" />
+                View my tickets
+              </span>
+              <span className="text-xs text-muted-foreground">Check status of past requests →</span>
+            </button>
+          )}
+
           {/* Priority — support only */}
           {type === "support" && (
             <div className="mt-3">
