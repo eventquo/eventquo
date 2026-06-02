@@ -74,7 +74,7 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
     const ch = supabase
       .channel(`ticket-${ticketId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_ticket_messages", filter: `ticket_id=eq.${ticketId}` },
-        (p) => setMessages((prev) => [...prev, p.new as any]))
+        (p) => setMessages((prev) => prev.some((x) => x.id === (p.new as any).id) ? prev : [...prev, p.new as any]))
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "support_tickets", filter: `id=eq.${ticketId}` },
         (p) => setTicket((prev) => prev ? { ...prev, ...(p.new as any) } : prev))
       .subscribe();
@@ -90,7 +90,7 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
       .from("profiles").select("full_name, email").eq("id", u.user.id).maybeSingle();
 
     const role = staffMode ? "rep" : (requesterRole || "admin");
-    const { error } = await supabase.from("support_ticket_messages").insert({
+    const { data: inserted, error } = await supabase.from("support_ticket_messages").insert({
       ticket_id: ticket.id,
       author_user_id: u.user.id,
       author_name: profile?.full_name || u.user.email,
@@ -98,9 +98,15 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
       author_role: role,
       body_html: `<p>${reply.replace(/\n/g, "<br/>")}</p>`,
       is_internal_note: staffMode && internal,
-    });
+    }).select("*").single();
     if (error) toast.error(error.message);
-    else { setReply(""); setInternal(false); }
+    else {
+      if (inserted) {
+        setMessages((prev) => prev.some((x) => x.id === (inserted as any).id) ? prev : [...prev, inserted as any]);
+      }
+      setReply("");
+      setInternal(false);
+    }
     setSending(false);
   };
 
@@ -125,7 +131,7 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
 
   return (
     <div className="flex flex-col h-full">
-      <div className="border-b p-4 flex items-start gap-3">
+      <div className="border-b p-4 pr-12 flex items-start gap-3">
         {onBack && <Button variant="ghost" size="icon" onClick={onBack}><ArrowLeft className="w-4 h-4" /></Button>}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
