@@ -389,6 +389,7 @@ const App = () => (
                   <Route index element={<PartnerDashboard />} />
                   <Route path="members" element={<PartnerMembers />} />
                   <Route path="students" element={<PartnerStudents />} />
+                  <Route path="support" element={<PartnerSupport />} />
                 </Route>
 
                 <Route path="/partners/:slug" element={<PublicPartner />} />
