@@ -56,6 +56,7 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
   const [internal, setInternal] = useState(false);
   const [sending, setSending] = useState(false);
   const [rating, setRating] = useState(0);
+  const [reps, setReps] = useState<{ user_id: string; display_name: string | null }[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
