@@ -657,7 +657,7 @@ const AdminLayout = () => {
                   );
                 })}
 
-                {/* Feedback card */}
+                {/* Support card */}
                 <button
                   onClick={() => {
                     setSidebarOpen(false);
@@ -665,8 +665,8 @@ const AdminLayout = () => {
                   }}
                   className="flex flex-col items-start gap-2 p-4 rounded-xl border border-primary-foreground/10 text-primary-foreground/70 hover:bg-primary-foreground/5 hover:text-primary-foreground transition-all active:scale-[0.97] text-left"
                 >
-                  <Bug className="w-6 h-6" />
-                  <span className="text-sm font-medium">Feedback</span>
+                  <LifeBuoy className="w-6 h-6" />
+                  <span className="text-sm font-medium">Support</span>
                 </button>
               </div>
 
