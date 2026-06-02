@@ -24,15 +24,16 @@ interface BugReportButtonProps {
 
 const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState<ReportType>("bug");
+  const [type, setType] = useState<ReportType>("support");
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState<"low" | "normal" | "high" | "urgent">("normal");
   const [screenshot, setScreenshot] = useState<string | null>(null);
   const [capturing, setCapturing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const location = useLocation();
   const { user } = useAuth();
-  const [profileInfo, setProfileInfo] = useState<{ name: string; orgName: string } | null>(null);
+  const [profileInfo, setProfileInfo] = useState<{ name: string; email: string; orgName: string; orgId: string | null } | null>(null);
 
   const loadProfileInfo = async () => {
     if (!user) return;
