@@ -192,7 +192,7 @@ const featureRows: FeatureRow[] = [
             </div>
 
             <p className="text-center text-xs text-muted-foreground mt-6">
-              All plans include a 14-day free trial. No credit card required. Your founder rate is honored for as long as you remain a member.
+              All plans include a 14-day free trial. No credit card required.
             </p>
           </motion.div>
         </section>
