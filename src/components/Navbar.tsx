@@ -294,6 +294,16 @@ const Navbar = () => {
                       Profile Settings
                     </Link>
                   )}
+                  {getTicketsLink() && (
+                    <Link
+                      to={getTicketsLink()!}
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-sans font-medium text-foreground hover:bg-muted transition-colors"
+                    >
+                      <Ticket className="w-4 h-4" />
+                      My Tickets
+                    </Link>
+                  )}
                   <div className="border-t border-border my-1" />
                   <button
                     onClick={() => { setAccountOpen(false); signOut(); }}
