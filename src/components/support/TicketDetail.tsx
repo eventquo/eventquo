@@ -74,7 +74,7 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
     const ch = supabase
       .channel(`ticket-${ticketId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "support_ticket_messages", filter: `ticket_id=eq.${ticketId}` },
-        (p) => setMessages((prev) => [...prev, p.new as any]))
+        (p) => setMessages((prev) => prev.some((x) => x.id === (p.new as any).id) ? prev : [...prev, p.new as any]))
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "support_tickets", filter: `id=eq.${ticketId}` },
         (p) => setTicket((prev) => prev ? { ...prev, ...(p.new as any) } : prev))
       .subscribe();
