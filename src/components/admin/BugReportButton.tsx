@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { Bug, Lightbulb, Camera, Loader2, Send, X } from "lucide-react";
+import { Bug, Lightbulb, Camera, Loader2, Send, X, LifeBuoy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   ResponsiveDialog as Dialog,
   ResponsiveDialogContent as DialogContent,
@@ -15,15 +16,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import html2canvas from "html2canvas";
 
-type ReportType = "bug" | "feature";
+type ReportType = "support" | "bug" | "feature";
 
 interface BugReportButtonProps {
   triggerRef?: React.MutableRefObject<(() => void) | null>;
-  onDismiss?: () => void;
-  dismissed?: boolean;
 }
 
-const BugReportButton = ({ triggerRef, onDismiss, dismissed }: BugReportButtonProps) => {
+const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<ReportType>("bug");
   const [subject, setSubject] = useState("");
