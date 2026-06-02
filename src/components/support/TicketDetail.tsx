@@ -165,13 +165,23 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
           </p>
         </div>
         {staffMode && (
-          <select
-            value={ticket.status}
-            onChange={(e) => updateStatus(e.target.value)}
-            className="text-xs border rounded px-2 py-1 bg-background"
-          >
-            {statusOptions.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
+          <div className="flex flex-col gap-1.5">
+            <select
+              value={ticket.status}
+              onChange={(e) => updateStatus(e.target.value)}
+              className="text-xs border rounded px-2 py-1 bg-background"
+            >
+              {statusOptions.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+            <select
+              value={ticket.assigned_rep_id || ""}
+              onChange={(e) => updateAssignee(e.target.value)}
+              className="text-xs border rounded px-2 py-1 bg-background min-w-[140px]"
+            >
+              <option value="">Unassigned</option>
+              {reps.map((r) => <option key={r.user_id} value={r.user_id}>{r.display_name || r.user_id.slice(0, 8)}</option>)}
+            </select>
+          </div>
         )}
       </div>
 
