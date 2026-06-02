@@ -153,53 +153,43 @@ serve(async (req) => {
       return new Response(twiml, { headers: { "Content-Type": "text/xml" } });
     }
 
-    // === Conference-based routing ===
-    // Putting the caller in a conference room lets us:
-    //  - Ring multiple phones in parallel (only ones with ring_enabled = true)
-    //  - Listen for DTMF transfers (*ext = blind, ##ext = warm) from any participant
-    //  - Add/remove participants mid-call (transfers)
-    const conferenceName = `inbound-${callSid}`;
+    // === Direct parallel-dial routing ===
+    // Ring the browser client and every ring-enabled forwarding phone simultaneously.
+    // First to answer is bridged directly to the caller (proper media path, no conference).
+    // If nobody answers within the timeout, the Dial action falls through to voicemail.
+    const browserClientId = `admin-${twilioConn.org_id}`;
+    const dialChildren: string[] = [
+      `    <Client>${escapeXml(browserClientId)}</Client>`,
+    ];
 
-    // Build the participant-creation URL — Twilio hits this when caller joins, and we add the dial targets
-    const dialOutParams = new URLSearchParams({
-      org_id: twilioConn.org_id,
-      conference: conferenceName,
-      caller_number: callerNumber,
-      caller_name: clientName || "",
-    });
-    const dialOutUrl = `${supabaseUrl}/functions/v1/twilio-conference-events?event=add_targets&${dialOutParams.toString()}`;
+    const forwardArr = Array.isArray(twilioConn.forward_phones) ? twilioConn.forward_phones : [];
+    const phoneSet = new Set<string>();
+    if (twilioConn.forward_enabled !== false) {
+      for (const item of forwardArr) {
+        if (typeof item === "string") {
+          if (item.trim()) phoneSet.add(item.trim());
+        } else if (item && typeof item === "object") {
+          const num = (item as any).number;
+          const ringOn = (item as any).ring_enabled !== false;
+          if (ringOn && num && typeof num === "string" && num.trim()) phoneSet.add(num.trim());
+        }
+      }
+      if (phoneSet.size === 0 && twilioConn.forward_phone) {
+        phoneSet.add(twilioConn.forward_phone);
+      }
+    }
+    for (const phone of phoneSet) {
+      dialChildren.push(`    <Number>${escapeXml(phone)}</Number>`);
+    }
 
-    // Conference status callback — fires on participant events; voicemail fallback if nobody answers
-    const statusCbParams = new URLSearchParams({
-      org_id: twilioConn.org_id,
-      conference: conferenceName,
-      voicemail_callback: voicemailCallbackUrl,
-    });
-    const statusCbUrl = `${supabaseUrl}/functions/v1/twilio-conference-events?event=status&${statusCbParams.toString()}`;
-
-    // Wait URL — silence while caller waits for someone to join
-    const waitUrl = `${supabaseUrl}/functions/v1/twilio-conference-events?event=wait`;
-
-    // After the caller's conference ends, fall back to voicemail if no one answered
-    const conferenceTwiml = `<?xml version="1.0" encoding="UTF-8"?>
+    const directTwiml = `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-  <Dial action="${escapedVoicemailCallbackUrl}" timeout="30">
-    <Conference
-      startConferenceOnEnter="false"
-      endConferenceOnExit="true"
-      waitUrl="${escapeXml(waitUrl)}"
-      statusCallback="${escapeXml(statusCbUrl)}"
-      statusCallbackEvent="start end join leave"
-      statusCallbackMethod="POST">
-      ${escapeXml(conferenceName)}
-    </Conference>
+  <Dial action="${escapedVoicemailCallbackUrl}" timeout="25" answerOnBridge="true" callerId="${escapeXml(callerNumber)}">
+${dialChildren.join("\n")}
   </Dial>
 </Response>`;
 
-    // Fire the dial-out (asynchronously) — this places parallel calls to each ring-enabled phone
-    fetch(dialOutUrl, { method: "POST" }).catch((e) => console.error("Dial-out trigger failed:", e));
-
-    return new Response(conferenceTwiml, { headers: { "Content-Type": "text/xml" } });
+    return new Response(directTwiml, { headers: { "Content-Type": "text/xml" } });
   } catch (error: any) {
     console.error("Voice webhook error:", error.message, error.stack);
     const twiml = `<?xml version="1.0" encoding="UTF-8"?>
