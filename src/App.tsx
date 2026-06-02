@@ -118,6 +118,12 @@ const PartnerPortalLayout = lazy(() => import("./components/partner/PartnerPorta
 const PartnerDashboard = lazy(() => import("./pages/partner/PartnerDashboard"));
 const PartnerMembers = lazy(() => import("./pages/partner/PartnerMembers"));
 const PartnerStudents = lazy(() => import("./pages/partner/PartnerStudents"));
+const PartnerSupport = lazy(() => import("./pages/partner/PartnerSupport"));
+const AdminSupport = lazy(() => import("./pages/admin/AdminSupport"));
+const ClientSupport = lazy(() => import("./pages/client/ClientSupport"));
+const VendorSupport = lazy(() => import("./pages/vendor/VendorSupport"));
+const SuperAdminTickets = lazy(() => import("./pages/super-admin/SuperAdminTickets"));
+const SuperAdminTicketSettings = lazy(() => import("./pages/super-admin/SuperAdminTicketSettings"));
 const BetaSignup = lazy(() => import("./pages/BetaSignup"));
 const BetaFull = lazy(() => import("./pages/BetaFull"));
 const KnownIssues = lazy(() => import("./pages/KnownIssues"));
@@ -270,6 +276,7 @@ const App = () => (
                   <Route path="files" element={<ClientFiles />} />
                   <Route path="messages" element={<ClientMessages />} />
                   <Route path="profile" element={<ClientProfile />} />
+                  <Route path="support" element={<ClientSupport />} />
                   <Route path="events/:tripId/wedding-website" element={<ClientWeddingWebsite />} />
                   <Route path="events/:tripId" element={<ClientTripDetail />} />
                 </Route>
@@ -280,6 +287,7 @@ const App = () => (
                 <Route path="/vendor-portal" element={<VendorLayout />}>
                   <Route index element={<VendorEvents />} />
                   <Route path="messages" element={<VendorMessages />} />
+                  <Route path="support" element={<VendorSupport />} />
                   <Route path="events/:tripId" element={<VendorEventDetail />} />
                 </Route>
 
@@ -340,7 +348,9 @@ const App = () => (
                   <Route path="appointments" element={<AdminAppointments />} />
                   <Route path="migration-dashboard" element={<AdminMigrationDashboard />} />
                   <Route path="agreements" element={<AdminAgreements />} />
+                  <Route path="support" element={<AdminSupport />} />
                 </Route>
+
 
                 {/* Super Admin Platform */}
                 <Route path="/super-admin" element={<SuperAdminLayout />}>
@@ -362,6 +372,8 @@ const App = () => (
                   <Route path="partners" element={<SuperAdminPartners />} />
                   <Route path="partners/:id" element={<SuperAdminPartnerDetail />} />
                   <Route path="blog" element={<SuperAdminBlog />} />
+                  <Route path="tickets" element={<SuperAdminTickets />} />
+                  <Route path="tickets/settings" element={<SuperAdminTicketSettings />} />
                 </Route>
 
                 {/* Referrer portal */}
@@ -377,6 +389,7 @@ const App = () => (
                   <Route index element={<PartnerDashboard />} />
                   <Route path="members" element={<PartnerMembers />} />
                   <Route path="students" element={<PartnerStudents />} />
+                  <Route path="support" element={<PartnerSupport />} />
                 </Route>
 
                 <Route path="/partners/:slug" element={<PublicPartner />} />

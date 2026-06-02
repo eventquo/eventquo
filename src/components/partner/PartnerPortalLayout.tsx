@@ -1,7 +1,7 @@
 import FullPageLoader from "@/components/FullPageLoader";
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { Sparkles, LogOut, Menu, Users, GraduationCap, LayoutDashboard } from "lucide-react";
+import { Sparkles, LogOut, Menu, Users, GraduationCap, LayoutDashboard, LifeBuoy } from "lucide-react";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -9,6 +9,7 @@ const navItems = [
   { to: "/partner", icon: LayoutDashboard, label: "Dashboard", end: true },
   { to: "/partner/members", icon: Users, label: "Members" },
   { to: "/partner/students", icon: GraduationCap, label: "Students" },
+  { to: "/partner/support", icon: LifeBuoy, label: "Support" },
 ];
 
 interface PartnerInfo {

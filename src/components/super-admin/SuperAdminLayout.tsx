@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   Users, BarChart3, CreditCard, LogOut, Menu, X, Zap, TrendingUp, Headphones, Megaphone,
   FlaskConical, ShieldCheck, Bug, FileText, GraduationCap, BookOpen, ChevronRight, Settings, Link2,
-  LayoutDashboard, MoreHorizontal, MessageSquare, Building2, PenSquare, Sparkles,
+  LayoutDashboard, MoreHorizontal, MessageSquare, Building2, PenSquare, Sparkles, Ticket,
 } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -50,6 +50,7 @@ const navGroups: NavGroup[] = [
     title: "Communications",
     items: [
       { to: "/super-admin/support", icon: Headphones, label: "Support" },
+      { to: "/super-admin/tickets", icon: Ticket, label: "Tickets" },
       { to: "/super-admin/learning", icon: GraduationCap, label: "Learning" },
       { to: "/super-admin/memos", icon: Megaphone, label: "Memos" },
       { to: "/super-admin/help-center", icon: BookOpen, label: "Help Center" },
