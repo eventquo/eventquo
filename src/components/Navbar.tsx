@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X, LogOut, ChevronDown, LayoutDashboard, UserCog } from "lucide-react";
+import { Menu, X, LogOut, ChevronDown, LayoutDashboard, UserCog, Ticket } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { ROUTES } from "@/lib/routes";
 import { supabase } from "@/integrations/supabase/client";
