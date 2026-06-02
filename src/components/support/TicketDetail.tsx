@@ -90,7 +90,7 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
       .from("profiles").select("full_name, email").eq("id", u.user.id).maybeSingle();
 
     const role = staffMode ? "rep" : (requesterRole || "admin");
-    const { error } = await supabase.from("support_ticket_messages").insert({
+    const { data: inserted, error } = await supabase.from("support_ticket_messages").insert({
       ticket_id: ticket.id,
       author_user_id: u.user.id,
       author_name: profile?.full_name || u.user.email,
@@ -98,9 +98,15 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
       author_role: role,
       body_html: `<p>${reply.replace(/\n/g, "<br/>")}</p>`,
       is_internal_note: staffMode && internal,
-    });
+    }).select("*").single();
     if (error) toast.error(error.message);
-    else { setReply(""); setInternal(false); }
+    else {
+      if (inserted) {
+        setMessages((prev) => prev.some((x) => x.id === (inserted as any).id) ? prev : [...prev, inserted as any]);
+      }
+      setReply("");
+      setInternal(false);
+    }
     setSending(false);
   };
 
