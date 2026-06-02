@@ -1,7 +1,7 @@
 import FullPageLoader from "@/components/FullPageLoader";
 import { Link, Outlet, useLocation, Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { CalendarCheck, LogOut, ChevronDown, MessageCircle } from "lucide-react";
+import { CalendarCheck, LogOut, ChevronDown, MessageCircle, LifeBuoy } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +17,7 @@ import logoFallback from "@/assets/logo-eventquo-white.png";
 const navItems = [
   { to: "/vendor-portal", icon: CalendarCheck, label: "My Events", end: true },
   { to: "/vendor-portal/messages", icon: MessageCircle, label: "Messages" },
+  { to: "/vendor-portal/support", icon: LifeBuoy, label: "Support" },
 ];
 
 const VendorLayout = () => {
