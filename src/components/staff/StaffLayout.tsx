@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import {
-  CalendarCheck, LogOut, Menu, LayoutDashboard, ChevronUp, HandCoins, User, Megaphone, FileText, LifeBuoy,
+  CalendarCheck, LogOut, Menu, LayoutDashboard, ChevronUp, HandCoins, User, Megaphone, FileText,
 } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
@@ -18,7 +18,6 @@ const navItems = [
   { to: "/staff/shifts", icon: HandCoins, label: "Open Shifts", end: true },
   { to: "/staff/communications", icon: Megaphone, label: "Communications", end: true },
   { to: "/staff/documents", icon: FileText, label: "Documents", end: true },
-  { to: "/staff/support", icon: LifeBuoy, label: "Support", end: true },
   { to: "/staff/profile", icon: User, label: "My Profile", end: true },
 ];
 
