@@ -110,7 +110,7 @@ const Pricing = () => {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6 }}
             >
-              <Rocket className="w-3.5 h-3.5 inline mr-1.5" /> Startup Founder Pricing
+              <Rocket className="w-3.5 h-3.5 inline mr-1.5" /> Simple, Transparent Pricing
             </motion.p>
             <motion.h1
               className="text-4xl md:text-5xl lg:text-6xl font-serif font-light text-primary-foreground tracking-wide leading-tight max-w-3xl mx-auto"
@@ -118,8 +118,7 @@ const Pricing = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.2 }}
             >
-              Lock In Today's Prices —{" "}
-              <span className="text-accent italic text-gray-500">Before They Go Up</span>
+              Pricing Plans for Every Event Professional
             </motion.h1>
             <motion.p
               className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"
@@ -127,9 +126,8 @@ const Pricing = () => {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.8, delay: 0.5 }}
             >
-              We're a startup keeping prices low to grow alongside early adopters like you.
-              These rates won't last forever — but sign up now and{" "}
-              <strong className="text-primary-foreground">your price is locked in for life</strong>.
+              All plans include a 14-day free trial with unlimited events and contacts.
+              No credit card required to get started.
             </motion.p>
             <motion.div
               className="mt-6 inline-flex items-center gap-2 text-accent font-sans text-sm font-medium"
@@ -138,7 +136,7 @@ const Pricing = () => {
               transition={{ duration: 0.6, delay: 0.7 }}
             >
               <ShieldCheck className="w-4 h-4" />
-              <span>Founder pricing guaranteed — we'll honor your rate forever</span>
+              <span>Price lock guarantee — no surprise increases</span>
             </motion.div>
           </div>
         </section>
@@ -441,14 +439,11 @@ const Pricing = () => {
               custom={0}
               variants={fadeUp}
             >
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/10 text-accent-foreground text-[10px] font-sans font-bold tracking-widest uppercase mb-4">
-                🔒 Founder Rates — Locked In For Life
-              </span>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-3">
-                Startup Pricing That Won't Last
+                Choose Your Plan
               </h2>
               <p className="text-muted-foreground font-sans">
-                These are our introductory prices. Sign up today and this rate is yours forever — guaranteed.
+                All plans include unlimited events and contacts. Upgrade or downgrade anytime.
               </p>
             </motion.div>
 
@@ -504,7 +499,7 @@ const Pricing = () => {
                   >
                     {pkg.featured && (
                       <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-accent text-accent-foreground text-xs font-sans font-bold tracking-widest uppercase rounded-full whitespace-nowrap">
-                        Best Value — Founder Rate
+                        Best Value
                       </span>
                     )}
                     <h3 className="text-xl font-serif font-medium text-foreground">{pkg.name}</h3>
@@ -631,7 +626,7 @@ const Pricing = () => {
                 </table>
               </div>
               <p className="text-center text-xs text-muted-foreground mt-6">
-                All plans include a 14-day free trial. No credit card required. Your founder rate is honored for as long as you remain a member.
+                All plans include a 14-day free trial. No credit card required.
               </p>
             </motion.div>
           </div>
@@ -651,10 +646,10 @@ const Pricing = () => {
                 Get Started
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-primary-foreground mb-4">
-                Today's Price. Yours Forever.
+                Start Your Free Trial Today
               </h2>
               <p className="text-primary-foreground/70 font-sans mb-4 max-w-xl mx-auto tracking-wide">
-                We're growing fast, and these introductory founder prices won't be around much longer. Lock yours in today and we'll honor it for life.
+                Join thousands of event professionals using EventQuo to manage their business. No credit card required.
               </p>
               <p className="text-accent font-sans text-sm font-medium mb-8">
                 🔒 No surprise price increases — ever.
