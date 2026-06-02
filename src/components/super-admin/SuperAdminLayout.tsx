@@ -50,6 +50,7 @@ const navGroups: NavGroup[] = [
     title: "Communications",
     items: [
       { to: "/super-admin/support", icon: Headphones, label: "Support" },
+      { to: "/super-admin/tickets", icon: Ticket, label: "Tickets" },
       { to: "/super-admin/learning", icon: GraduationCap, label: "Learning" },
       { to: "/super-admin/memos", icon: Megaphone, label: "Memos" },
       { to: "/super-admin/help-center", icon: BookOpen, label: "Help Center" },
