@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { useLocation } from "react-router-dom";
-import { Bug, Lightbulb, Camera, Loader2, Send, X, LifeBuoy } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Bug, Lightbulb, Camera, Loader2, Send, X, LifeBuoy, Ticket } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -42,7 +42,7 @@ const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
     if (role === "vendor") return "/vendor-portal/support";
     if (role === "client") return "/portal/support";
     if (role === "staff") return "/staff/support";
-    if (role === "partner_admin") return "/partner/support";
+    if ((role as any) === "partner_admin") return "/partner/support";
     return null;
   };
 
