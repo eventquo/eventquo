@@ -82,9 +82,12 @@ export default function SuperAdminTickets() {
           <h1 className="text-2xl font-semibold text-white">Support tickets</h1>
           <p className="text-sm text-white/50">Manage incoming requests from all portals</p>
         </div>
-        <Link to="/super-admin/tickets/settings">
-          <Button variant="outline" size="sm"><SettingsIcon className="w-4 h-4 mr-1" />Settings</Button>
-        </Link>
+        <div className="flex items-center gap-2">
+          <Button size="sm" onClick={() => setNewOpen(true)}><Plus className="w-4 h-4 mr-1" />New ticket</Button>
+          <Link to="/super-admin/tickets/settings">
+            <Button variant="outline" size="sm"><SettingsIcon className="w-4 h-4 mr-1" />Settings</Button>
+          </Link>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
