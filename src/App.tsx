@@ -287,6 +287,7 @@ const App = () => (
                 <Route path="/vendor-portal" element={<VendorLayout />}>
                   <Route index element={<VendorEvents />} />
                   <Route path="messages" element={<VendorMessages />} />
+                  <Route path="support" element={<VendorSupport />} />
                   <Route path="events/:tripId" element={<VendorEventDetail />} />
                 </Route>
 
