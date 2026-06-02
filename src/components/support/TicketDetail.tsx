@@ -56,6 +56,7 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
   const [internal, setInternal] = useState(false);
   const [sending, setSending] = useState(false);
   const [rating, setRating] = useState(0);
+  const [reps, setReps] = useState<{ user_id: string; display_name: string | null }[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -69,6 +70,17 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
   }, [ticketId]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (!staffMode) return;
+    (async () => {
+      const { data: r } = await supabase.from("support_reps").select("user_id, is_active").eq("is_active", true);
+      const ids = (r || []).map((x: any) => x.user_id);
+      if (!ids.length) { setReps([]); return; }
+      const { data: profs } = await supabase.from("profiles").select("id, full_name, email").in("id", ids);
+      setReps((profs || []).map((p: any) => ({ user_id: p.id, display_name: p.full_name || p.email })));
+    })();
+  }, [staffMode]);
 
   useEffect(() => {
     const ch = supabase
@@ -119,6 +131,14 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
     if (error) toast.error(error.message);
   };
 
+  const updateAssignee = async (rep_user_id: string) => {
+    if (!ticket) return;
+    const next = rep_user_id || null;
+    const { error } = await supabase.from("support_tickets").update({ assigned_rep_id: next }).eq("id", ticket.id);
+    if (error) toast.error(error.message);
+    else { setTicket((prev) => prev ? { ...prev, assigned_rep_id: next } : prev); toast.success(next ? "Assigned" : "Unassigned"); }
+  };
+
   const submitCsat = async (r: number) => {
     if (!ticket) return;
     setRating(r);
@@ -145,13 +165,23 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
           </p>
         </div>
         {staffMode && (
-          <select
-            value={ticket.status}
-            onChange={(e) => updateStatus(e.target.value)}
-            className="text-xs border rounded px-2 py-1 bg-background"
-          >
-            {statusOptions.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
+          <div className="flex flex-col gap-1.5">
+            <select
+              value={ticket.status}
+              onChange={(e) => updateStatus(e.target.value)}
+              className="text-xs border rounded px-2 py-1 bg-background"
+            >
+              {statusOptions.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+            <select
+              value={ticket.assigned_rep_id || ""}
+              onChange={(e) => updateAssignee(e.target.value)}
+              className="text-xs border rounded px-2 py-1 bg-background min-w-[140px]"
+            >
+              <option value="">Unassigned</option>
+              {reps.map((r) => <option key={r.user_id} value={r.user_id}>{r.display_name || r.user_id.slice(0, 8)}</option>)}
+            </select>
+          </div>
         )}
       </div>
 

@@ -1,12 +1,13 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Inbox, Search, Settings as SettingsIcon } from "lucide-react";
+import { Loader2, Inbox, Search, Settings as SettingsIcon, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Link } from "react-router-dom";
 import TicketDetail from "@/components/support/TicketDetail";
+import NewTicketDialog from "@/components/support/NewTicketDialog";
 
 interface Ticket {
   id: string;
@@ -44,6 +45,7 @@ export default function SuperAdminTickets() {
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [me, setMe] = useState<string | null>(null);
+  const [newOpen, setNewOpen] = useState(false);
 
   useEffect(() => { supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null)); }, []);
 
@@ -80,9 +82,12 @@ export default function SuperAdminTickets() {
           <h1 className="text-2xl font-semibold text-white">Support tickets</h1>
           <p className="text-sm text-white/50">Manage incoming requests from all portals</p>
         </div>
-        <Link to="/super-admin/tickets/settings">
-          <Button variant="outline" size="sm"><SettingsIcon className="w-4 h-4 mr-1" />Settings</Button>
-        </Link>
+        <div className="flex items-center gap-2">
+          <Button size="sm" onClick={() => setNewOpen(true)}><Plus className="w-4 h-4 mr-1" />New ticket</Button>
+          <Link to="/super-admin/tickets/settings">
+            <Button variant="outline" size="sm"><SettingsIcon className="w-4 h-4 mr-1" />Settings</Button>
+          </Link>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -151,6 +156,8 @@ export default function SuperAdminTickets() {
           {selectedId && <TicketDetail ticketId={selectedId} staffMode onBack={() => setSelectedId(null)} />}
         </DialogContent>
       </Dialog>
+
+      <NewTicketDialog open={newOpen} onOpenChange={setNewOpen} onCreated={(id) => setSelectedId(id)} />
     </div>
   );
 }
