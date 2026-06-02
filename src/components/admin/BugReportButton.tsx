@@ -38,14 +38,16 @@ const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
   const loadProfileInfo = async () => {
     if (!user) return;
     const [{ data: profile }, { data: org }] = await Promise.all([
-      supabase.from("profiles").select("full_name, first_name, last_name").eq("id", user.id).single(),
-      (supabase.from("organizations" as any) as any).select("name").limit(1).single(),
+      supabase.from("profiles").select("full_name, first_name, last_name, email").eq("id", user.id).single(),
+      (supabase.from("organizations" as any) as any).select("id, name").limit(1).single(),
     ]);
     setProfileInfo({
       name: profile
         ? profile.full_name || [profile.first_name, profile.last_name].filter(Boolean).join(" ")
         : "",
+      email: profile?.email || user.email || "",
       orgName: org?.name || "",
+      orgId: org?.id || null,
     });
   };
 
