@@ -372,6 +372,8 @@ const App = () => (
                   <Route path="partners" element={<SuperAdminPartners />} />
                   <Route path="partners/:id" element={<SuperAdminPartnerDetail />} />
                   <Route path="blog" element={<SuperAdminBlog />} />
+                  <Route path="tickets" element={<SuperAdminTickets />} />
+                  <Route path="tickets/settings" element={<SuperAdminTicketSettings />} />
                 </Route>
 
                 {/* Referrer portal */}
