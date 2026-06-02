@@ -1212,47 +1212,62 @@ const AdminConversations = () => {
   const showList = !isMobile || !selectedConvo;
   const showDetail = !isMobile || !!selectedConvo;
 
-  const channelTabs: { key: Channel; label: string; icon: typeof MessageSquare; activeColor?: string }[] = [
+  const channelTabs: { key: Channel; label: string; icon: typeof MessageSquare; gradient?: string; activeColor?: string }[] = [
     { key: "all", label: "All", icon: MessageSquare },
-    { key: "email", label: "Email", icon: Mail, activeColor: "#7F91A1" },
-    { key: "dialer", label: "Dialer", icon: Phone, activeColor: "#8C70DC" },
-    { key: "sms", label: "SMS", icon: Smartphone, activeColor: "#A9C3A9" },
-    { key: "chat", label: "Web Chat", icon: MessageCircle, activeColor: "#E2D5D8" },
-    { key: "support", label: "Support", icon: LifeBuoy, activeColor: "#E0D5E2" },
+    { key: "email", label: "Email", icon: Mail, gradient: "linear-gradient(135deg, #94a8bb 0%, #5d7388 100%)", activeColor: "#7F91A1" },
+    { key: "dialer", label: "Dialer", icon: Phone, gradient: "linear-gradient(135deg, #a98bee 0%, #6f4fc9 100%)", activeColor: "#8C70DC" },
+    { key: "sms", label: "SMS", icon: Smartphone, gradient: "linear-gradient(135deg, #bcd6bc 0%, #7ea87e 100%)", activeColor: "#A9C3A9" },
+    { key: "chat", label: "Web Chat", icon: MessageCircle, gradient: "linear-gradient(135deg, #f0e2e6 0%, #c9a8b1 100%)", activeColor: "#E2D5D8" },
+    { key: "support", label: "Support", icon: LifeBuoy, gradient: "linear-gradient(135deg, #efe2f1 0%, #b896bd 100%)", activeColor: "#E0D5E2" },
   ];
 
   const activeColor = channelTabs.find(t => t.key === activeChannel)?.activeColor;
 
   const renderTabBar = () => (
-    <div className="flex items-center sm:gap-1 rounded-full border border-border bg-muted p-0.5 sm:p-0.5 overflow-x-auto scrollbar-hide w-full sm:w-auto justify-around sm:justify-start" style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}>
+    <div
+      className="flex items-center gap-0.5 sm:gap-1 rounded-full border border-border/60 bg-muted/70 p-1 overflow-x-auto scrollbar-hide w-full sm:w-auto justify-around sm:justify-start backdrop-blur-sm"
+      style={{ scrollbarWidth: "none", msOverflowStyle: "none", WebkitOverflowScrolling: "touch" }}
+    >
       {channelTabs.map(tab => {
         const Icon = tab.icon;
         const count = counts[tab.key];
         const isActive = activeChannel === tab.key;
-        const activeStyle = isActive && tab.activeColor
-          ? { backgroundColor: tab.activeColor, color: "#fff" }
+        const activeStyle = isActive
+          ? tab.gradient
+            ? { backgroundImage: tab.gradient, color: "#fff" }
+            : { backgroundColor: "hsl(var(--background))", color: "hsl(var(--foreground))" }
           : undefined;
         return (
-          <button key={tab.key} onClick={() => { setActiveChannel(tab.key); setSelectedConvo(null); setShowSmsCompose(false); }}
+          <button
+            key={tab.key}
+            onClick={() => { setActiveChannel(tab.key); setSelectedConvo(null); setShowSmsCompose(false); }}
             style={activeStyle}
             title={tab.label}
-            className={cn("relative flex items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap transition-colors shrink-0",
-              "w-10 h-10 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1 text-xs",
-              isActive && !tab.activeColor ? "bg-background text-foreground shadow-sm" : "",
-              isActive && tab.activeColor ? "shadow-sm" : "",
-              !isActive ? "text-muted-foreground hover:text-foreground" : ""
-            )}>
-            <Icon className="w-[18px] h-[18px] sm:w-3.5 sm:h-3.5" />
+            className={cn(
+              "relative flex items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap transition-all shrink-0",
+              "h-9 sm:h-8 px-3 sm:px-3.5 text-xs sm:text-[13px]",
+              isActive ? "shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-background/50"
+            )}
+          >
+            <Icon className="w-[15px] h-[15px]" />
             <span className="hidden sm:inline">{tab.label}</span>
-            {count > 0 && <span className={cn("min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center",
-              isMobile ? "absolute -top-0.5 -right-0.5" : "",
-              isActive ? "bg-white/30 text-white" : "bg-destructive text-destructive-foreground"
-            )}>{count > 99 ? "99+" : count}</span>}
+            {count > 0 && (
+              <span
+                className={cn(
+                  "min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center",
+                  isMobile && !isActive ? "absolute -top-0.5 -right-0.5" : "",
+                  isActive ? "bg-white/25 text-white" : "bg-destructive text-destructive-foreground"
+                )}
+              >
+                {count > 99 ? "99+" : count}
+              </span>
+            )}
           </button>
         );
       })}
     </div>
   );
+
 
   const formatTime = (ts: string) => {
     if (!ts) return "";
