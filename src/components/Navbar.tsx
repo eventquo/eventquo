@@ -102,6 +102,16 @@ const Navbar = () => {
     return null;
   };
 
+  const getTicketsLink = () => {
+    if (role === "super_admin") return "/super-admin/tickets";
+    if (role === "admin") return "/admin/support";
+    if (role === "vendor") return "/vendor-portal/support";
+    if (role === "client") return "/portal/support";
+    if (role === "staff") return "/staff/support";
+    if (role === "referrer") return "/referrer";
+    return null;
+  };
+
   const displayName = profile.full_name || user?.email || "Account";
   const roleLabel =
     role === "super_admin" ? "Super Admin" :
