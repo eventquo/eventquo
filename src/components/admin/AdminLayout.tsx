@@ -78,7 +78,7 @@ const AdminLayout = () => {
   const [orgLogoUrl, setOrgLogoUrl] = useState<string | null>(null);
   const [orgMonogramUrl, setOrgMonogramUrl] = useState<string | null>(null);
   const bugReportTrigger = useRef<(() => void) | null>(null);
-  const [feedbackDismissed, setFeedbackDismissed] = useState(() => localStorage.getItem("feedback-btn-dismissed") === "true");
+  
   const { hasConnectedInbox } = useConnectedInbox();
   const pushNotifications = usePushNotifications();
   const { addons } = useOrgAddons();
@@ -434,7 +434,7 @@ const AdminLayout = () => {
 
           </nav>
 
-          {/* Feedback — desktop, positioned above collapse */}
+          {/* Support — desktop, positioned above collapse */}
           <div className="px-3 pb-1">
             <Tooltip delayDuration={0}>
               <TooltipTrigger asChild>
@@ -444,17 +444,16 @@ const AdminLayout = () => {
                   }}
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-sans text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all w-full",
-                    !feedbackDismissed && "hidden",
                     collapsed && "justify-center"
                   )}
                 >
-                  <Bug className="w-[18px] h-[18px] shrink-0" />
-                  {!collapsed && "Feedback"}
+                  <LifeBuoy className="w-[18px] h-[18px] shrink-0" />
+                  {!collapsed && "Support"}
                 </button>
               </TooltipTrigger>
               {collapsed && (
                 <TooltipContent side="right" sideOffset={8}>
-                  <p>Feedback</p>
+                  <p>Support</p>
                 </TooltipContent>
               )}
             </Tooltip>
@@ -658,7 +657,7 @@ const AdminLayout = () => {
                   );
                 })}
 
-                {/* Feedback card */}
+                {/* Support card */}
                 <button
                   onClick={() => {
                     setSidebarOpen(false);
@@ -666,8 +665,8 @@ const AdminLayout = () => {
                   }}
                   className="flex flex-col items-start gap-2 p-4 rounded-xl border border-primary-foreground/10 text-primary-foreground/70 hover:bg-primary-foreground/5 hover:text-primary-foreground transition-all active:scale-[0.97] text-left"
                 >
-                  <Bug className="w-6 h-6" />
-                  <span className="text-sm font-medium">Feedback</span>
+                  <LifeBuoy className="w-6 h-6" />
+                  <span className="text-sm font-medium">Support</span>
                 </button>
               </div>
 
@@ -765,14 +764,7 @@ const AdminLayout = () => {
             </Suspense>
           </main>
           )}
-          <BugReportButton
-            triggerRef={bugReportTrigger}
-            dismissed={feedbackDismissed}
-            onDismiss={() => {
-              setFeedbackDismissed(true);
-              localStorage.setItem("feedback-btn-dismissed", "true");
-            }}
-          />
+          <BugReportButton triggerRef={bugReportTrigger} />
 
           {/* Mobile bottom navigation bar */}
           <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-primary border-t border-primary-foreground/10 flex items-center justify-around px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
