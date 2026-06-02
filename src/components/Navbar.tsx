@@ -416,6 +416,16 @@ const Navbar = () => {
                   Profile Settings
                 </Link>
               )}
+              {getTicketsLink() && (
+                <Link
+                  to={getTicketsLink()!}
+                  onClick={() => setOpen(false)}
+                  className="flex items-center justify-center gap-2 px-6 py-2.5 border border-border text-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm"
+                >
+                  <Ticket className="w-4 h-4" />
+                  My Tickets
+                </Link>
+              )}
               <button
                 onClick={() => { signOut(); setOpen(false); }}
                 className="flex items-center justify-center gap-2 w-full px-6 py-2.5 bg-muted text-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm"
