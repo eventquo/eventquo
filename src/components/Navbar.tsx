@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X, LogOut, ChevronDown, LayoutDashboard, UserCog } from "lucide-react";
+import { Menu, X, LogOut, ChevronDown, LayoutDashboard, UserCog, Ticket } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { ROUTES } from "@/lib/routes";
 import { supabase } from "@/integrations/supabase/client";
@@ -99,6 +99,16 @@ const Navbar = () => {
     if (role === "super_admin" || role === "admin") return "/admin/profile";
     if (role === "client") return "/portal";
     if (role === "vendor") return "/vendor-portal";
+    return null;
+  };
+
+  const getTicketsLink = () => {
+    if (role === "super_admin") return "/super-admin/tickets";
+    if (role === "admin") return "/admin/support";
+    if (role === "vendor") return "/vendor-portal/support";
+    if (role === "client") return "/portal/support";
+    if (role === "staff") return "/staff/support";
+    if (role === "referrer") return "/referrer";
     return null;
   };
 
@@ -284,6 +294,16 @@ const Navbar = () => {
                       Profile Settings
                     </Link>
                   )}
+                  {getTicketsLink() && (
+                    <Link
+                      to={getTicketsLink()!}
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm font-sans font-medium text-foreground hover:bg-muted transition-colors"
+                    >
+                      <Ticket className="w-4 h-4" />
+                      My Tickets
+                    </Link>
+                  )}
                   <div className="border-t border-border my-1" />
                   <button
                     onClick={() => { setAccountOpen(false); signOut(); }}
@@ -394,6 +414,16 @@ const Navbar = () => {
                 >
                   <UserCog className="w-4 h-4" />
                   Profile Settings
+                </Link>
+              )}
+              {getTicketsLink() && (
+                <Link
+                  to={getTicketsLink()!}
+                  onClick={() => setOpen(false)}
+                  className="flex items-center justify-center gap-2 px-6 py-2.5 border border-border text-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm"
+                >
+                  <Ticket className="w-4 h-4" />
+                  My Tickets
                 </Link>
               )}
               <button

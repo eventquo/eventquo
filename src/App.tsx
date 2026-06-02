@@ -122,6 +122,7 @@ const PartnerSupport = lazy(() => import("./pages/partner/PartnerSupport"));
 const AdminSupport = lazy(() => import("./pages/admin/AdminSupport"));
 const ClientSupport = lazy(() => import("./pages/client/ClientSupport"));
 const VendorSupport = lazy(() => import("./pages/vendor/VendorSupport"));
+const StaffSupport = lazy(() => import("./pages/staff/StaffSupport"));
 const SuperAdminTickets = lazy(() => import("./pages/super-admin/SuperAdminTickets"));
 const SuperAdminTicketSettings = lazy(() => import("./pages/super-admin/SuperAdminTicketSettings"));
 const BetaSignup = lazy(() => import("./pages/BetaSignup"));
@@ -300,6 +301,7 @@ const App = () => (
                   <Route path="profile" element={<StaffProfile />} />
                   <Route path="communications" element={<StaffCommunications />} />
                   <Route path="documents" element={<StaffDocuments />} />
+                  <Route path="support" element={<StaffSupport />} />
                 </Route>
 
                 {/* Full-screen pages outside layout */}
