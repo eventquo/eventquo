@@ -131,7 +131,7 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
 
   return (
     <div className="flex flex-col h-full">
-      <div className="border-b p-4 flex items-start gap-3">
+      <div className="border-b p-4 pr-12 flex items-start gap-3">
         {onBack && <Button variant="ghost" size="icon" onClick={onBack}><ArrowLeft className="w-4 h-4" /></Button>}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
