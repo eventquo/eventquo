@@ -18,6 +18,7 @@ const navItems = [
   { to: "/staff/shifts", icon: HandCoins, label: "Open Shifts", end: true },
   { to: "/staff/communications", icon: Megaphone, label: "Communications", end: true },
   { to: "/staff/documents", icon: FileText, label: "Documents", end: true },
+  { to: "/staff/support", icon: LifeBuoy, label: "Support", end: true },
   { to: "/staff/profile", icon: User, label: "My Profile", end: true },
 ];
 

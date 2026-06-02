@@ -301,6 +301,7 @@ const App = () => (
                   <Route path="profile" element={<StaffProfile />} />
                   <Route path="communications" element={<StaffCommunications />} />
                   <Route path="documents" element={<StaffDocuments />} />
+                  <Route path="support" element={<StaffSupport />} />
                 </Route>
 
                 {/* Full-screen pages outside layout */}
