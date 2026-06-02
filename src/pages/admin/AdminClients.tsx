@@ -1532,9 +1532,12 @@ const AdminClients = () => {
           </div>
           <div ref={loadMoreSentinelRef} className="h-4 w-full" aria-hidden="true" />
           {hasMoreClients && !isStreamingClients && (
-            <div>
+            <div className="flex flex-wrap items-center gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => void loadMoreClients()}>
                 Load more contacts
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => void loadAllClients()}>
+                Load all contacts
               </Button>
             </div>
           )}
