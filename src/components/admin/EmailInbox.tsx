@@ -155,7 +155,12 @@ const SwipeableEmailRow = ({
 
   return (
     <>
-      <div ref={rowRef} className="group relative overflow-hidden border-b border-border/40">
+      <div
+        ref={rowRef}
+        className="group relative overflow-hidden border-b border-border/40"
+        draggable={!isMobile && !!onDragStart}
+        onDragStart={!isMobile && onDragStart ? (e) => onDragStart(e, email.id) : undefined}
+      >
         {/* Swipe backgrounds — only on mobile, shown conditionally */}
         {isMobile && swiping && swipeX > 0 && (
           <div className="absolute inset-y-0 left-0 w-full z-0 flex items-center pl-5 bg-accent/20">
