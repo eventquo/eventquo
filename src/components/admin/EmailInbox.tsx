@@ -747,6 +747,9 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
       await runAction(ids, "add_folder", { folder_ids: [folder.id] });
       toast.success(`Labeled with "${label}" & synced to your mailbox.`, { id: tid });
     } catch { toast.error(`Could not apply "${label}"`, { id: tid }); }
+  };
+
+
 
   const isViewingTrash = selectedFolder?.type === "trash";
 
