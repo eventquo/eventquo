@@ -710,6 +710,44 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
     runAction(ids, "mark_read").catch(() => {});
   };
 
+  // Drag-to-folder: drop an email (or selection) onto a label/folder in the rail.
+  const handleEmailDragStart = (e: React.DragEvent, emailId: string) => {
+    const ids = selectedIds.has(emailId) && selectedIds.size > 0
+      ? Array.from(selectedIds)
+      : [emailId];
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("application/x-eventquo-emails", JSON.stringify(ids));
+    e.dataTransfer.setData("text/plain", ids.join(","));
+  };
+
+  const handleFolderDrop = async (folder: { id: string; type: string; display_name: string | null; name: string }, ids: string[]) => {
+    if (ids.length === 0) return;
+    const label = folder.display_name || folder.name || folder.type;
+    // System-folder destinations get the matching semantic action; labels get add_folder.
+    if (folder.type === "trash") {
+      setEmails(prev => prev.filter(e => !ids.includes(e.id)));
+      setSelectedIds(new Set());
+      const tid = toast.loading(`Moving ${ids.length} to Trash…`);
+      try {
+        await runAction(ids, "trash");
+        toast.success("Moved to Trash & synced to your mailbox.", { id: tid });
+      } catch { toast.error("Could not move to Trash", { id: tid }); }
+      return;
+    }
+    if (folder.type === "inbox") {
+      const tid = toast.loading(`Moving ${ids.length} to Inbox…`);
+      try {
+        await runAction(ids, "untrash");
+        toast.success("Moved to Inbox & synced.", { id: tid });
+      } catch { toast.error("Could not move to Inbox", { id: tid }); }
+      return;
+    }
+    const tid = toast.loading(`Adding "${label}" to ${ids.length} email${ids.length === 1 ? "" : "s"}…`);
+    try {
+      await runAction(ids, "add_folder", { folder_ids: [folder.id] });
+      toast.success(`Labeled with "${label}" & synced to your mailbox.`, { id: tid });
+    } catch { toast.error(`Could not apply "${label}"`, { id: tid }); }
+
   const isViewingTrash = selectedFolder?.type === "trash";
 
   const handleDeleteSingle = async (emailId: string) => {
