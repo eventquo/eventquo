@@ -925,10 +925,22 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const showList = !isMobile || !selectedEmail;
   const showDetail = !isMobile || !!selectedEmail;
 
-  if (loading) {
+  if (loading && emails.length === 0) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      <div className="h-full flex flex-col overflow-hidden bg-card">
+        <div className="divide-y">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3 px-4 py-3 animate-pulse">
+              <div className="h-4 w-4 rounded bg-muted" />
+              <div className="h-8 w-8 rounded-full bg-muted" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3 w-1/3 bg-muted rounded" />
+                <div className="h-3 w-2/3 bg-muted/70 rounded" />
+              </div>
+              <div className="h-3 w-12 bg-muted rounded" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
