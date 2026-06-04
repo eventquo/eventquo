@@ -134,6 +134,18 @@ Deno.serve(async (req) => {
             // Use folder swap — caller passes resolved provider ids
             updateBody.folders = await resolveTargetFolderIds(admin, acct, body.action, moveFolderProviderIds);
           }
+          if (body.action === "add_folder") {
+            // Union current folder membership with the new target(s) — Gmail "add label" behavior.
+            const { data: current } = await admin
+              .from("email_message_folders")
+              .select("email_folders!inner(provider_folder_id)")
+              .eq("email_id", e.id);
+            const currentIds: string[] = (current || [])
+              .map((r: any) => r.email_folders?.provider_folder_id)
+              .filter(Boolean);
+            const merged = Array.from(new Set([...currentIds, ...moveFolderProviderIds]));
+            updateBody.folders = merged;
+          }
           const res = await nylasFetch(
             NYLAS_API_KEY,
             `${NYLAS_BASE}/grants/${acct.account_id}/messages/${e.external_message_id}`,
