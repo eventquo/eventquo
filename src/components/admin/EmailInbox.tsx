@@ -685,10 +685,10 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
       // Folder filter — folder selection is the single source of truth for which
       // emails to show (Gmail/Outlook parity). Default selection is Inbox.
       if (!selectedFolder) {
-        // Until a folder loads, hide trashed messages.
-        return !(e as any).is_trashed;
+        // Until the rail finishes loading, default view is Inbox.
+        return e.direction === "inbound" && !(e as any).is_trashed && !(e as any).is_draft && !(e as any).is_archived;
       }
-      if (selectedFolder.id.startsWith("synthetic:")) {
+      if (selectedFolder.id.startsWith("synthetic:") || ["inbox","sent","drafts","trash","archive","starred","all"].includes(selectedFolder.type)) {
         if (selectedFolder.type === "inbox") return e.direction === "inbound" && !(e as any).is_trashed && !(e as any).is_draft && !(e as any).is_archived;
         if (selectedFolder.type === "sent") return e.direction === "outbound" && !(e as any).is_draft && !(e as any).is_trashed;
         if (selectedFolder.type === "drafts") return (e as any).is_draft === true;
