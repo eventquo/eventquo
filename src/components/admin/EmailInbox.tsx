@@ -603,40 +603,54 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
 
     const { data, error } = await query
       .order("created_at", { ascending: false })
-      .limit(200);
+      .limit(100);
 
     if (error) {
       console.error("Fetch emails error:", error);
+      setLoading(false);
     } else {
       const emailData = (data as Email[]) || [];
       setEmails(emailData);
+      setLoading(false);
 
+      // Defer secondary fetches so the list paints first
       const emailIds = emailData.map(e => e.id);
       fetchEmailTags(emailIds);
 
       const clientIds = [...new Set(emailData.map(e => e.client_id).filter(Boolean))] as string[];
       if (clientIds.length > 0) {
-        const { data: clientData } = await supabase
+        supabase
           .from("clients")
           .select("id, first_name, last_name, email")
-          .in("id", clientIds);
-        if (clientData) {
-          setClients(new Map(clientData.map(c => [c.id, c as Client])));
-        }
+          .in("id", clientIds)
+          .then(({ data: clientData }) => {
+            if (clientData) {
+              setClients(new Map(clientData.map(c => [c.id, c as Client])));
+            }
+          });
       }
     }
-    setLoading(false);
   }, [user, fetchEmailTags, selectedFolder]);
+
+  // Debounce realtime refetches so a burst of changes triggers a single reload
+  const refetchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleRefetch = useCallback(() => {
+    if (refetchTimer.current) clearTimeout(refetchTimer.current);
+    refetchTimer.current = setTimeout(() => { fetchEmails(); }, 800);
+  }, [fetchEmails]);
 
   useEffect(() => {
     fetchEmails();
     fetchTags();
     const channel = supabase
       .channel("inbox-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "emails" }, () => fetchEmails())
+      .on("postgres_changes", { event: "*", schema: "public", table: "emails" }, () => scheduleRefetch())
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
-  }, [fetchEmails, fetchTags]);
+    return () => {
+      if (refetchTimer.current) clearTimeout(refetchTimer.current);
+      supabase.removeChannel(channel);
+    };
+  }, [fetchEmails, fetchTags, scheduleRefetch]);
 
   const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
 
@@ -911,10 +925,22 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const showList = !isMobile || !selectedEmail;
   const showDetail = !isMobile || !!selectedEmail;
 
-  if (loading) {
+  if (loading && emails.length === 0) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+      <div className="h-full flex flex-col overflow-hidden bg-card">
+        <div className="divide-y">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-3 px-4 py-3 animate-pulse">
+              <div className="h-4 w-4 rounded bg-muted" />
+              <div className="h-8 w-8 rounded-full bg-muted" />
+              <div className="flex-1 space-y-2">
+                <div className="h-3 w-1/3 bg-muted rounded" />
+                <div className="h-3 w-2/3 bg-muted/70 rounded" />
+              </div>
+              <div className="h-3 w-12 bg-muted rounded" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
