@@ -945,6 +945,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
             onSelect={(f) => setSelectedFolder(f ? { id: f.id, type: f.type } : null)}
             onCompose={hasConnectedInbox ? () => { setShowComposer(true); setSelectedEmail(null); } : undefined}
             accentColor={accentColor}
+            onDropEmails={(folder, ids) => handleFolderDrop(folder, ids)}
           />
         )}
         {/* Email List */}
