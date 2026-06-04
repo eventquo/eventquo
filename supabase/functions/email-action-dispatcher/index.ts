@@ -18,6 +18,7 @@ type Action =
   | "star"
   | "unstar"
   | "move"        // payload: { folder_ids: string[] }  (replace folder membership)
+  | "add_folder"  // payload: { folder_ids: string[] }  (add label, keep existing — Gmail drag-onto-label behavior)
   | "trash"
   | "untrash"
   | "delete";     // permanent
