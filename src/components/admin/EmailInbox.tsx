@@ -222,10 +222,15 @@ const SwipeableEmailRow = ({
               const bg = palette[hash % palette.length];
               return (
                 <div
-                  className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold"
+                  className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold cursor-pointer"
                   style={{ backgroundColor: bg }}
+                  onClick={(e) => { e.stopPropagation(); onSelect(); }}
                 >
-                  {initial}
+                  {isSelected ? (
+                    <Check className="w-4 h-4" />
+                  ) : (
+                    initial
+                  )}
                 </div>
               );
             })()}
