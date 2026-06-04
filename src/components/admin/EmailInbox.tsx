@@ -566,8 +566,15 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
     setEmailTagMap(map);
   }, []);
 
+  // Show skeleton immediately when the user switches folders
+  useEffect(() => {
+    setLoading(true);
+    setEmails([]);
+  }, [selectedFolder?.id]);
+
   const fetchEmails = useCallback(async () => {
     if (!user) return;
+
 
     let query = supabase
       .from("emails")
