@@ -18,6 +18,7 @@ type Action =
   | "star"
   | "unstar"
   | "move"        // payload: { folder_ids: string[] }  (replace folder membership)
+  | "add_folder"  // payload: { folder_ids: string[] }  (add label, keep existing — Gmail drag-onto-label behavior)
   | "trash"
   | "untrash"
   | "delete";     // permanent
@@ -73,16 +74,16 @@ Deno.serve(async (req) => {
 
     const accountMap = new Map((accounts || []).map((a) => [a.id, a]));
 
-    // Resolve folder ids if move action
+    // Resolve folder ids if move/add_folder action
     let moveFolderProviderIds: string[] = [];
-    if (body.action === "move") {
+    if (body.action === "move" || body.action === "add_folder") {
       const folderIds = (body.payload?.folder_ids as string[]) || [];
-      if (folderIds.length === 0) return json({ error: "folder_ids required for move" }, 400);
+      if (folderIds.length === 0) return json({ error: "folder_ids required" }, 400);
       const { data: folders } = await admin
         .from("email_folders")
         .select("provider_folder_id")
         .in("id", folderIds);
-      moveFolderProviderIds = (folders || []).map((f: any) => f.provider_folder_id);
+      moveFolderProviderIds = (folders || []).map((f: any) => f.provider_folder_id).filter(Boolean);
     }
 
     const results: Array<Record<string, unknown>> = [];
@@ -132,6 +133,18 @@ Deno.serve(async (req) => {
           if (body.action === "trash" || body.action === "untrash" || body.action === "move") {
             // Use folder swap — caller passes resolved provider ids
             updateBody.folders = await resolveTargetFolderIds(admin, acct, body.action, moveFolderProviderIds);
+          }
+          if (body.action === "add_folder") {
+            // Union current folder membership with the new target(s) — Gmail "add label" behavior.
+            const { data: current } = await admin
+              .from("email_message_folders")
+              .select("email_folders!inner(provider_folder_id)")
+              .eq("email_id", e.id);
+            const currentIds: string[] = (current || [])
+              .map((r: any) => r.email_folders?.provider_folder_id)
+              .filter(Boolean);
+            const merged = Array.from(new Set([...currentIds, ...moveFolderProviderIds]));
+            updateBody.folders = merged;
           }
           const res = await nylasFetch(
             NYLAS_API_KEY,

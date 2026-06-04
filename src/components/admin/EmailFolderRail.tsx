@@ -33,13 +33,14 @@ interface Props {
   onSelect: (folder: EmailFolder | null) => void;
   onCompose?: () => void;
   accentColor?: string | null;
+  onDropEmails?: (folder: EmailFolder, emailIds: string[]) => void;
 }
 
 /**
  * EventQuo email rail: squared, on-brand Compose, system folders, and
  * custom labels that round-trip to the connected Gmail/Outlook mailbox.
  */
-export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentColor }: Props) => {
+export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentColor, onDropEmails }: Props) => {
   const { folders, loading, refetch } = useEmailFolders();
   const [syncing, setSyncing] = useState(false);
   const [customOpen, setCustomOpen] = useState(true);
@@ -100,20 +101,36 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentC
     .sort((a, b) => (TYPE_META[a.type]?.order ?? 99) - (TYPE_META[b.type]?.order ?? 99));
   const custom = folders.filter((f) => !f.is_system);
 
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+
   const renderRow = (f: EmailFolder, depth = 0, overrideLabel?: string) => {
     const meta = TYPE_META[f.type];
     const Icon = meta?.icon || Tag;
     const label = overrideLabel || meta?.label || f.display_name || f.name;
     const isActive = selectedFolderId === f.id;
+    const droppable = !!onDropEmails && !f.id.startsWith("synthetic:");
+    const isDragOver = dragOverId === f.id;
     return (
       <button
         key={f.id}
         onClick={() => onSelect(f)}
+        onDragOver={droppable ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; if (dragOverId !== f.id) setDragOverId(f.id); } : undefined}
+        onDragLeave={droppable ? () => setDragOverId((id) => (id === f.id ? null : id)) : undefined}
+        onDrop={droppable ? (e) => {
+          e.preventDefault();
+          setDragOverId(null);
+          const raw = e.dataTransfer.getData("application/x-eventquo-emails") || e.dataTransfer.getData("text/plain");
+          if (!raw) return;
+          let ids: string[] = [];
+          try { ids = JSON.parse(raw); } catch { ids = raw.split(",").filter(Boolean); }
+          if (ids.length === 0) return;
+          onDropEmails!(f, ids);
+        } : undefined}
         className={`group w-full flex items-center gap-3 pr-4 h-9 text-[13px] transition-colors border-l-2 ${
           isActive
             ? "bg-muted text-foreground font-semibold border-l-primary"
             : "text-foreground/80 hover:bg-muted/60 font-normal border-l-transparent"
-        }`}
+        } ${isDragOver ? "ring-2 ring-inset ring-primary bg-primary/10" : ""}`}
         style={{
           paddingLeft: `${20 + depth * 16}px`,
           ...(isActive && accentColor ? { backgroundColor: `${accentColor}14`, color: accentColor, borderLeftColor: accentColor } : {}),

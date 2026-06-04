@@ -70,6 +70,7 @@ const SwipeableEmailRow = ({
   onDelete,
   onTagSwipe,
   onToggleTag,
+  onDragStart,
 }: {
   email: Email;
   isSelected: boolean;
@@ -85,6 +86,7 @@ const SwipeableEmailRow = ({
   onDelete: () => void;
   onTagSwipe: () => void;
   onToggleTag: (emailId: string, tagId: string, assign: boolean) => void;
+  onDragStart?: (e: React.DragEvent, emailId: string) => void;
 }) => {
   const [swipeX, setSwipeX] = useState(0);
   const [swiping, setSwiping] = useState(false);
@@ -153,7 +155,12 @@ const SwipeableEmailRow = ({
 
   return (
     <>
-      <div ref={rowRef} className="group relative overflow-hidden border-b border-border/40">
+      <div
+        ref={rowRef}
+        className="group relative overflow-hidden border-b border-border/40"
+        draggable={!isMobile && !!onDragStart}
+        onDragStart={!isMobile && onDragStart ? (e) => onDragStart(e, email.id) : undefined}
+      >
         {/* Swipe backgrounds — only on mobile, shown conditionally */}
         {isMobile && swiping && swipeX > 0 && (
           <div className="absolute inset-y-0 left-0 w-full z-0 flex items-center pl-5 bg-accent/20">
@@ -703,6 +710,47 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
     runAction(ids, "mark_read").catch(() => {});
   };
 
+  // Drag-to-folder: drop an email (or selection) onto a label/folder in the rail.
+  const handleEmailDragStart = (e: React.DragEvent, emailId: string) => {
+    const ids = selectedIds.has(emailId) && selectedIds.size > 0
+      ? Array.from(selectedIds)
+      : [emailId];
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("application/x-eventquo-emails", JSON.stringify(ids));
+    e.dataTransfer.setData("text/plain", ids.join(","));
+  };
+
+  const handleFolderDrop = async (folder: { id: string; type: string; display_name: string | null; name: string }, ids: string[]) => {
+    if (ids.length === 0) return;
+    const label = folder.display_name || folder.name || folder.type;
+    // System-folder destinations get the matching semantic action; labels get add_folder.
+    if (folder.type === "trash") {
+      setEmails(prev => prev.filter(e => !ids.includes(e.id)));
+      setSelectedIds(new Set());
+      const tid = toast.loading(`Moving ${ids.length} to Trash…`);
+      try {
+        await runAction(ids, "trash");
+        toast.success("Moved to Trash & synced to your mailbox.", { id: tid });
+      } catch { toast.error("Could not move to Trash", { id: tid }); }
+      return;
+    }
+    if (folder.type === "inbox") {
+      const tid = toast.loading(`Moving ${ids.length} to Inbox…`);
+      try {
+        await runAction(ids, "untrash");
+        toast.success("Moved to Inbox & synced.", { id: tid });
+      } catch { toast.error("Could not move to Inbox", { id: tid }); }
+      return;
+    }
+    const tid = toast.loading(`Adding "${label}" to ${ids.length} email${ids.length === 1 ? "" : "s"}…`);
+    try {
+      await runAction(ids, "add_folder", { folder_ids: [folder.id] });
+      toast.success(`Labeled with "${label}" & synced to your mailbox.`, { id: tid });
+    } catch { toast.error(`Could not apply "${label}"`, { id: tid }); }
+  };
+
+
+
   const isViewingTrash = selectedFolder?.type === "trash";
 
   const handleDeleteSingle = async (emailId: string) => {
@@ -897,6 +945,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
             onSelect={(f) => setSelectedFolder(f ? { id: f.id, type: f.type } : null)}
             onCompose={hasConnectedInbox ? () => { setShowComposer(true); setSelectedEmail(null); } : undefined}
             accentColor={accentColor}
+            onDropEmails={(folder, ids) => handleFolderDrop(folder, ids)}
           />
         )}
         {/* Email List */}
@@ -1072,6 +1121,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                       onDelete={() => handleDeleteSingle(email.id)}
                       onTagSwipe={() => {}}
                       onToggleTag={handleToggleEmailTag}
+                      onDragStart={handleEmailDragStart}
                     />
                   );
                 })
