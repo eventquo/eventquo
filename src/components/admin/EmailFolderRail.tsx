@@ -33,6 +33,7 @@ interface Props {
   onSelect: (folder: EmailFolder | null) => void;
   onCompose?: () => void;
   accentColor?: string | null;
+  onDropEmails?: (folder: EmailFolder, emailIds: string[]) => void;
 }
 
 /**
