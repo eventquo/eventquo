@@ -70,6 +70,7 @@ const SwipeableEmailRow = ({
   onDelete,
   onTagSwipe,
   onToggleTag,
+  onDragStart,
 }: {
   email: Email;
   isSelected: boolean;
@@ -85,6 +86,7 @@ const SwipeableEmailRow = ({
   onDelete: () => void;
   onTagSwipe: () => void;
   onToggleTag: (emailId: string, tagId: string, assign: boolean) => void;
+  onDragStart?: (e: React.DragEvent, emailId: string) => void;
 }) => {
   const [swipeX, setSwipeX] = useState(0);
   const [swiping, setSwiping] = useState(false);
