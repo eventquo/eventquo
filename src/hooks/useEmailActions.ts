@@ -8,6 +8,7 @@ export type EmailActionKind =
   | "star"
   | "unstar"
   | "move"
+  | "add_folder"
   | "trash"
   | "untrash"
   | "delete";
