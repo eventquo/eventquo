@@ -2,9 +2,10 @@
 // sync with one that mirrors Gmail/Outlook folders into email_folders and
 // keeps email_message_folders membership accurate.
 //
-// Body: { account_id?: string, full?: boolean }
+// Body: { account_id?: string, full?: boolean, all_accounts?: boolean }
 //   - account_id: restrict to one connected account (defaults: all of caller's)
 //   - full: ignore delta_cursor and re-page everything (one-time backfill)
+//   - all_accounts: service-role only — iterate every active account (used by cron)
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { NYLAS_BASE, syncAccountFolders, setEmailFolders, extractFolderIds } from "../_shared/email-folders.ts";
@@ -30,28 +31,38 @@ Deno.serve(async (req) => {
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-    const authHeader = req.headers.get("Authorization") || "";
-    const userClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: userData } = await userClient.auth.getUser();
-    const userId = userData?.user?.id;
-    if (!userId) return json({ error: "Unauthorized" }, 401);
-
-    let body: { account_id?: string; full?: boolean } = {};
+    let body: { account_id?: string; full?: boolean; all_accounts?: boolean } = {};
     try { body = await req.json(); } catch { /* ignore */ }
 
     const admin = createClient(supabaseUrl, serviceKey);
 
+    // Determine caller: service-role (cron) vs user.
+    const authHeader = req.headers.get("Authorization") || "";
+    const bearer = authHeader.replace(/^Bearer\s+/i, "");
+    const isService = bearer && bearer === serviceKey;
+
     let query = admin
       .from("connected_email_accounts")
       .select("id, user_id, account_id, email_address, delta_cursor")
-      .eq("user_id", userId)
       .eq("is_active", true);
-    if (body.account_id) query = query.eq("id", body.account_id);
+
+    if (isService) {
+      if (body.account_id) query = query.eq("id", body.account_id);
+      // else: all active accounts (cron path)
+    } else {
+      const userClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: authHeader } },
+      });
+      const { data: userData } = await userClient.auth.getUser();
+      const userId = userData?.user?.id;
+      if (!userId) return json({ error: "Unauthorized" }, 401);
+      query = query.eq("user_id", userId);
+      if (body.account_id) query = query.eq("id", body.account_id);
+    }
 
     const { data: accounts } = await query;
     if (!accounts || accounts.length === 0) return json({ ok: true, summary: [] });
+
 
     const summary: Array<Record<string, unknown>> = [];
 
