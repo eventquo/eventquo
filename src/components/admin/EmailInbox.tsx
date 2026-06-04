@@ -574,7 +574,11 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
       .select("*");
 
     const folderType = selectedFolder?.type ?? "inbox";
-    const useSyntheticFallback = !selectedFolder || selectedFolder.id.startsWith("synthetic:");
+    // System folders always use the fast direction/flag query — only custom labels
+    // need the email_message_folders join. This avoids a slow re-fetch when the
+    // rail swaps the synthetic Inbox for the provider's real Inbox folder id.
+    const SYSTEM_TYPES = ["inbox", "sent", "drafts", "trash", "archive", "starred", "all"];
+    const useSyntheticFallback = !selectedFolder || selectedFolder.id.startsWith("synthetic:") || SYSTEM_TYPES.includes(folderType);
 
     if (useSyntheticFallback) {
       if (folderType === "inbox") {
