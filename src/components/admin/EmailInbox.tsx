@@ -1121,6 +1121,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                       onDelete={() => handleDeleteSingle(email.id)}
                       onTagSwipe={() => {}}
                       onToggleTag={handleToggleEmailTag}
+                      onDragStart={handleEmailDragStart}
                     />
                   );
                 })
