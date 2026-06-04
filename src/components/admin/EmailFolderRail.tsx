@@ -40,7 +40,7 @@ interface Props {
  * EventQuo email rail: squared, on-brand Compose, system folders, and
  * custom labels that round-trip to the connected Gmail/Outlook mailbox.
  */
-export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentColor }: Props) => {
+export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentColor, onDropEmails }: Props) => {
   const { folders, loading, refetch } = useEmailFolders();
   const [syncing, setSyncing] = useState(false);
   const [customOpen, setCustomOpen] = useState(true);
