@@ -111,24 +111,16 @@ const SuperAdminPartnerDetail = () => {
     setInvitingAdmin(true);
     try {
       const email = adminEmail.trim().toLowerCase();
-      const { data: users, error: ue } = await supabase.rpc("get_all_auth_users" as any);
-      if (ue) throw ue;
-      const match = ((users as any[]) || []).find((u) => (u.email || "").toLowerCase() === email);
-      if (!match) {
-        toast.error("No user with that email. They must sign up first, then come back here to add them.");
-        return;
-      }
-      const { error } = await (supabase.from("partner_users" as any).insert({
-        partner_id: id,
-        user_id: match.id,
-        email,
-      }) as any);
+      const { data, error } = await supabase.functions.invoke("invite-partner-admin", {
+        body: { partner_id: id, email },
+      });
       if (error) throw error;
-      toast.success(`Added ${email} as partner admin. They can now log in and visit /partner.`);
+      if ((data as any)?.error) throw new Error((data as any).error);
+      toast.success(`Invited ${email}. They'll get an email to set up their login and access /partner.`);
       setAdminEmail("");
       loadPartnerUsers(id);
     } catch (e: any) {
-      toast.error(e.message || "Failed to add partner admin");
+      toast.error(e.message || "Failed to invite partner admin");
     } finally {
       setInvitingAdmin(false);
     }
@@ -582,9 +574,9 @@ const SuperAdminPartnerDetail = () => {
         {/* PARTNER ADMINS */}
         <TabsContent value="admins" className="space-y-3">
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-2">
-            <Label className="text-white text-sm">Give a user login access to the partner portal</Label>
+            <Label className="text-white text-sm">Invite a partner admin by email</Label>
             <p className="text-xs text-white/50">
-              The user must already have an EventQuo account. They'll be able to log in and manage members &amp; students at <code className="text-blue-300">/partner</code>.
+              No EventQuo account needed — they'll get an invite email to set a password, then can log in at <code className="text-blue-300">/partner</code> to manage members &amp; students. They won't have any EventQuo CRM org access.
             </p>
             <div className="flex gap-2 pt-1">
               <Input
