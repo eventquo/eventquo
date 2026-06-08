@@ -31,9 +31,6 @@ const PartnersStrip = () => {
   return (
     <section className="py-12 border-t border-border/40 bg-muted/20">
       <div className="container mx-auto px-4">
-        <p className="text-center text-xs uppercase tracking-[0.2em] text-gray-300 mb-6">
-          Trusted Partners
-        </p>
         <div className="flex flex-wrap items-center justify-center gap-8 md:gap-12">
           {partners.map((p) => (
             <Link
