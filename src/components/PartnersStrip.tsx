@@ -51,7 +51,7 @@ const PartnersStrip = () => {
                   {p.name.slice(0, 2)}
                 </div>
               )}
-              <span className="text-[11px] uppercase tracking-wider text-muted-foreground group-hover:text-foreground">
+              <span className="text-[11px] uppercase tracking-wider text-gray-300 group-hover:text-foreground">
                 {p.badge_label}
               </span>
             </Link>
