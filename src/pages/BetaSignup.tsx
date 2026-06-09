@@ -165,7 +165,7 @@ const BetaSignup = () => {
       <button
         type="submit"
         disabled={submitting || !acceptedTerms}
-        className="w-full py-4 bg-accent text-accent-foreground font-sans font-bold text-sm tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-dark))] transition-colors disabled:opacity-50"
+        className="w-full py-4 brand-cta font-sans font-bold text-sm tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-dark))] transition-colors disabled:opacity-50"
       >
         {submitting ? "Claiming…" : "🚀 Claim My Beta Spot"}
       </button>
@@ -243,7 +243,7 @@ const BetaSignup = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
+              <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">
                 Your All-in-One Platform
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -296,7 +296,7 @@ const BetaSignup = () => {
                     viewport={{ once: true }}
                     transition={{ delay: i * 0.1 }}
                   >
-                    <div className="w-10 h-10 rounded-sm bg-accent/10 flex items-center justify-center shrink-0 mt-0.5">
+                    <div className="w-10 h-10 rounded-sm brand-icon-tile flex items-center justify-center shrink-0 mt-0.5">
                       <perk.icon className="w-5 h-5 text-accent" />
                     </div>
                     <p className="text-foreground font-sans">{perk.text}</p>
@@ -324,7 +324,7 @@ const BetaSignup = () => {
                 custom={0}
                 variants={fadeUp}
               >
-                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
+                <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">
                   Your Command Center
                 </p>
                 <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
@@ -378,7 +378,7 @@ const BetaSignup = () => {
                 custom={0}
                 variants={fadeUp}
               >
-                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
+                <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">
                   Event Management
                 </p>
                 <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
@@ -403,7 +403,7 @@ const BetaSignup = () => {
                 custom={0}
                 variants={fadeUp}
               >
-                <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
+                <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">
                   Client Experience
                 </p>
                 <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">
@@ -450,7 +450,7 @@ const BetaSignup = () => {
                   viewport={{ once: true }}
                   transition={{ delay: i * 0.1 }}
                 >
-                  <div className="w-10 h-10 rounded-full bg-accent text-accent-foreground flex items-center justify-center font-serif font-bold text-lg shrink-0">
+                  <div className="w-10 h-10 rounded-full brand-cta flex items-center justify-center font-serif font-bold text-lg shrink-0">
                     {item.step}
                   </div>
                   <div>

@@ -116,7 +116,7 @@ const Blog = () => {
             <button
               onClick={() => { setActiveCategory(null); goToPage(1); }}
               className={`px-4 py-1.5 rounded-full text-xs font-sans font-semibold tracking-widest uppercase transition-colors ${
-                !activeCategory ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
+                !activeCategory ? "brand-cta" : "bg-muted text-muted-foreground hover:bg-muted/70"
               }`}
             >
               All
@@ -126,7 +126,7 @@ const Blog = () => {
                 key={c}
                 onClick={() => { setActiveCategory(c); goToPage(1); }}
                 className={`px-4 py-1.5 rounded-full text-xs font-sans font-semibold tracking-widest uppercase transition-colors ${
-                  activeCategory === c ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground hover:bg-muted/70"
+                  activeCategory === c ? "brand-cta" : "bg-muted text-muted-foreground hover:bg-muted/70"
                 }`}
               >
                 {c}
@@ -169,7 +169,7 @@ const Blog = () => {
                       onClick={() => goToPage(i + 1)}
                       className={`w-10 h-10 rounded-md text-sm font-medium transition-colors ${
                         page === i + 1
-                          ? "bg-accent text-accent-foreground"
+                          ? "brand-cta"
                           : "border border-border hover:bg-muted"
                       }`}
                     >

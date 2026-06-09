@@ -91,7 +91,7 @@ const featureRows: FeatureRow[] = [
         {/* Header */}
         <section className="container mx-auto px-6 text-center mb-16">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500">Simple, Transparent Pricing</p>
+            <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-4 ">Simple, Transparent Pricing</p>
             <h1 className="text-4xl md:text-5xl font-serif font-light text-foreground leading-tight">Choose Your Plan</h1>
             <p className="mt-4 text-muted-foreground font-sans max-w-xl mx-auto">All plans include a 14-day free trial. Unlimited events and contacts on every tier.</p>
           </motion.div>
@@ -140,7 +140,7 @@ const featureRows: FeatureRow[] = [
                           }`}
                         >
                           {val === true ? (
-                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-accent/10">
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full brand-icon-tile">
                               <Check className="w-3.5 h-3.5 text-accent" />
                             </span>
                           ) : val === false ? (
@@ -177,7 +177,7 @@ const featureRows: FeatureRow[] = [
                           disabled={loadingId === pkg.id}
                           className={`w-full max-w-[160px] py-2.5 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors flex items-center justify-center gap-2 mx-auto disabled:opacity-50 ${
                             pkg.featured
-                              ? "bg-accent text-accent-foreground hover:bg-accent/90"
+                              ? "brand-cta "
                               : "bg-primary text-primary-foreground hover:bg-primary/90"
                           }`}
                         >

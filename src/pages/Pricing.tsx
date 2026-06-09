@@ -105,7 +105,7 @@ const Pricing = () => {
         <section className="relative min-h-[55vh] flex items-center justify-center overflow-hidden bg-primary">
           <div className="relative z-10 container mx-auto px-6 text-center py-32">
             <motion.p
-              className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500"
+              className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-4 "
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6 }}
@@ -155,7 +155,7 @@ const Pricing = () => {
                   custom={i}
                   variants={fadeUp}
                 >
-                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-accent/10 mb-4">
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full brand-icon-tile mb-4">
                     <stat.icon className="w-6 h-6 text-accent" />
                   </div>
                   <p className="text-3xl font-serif font-semibold text-foreground">{stat.value}</p>
@@ -178,7 +178,7 @@ const Pricing = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
+              <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">
                 Compare & Save
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-primary-foreground mb-3">
@@ -251,12 +251,12 @@ const Pricing = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
+              <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">
                 Feature-by-Feature
               </p>
               <h2 className="text-3xl md:text-5xl font-serif font-light text-foreground mb-4 tracking-tight">
                 Everything Included.
-                <span className="italic text-accent text-gray-500"> One Price.</span>
+                <span className="italic brand-gradient-text"> One Price.</span>
               </h2>
               <p className="text-muted-foreground font-sans max-w-xl mx-auto">
                 Every feature on the EventQuo Business plan — at less than half what competitors charge for a fraction of the toolkit.
@@ -384,7 +384,7 @@ const Pricing = () => {
                                 >
                                   {isEq ? (
                                     <div className="flex flex-col items-center">
-                                      <span className="text-3xl font-serif font-bold leading-none px-3 py-1 rounded-md bg-accent text-accent-foreground shadow-md shadow-accent/40">
+                                      <span className="text-3xl font-serif font-bold leading-none px-3 py-1 rounded-md brand-cta shadow-md shadow-accent/40">
                                         {p}
                                       </span>
                                       <span className="text-[10px] text-muted-foreground font-sans mt-1.5">/month</span>
@@ -420,7 +420,7 @@ const Pricing = () => {
               </p>
               <Link
                 to="/auth"
-                className="inline-flex items-center gap-2 px-7 py-3 bg-accent text-accent-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+                className="inline-flex items-center gap-2 px-7 py-3 brand-cta font-sans font-semibold text-xs tracking-widest uppercase rounded-sm  transition-colors"
               >
                 Start Free Trial <ArrowRight className="w-3.5 h-3.5" />
               </Link>
@@ -469,7 +469,7 @@ const Pricing = () => {
                   }`}
                 >
                   Yearly
-                  <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-accent text-accent-foreground">
+                  <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold brand-cta">
                     2 months free
                   </span>
                 </button>
@@ -498,7 +498,7 @@ const Pricing = () => {
                     variants={fadeUp}
                   >
                     {pkg.featured && (
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 bg-accent text-accent-foreground text-xs font-sans font-bold tracking-widest uppercase rounded-full whitespace-nowrap">
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 brand-cta text-xs font-sans font-bold tracking-widest uppercase rounded-full whitespace-nowrap">
                         Best Value
                       </span>
                     )}
@@ -527,7 +527,7 @@ const Pricing = () => {
                       to="/auth"
                       className={`block text-center py-3 font-sans font-semibold text-xs tracking-widest uppercase rounded-sm transition-colors ${
                         pkg.featured
-                          ? "bg-accent text-accent-foreground hover:bg-accent/90"
+                          ? "brand-cta "
                           : "bg-primary text-primary-foreground hover:bg-primary/90"
                       }`}
                     >
@@ -551,7 +551,7 @@ const Pricing = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
+              <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">
                 Compare Plans
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -608,7 +608,7 @@ const Pricing = () => {
                             }`}
                           >
                             {val === true ? (
-                              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-accent/10">
+                              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full brand-icon-tile">
                                 <Check className="w-3.5 h-3.5 text-accent-foreground" />
                               </span>
                             ) : val === false ? (
@@ -642,7 +642,7 @@ const Pricing = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
+              <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">
                 Get Started
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-primary-foreground mb-4">
@@ -657,7 +657,7 @@ const Pricing = () => {
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Link
                   to="/auth?tab=signup"
-                  className="inline-flex items-center gap-2 px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+                  className="inline-flex items-center gap-2 px-10 py-4 brand-cta font-sans font-semibold text-sm tracking-widest uppercase rounded-sm  transition-colors"
                 >
                   Start Free Trial <ArrowRight className="w-4 h-4" />
                 </Link>

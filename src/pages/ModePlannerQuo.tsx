@@ -216,7 +216,7 @@ const ModePlannerQuo = () => {
           <div className="relative z-10 container mx-auto px-6 py-24 md:py-32 max-w-5xl">
             <div className="text-center">
               <motion.p
-                className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500"
+                className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-4 "
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.6 }}
@@ -230,7 +230,7 @@ const ModePlannerQuo = () => {
                 transition={{ duration: 0.8, delay: 0.15 }}
               >
                 The Best Wedding Planner CRM{" "}
-                <span className="text-accent italic text-gray-500 block sm:inline">
+                <span className="italic brand-gradient-text block sm:inline">
                   for High-Stakes Logistics.
                 </span>
               </motion.h1>
@@ -252,7 +252,7 @@ const ModePlannerQuo = () => {
               >
                 <Link
                   to={ROUTES.beta}
-                  className="px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+                  className="px-10 py-4 brand-cta font-sans font-semibold text-sm tracking-widest uppercase rounded-sm  transition-colors"
                 >
                   Launch Your Command Center
                 </Link>
@@ -278,7 +278,7 @@ const ModePlannerQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
+              <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">
                 Power Features
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -307,7 +307,7 @@ const ModePlannerQuo = () => {
                   </div>
                   <div className="p-6">
                     <div className="flex items-center gap-3 mb-2">
-                      <div className="w-9 h-9 rounded-full bg-accent/10 flex items-center justify-center">
+                      <div className="w-9 h-9 rounded-full brand-icon-tile flex items-center justify-center">
                         <f.icon className="w-4 h-4 text-accent" />
                       </div>
                       <h3 className="font-serif text-xl text-foreground">
@@ -335,7 +335,7 @@ const ModePlannerQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
+              <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">
                 How We Stack Up
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -446,7 +446,7 @@ const ModePlannerQuo = () => {
                   custom={1}
                   variants={fadeUp}
                 >
-                  <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase text-gray-500">
+                  <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase ">
                     {s.label}
                   </p>
                   <h2 className="text-2xl md:text-3xl font-serif font-light text-foreground leading-snug">
@@ -472,7 +472,7 @@ const ModePlannerQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
+              <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">
                 The EventQuo Engine
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-primary-foreground">
@@ -495,7 +495,7 @@ const ModePlannerQuo = () => {
                   custom={i + 1}
                   variants={fadeUp}
                 >
-                  <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center mb-4">
+                  <div className="w-10 h-10 rounded-full brand-icon-tile flex items-center justify-center mb-4">
                     <f.icon className="w-5 h-5 text-accent" />
                   </div>
                   <h3 className="font-serif text-lg text-primary-foreground mb-2">
@@ -541,7 +541,7 @@ const ModePlannerQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
+              <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">
                 Common Questions
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -586,12 +586,12 @@ const ModePlannerQuo = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500">
+              <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-4 ">
                 Ready to Take Command?
               </p>
               <h2 className="text-3xl md:text-5xl font-serif font-light text-primary-foreground leading-tight mb-6">
                 Ditch the Patchwork.{" "}
-                <span className="text-accent italic text-gray-500">Own the Workflow.</span>
+                <span className="italic brand-gradient-text">Own the Workflow.</span>
               </h2>
               <p className="text-primary-foreground/70 font-sans mb-10 max-w-xl mx-auto">
                 Join planners who run flawless events with one integrated
@@ -600,7 +600,7 @@ const ModePlannerQuo = () => {
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Link
                   to={ROUTES.beta}
-                  className="inline-flex items-center gap-2 px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+                  className="inline-flex items-center gap-2 px-10 py-4 brand-cta font-sans font-semibold text-sm tracking-widest uppercase rounded-sm  transition-colors"
                 >
                   Get Started for Free
                   <ArrowRight className="w-4 h-4" />

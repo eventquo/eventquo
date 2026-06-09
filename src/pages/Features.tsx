@@ -94,7 +94,7 @@ const Features = () => (
       <section className="relative min-h-[50vh] flex items-center justify-center overflow-hidden bg-primary">
         <div className="relative z-10 container mx-auto px-6 text-center py-24 md:py-32">
           <motion.p
-            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500"
+            className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-4 "
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}
           >
             Platform Overview
@@ -104,7 +104,7 @@ const Features = () => (
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.2 }}
           >
             Everything You Need,{" "}
-            <span className="text-accent italic text-gray-500">Nothing You Don't</span>
+            <span className="italic brand-gradient-text">Nothing You Don't</span>
           </motion.h1>
           <motion.p
             className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"
@@ -118,7 +118,7 @@ const Features = () => (
           >
             <Link
               to={ROUTES.demo}
-              className="px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+              className="px-10 py-4 brand-cta font-sans font-semibold text-sm tracking-widest uppercase rounded-sm  transition-colors"
             >
               Book Your Demo
             </Link>
@@ -133,7 +133,7 @@ const Features = () => (
             className="text-center mb-16"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Core Modules</p>
+            <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">Core Modules</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
               Built for Every Stage of Your Workflow
             </h2>
@@ -163,7 +163,7 @@ const Features = () => (
                   </div>
                   <div className="p-6">
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="w-9 h-9 rounded-full bg-accent/10 flex items-center justify-center">
+                      <div className="w-9 h-9 rounded-full brand-icon-tile flex items-center justify-center">
                         <f.icon className="w-4 h-4 text-accent" />
                       </div>
                       <h3 className="font-serif text-xl text-foreground">{f.title}</h3>
@@ -186,7 +186,7 @@ const Features = () => (
           <motion.div
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Coming Soon</p>
+            <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">Coming Soon</p>
             <h2 className="text-2xl md:text-3xl font-serif font-light text-foreground mb-3">
               More Modules on the Way
             </h2>
@@ -195,7 +195,7 @@ const Features = () => (
             </p>
             <Link
               to={ROUTES.demo}
-              className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+              className="inline-block px-10 py-4 brand-cta font-sans font-semibold text-sm tracking-widest uppercase rounded-sm  transition-colors"
             >
               Book Your Demo
             </Link>
