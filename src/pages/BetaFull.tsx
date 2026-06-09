@@ -73,7 +73,7 @@ const BetaFull = () => {
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Link
                   to="/auth"
-                  className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-accent text-accent-foreground font-sans font-bold text-sm tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-dark))] transition-colors"
+                  className="inline-flex items-center justify-center gap-2 px-8 py-4 brand-cta font-sans font-bold text-sm tracking-widest uppercase rounded-sm hover:bg-[hsl(var(--gold-dark))] transition-colors"
                 >
                   <Sparkles className="w-4 h-4" />
                   Sign Up Now

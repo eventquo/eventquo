@@ -125,7 +125,7 @@ const FeatureAi = () => (
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.2 }}
           >
             Your New Top-Performing Sales Team is{" "}
-            <span className="text-accent italic text-gray-500">Built Right In.</span>
+            <span className="italic brand-gradient-text">Built Right In.</span>
           </motion.h1>
 
           <motion.p
@@ -141,7 +141,7 @@ const FeatureAi = () => (
           >
             <Link
               to="/auth?tab=signup"
-              className="px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+              className="px-10 py-4 brand-cta font-sans font-semibold text-sm tracking-widest uppercase rounded-sm  transition-colors"
             >
               Start Your Free Trial
             </Link>
@@ -178,7 +178,7 @@ const FeatureAi = () => (
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500">
+            <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-4 ">
               Six AI tools. One unfair advantage.
             </p>
             <h2 className="text-3xl md:text-5xl font-serif font-light text-foreground max-w-3xl mx-auto leading-tight">
@@ -251,7 +251,7 @@ const FeatureAi = () => (
             <Zap className="w-6 h-6 text-accent" />
           </div>
           <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-4">
-            Powered by <span className="italic text-accent text-gray-500">Quos</span> — your built-in AI credits.
+            Powered by <span className="italic brand-gradient-text">Quos</span> — your built-in AI credits.
           </h2>
           <p className="text-muted-foreground font-sans text-base max-w-2xl mx-auto mb-10">
             Every plan includes a monthly allowance of Quos to spend on AI. Most actions cost just 1 Quo. Need more? Top up anytime — no surprise bills, no monthly subscriptions to a separate AI provider.
@@ -285,14 +285,14 @@ const FeatureAi = () => (
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
           >
-            Ready to let AI do the <span className="italic text-accent text-gray-500">heavy lifting</span>?
+            Ready to let AI do the <span className="italic brand-gradient-text">heavy lifting</span>?
           </motion.h2>
           <p className="text-primary-foreground/70 font-sans text-base md:text-lg mb-10 max-w-2xl mx-auto">
             Join the event professionals who are closing more deals in less time with EventQuo.
           </p>
           <Link
             to="/auth?tab=signup"
-            className="inline-flex items-center gap-2 px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+            className="inline-flex items-center gap-2 px-10 py-4 brand-cta font-sans font-semibold text-sm tracking-widest uppercase rounded-sm  transition-colors"
           >
             Start Your Free Trial <ArrowRight className="w-4 h-4" />
           </Link>

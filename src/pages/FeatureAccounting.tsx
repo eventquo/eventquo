@@ -61,7 +61,7 @@ const FeatureAccounting = () => (
       <section className="relative min-h-[60vh] flex items-center justify-center overflow-hidden bg-primary">
         <div className="relative z-10 container mx-auto px-6 text-center py-24 md:py-32">
           <motion.p
-            className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500"
+            className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-4 "
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}
           >
             Feature Spotlight
@@ -71,7 +71,7 @@ const FeatureAccounting = () => (
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.2 }}
           >
             Your Finances,{" "}
-            <span className="text-accent italic text-gray-500">Simplified</span>
+            <span className="italic brand-gradient-text">Simplified</span>
           </motion.h1>
           <motion.p
             className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"
@@ -85,7 +85,7 @@ const FeatureAccounting = () => (
           >
             <Link
               to={ROUTES.demo}
-              className="px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+              className="px-10 py-4 brand-cta font-sans font-semibold text-sm tracking-widest uppercase rounded-sm  transition-colors"
             >
               Book Your Demo
             </Link>
@@ -118,7 +118,7 @@ const FeatureAccounting = () => (
             className="text-center mb-16"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Invoicing</p>
+            <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">Invoicing</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
               Create, Send & Track Invoices
             </h2>
@@ -133,7 +133,7 @@ const FeatureAccounting = () => (
                 className="bg-card border border-border rounded-lg p-6 hover:shadow-lg transition-shadow"
                 initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i + 1} variants={fadeUp}
               >
-                <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center mb-4">
+                <div className="w-10 h-10 rounded-full brand-icon-tile flex items-center justify-center mb-4">
                   <f.icon className="w-5 h-5 text-accent" />
                 </div>
                 <h3 className="font-serif text-lg text-foreground mb-2">{f.title}</h3>
@@ -151,7 +151,7 @@ const FeatureAccounting = () => (
             className="text-center mb-16"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Expenses</p>
+            <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">Expenses</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
               Every Dollar, Accounted For
             </h2>
@@ -166,7 +166,7 @@ const FeatureAccounting = () => (
                 className="bg-card border border-border rounded-lg p-6 hover:shadow-lg transition-shadow"
                 initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i + 1} variants={fadeUp}
               >
-                <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center mb-4">
+                <div className="w-10 h-10 rounded-full brand-icon-tile flex items-center justify-center mb-4">
                   <f.icon className="w-5 h-5 text-accent" />
                 </div>
                 <h3 className="font-serif text-lg text-foreground mb-2">{f.title}</h3>
@@ -184,7 +184,7 @@ const FeatureAccounting = () => (
             className="text-center mb-16"
             initial="hidden" whileInView="visible" viewport={{ once: true }} custom={0} variants={fadeUp}
           >
-            <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">Reports</p>
+            <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">Reports</p>
             <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
               Insights That Drive Decisions
             </h2>
@@ -199,7 +199,7 @@ const FeatureAccounting = () => (
                 className="bg-card border border-border rounded-lg p-6 hover:shadow-lg transition-shadow"
                 initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i + 1} variants={fadeUp}
               >
-                <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center mb-4">
+                <div className="w-10 h-10 rounded-full brand-icon-tile flex items-center justify-center mb-4">
                   <f.icon className="w-5 h-5 text-accent" />
                 </div>
                 <h3 className="font-serif text-lg text-foreground mb-2">{f.title}</h3>
@@ -224,7 +224,7 @@ const FeatureAccounting = () => (
             </p>
             <Link
               to={ROUTES.demo}
-              className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+              className="inline-block px-10 py-4 brand-cta font-sans font-semibold text-sm tracking-widest uppercase rounded-sm  transition-colors"
             >
               Book Your Demo
             </Link>

@@ -143,7 +143,7 @@ const QuoModes = () => {
         <section className="relative min-h-[50vh] flex items-center justify-center overflow-hidden bg-primary">
           <div className="relative z-10 container mx-auto px-6 text-center py-24 md:py-32">
             <motion.p
-              className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-4 text-gray-500"
+              className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-4 "
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6 }}
@@ -157,7 +157,7 @@ const QuoModes = () => {
               transition={{ duration: 0.8, delay: 0.2 }}
             >
               One Professional Engine.{" "}
-              <span className="text-accent italic text-gray-500">Your Choice of Quo Modes.</span>
+              <span className="italic brand-gradient-text">Your Choice of Quo Modes.</span>
             </motion.h1>
             <motion.p
               className="mt-6 text-primary-foreground/70 font-sans text-lg tracking-wide max-w-2xl mx-auto"
@@ -187,7 +187,7 @@ const QuoModes = () => {
                     onClick={() => setActiveMode(i)}
                     className={`px-4 py-2 rounded-sm text-xs font-sans font-semibold tracking-widest uppercase transition-all ${
                       activeMode === i
-                        ? "bg-accent text-accent-foreground"
+                        ? "brand-cta"
                         : "bg-primary-foreground/10 text-primary-foreground/60 hover:text-primary-foreground hover:bg-primary-foreground/15"
                     }`}
                   >
@@ -250,7 +250,7 @@ const QuoModes = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
+              <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">
                 Included in Every Quo Mode
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-3">
@@ -272,7 +272,7 @@ const QuoModes = () => {
                   custom={i + 1}
                   variants={fadeUp}
                 >
-                  <div className="w-12 h-12 rounded-sm bg-accent/10 flex items-center justify-center mx-auto mb-4">
+                  <div className="w-12 h-12 rounded-sm brand-icon-tile flex items-center justify-center mx-auto mb-4">
                     <f.icon className="w-6 h-6 text-accent" />
                   </div>
                   <h3 className="font-serif text-base font-medium text-foreground mb-2">{f.title}</h3>
@@ -296,7 +296,7 @@ const QuoModes = () => {
               custom={0}
               variants={fadeUp}
             >
-              <p className="text-accent font-sans text-xs tracking-[0.3em] uppercase mb-3 text-gray-500">
+              <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">
                 Choose Your Craft
               </p>
               <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground">
@@ -316,7 +316,7 @@ const QuoModes = () => {
                   <div className="group bg-card border border-border rounded-sm overflow-hidden hover:shadow-xl hover:border-accent/50 transition-all h-full flex flex-col">
                     <div className="p-8 flex-1">
                       <div className="flex items-center gap-3 mb-4">
-                        <div className="w-12 h-12 rounded-sm bg-accent/10 flex items-center justify-center text-2xl">
+                        <div className="w-12 h-12 rounded-sm brand-icon-tile flex items-center justify-center text-2xl">
                           {m.emoji}
                         </div>
                         <div>
@@ -373,7 +373,7 @@ const QuoModes = () => {
               </p>
               <Link
                 to="/auth?tab=signup"
-                className="inline-block px-10 py-4 bg-accent text-accent-foreground font-sans font-semibold text-sm tracking-widest uppercase rounded-sm hover:bg-accent/90 transition-colors"
+                className="inline-block px-10 py-4 brand-cta font-sans font-semibold text-sm tracking-widest uppercase rounded-sm  transition-colors"
               >
                 Get Started for Free
               </Link>
