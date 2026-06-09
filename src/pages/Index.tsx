@@ -271,20 +271,6 @@ const Index = () => {
         {/* Featured Partners */}
         <PartnersStrip />
 
-        {/* Social proof */}
-        <section className="py-16 bg-muted">
-          <div className="container mx-auto px-6 text-center">
-            <p className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-6">
-              Trusted by Event Planners Everywhere
-            </p>
-            <div className="flex flex-wrap justify-center gap-12 items-center opacity-60">
-              <span className="text-2xl font-serif text-foreground">Weddings & Co</span>
-              <span className="text-2xl font-serif text-foreground">Summit Events</span>
-              <span className="text-2xl font-serif text-foreground">Bloom Studio</span>
-              <span className="text-2xl font-serif text-foreground">Elevate Planning</span>
-            </div>
-          </div>
-        </section>
 
         {/* Pricing */}
         <section id="pricing" className="py-24 bg-background">
