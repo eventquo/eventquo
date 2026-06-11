@@ -57,19 +57,21 @@ const ContactSection = () => {
           transition={{ duration: 0.6 }}
           className="flex flex-col justify-center"
         >
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground mb-4">Get in touch</p>
-          <h1 className="text-4xl sm:text-5xl font-bold leading-tight text-foreground">
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] brand-eyebrow mb-4">Get in touch</p>
+          <h1 className="text-4xl sm:text-5xl font-serif font-light leading-tight text-foreground">
             Let's build something{" "}
-            <span className="text-accent">together.</span>
+            <span className="italic brand-gradient-text">together.</span>
           </h1>
-          <p className="mt-6 text-muted-foreground leading-relaxed max-w-md">
+          <p className="mt-6 text-muted-foreground leading-relaxed max-w-md font-sans">
             Whether you're an event planner, wedding coordinator, or DMC — we'd love to learn about your business and show you how EventQuo streamlines your workflow.
           </p>
 
           <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3">
             {reasons.map((r) => (
               <div key={r.label} className="flex items-center gap-3 px-4 py-3.5 rounded-xl border border-border bg-card/50">
-                <r.icon className="w-5 h-5 text-muted-foreground shrink-0" />
+                <div className="w-9 h-9 rounded-lg brand-icon-tile flex items-center justify-center shrink-0">
+                  <r.icon className="w-4 h-4" />
+                </div>
                 <span className="text-sm text-foreground">{r.label}</span>
               </div>
             ))}
