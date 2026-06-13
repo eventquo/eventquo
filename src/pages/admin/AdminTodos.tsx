@@ -478,7 +478,7 @@ const AdminTodos = () => {
                     </div>
 
                     {/* Task rows */}
-                    <div className="border border-border rounded-lg bg-background divide-y divide-border overflow-hidden">
+                    <div className="bg-background divide-y divide-border">
                       {group.items.map(todo => {
                         const isOverdue = todo.due_date && todo.status !== "done" && todo.status !== "cancelled" && isPast(new Date(todo.due_date + "T23:59:59")) && !isToday(new Date(todo.due_date + "T00:00:00"));
                         const isDone = todo.status === "done";
