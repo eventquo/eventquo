@@ -477,14 +477,13 @@ const AdminTodos = () => {
                       </button>
                     </div>
 
-                    {/* Task rows */}
-                    <div className="bg-background divide-y divide-border">
+                    {/* Task rows - Reminders style */}
+                    <div className="bg-transparent">
                       {group.items.map(todo => {
                         const isOverdue = todo.due_date && todo.status !== "done" && todo.status !== "cancelled" && isPast(new Date(todo.due_date + "T23:59:59")) && !isToday(new Date(todo.due_date + "T00:00:00"));
                         const isDone = todo.status === "done";
                         const isCancelled = todo.status === "cancelled";
                         const isSelected = selectedIds.has(todo.id);
-                        const si = statusInfo(todo.status);
 
                         return (
                           <div
@@ -494,12 +493,11 @@ const AdminTodos = () => {
                               navigate(`/admin/todos/${todo.id}`);
                             }}
                             className={cn(
-                              "flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50 transition-colors cursor-pointer",
+                              "group flex items-start gap-3 px-1 py-2 border-b border-border/40 last:border-b-0 hover:bg-muted/40 transition-colors cursor-pointer rounded-sm",
                               isSelected && "bg-primary/5",
-                              isOverdue && "bg-destructive/5"
                             )}
                           >
-                            {/* Checkbox / Complete button */}
+                            {/* Reminders-style empty circle */}
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -507,87 +505,74 @@ const AdminTodos = () => {
                                 else { handleToggleComplete(e, todo); }
                               }}
                               className={cn(
-                                "w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-all",
+                                "mt-0.5 w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 transition-all border-[1.5px]",
                                 isSelected
-                                  ? "bg-primary text-primary-foreground"
+                                  ? "bg-primary text-primary-foreground border-primary"
                                   : isDone
-                                    ? "bg-primary/20 text-primary"
-                                    : "border-2 border-muted-foreground/30 hover:border-primary/50"
+                                    ? "border-primary"
+                                    : "border-muted-foreground/40 hover:border-primary"
                               )}
+                              style={!isSelected && !isDone ? { borderColor: `${selectedListColor}66` } : undefined}
                             >
-                              {(isSelected || isDone) && <Check className="w-3 h-3" />}
+                              {isSelected && <Check className="w-3 h-3" />}
+                              {isDone && !isSelected && (
+                                <span
+                                  className="w-2 h-2 rounded-full"
+                                  style={{ backgroundColor: selectedListColor }}
+                                />
+                              )}
                             </button>
 
                             {/* Main content */}
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2">
-                                {isOverdue && <AlertTriangle className="w-3.5 h-3.5 text-destructive shrink-0" />}
                                 <span className={cn(
-                                  "text-sm font-medium truncate",
+                                  "text-[15px] leading-snug truncate",
                                   (isDone || isCancelled) ? "line-through text-muted-foreground" : "text-foreground"
                                 )}>
                                   {todo.title}
                                 </span>
                               </div>
-                              {/* Meta row */}
-                              <div className="flex items-center gap-1.5 sm:gap-2 mt-0.5 flex-wrap">
-                                <span className={cn("text-[11px] font-semibold uppercase", priorityColor(todo.priority))}>
-                                  {todo.priority}
-                                </span>
-                                {todo.due_date && (
-                                  <span className={cn("text-[11px] text-muted-foreground", isOverdue && "text-destructive font-medium")}>
-                                    {format(new Date(todo.due_date + "T00:00:00"), "MMM d")}
-                                  </span>
-                                )}
-                                {getAssigneeName(todo.assigned_to) && (
-                                  <span className="text-[11px] text-muted-foreground truncate max-w-[100px] sm:max-w-none">
-                                    → {getAssigneeName(todo.assigned_to)}
-                                  </span>
-                                )}
-                                {todo.client_id && isMobile && (
-                                  <span className="text-[11px] text-primary truncate max-w-[100px]">
-                                    → {getClientName(todo.client_id)}
-                                  </span>
-                                )}
-                                {todo._source === "event_todo" && todo._trip_name && (
-                                  <span className="inline-flex items-center px-1.5 py-0 rounded text-[10px] font-medium bg-accent/10 text-accent">
-                                    {todo._trip_name}
-                                  </span>
-                                )}
-                                {todo._category && todo._category !== "General" && todo._category !== "general" && (
-                                  <span className="inline-flex items-center px-1.5 py-0 rounded text-[10px] font-medium bg-muted text-muted-foreground">
-                                    {todo._category}
-                                  </span>
-                                )}
-                                {todo.batch_count && todo.batch_count > 1 && (
-                                  <span className="inline-flex items-center px-1.5 py-0 rounded text-[10px] font-medium bg-muted text-muted-foreground">
-                                    {todo.batch_count} contacts
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Right side: contact + status */}
-                            <div className="hidden md:flex items-center gap-3 shrink-0">
-                              {todo.client_id ? (
-                                <Link
-                                  to={`/admin/clients/${todo.client_id}`}
-                                  onClick={e => e.stopPropagation()}
-                                  className="text-xs text-primary hover:underline max-w-[120px] truncate"
-                                >
-                                  {getClientName(todo.client_id)}
-                                </Link>
-                              ) : null}
-                              <span className={cn(
-                                "text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full inline-flex items-center gap-1 whitespace-nowrap",
-                                isDone && "bg-primary/10 text-primary",
-                                isCancelled && "bg-muted text-muted-foreground",
-                                todo.status === "in_progress" && "bg-primary/10 text-primary",
-                                todo.status === "open" && "bg-muted text-muted-foreground"
-                              )}>
-                                <si.icon className="w-3 h-3" />
-                                {si.label}
-                              </span>
+                              {/* Meta row - subtle */}
+                              {(todo.due_date || getAssigneeName(todo.assigned_to) || todo.client_id || todo._trip_name || (todo._category && todo._category !== "General" && todo._category !== "general")) && (
+                                <div className="flex items-center gap-2 mt-0.5 flex-wrap text-[12px] text-muted-foreground">
+                                  {todo.due_date && (
+                                    <span className={cn(isOverdue && "text-destructive font-medium")}>
+                                      {isOverdue && <AlertTriangle className="w-3 h-3 inline mr-1 -mt-0.5" />}
+                                      {format(new Date(todo.due_date + "T00:00:00"), "EEEE, MMM d")}
+                                    </span>
+                                  )}
+                                  {todo.client_id && (
+                                    <Link
+                                      to={`/admin/clients/${todo.client_id}`}
+                                      onClick={e => e.stopPropagation()}
+                                      className="text-primary hover:underline truncate max-w-[160px]"
+                                    >
+                                      {getClientName(todo.client_id)}
+                                    </Link>
+                                  )}
+                                  {getAssigneeName(todo.assigned_to) && (
+                                    <span className="truncate max-w-[140px]">
+                                      {getAssigneeName(todo.assigned_to)}
+                                    </span>
+                                  )}
+                                  {todo._source === "event_todo" && todo._trip_name && (
+                                    <span className="text-accent truncate max-w-[160px]">
+                                      {todo._trip_name}
+                                    </span>
+                                  )}
+                                  {todo._category && todo._category !== "General" && todo._category !== "general" && (
+                                    <span className="truncate max-w-[120px]">
+                                      {todo._category}
+                                    </span>
+                                  )}
+                                  {todo.priority && todo.priority !== "medium" && (
+                                    <span className={cn("uppercase text-[10px] font-semibold tracking-wide", priorityColor(todo.priority))}>
+                                      {todo.priority === "high" ? "!!" : todo.priority === "urgent" ? "!!!" : "!"}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </div>
                         );
