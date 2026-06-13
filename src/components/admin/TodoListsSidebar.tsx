@@ -143,7 +143,7 @@ const TodoListsSidebar = ({
   ];
 
   return (
-    <div className="w-64 shrink-0 border-r border-border bg-muted/30 h-full overflow-y-auto flex flex-col">
+    <div className="w-64 shrink-0 border-r border-border bg-muted h-full overflow-y-auto flex flex-col">
       {/* Summary cards - Reminders style */}
       <div className="p-3 grid grid-cols-2 gap-2">
         {tiles.map((tile) => {
