@@ -411,6 +411,37 @@ const AdminTodos = () => {
 
         {/* Main content */}
         <div className="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+          {/* Reminders-style banner header */}
+          <div className="flex items-end justify-between mb-1">
+            <h2
+              className="text-3xl sm:text-4xl font-bold tracking-tight truncate"
+              style={{ color: selectedListColor }}
+            >
+              {selectedListName}
+            </h2>
+            <span
+              className="text-3xl sm:text-4xl font-bold tabular-nums leading-none"
+              style={{ color: selectedListColor }}
+            >
+              {visibleCount}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-5">
+            <span>{completedInListCount} Completed</span>
+            {completedInListCount > 0 && filterStatus !== "done" && (
+              <>
+                <span>•</span>
+                <button
+                  onClick={() => setFilterStatus(filterStatus === "done" ? "active" : "done")}
+                  className="font-medium hover:underline"
+                  style={{ color: selectedListColor }}
+                >
+                  Show
+                </button>
+              </>
+            )}
+          </div>
+
           {/* Task Table */}
           {filtered.length === 0 ? (
             <div className="bg-background border border-border rounded-sm p-8 sm:p-12 text-center">
@@ -418,7 +449,7 @@ const AdminTodos = () => {
               <p className="text-muted-foreground text-sm">No tasks found.</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-6">
               {groups.map(group => {
                 const groupIds = group.items.map(t => t.id);
                 const allGroupSelected = groupIds.length > 0 && groupIds.every(id => selectedIds.has(id));
