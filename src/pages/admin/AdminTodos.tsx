@@ -309,13 +309,26 @@ const AdminTodos = () => {
     return generalList?.id || null;
   };
 
+  const selectedList = selectedListId && !selectedListId.startsWith("__")
+    ? lists.find(l => l.id === selectedListId)
+    : null;
+
   const selectedListName = (() => {
     if (selectedListId === null) return "All Tasks";
     if (selectedListId === "__overdue__") return "Overdue";
     if (selectedListId === "__completed__") return "Completed";
-    const list = lists.find(l => l.id === selectedListId);
-    return list?.name || "Tasks";
+    return selectedList?.name || "Tasks";
   })();
+
+  const selectedListColor = (() => {
+    if (selectedListId === "__overdue__") return "#ef4444";
+    if (selectedListId === "__completed__") return "#10b981";
+    if (selectedListId === null) return "#475569";
+    return selectedList?.color || "#6366f1";
+  })();
+
+  const visibleCount = filtered.filter(t => t.status !== "done" && t.status !== "cancelled").length;
+  const completedInListCount = listFiltered.filter(t => t.status === "done").length;
 
   if (loading || listsLoading) return (
     <div className="flex items-center justify-center py-12">
@@ -398,6 +411,37 @@ const AdminTodos = () => {
 
         {/* Main content */}
         <div className="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+          {/* Reminders-style banner header */}
+          <div className="flex items-end justify-between mb-1">
+            <h2
+              className="text-3xl sm:text-4xl font-bold tracking-tight truncate"
+              style={{ color: selectedListColor }}
+            >
+              {selectedListName}
+            </h2>
+            <span
+              className="text-3xl sm:text-4xl font-bold tabular-nums leading-none"
+              style={{ color: selectedListColor }}
+            >
+              {visibleCount}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground mb-5">
+            <span>{completedInListCount} Completed</span>
+            {completedInListCount > 0 && filterStatus !== "done" && (
+              <>
+                <span>•</span>
+                <button
+                  onClick={() => setFilterStatus(filterStatus === "done" ? "active" : "done")}
+                  className="font-medium hover:underline"
+                  style={{ color: selectedListColor }}
+                >
+                  Show
+                </button>
+              </>
+            )}
+          </div>
+
           {/* Task Table */}
           {filtered.length === 0 ? (
             <div className="bg-background border border-border rounded-sm p-8 sm:p-12 text-center">
@@ -405,7 +449,7 @@ const AdminTodos = () => {
               <p className="text-muted-foreground text-sm">No tasks found.</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-6">
               {groups.map(group => {
                 const groupIds = group.items.map(t => t.id);
                 const allGroupSelected = groupIds.length > 0 && groupIds.every(id => selectedIds.has(id));
@@ -413,10 +457,10 @@ const AdminTodos = () => {
                 return (
                   <div key={group.label}>
                     {/* Group header */}
-                    <div className="flex items-center gap-3 mb-1.5 px-1">
-                      <span className={cn("text-xs font-semibold uppercase tracking-widest", group.color)}>
+                    <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-border">
+                      <span className={cn("text-base font-semibold", group.color)}>
                         {group.label}
-                        <span className="text-muted-foreground font-normal ml-1">({group.items.length})</span>
+                        <span className="text-muted-foreground font-normal ml-2 text-sm">{group.items.length}</span>
                       </span>
                       <button
                         onClick={() => {
@@ -434,7 +478,7 @@ const AdminTodos = () => {
                     </div>
 
                     {/* Task rows */}
-                    <div className="border border-border rounded-lg bg-background divide-y divide-border overflow-hidden">
+                    <div className="bg-background divide-y divide-border">
                       {group.items.map(todo => {
                         const isOverdue = todo.due_date && todo.status !== "done" && todo.status !== "cancelled" && isPast(new Date(todo.due_date + "T23:59:59")) && !isToday(new Date(todo.due_date + "T00:00:00"));
                         const isDone = todo.status === "done";

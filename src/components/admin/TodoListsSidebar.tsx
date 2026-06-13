@@ -129,40 +129,46 @@ const TodoListsSidebar = ({
 
   const SelectedNewIcon = ICON_MAP[newIcon] || List;
 
+  const tiles: Array<{
+    id: string | null;
+    label: string;
+    count: number;
+    icon: any;
+    gradient: string;
+  }> = [
+    { id: null, label: "All", count: allCount, icon: ListTodo, gradient: "from-slate-700 to-slate-900" },
+    { id: "__overdue__", label: "Overdue", count: overdueCount, icon: AlertTriangle, gradient: "from-red-400 to-rose-600" },
+    { id: eventList?.id ?? "__events__", label: "Events", count: eventTodoCount, icon: CalendarCheck, gradient: "from-blue-400 to-blue-600" },
+    { id: "__completed__", label: "Completed", count: completedCount, icon: CheckCircle2, gradient: "from-emerald-400 to-emerald-600" },
+  ];
+
   return (
     <div className="w-64 shrink-0 border-r border-border bg-muted/30 h-full overflow-y-auto flex flex-col">
-      {/* Summary cards */}
+      {/* Summary cards - Reminders style */}
       <div className="p-3 grid grid-cols-2 gap-2">
-        <button
-          onClick={() => onSelectList(null)}
-          className={cn(
-            "rounded-xl p-3 text-left transition-all",
-            selectedListId === null
-              ? "bg-primary/10 border border-primary/20"
-              : "bg-background border border-border hover:border-primary/30"
-          )}
-        >
-          <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center mb-2">
-            <ListTodo className="w-4 h-4 text-primary" />
-          </div>
-          <p className="text-lg font-semibold tabular-nums">{allCount}</p>
-          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">All</p>
-        </button>
-        <button
-          onClick={() => onSelectList("__overdue__")}
-          className={cn(
-            "rounded-xl p-3 text-left transition-all",
-            selectedListId === "__overdue__"
-              ? "bg-destructive/10 border border-destructive/20"
-              : "bg-background border border-border hover:border-destructive/30"
-          )}
-        >
-          <div className="w-7 h-7 rounded-lg bg-destructive/10 flex items-center justify-center mb-2">
-            <AlertTriangle className="w-4 h-4 text-destructive" />
-          </div>
-          <p className="text-lg font-semibold tabular-nums">{overdueCount}</p>
-          <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Overdue</p>
-        </button>
+        {tiles.map((tile) => {
+          const Ic = tile.icon;
+          const active = selectedListId === tile.id;
+          return (
+            <button
+              key={tile.label}
+              onClick={() => onSelectList(tile.id)}
+              className={cn(
+                "relative rounded-2xl p-3 text-left text-white bg-gradient-to-br transition-all overflow-hidden",
+                tile.gradient,
+                active ? "ring-2 ring-offset-2 ring-offset-muted/30 ring-foreground/40 scale-[1.02]" : "hover:scale-[1.02] hover:shadow-md"
+              )}
+            >
+              <div className="flex items-start justify-between">
+                <div className="w-7 h-7 rounded-full bg-white/25 backdrop-blur flex items-center justify-center">
+                  <Ic className="w-4 h-4 text-white" />
+                </div>
+                <p className="text-2xl font-semibold tabular-nums leading-none">{tile.count}</p>
+              </div>
+              <p className="text-xs font-semibold mt-3">{tile.label}</p>
+            </button>
+          );
+        })}
       </div>
 
       <div className="px-3 mb-1">
@@ -306,22 +312,6 @@ const TodoListsSidebar = ({
 
       <div className="flex-1" />
 
-      {/* Completed filter */}
-      <div className="px-3 pb-3 mt-4">
-        <button
-          onClick={() => onSelectList(selectedListId === "__completed__" ? null : "__completed__")}
-          className={cn(
-            "flex items-center gap-2 text-xs px-2 py-1.5 w-full rounded-lg transition-colors",
-            selectedListId === "__completed__"
-              ? "bg-primary/10 text-primary"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-          )}
-        >
-          <CheckCircle2 className="w-3.5 h-3.5" />
-          Completed
-          <span className="ml-auto text-[10px] tabular-nums">{completedCount}</span>
-        </button>
-      </div>
     </div>
   );
 };
@@ -353,10 +343,10 @@ const SidebarListItem = ({
       onClick={onSelect}
     >
       <div
-        className="w-5 h-5 rounded flex items-center justify-center shrink-0"
-        style={{ backgroundColor: list.color + "20" }}
+        className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+        style={{ backgroundColor: list.color }}
       >
-        <Icon className="w-3 h-3" style={{ color: list.color }} />
+        <Icon className="w-3.5 h-3.5 text-white" />
       </div>
       <span className="flex-1 truncate">{list.name}</span>
       <span className="text-[10px] tabular-nums text-muted-foreground">
