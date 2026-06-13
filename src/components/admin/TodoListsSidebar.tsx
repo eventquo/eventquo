@@ -312,22 +312,6 @@ const TodoListsSidebar = ({
 
       <div className="flex-1" />
 
-      {/* Completed filter */}
-      <div className="px-3 pb-3 mt-4">
-        <button
-          onClick={() => onSelectList(selectedListId === "__completed__" ? null : "__completed__")}
-          className={cn(
-            "flex items-center gap-2 text-xs px-2 py-1.5 w-full rounded-lg transition-colors",
-            selectedListId === "__completed__"
-              ? "bg-primary/10 text-primary"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-          )}
-        >
-          <CheckCircle2 className="w-3.5 h-3.5" />
-          Completed
-          <span className="ml-auto text-[10px] tabular-nums">{completedCount}</span>
-        </button>
-      </div>
     </div>
   );
 };
