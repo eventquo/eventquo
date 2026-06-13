@@ -457,10 +457,10 @@ const AdminTodos = () => {
                 return (
                   <div key={group.label}>
                     {/* Group header */}
-                    <div className="flex items-center gap-3 mb-1.5 px-1">
-                      <span className={cn("text-xs font-semibold uppercase tracking-widest", group.color)}>
+                    <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-border">
+                      <span className={cn("text-base font-semibold", group.color)}>
                         {group.label}
-                        <span className="text-muted-foreground font-normal ml-1">({group.items.length})</span>
+                        <span className="text-muted-foreground font-normal ml-2 text-sm">{group.items.length}</span>
                       </span>
                       <button
                         onClick={() => {
