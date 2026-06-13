@@ -309,13 +309,26 @@ const AdminTodos = () => {
     return generalList?.id || null;
   };
 
+  const selectedList = selectedListId && !selectedListId.startsWith("__")
+    ? lists.find(l => l.id === selectedListId)
+    : null;
+
   const selectedListName = (() => {
     if (selectedListId === null) return "All Tasks";
     if (selectedListId === "__overdue__") return "Overdue";
     if (selectedListId === "__completed__") return "Completed";
-    const list = lists.find(l => l.id === selectedListId);
-    return list?.name || "Tasks";
+    return selectedList?.name || "Tasks";
   })();
+
+  const selectedListColor = (() => {
+    if (selectedListId === "__overdue__") return "#ef4444";
+    if (selectedListId === "__completed__") return "#10b981";
+    if (selectedListId === null) return "#475569";
+    return selectedList?.color || "#6366f1";
+  })();
+
+  const visibleCount = filtered.filter(t => t.status !== "done" && t.status !== "cancelled").length;
+  const completedInListCount = listFiltered.filter(t => t.status === "done").length;
 
   if (loading || listsLoading) return (
     <div className="flex items-center justify-center py-12">
