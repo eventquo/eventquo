@@ -343,10 +343,10 @@ const SidebarListItem = ({
       onClick={onSelect}
     >
       <div
-        className="w-5 h-5 rounded flex items-center justify-center shrink-0"
-        style={{ backgroundColor: list.color + "20" }}
+        className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
+        style={{ backgroundColor: list.color }}
       >
-        <Icon className="w-3 h-3" style={{ color: list.color }} />
+        <Icon className="w-3.5 h-3.5 text-white" />
       </div>
       <span className="flex-1 truncate">{list.name}</span>
       <span className="text-[10px] tabular-nums text-muted-foreground">
