@@ -145,7 +145,7 @@ const TodoListsSidebar = ({
   return (
     <div className="w-96 shrink-0 border-r border-border bg-background h-full overflow-y-auto flex flex-col">
       {/* Summary cards - Reminders style */}
-      <div className="p-3 grid grid-cols-2 gap-2">
+      <div className="p-5 grid grid-cols-2 gap-3">
         {tiles.map((tile) => {
           const Ic = tile.icon;
           const active = selectedListId === tile.id;
