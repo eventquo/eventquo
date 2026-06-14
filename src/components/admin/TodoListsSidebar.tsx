@@ -197,7 +197,7 @@ const TodoListsSidebar = ({
 
       {/* Custom lists */}
       {customLists.length > 0 && (
-        <div className="px-3 mt-4 space-y-0.5">
+        <div className="px-5 mt-6 space-y-0.5">
           <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold px-2 mb-1">
             Custom Lists
           </p>
