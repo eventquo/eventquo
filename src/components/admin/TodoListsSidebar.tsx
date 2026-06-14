@@ -171,14 +171,14 @@ const TodoListsSidebar = ({
         })}
       </div>
 
-      <div className="px-3 mb-1">
+      <div className="px-5 mb-2">
         <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold px-2 mb-1">
           My Lists
         </p>
       </div>
 
       {/* System lists */}
-      <div className="px-3 space-y-0.5">
+      <div className="px-5 space-y-0.5">
         {generalList && (
           <SidebarListItem
             list={generalList}
