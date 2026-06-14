@@ -474,7 +474,7 @@ const AdminAppointments = () => {
   if (loading) {
     return (
       <div>
-        <AdminPageHeader title="Appointments" subtitle="Manage your scheduling pages and bookings." />
+        <AdminPageHeader title="Your Appointments List" icon={Calendar} subtitle="Manage your scheduling pages and bookings." />
         <div className="space-y-3">
           {[1, 2, 3].map((i) => <div key={i} className="h-20 rounded-lg bg-muted animate-pulse" />)}
         </div>
