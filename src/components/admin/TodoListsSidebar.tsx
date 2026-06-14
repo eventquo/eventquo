@@ -143,9 +143,9 @@ const TodoListsSidebar = ({
   ];
 
   return (
-    <div className="w-64 shrink-0 border-r border-border bg-muted h-full overflow-y-auto flex flex-col">
+    <div className="w-96 shrink-0 border-r border-border bg-background h-full overflow-y-auto flex flex-col">
       {/* Summary cards - Reminders style */}
-      <div className="p-3 grid grid-cols-2 gap-2">
+      <div className="p-5 grid grid-cols-2 gap-3">
         {tiles.map((tile) => {
           const Ic = tile.icon;
           const active = selectedListId === tile.id;
@@ -156,7 +156,7 @@ const TodoListsSidebar = ({
               className={cn(
                 "relative rounded-2xl p-3 text-left text-white bg-gradient-to-br transition-all overflow-hidden",
                 tile.gradient,
-                active ? "ring-2 ring-offset-2 ring-offset-muted/30 ring-foreground/40 scale-[1.02]" : "hover:scale-[1.02] hover:shadow-md"
+                active ? "ring-2 ring-offset-2 ring-offset-background ring-foreground/40 scale-[1.02]" : "hover:scale-[1.02] hover:shadow-md"
               )}
             >
               <div className="flex items-start justify-between">
@@ -171,14 +171,14 @@ const TodoListsSidebar = ({
         })}
       </div>
 
-      <div className="px-3 mb-1">
+      <div className="px-5 mb-2">
         <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold px-2 mb-1">
           My Lists
         </p>
       </div>
 
       {/* System lists */}
-      <div className="px-3 space-y-0.5">
+      <div className="px-5 space-y-0.5">
         {generalList && (
           <SidebarListItem
             list={generalList}
@@ -197,7 +197,7 @@ const TodoListsSidebar = ({
 
       {/* Custom lists */}
       {customLists.length > 0 && (
-        <div className="px-3 mt-4 space-y-0.5">
+        <div className="px-5 mt-6 space-y-0.5">
           <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold px-2 mb-1">
             Custom Lists
           </p>
@@ -235,7 +235,7 @@ const TodoListsSidebar = ({
       )}
 
       {/* New list form */}
-      <div className="px-3 mt-3">
+      <div className="px-5 mt-5">
         {showNewForm ? (
           <div className="rounded-lg border border-border bg-background p-2.5 space-y-2">
             <div className="flex items-center gap-2">
