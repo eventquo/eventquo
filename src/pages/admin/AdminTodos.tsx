@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import {
   Plus, CheckCircle2, Circle, Clock, XCircle, AlertTriangle,
-  Filter, Inbox, Check, X, Trash2, UserPlus, Loader2, Menu,
+  Filter, Inbox, Check, X, Trash2, UserPlus, Loader2, Menu, ListTodo,
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, isToday, isTomorrow, isThisWeek, isPast } from "date-fns";
