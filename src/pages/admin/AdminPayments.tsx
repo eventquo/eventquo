@@ -381,7 +381,8 @@ const AdminPayments = () => {
     <UpgradeGate minTier="package_two" featureName="Accounting">
     <div>
       <AdminPageHeader
-        title="Accounting"
+        title="Your Accounting List"
+        icon={DollarSign}
         tabs={
           <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
             {([
