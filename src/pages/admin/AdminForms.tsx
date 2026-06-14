@@ -118,7 +118,7 @@ const AdminForms = () => {
   return (
     <UpgradeGate minTier="package_two" featureName="Forms">
     <div className="w-full">
-      <AdminPageHeader title="Forms">
+      <AdminPageHeader title="Your Forms List" icon={FileText}>
         <div className="relative">
           <Button onClick={() => setCreateType(createType ? null : "external")} disabled={creating} className="gap-2">
             {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
