@@ -169,7 +169,8 @@ const AdminAgreements = () => {
   return (
     <div>
       <AdminPageHeader
-        title="Agreements"
+        title="Your Agreements List"
+        icon={FileSignature}
         tabs={
           <Tabs value={tab} onValueChange={(v) => setTab(v as any)}>
             <TabsList>

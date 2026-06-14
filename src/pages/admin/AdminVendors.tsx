@@ -561,7 +561,8 @@ const AdminVendors = () => {
   return (
     <div>
       <AdminPageHeader
-        title="Vendors"
+        title="Your Vendors List"
+        icon={Building2}
         tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Vendors" mainIcon={Building2} />}
       >
         {sectionTab === "main" && <>

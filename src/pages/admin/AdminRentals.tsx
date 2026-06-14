@@ -23,7 +23,7 @@ const AdminRentals = () => {
   return (
     <div>
       <Tabs value={tab} onValueChange={setTab}>
-        <AdminPageHeader title="Rentals" tabs={tabs}>
+        <AdminPageHeader title="Your Rentals List" icon={Warehouse} tabs={tabs}>
           {tab === "orders" && (
             <Button size="sm" onClick={() => setShowAddOrder(true)}>
               <Plus className="w-4 h-4 mr-1.5" /> New Order

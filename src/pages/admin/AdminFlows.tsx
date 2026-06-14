@@ -179,7 +179,8 @@ const AdminFlows = () => {
     >
     <div>
       <AdminPageHeader
-        title="Task Flows"
+        title="Your Task Flows List"
+        icon={Workflow}
         subtitle="Automate follow-ups and reminders"
         tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Flows" mainIcon={Workflow} />}
       >

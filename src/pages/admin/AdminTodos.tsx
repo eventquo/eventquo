@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import {
   Plus, CheckCircle2, Circle, Clock, XCircle, AlertTriangle,
-  Filter, Inbox, Check, X, Trash2, UserPlus, Loader2, Menu,
+  Filter, Inbox, Check, X, Trash2, UserPlus, Loader2, Menu, ListTodo,
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, isToday, isTomorrow, isThisWeek, isPast } from "date-fns";
@@ -365,7 +365,20 @@ const AdminTodos = () => {
             </SheetContent>
           </Sheet>
         )}
-        <h1 className="text-base sm:text-lg font-semibold text-foreground truncate leading-tight">{selectedListName}</h1>
+        <div className="min-w-0 shrink flex items-center gap-2.5">
+          <h1 className="text-base sm:text-lg font-semibold text-foreground truncate leading-tight tracking-tight">Your To Do List</h1>
+          <span
+            aria-hidden
+            className="relative shrink-0 w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br from-primary/15 via-primary/5 to-transparent border border-primary/20 shadow-[inset_0_1px_0_0_hsl(var(--background)/0.7),0_1px_2px_0_hsl(var(--foreground)/0.04)]"
+          >
+            <ListTodo className="w-[18px] h-[18px] text-primary" strokeWidth={2} />
+          </span>
+          {selectedListName && (
+            <span className="text-xs text-muted-foreground truncate hidden sm:inline-flex items-center before:content-['·'] before:mx-1.5 before:text-muted-foreground/60">
+              {selectedListName}
+            </span>
+          )}
+        </div>
         <div className="flex-1 min-w-2" />
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         {selectedListId !== "__completed__" && selectedListId !== "__overdue__" && (

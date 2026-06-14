@@ -74,7 +74,8 @@ const AdminCompanies = () => {
   return (
     <div>
       <AdminPageHeader
-        title="Companies"
+        title="Your Companies List"
+        icon={Building2}
         subtitle="Manage your companies and their linked contacts."
       />
 

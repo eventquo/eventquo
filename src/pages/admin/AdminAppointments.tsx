@@ -474,7 +474,7 @@ const AdminAppointments = () => {
   if (loading) {
     return (
       <div>
-        <AdminPageHeader title="Appointments" subtitle="Manage your scheduling pages and bookings." />
+        <AdminPageHeader title="Your Appointments List" icon={Calendar} subtitle="Manage your scheduling pages and bookings." />
         <div className="space-y-3">
           {[1, 2, 3].map((i) => <div key={i} className="h-20 rounded-lg bg-muted animate-pulse" />)}
         </div>
@@ -486,7 +486,8 @@ const AdminAppointments = () => {
     <div className="flex flex-col h-[calc(100vh-1rem)]">
       <Tabs value={tab} onValueChange={setTab} className="flex flex-col flex-1 min-h-0">
         <AdminPageHeader
-          title="Appointments"
+          title="Your Appointments List"
+          icon={Calendar}
           tabs={
             <TabsList className="ml-2">
               <TabsTrigger value="calendar" className="gap-1.5"><LayoutGrid className="h-3.5 w-3.5" />Calendar</TabsTrigger>
