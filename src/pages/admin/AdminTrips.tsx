@@ -652,7 +652,8 @@ const AdminTrips = () => {
   return (
     <div>
       <AdminPageHeader
-        title="All Events"
+        title="Your Events List"
+        icon={Calendar}
         tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Events" mainIcon={Calendar} />}
       >
         {sectionTab === "main" && <>
