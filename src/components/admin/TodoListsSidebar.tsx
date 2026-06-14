@@ -156,7 +156,7 @@ const TodoListsSidebar = ({
               className={cn(
                 "relative rounded-2xl p-3 text-left text-white bg-gradient-to-br transition-all overflow-hidden",
                 tile.gradient,
-                active ? "ring-2 ring-offset-2 ring-offset-muted/30 ring-foreground/40 scale-[1.02]" : "hover:scale-[1.02] hover:shadow-md"
+                active ? "ring-2 ring-offset-2 ring-offset-background ring-foreground/40 scale-[1.02]" : "hover:scale-[1.02] hover:shadow-md"
               )}
             >
               <div className="flex items-start justify-between">
