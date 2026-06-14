@@ -235,7 +235,7 @@ const TodoListsSidebar = ({
       )}
 
       {/* New list form */}
-      <div className="px-3 mt-3">
+      <div className="px-5 mt-5">
         {showNewForm ? (
           <div className="rounded-lg border border-border bg-background p-2.5 space-y-2">
             <div className="flex items-center gap-2">
