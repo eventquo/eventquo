@@ -1,6 +1,6 @@
-import { ReactNode } from "react";
+import { ComponentType, ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, type LucideProps } from "lucide-react";
 
 interface AdminPageHeaderProps {
   title?: string;
@@ -9,9 +9,11 @@ interface AdminPageHeaderProps {
   backTo?: string;
   backLabel?: string;
   tabs?: ReactNode;
+  /** Optional Lucide icon rendered as a gradient glass tile to the right of the title. */
+  icon?: ComponentType<LucideProps>;
 }
 
-const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }: AdminPageHeaderProps) => {
+const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs, icon: Icon }: AdminPageHeaderProps) => {
 
   return (
     <div
@@ -26,12 +28,23 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs }:
           {backLabel || "Back"}
         </Link>
       )}
-      {(title || subtitle) && (
-        <div className="min-w-0 shrink-0 flex items-center gap-2">
+      {(title || subtitle || Icon) && (
+        <div className="min-w-0 shrink-0 flex items-center gap-2.5">
           {title && (
-            <h1 className="text-lg font-semibold text-foreground truncate leading-tight">
+            <h1 className="text-lg font-semibold text-foreground truncate leading-tight tracking-tight">
               {title}
             </h1>
+          )}
+          {Icon && (
+            <span
+              aria-hidden
+              className="relative shrink-0 w-9 h-9 rounded-xl flex items-center justify-center
+                         bg-gradient-to-br from-primary/15 via-primary/5 to-transparent
+                         border border-primary/20
+                         shadow-[inset_0_1px_0_0_hsl(var(--background)/0.7),0_1px_2px_0_hsl(var(--foreground)/0.04)]"
+            >
+              <Icon className="w-[18px] h-[18px] text-primary" strokeWidth={2} />
+            </span>
           )}
           {subtitle && <span className="text-xs text-muted-foreground truncate leading-tight">{subtitle}</span>}
         </div>
