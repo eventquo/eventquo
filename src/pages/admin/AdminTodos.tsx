@@ -369,11 +369,6 @@ const AdminTodos = () => {
           <ListTodo className="w-5 h-5 text-primary shrink-0" strokeWidth={2} />
           <div className="flex flex-col min-w-0">
             <h1 className="text-base sm:text-lg font-semibold text-foreground truncate leading-tight tracking-tight">Your To Do List</h1>
-            {selectedListName && (
-              <span className="text-xs text-muted-foreground truncate hidden sm:inline leading-tight">
-                {selectedListName}
-              </span>
-            )}
           </div>
         </div>
         <div className="flex-1 min-w-2" />
