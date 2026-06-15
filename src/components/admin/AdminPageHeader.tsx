@@ -9,7 +9,7 @@ interface AdminPageHeaderProps {
   backTo?: string;
   backLabel?: string;
   tabs?: ReactNode;
-  /** Optional Lucide icon rendered as a gradient glass tile to the right of the title. */
+  /** Optional Lucide icon rendered as a gold gradient tile to the left of the title. */
   icon?: ComponentType<LucideProps>;
 }
 
