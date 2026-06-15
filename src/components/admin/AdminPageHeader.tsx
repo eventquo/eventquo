@@ -9,7 +9,7 @@ interface AdminPageHeaderProps {
   backTo?: string;
   backLabel?: string;
   tabs?: ReactNode;
-  /** Optional Lucide icon rendered as a gradient glass tile to the right of the title. */
+  /** Optional Lucide icon rendered as a gold gradient tile to the left of the title. */
   icon?: ComponentType<LucideProps>;
 }
 
@@ -29,24 +29,26 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs, i
         </Link>
       )}
       {(title || subtitle || Icon) && (
-        <div className="min-w-0 shrink-0 flex items-center gap-2.5">
-          {title && (
-            <h1 className="text-lg font-semibold text-foreground truncate leading-tight tracking-tight">
-              {title}
-            </h1>
-          )}
+        <div className="min-w-0 shrink-0 flex items-center gap-3">
           {Icon && (
             <span
               aria-hidden
-              className="relative shrink-0 w-9 h-9 rounded-xl flex items-center justify-center
-                         bg-gradient-to-br from-primary/15 via-primary/5 to-transparent
-                         border border-primary/20
-                         shadow-[inset_0_1px_0_0_hsl(var(--background)/0.7),0_1px_2px_0_hsl(var(--foreground)/0.04)]"
+              className="relative shrink-0 w-10 h-10 rounded-xl flex items-center justify-center
+                         bg-gradient-to-br from-gold-light to-gold
+                         border border-gold-dark/20
+                         shadow-[0_2px_8px_-2px_hsl(var(--gold-dark)/0.25)]"
             >
-              <Icon className="w-[18px] h-[18px] text-primary" strokeWidth={2} />
+              <Icon className="w-5 h-5 text-navy" strokeWidth={2} />
             </span>
           )}
-          {subtitle && <span className="text-xs text-muted-foreground truncate leading-tight">{subtitle}</span>}
+          <div className="flex flex-col min-w-0">
+            {title && (
+              <h1 className="text-lg font-semibold text-foreground truncate leading-tight tracking-tight">
+                {title}
+              </h1>
+            )}
+            {subtitle && <span className="text-xs text-muted-foreground truncate leading-tight">{subtitle}</span>}
+          </div>
         </div>
       )}
       {tabs && (
