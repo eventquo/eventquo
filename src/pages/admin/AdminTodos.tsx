@@ -366,15 +366,7 @@ const AdminTodos = () => {
           </Sheet>
         )}
         <div className="min-w-0 shrink flex items-center gap-3">
-          <span
-            aria-hidden
-            className="relative shrink-0 w-10 h-10 rounded-xl flex items-center justify-center
-                       bg-gradient-to-br from-gold-light to-gold
-                       border border-gold-dark/20
-                       shadow-[0_2px_8px_-2px_hsl(var(--gold-dark)/0.25)]"
-          >
-            <ListTodo className="w-5 h-5 text-navy" strokeWidth={2} />
-          </span>
+          <ListTodo className="w-5 h-5 text-primary shrink-0" strokeWidth={2} />
           <div className="flex flex-col min-w-0">
             <h1 className="text-base sm:text-lg font-semibold text-foreground truncate leading-tight tracking-tight">Your To Do List</h1>
             {selectedListName && (
