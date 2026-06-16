@@ -135,10 +135,11 @@ const TodoListsSidebar = ({
     count: number;
     icon: any;
     gradient: string;
+    color?: string;
   }> = [
     { id: null, label: "All", count: allCount, icon: ListTodo, gradient: "from-slate-700 to-slate-900" },
     { id: "__overdue__", label: "Overdue", count: overdueCount, icon: AlertTriangle, gradient: "from-red-400 to-rose-600" },
-    { id: eventList?.id ?? "__events__", label: "Events", count: eventTodoCount, icon: CalendarCheck, gradient: "from-blue-400 to-blue-600" },
+    { id: eventList?.id ?? "__events__", label: "Events", count: eventTodoCount, icon: CalendarCheck, gradient: "", color: eventList?.color || "#3b82f6" },
     { id: "__completed__", label: "Completed", count: completedCount, icon: CheckCircle2, gradient: "from-emerald-400 to-emerald-600" },
   ];
 
@@ -149,15 +150,17 @@ const TodoListsSidebar = ({
         {tiles.map((tile) => {
           const Ic = tile.icon;
           const active = selectedListId === tile.id;
+          const isSolid = !!tile.color;
           return (
             <button
               key={tile.label}
               onClick={() => onSelectList(tile.id)}
               className={cn(
-                "relative rounded-2xl p-3 text-left text-white bg-gradient-to-br transition-all overflow-hidden",
-                tile.gradient,
+                "relative rounded-2xl p-3 text-left text-white transition-all overflow-hidden",
+                isSolid ? "" : "bg-gradient-to-br " + tile.gradient,
                 active ? "ring-2 ring-offset-2 ring-offset-background ring-foreground/40 scale-[1.02]" : "hover:scale-[1.02] hover:shadow-md"
               )}
+              style={isSolid ? { backgroundColor: tile.color } : undefined}
             >
               <div className="flex items-start justify-between">
                 <div className="w-7 h-7 rounded-full bg-white/25 backdrop-blur flex items-center justify-center">
