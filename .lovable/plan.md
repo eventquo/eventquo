@@ -1,105 +1,80 @@
-# Support Ticketing System
 
-A full FreshDesk-style ticketing module with portals for admins, partners, clients, and vendors, plus email-to-ticket and dedicated-rep routing.
+## Goal
 
-## 1. Database schema (one migration)
+- **eventquo.com** → public marketing site (a new, separate Lovable project)
+- **app.eventquo.com** → the CRM, including sign in / sign up / all portals (this project)
+- Old `eventquo.com/auth`, `/admin`, `/portal`, etc. → 301-redirect to the same path on `app.eventquo.com`
 
-New tables (all RLS + GRANTs):
+## Why keep this project as the App
 
-- **support_reps** — Super-admin team members who can be assigned. Fields: `user_id`, `display_name`, `email`, `avatar_url`, `is_active`.
-- **support_rep_assignments** — Routing rules.
-  - `partner_id` (nullable) — default rep for every org belonging to this partner.
-  - `org_id` (nullable) — per-org override (wins over partner default).
-  - `rep_user_id` — assigned support rep.
-  - Unique on `(partner_id)` where org_id null, and on `(org_id)` where partner_id null.
-- **support_tickets**
-  - `org_id`, `partner_id` (denormalized), `requester_user_id`, `requester_email`, `requester_name`, `requester_role` (admin/partner_admin/client/vendor)
-  - `subject`, `description_html`, `status` (open/pending/on_hold/resolved/closed), `priority` (low/normal/high/urgent), `source` (portal/email/chat)
-  - `assigned_rep_id`, `category`, `tags text[]`
-  - `sla_policy_id`, `first_response_due_at`, `resolution_due_at`, `first_responded_at`, `resolved_at`, `closed_at`
-  - `external_message_id` (for email-to-ticket dedup), `ticket_number` (serial per project)
-- **support_ticket_messages** — Threaded replies. `ticket_id`, `author_user_id`, `author_role`, `body_html`, `is_internal_note`, `email_message_id`.
-- **support_ticket_attachments** — `ticket_id`, `message_id`, `file_path`, `mime_type`, `size_bytes`.
-- **support_sla_policies** — `name`, `priority`, `first_response_minutes`, `resolution_minutes`, `business_hours_only`, `is_default`.
-- **support_canned_responses** — `name`, `body_html`, `created_by`, `shared` boolean.
-- **support_csat_ratings** — `ticket_id`, `rating` (1-5), `comment`, `submitted_at`.
+All your backend lives here — database, RLS, edge functions, super admin, billing, Stripe, Twilio, push, OAuth callbacks. Moving that out would risk data and history. The marketing pages are small and self-contained, so they're the easier half to extract into a fresh project via Remix.
 
-Storage bucket: `support-attachments` (private).
+## What you do manually
 
-Helper RPC `resolve_ticket_rep(_org_id uuid)` → returns rep user_id by checking org override first, then partner default, then NULL (unassigned bucket).
+1. **Remix this project** (project menu → Remix) → name it something like **"EventQuo Marketing"**. That gives us an identical copy to strip down for the website.
+2. After I finish the work below in both projects:
+   - In **Project Settings → Domains**, disconnect `eventquo.com` from this project.
+   - In the new marketing project, connect `eventquo.com` + `www.eventquo.com`.
+   - In this project, connect `app.eventquo.com` as the primary domain.
+   - DNS: `A app → 185.158.133.1` (root `eventquo.com` stays pointing to Lovable, just on the other project).
 
-Trigger `assign_ticket_rep_on_insert` → calls resolver, fills `assigned_rep_id`, `partner_id`, applies default SLA.
+## What I'll do in THIS project (App → app.eventquo.com)
 
-## 2. Edge functions
+**Remove marketing-only surface**
+- Delete pages: `Index`, `About`, `Pricing`, `Features`, all `Feature*`, `QuoModes`, `ModePhotoQuo`, `ModePlannerQuo`, `Contact`, `Blog`, `BlogPost`, `BetaSignup`, `BetaFull`, `KnownIssues`, `HelpCenter`, `BookDemo`, `WebinarRegistration`. Drop their routes from `App.tsx` and lazy imports.
+- Delete marketing-only components: `HeroSection`, `ValueProposition`, `FeaturedService`, `PartnersStrip`, `WebinarBanner`, `StickyBanner`, `LeadCapturePopup`, `HomepageLeadCapture`, marketing `Navbar`/`Footer`.
+- Trim `src/lib/routes.ts` and `REDIRECTS` to app routes only.
+- `public/sitemap.xml` → small app-only sitemap (or remove). `robots.txt` → `Disallow: /` for app subdomain (don't index the app).
+- `index.html` → app-only title/description ("EventQuo — Sign in" etc.), remove marketing JSON-LD, og:url → `https://app.eventquo.com/`.
 
-- **support-create-ticket** — Validates input, inserts ticket + first message, handles attachments, sends notification email to assigned rep + confirmation to requester.
-- **support-reply-ticket** — Adds a message, updates status, sends email notification to the other party.
-- **support-inbound-email** — Reuses Nylas inbox. Webhook/hook that:
-  - Parses inbound email; if subject contains `[Ticket #N]` → appends as reply.
-  - Otherwise creates new ticket with `source='email'`, resolves requester by email lookup across `profiles`, `clients`, `vendors`, `partner_users`.
-- **support-csat-submit** — Public endpoint with token to submit rating.
+**Make `/` the sign-in landing**
+- New `/` route renders the existing `Auth` page (or a thin shell that redirects to `/auth` if signed out, `/dashboard` if signed in).
+- Update all internal links currently pointing at marketing routes to point at `https://eventquo.com/...` (Footer "About / Pricing / Privacy / Terms" links, etc.).
 
-## 3. UI — Super Admin
+**Catch-all redirect for legacy marketing paths**
+- Add a `<MarketingRedirect />` route as the NotFound fallback: if `location.pathname` matches a known marketing slug (about, pricing, blog, features, contact, etc.), `window.location.replace("https://eventquo.com" + pathname + search)`. Everything else falls through to the existing `NotFound`.
 
-- `/super-admin/support` — Tickets queue. Filters: status, priority, rep, partner, org, tag, search. Bulk actions (assign, status, tag, delete). Stats header (open, overdue, unassigned, CSAT).
-- `/super-admin/support/:id` — Ticket detail. Two-column: conversation thread + sidebar (requester, org/partner, status/priority/rep/tags pickers, SLA timers, internal notes toggle, canned responses inserter).
-- `/super-admin/support/settings` — Tabs:
-  - **Reps** — Add/remove support reps.
-  - **Routing** — Per-partner default rep + per-org overrides table.
-  - **SLA policies** — CRUD.
-  - **Canned responses** — CRUD.
+**Hostname guard (belt-and-braces)**
+- On boot, if `window.location.hostname === "eventquo.com"` or `www.eventquo.com` AND we somehow still load on root, redirect to `https://app.eventquo.com${pathname}`. Prevents accidents during DNS swap.
 
-## 4. UI — Portals (ticket submission + history)
+**Backend URL config**
+- Update `APP_URL` secret to `https://app.eventquo.com`. Every edge function already reads `Deno.env.get("APP_URL") || "https://eventquo.com"` (contact-form, booking-checkout, addon-checkout, send-proposal, send-email, send-daily-digest, send-alert-email, send-auth-email, scheduled-system-emails, social-oauth-callback, system-email, guest-chat). They pick up the new value automatically once the secret is set; no code changes.
+- Edge functions with hardcoded `eventquo.com` to update: `auth-email-hook` (`ROOT_DOMAIN`, `FROM_DOMAIN`), `send-system-email` (action_link), `blog-sitemap`, `blog-meta` (these two move to marketing — see below).
+- Supabase Auth settings (`configure_auth`): update **Site URL** and **Additional Redirect URLs** to `https://app.eventquo.com/**` so magic links / password reset / OAuth all return to the app subdomain.
+- Google OAuth: managed Lovable OAuth — `app.eventquo.com` gets auto-added to the allowlist once it's a connected custom domain. No console work needed.
 
-Add a "Support" page in each portal layout:
+**Public end-user links (per your answer) stay here**
+- `/portal`, `/book/:token`, `/rental-order/:token`, `/rsvp/:eventId`, `/forms/:formId`, `/schedule/:slug`, `/appointment/manage/:token`, `/w/:slug`, `/p/:token`, `/unsubscribe`, `/reset-password`, `/email-callback`, `/complete-profile`, `/select-org`, `/setup`, `/tv`. Any outbound emails/SMS that embed these links already use `APP_URL` → will become `app.eventquo.com` automatically.
 
-- `/admin/support` — Admin (CRM owner) tickets.
-- `/partner/support` — Partner admin tickets.
-- `/client/support` — Client tickets (within client portal).
-- `/vendor/support` — Vendor tickets.
+## What you'll do in the NEW marketing project (after Remix)
 
-Each portal page:
-- List of own tickets with status pills.
-- "New ticket" dialog (subject, priority, description, attachments).
-- Ticket detail with threaded conversation, reply box, CSAT prompt when resolved.
+I can't edit the remixed project from this one — you'll start a chat there and I'll do the inverse: strip out everything except marketing. As a one-line instruction to me in the new project:
 
-The existing **SupportChat** component is kept but a banner directs users to the new ticketing system; we'll leave chat as-is to avoid scope creep.
+> "Strip everything except the marketing site (Index, About, Pricing, Features, Blog, Contact, Privacy, Terms, KnownIssues, HelpCenter, BookDemo, BetaSignup, ModePhoto/Planner, QuoModes). Remove portals, admin, super-admin, staff, vendor, edge functions, Lovable Cloud. All Sign in / Sign up / Get started / Try free buttons link to https://app.eventquo.com/auth. Add a catch-all that 301-redirects /auth, /admin, /portal, /dashboard, /staff, /vendor, /super-admin, /client, /book, /forms, /schedule, /rsvp, /w, /p, /appointment, /unsubscribe, /reset-password, /email-callback, /complete-profile, /select-org, /setup, /tv to https://app.eventquo.com\$&. Keep sitemap.xml + robots.txt on eventquo.com only."
 
-## 5. Routing logic
+Blog data: the marketing project will read blog posts from this project's Supabase using the public anon key (read-only). I'll wire that up in the marketing project when you start that chat — no data duplication.
 
-```text
-on ticket insert:
-  partner_id = org_partners lookup (first partner of org)
-  override = support_rep_assignments where org_id = ticket.org_id
-  if override: rep = override.rep_user_id
-  elif partner_id: rep = support_rep_assignments where partner_id = partner_id
-  else: rep = NULL  (lands in "Unassigned" queue)
-```
+## Order of operations (no downtime)
 
-## 6. Notifications
+1. (Here) I do the App-side cleanup, update `APP_URL` secret, update Supabase auth Site URL.
+2. You Remix → in the new project you tell me to strip it for marketing.
+3. Publish both projects to their `.lovable.app` staging URLs and smoke-test.
+4. Domain cutover in one sitting:
+   - Disconnect `eventquo.com` from this project.
+   - Connect `eventquo.com` + `www` to the marketing project.
+   - Connect `app.eventquo.com` to this project.
+5. DNS propagates → both live. The catch-all redirects in step 1 catch anyone who bookmarked an old `eventquo.com/admin` URL during transition.
 
-- Email to assigned rep on new ticket and on requester reply.
-- Email to requester on rep reply (excluding internal notes) and status change to resolved (with CSAT link).
-- Push notification (reuses `send-push-notification`) to rep.
+## Technical detail (skip if not interested)
 
-## 7. Out of scope for v1
+- `BrowserRouter` stays. The hostname guard is a tiny effect in `App.tsx` that runs once on mount; SPA fallback already serves `index.html` on every path so deep links keep working.
+- Sitemap is regenerated by `scripts/generate-sitemap.ts` — I'll trim its `entries` array to app routes (or skip the sitemap entirely on the app subdomain since `robots.txt` will disallow indexing).
+- `robots.txt` for `app.eventquo.com` becomes `User-agent: *` `Disallow: /` to stop the app from being indexed (good — Google currently sees `/admin` etc. as 404s).
+- Google Search Console verification token (already in `index.html`) stays on whichever project owns `eventquo.com` — I'll move it to the marketing project's `index.html`.
+- The Lovable AI Quos, Stripe, Twilio, push, and all secrets stay on this project. The marketing project doesn't need Cloud at all.
 
-- Business-hours SLA calendars (only flat minutes).
-- Multi-language templates.
-- AI auto-categorization (placeholder hook only).
-- Twitter/social ticket sources.
+## Risks
 
-## Technical notes
-
-- `assigned_rep_id` references `auth.users.id` (no FK) since reps are super-admins.
-- RLS:
-  - Super admins: full access.
-  - Assigned rep: read/write own assigned tickets.
-  - Requester: read/write own tickets only (via `requester_user_id = auth.uid()` or `requester_email = lower(jwt email)`).
-  - Internal notes hidden from requester via column-level filtering in select policies or by always querying through a `SECURITY DEFINER` RPC `get_ticket_thread(_id, _viewer)`.
-- Ticket numbers: per-project sequence `support_ticket_number_seq`.
-- Email-to-ticket: matches subject regex `\[Ticket #(\d+)\]`; replies append using `In-Reply-To` if present.
-- Reuse existing Lovable Cloud email infra for outbound notifications.
-- Storage policies on `support-attachments` keyed by ticket folder; signed URLs for downloads.
-
-After approval I'll ship in order: migration → edge functions → super admin UI → portal pages → email-to-ticket wiring.
+- **OAuth redirect URI mismatch** right after cutover if the Supabase Site URL update lags. We'll update it in step 1 so it's already in place when DNS flips.
+- **Auth email links sent before APP_URL is updated** will point at `eventquo.com/...`. Once the catch-all redirect is live (step 1, deployed to the staging URL and then to `app.` after cutover), those links still work because `eventquo.com/reset-password` → 301 → `app.eventquo.com/reset-password`.
+- **SEO**: the marketing site keeps `eventquo.com`, so backlinks and rankings are preserved.
