@@ -1728,7 +1728,7 @@ async function executeAutoEmail(
     createdBy = cfg.senderUserId;
   }
 
-  const appUrl = Deno.env.get("APP_URL") || "https://eventquo.com";
+  const appUrl = Deno.env.get("APP_URL") || "https://app.eventquo.com";
   const unsubToken = crypto.randomUUID();
   const unsubUrl = `${appUrl}/unsubscribe?token=${unsubToken}`;
 

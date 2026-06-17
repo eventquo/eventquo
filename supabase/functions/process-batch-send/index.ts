@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const APP_URL = Deno.env.get("APP_URL") || "https://eventquo.com";
+    const APP_URL = Deno.env.get("APP_URL") || "https://app.eventquo.com";
     const NYLAS_API_KEY = Deno.env.get("NYLAS_API_KEY");
     if (!NYLAS_API_KEY) {
       console.error("[process-batch-send] NYLAS_API_KEY missing");

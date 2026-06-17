@@ -10,7 +10,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const SITE_URL = Deno.env.get("APP_URL") || "https://eventquo.com";
+const SITE_URL = Deno.env.get("APP_URL") || "https://app.eventquo.com";
 
 function fmtAmount(n: number) {
   return `$${n.toFixed(2)}`;

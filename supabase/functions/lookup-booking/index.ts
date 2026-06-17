@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { sendSystemEmail } from "../_shared/system-email.ts";
 
-const SITE_URL = Deno.env.get("APP_URL") || "https://eventquo.com";
+const SITE_URL = Deno.env.get("APP_URL") || "https://app.eventquo.com";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

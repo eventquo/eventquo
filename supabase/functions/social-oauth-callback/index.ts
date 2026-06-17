@@ -7,7 +7,7 @@ const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 // Normalize APP_URL: ensure it has a scheme and no trailing slash
 function getAppUrl(): string {
   let raw = (Deno.env.get("APP_URL") ?? "").trim();
-  if (!raw) return "https://eventquo.com";
+  if (!raw) return "https://app.eventquo.com";
   if (!/^https?:\/\//i.test(raw)) raw = `https://${raw}`;
   return raw.replace(/\/+$/, "");
 }

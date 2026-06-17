@@ -1,24 +1,4 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
+# app.eventquo.com — the EventQuo CRM application.
+# This subdomain should not be indexed. Marketing/SEO lives on eventquo.com.
 User-agent: *
-Allow: /
-
-# Disallow admin/internal paths
-Disallow: /admin/
-Disallow: /super-admin/
-Disallow: /client/
-Disallow: /staff/
-Disallow: /vendor/
-Disallow: /dashboard
-
-Sitemap: https://eventquo.com/sitemap.xml
+Disallow: /

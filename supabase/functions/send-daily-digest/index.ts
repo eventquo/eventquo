@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
 
     let sent = 0;
     const processedIds: string[] = [];
-    const appUrl = Deno.env.get("APP_URL") || "https://eventquo.com";
+    const appUrl = Deno.env.get("APP_URL") || "https://app.eventquo.com";
 
     for (const userId of userIds) {
       const userItems = byUser[userId];
