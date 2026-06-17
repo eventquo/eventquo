@@ -210,34 +210,42 @@ const App = () => (
             <PublicChatWidget />
             
             <ImpersonationBanner />
+            <AppHostGuard />
             <Suspense fallback={<div className="min-h-screen bg-background" />}>
               <Routes>
-                {/* Public pages — long-tail SEO URLs */}
-                <Route path="/" element={<Index />} />
-                <Route path={ROUTES.about} element={<About />} />
-                <Route path={ROUTES.pricing} element={<Pricing />} />
-                <Route path={ROUTES.features} element={<Features />} />
-                <Route path={ROUTES.featureContacts} element={<FeatureContacts />} />
-                <Route path={ROUTES.featureVendors} element={<FeatureVendors />} />
-                <Route path={ROUTES.featureEvents} element={<FeatureEvents />} />
-                <Route path={ROUTES.featureTaskFlows} element={<FeatureTaskFlows />} />
-                <Route path={ROUTES.featureGuestSeating} element={<FeatureGuestSeating />} />
-                <Route path={ROUTES.featureEmailMarketing} element={<FeatureEmailMarketing />} />
-                <Route path={ROUTES.featureAccounting} element={<FeatureAccounting />} />
-                <Route path={ROUTES.featureMobileApp} element={<FeatureMobileApp />} />
-                <Route path={ROUTES.featureAi} element={<FeatureAi />} />
-                <Route path={ROUTES.modes} element={<QuoModes />} />
-                <Route path={ROUTES.modePhoto} element={<ModePhotoQuo />} />
-                <Route path={ROUTES.modePlanner} element={<ModePlannerQuo />} />
-                
-                <Route path={ROUTES.contact} element={<Contact />} />
+                {/* Root: app sign-in landing (marketing root lives on eventquo.com) */}
+                <Route path="/" element={<AppLanding />} />
+
+                {/* Marketing routes → 301-redirect to eventquo.com (separate project) */}
+                <Route path={ROUTES.about} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.pricing} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.features} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.featureContacts} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.featureVendors} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.featureEvents} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.featureTaskFlows} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.featureGuestSeating} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.featureEmailMarketing} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.featureAccounting} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.featureMobileApp} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.featureAi} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.modes} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.modePhoto} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.modePlanner} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.contact} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.beta} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path="/beta-full" element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.privacy} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.conditions} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.knownIssues} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.demo} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.help} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path={ROUTES.blog} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+                <Route path="/blog/:slug" element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
+
+                {/* App + user-facing public routes — live on app.eventquo.com */}
                 <Route path="/auth" element={<Auth />} />
-                <Route path={ROUTES.beta} element={<BetaSignup />} />
-                <Route path="/beta-full" element={<BetaFull />} />
-                <Route path={ROUTES.privacy} element={<Privacy />} />
-                <Route path={ROUTES.conditions} element={<Conditions />} />
                 <Route path="/forms/:formId" element={<PublicForm />} />
-                <Route path={ROUTES.knownIssues} element={<KnownIssues />} />
                 <Route path="/book/:token" element={<BookingWizard />} />
                 <Route path="/rental-order/:token" element={<RentalOrderBooking />} />
                 <Route path="/rsvp/:eventId" element={<RsvpPortal />} />
