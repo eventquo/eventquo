@@ -1291,8 +1291,8 @@ const AdminConversations = () => {
         <div className="flex-1 min-w-2" />
         {extra && <div className="shrink-0">{extra}</div>}
       </div>
-      <div className="sm:hidden px-4 pb-3">
-        {renderTabBar()}
+      <div className="sm:hidden pb-2 pt-1">
+        {renderMobileTabBar()}
       </div>
     </div>
   );
