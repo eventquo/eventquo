@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 function getAppUrl(): string {
-  const raw = Deno.env.get("APP_URL") || "https://eventquo.com";
+  const raw = Deno.env.get("APP_URL") || "https://app.eventquo.com";
   if (raw.startsWith("http://") || raw.startsWith("https://")) return raw;
   return `https://${raw}`;
 }

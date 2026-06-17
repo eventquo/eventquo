@@ -8,7 +8,7 @@
 // Crawlers will follow the canonical link to the real /blog/:slug for users.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const SITE = "https://eventquo.com";
+const SITE = "https://app.eventquo.com";
 const FALLBACK_IMG =
   "https://storage.googleapis.com/gpt-engineer-file-uploads/wg5IxPrPgdbNPHWoihkmwwLaFXi1/social-images/social-1773241723476-3119.webp";
 

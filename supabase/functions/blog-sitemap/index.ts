@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const SITE = "https://eventquo.com";
+const SITE = "https://app.eventquo.com";
 
 Deno.serve(async (req) => {
   try {

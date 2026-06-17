@@ -170,7 +170,7 @@ Deno.serve(async (req) => {
         .from("organizations").select("currency").eq("id", order.org_id).single();
       const orgCurrency = ((orgRow2 as any)?.currency || "CAD").toLowerCase();
 
-      const origin = req.headers.get("origin") || Deno.env.get("APP_URL") || "https://eventquo.com";
+      const origin = req.headers.get("origin") || Deno.env.get("APP_URL") || "https://app.eventquo.com";
 
       const session = await stripe.checkout.sessions.create({
         line_items: [{

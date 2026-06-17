@@ -106,7 +106,7 @@ Deno.serve(async (req) => {
           .single();
 
         const orgName = org?.name || "EventQuo";
-        const appUrl = Deno.env.get("APP_URL") || "https://eventquo.com";
+        const appUrl = Deno.env.get("APP_URL") || "https://app.eventquo.com";
         const alertUrl = url || "/admin";
 
         for (const profile of profiles) {

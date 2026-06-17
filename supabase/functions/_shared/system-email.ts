@@ -6,7 +6,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const SITE_URL = Deno.env.get("APP_URL") || "https://eventquo.com";
+const SITE_URL = Deno.env.get("APP_URL") || "https://app.eventquo.com";
 
 export interface SendSystemEmailParams {
   org_id: string | null | undefined;

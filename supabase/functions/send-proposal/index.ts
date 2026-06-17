@@ -39,7 +39,7 @@ serve(async (req) => {
 
     const { data: org } = await admin.from("organizations").select("name, brand_color").eq("id", p.org_id).single();
 
-    const appUrl = Deno.env.get("APP_URL") || "https://eventquo.com";
+    const appUrl = Deno.env.get("APP_URL") || "https://app.eventquo.com";
     const link = `${appUrl}/p/${p.public_token}`;
 
     // Send branded email via Resend
