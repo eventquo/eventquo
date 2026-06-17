@@ -1268,6 +1268,47 @@ const AdminConversations = () => {
     </div>
   );
 
+  const renderMobileTabBar = () => (
+    <div className="grid grid-cols-6 gap-1 px-2">
+      {channelTabs.map(tab => {
+        const Icon = tab.icon;
+        const count = counts[tab.key];
+        const isActive = activeChannel === tab.key;
+        const accent = tab.activeColor || "hsl(var(--primary))";
+        return (
+          <button
+            key={tab.key}
+            onClick={() => { setActiveChannel(tab.key); setSelectedConvo(null); setShowSmsCompose(false); }}
+            className="relative flex flex-col items-center justify-start gap-1 py-1.5 transition-colors"
+          >
+            <div
+              className={cn(
+                "relative flex items-center justify-center w-11 h-11 rounded-2xl transition-all",
+                isActive ? "text-white shadow-md scale-105" : "bg-muted/60 text-muted-foreground"
+              )}
+              style={isActive ? (tab.gradient ? { backgroundImage: tab.gradient } : { backgroundColor: accent }) : undefined}
+            >
+              <Icon className="w-[18px] h-[18px]" />
+              {count > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center bg-destructive text-destructive-foreground border-2 border-background">
+                  {count > 9 ? "9+" : count}
+                </span>
+              )}
+            </div>
+            <span
+              className={cn(
+                "text-[10px] font-medium leading-tight text-center truncate w-full",
+                isActive ? "text-foreground" : "text-muted-foreground"
+              )}
+            >
+              {tab.label}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
 
   const formatTime = (ts: string) => {
     if (!ts) return "";
