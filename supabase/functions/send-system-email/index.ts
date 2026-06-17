@@ -24,7 +24,7 @@ function sampleTokens(): Record<string, string> {
     form_name: "Client Intake Form",
     invite_role: "admin",
     message_preview: "Hi! Just checking in about the timeline...",
-    action_link: "https://eventquo.com/my-trips",
+    action_link: "https://app.eventquo.com/my-trips",
   };
 }
 

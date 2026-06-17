@@ -38,8 +38,8 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
 // Configuration
 const SITE_NAME = "eventquo"
 const SENDER_DOMAIN = "notify.eventquo.com"
-const ROOT_DOMAIN = "eventquo.com"
-const FROM_DOMAIN = "eventquo.com" // Domain shown in From address (may be root or sender subdomain)
+const ROOT_DOMAIN = "app.eventquo.com"
+const FROM_DOMAIN = "eventquo.com" // From address domain — keeps sender as @eventquo.com
 
 // Sample data for preview mode ONLY (not used in actual email sending).
 // URLs are baked in at scaffold time from the project's real data.
