@@ -146,13 +146,15 @@ export async function setEmailFolders(
   accountRowId: string,
   providerFolderIds: string[],
 ): Promise<void> {
-  if (!providerFolderIds || providerFolderIds.length === 0) return;
+  const ids = (providerFolderIds || []).map(String);
 
-  const { data: folders } = await supabaseAdmin
-    .from("email_folders")
-    .select("id, provider_folder_id, type")
-    .eq("account_id", accountRowId)
-    .in("provider_folder_id", providerFolderIds.map(String));
+  const { data: folders } = ids.length > 0
+    ? await supabaseAdmin
+        .from("email_folders")
+        .select("id, provider_folder_id, type")
+        .eq("account_id", accountRowId)
+        .in("provider_folder_id", ids)
+    : { data: [] as any[] };
 
   const rows = (folders || []).map((f: any) => ({ email_id: emailId, folder_id: f.id }));
 
@@ -162,14 +164,24 @@ export async function setEmailFolders(
     await supabaseAdmin.from("email_message_folders").insert(rows);
   }
 
-  // Derive convenience flags on emails row
+  // Derive convenience flags on emails row. CRITICAL: when the message has no
+  // INBOX membership (e.g. archived in Gmail, in All Mail / a custom label /
+  // Sent / Spam only), is_archived MUST be true so the EventQuo Inbox mirrors
+  // the user's actual Gmail inbox instead of acting like "All Mail".
   const types = new Set((folders || []).map((f: any) => f.type));
+  const inInbox = types.has("inbox");
+  const inTrash = types.has("trash");
+  const inDrafts = types.has("drafts");
+  const inSpam = types.has("spam");
+
   await supabaseAdmin
     .from("emails")
     .update({
-      is_trashed: types.has("trash"),
-      is_draft: types.has("drafts"),
-      is_archived: !types.has("inbox") && !types.has("trash") && !types.has("drafts") && !types.has("spam"),
+      is_trashed: inTrash,
+      is_draft: inDrafts,
+      // Archived = not currently in Inbox (and not in trash/drafts/spam, which
+      // have their own views). Mirrors Gmail semantics: no INBOX label = archived.
+      is_archived: !inInbox && !inTrash && !inDrafts && !inSpam,
     })
     .eq("id", emailId);
 }
