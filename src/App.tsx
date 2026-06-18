@@ -115,6 +115,9 @@ const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const EmailCallback = lazy(() => import("./pages/EmailCallback"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
 const AdminStripeIntegration = lazy(() => import("./pages/admin/AdminStripeIntegration"));
+const PresentationMode = lazy(() => import("./pages/officiant/PresentationMode"));
+const VowSubmissionPage = lazy(() => import("./pages/officiant/VowSubmissionPage"));
+const ScriptApprovalPage = lazy(() => import("./pages/officiant/ScriptApprovalPage"));
 const PublicBookingPage = lazy(() => import("./pages/PublicBookingPage"));
 const ManageAppointment = lazy(() => import("./pages/ManageAppointment"));
 
@@ -232,6 +235,9 @@ const App = () => (
                 <Route path="/admin/events/:tripId/floor-plan/:planId" element={<AdminFloorPlan />} />
                 <Route path="/admin/itinerary-designs/:designId" element={<AdminItineraryDesigner />} />
                 <Route path="/admin/budget-designs/:designId" element={<AdminItineraryDesigner />} />
+                <Route path="/officiant/script/:tripId" element={<PresentationMode />} />
+                <Route path="/vows/:token" element={<VowSubmissionPage />} />
+                <Route path="/script-approval/:token" element={<ScriptApprovalPage />} />
                 <Route path="/portal/events/:tripId/floor-plan/:planId" element={<ClientFloorPlan />} />
                 <Route path="/admin/staff/preview" element={<AdminStaffPreview />} />
                 <Route path="/admin/flows/:flowId" element={<AdminFlowDetail />} />
