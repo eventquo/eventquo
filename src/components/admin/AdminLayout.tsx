@@ -483,8 +483,6 @@ const AdminLayout = () => {
             </Tooltip>
           </div>
 
-          {/* Brand strip */}
-          <BrandStrip collapsed={collapsed} />
 
           {/* User menu */}
           <div className={cn(
