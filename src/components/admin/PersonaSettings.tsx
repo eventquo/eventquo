@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { AnimatePresence } from "framer-motion";
 import { useOrgPersona, PersonaPreset } from "@/hooks/useOrgPersona";
 import { useOrgModules, ALL_MODULE_KEYS, MODULE_META, type ModuleKey } from "@/hooks/useOrgModules";
-import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import PersonaSwitchOverlay from "@/components/admin/PersonaSwitchOverlay";
 import PersonaSwitchOverlay from "@/components/admin/PersonaSwitchOverlay";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import BrandIdentitiesSection from "@/components/admin/BrandIdentitiesSection";
