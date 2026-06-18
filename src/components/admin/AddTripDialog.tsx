@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useOrgId } from "@/hooks/useOrgId";
 import { useProjectCap } from "@/hooks/usePlanLimits";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
+import { useBrandLabels } from "@/hooks/useEventBrand";
 
 interface Client {
   id: string;
