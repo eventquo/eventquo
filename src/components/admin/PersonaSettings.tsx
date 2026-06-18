@@ -4,7 +4,7 @@ import { useOrgPersona, PersonaPreset } from "@/hooks/useOrgPersona";
 import { useOrgModules, ALL_MODULE_KEYS, MODULE_META, type ModuleKey } from "@/hooks/useOrgModules";
 import PersonaSwitchOverlay from "@/components/admin/PersonaSwitchOverlay";
 import UpgradeGate from "@/components/admin/UpgradeGate";
-import UpgradeGate from "@/components/admin/UpgradeGate";
+import BrandIdentitiesSection from "@/components/admin/BrandIdentitiesSection";
 import BrandIdentitiesSection from "@/components/admin/BrandIdentitiesSection";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
