@@ -190,21 +190,20 @@ const SwipeableEmailRow = ({
           onTouchMove={isMobile ? handleTouchMove : undefined}
           onTouchEnd={isMobile ? handleTouchEnd : undefined}
         >
-          {/* Selection circle */}
-          {(isSelectMode || !isMobile) && (
+          {/* Selection circle — mobile select mode only (desktop uses the avatar itself) */}
+          {isMobile && isSelectMode && (
             <div
               className="flex items-center justify-center pl-3 shrink-0"
               onClick={(e) => { e.stopPropagation(); onSelect(); }}
             >
               <div
-                className={`flex items-center justify-center rounded-full border-2 transition-all cursor-pointer
-                  ${isMobile ? "w-7 h-7" : "w-[18px] h-[18px]"}
+                className={`flex items-center justify-center rounded-full border-2 transition-all cursor-pointer w-7 h-7
                   ${isSelected
                     ? "bg-primary border-primary text-primary-foreground"
                     : "border-muted-foreground/40 hover:border-primary"
                   }`}
               >
-                {isSelected && <Check className={isMobile ? "w-4 h-4" : "w-2.5 h-2.5"} />}
+                {isSelected && <Check className="w-4 h-4" />}
               </div>
             </div>
           )}
@@ -216,7 +215,7 @@ const SwipeableEmailRow = ({
             }}
             className="w-full text-left px-3 py-2.5 sm:py-2 min-w-0 flex items-center gap-3"
           >
-            {/* Avatar circle (Gmail-style) */}
+            {/* Avatar circle (Gmail-style) — doubles as checkbox on desktop */}
             {!isMobile && (() => {
               const from = isOutbound ? email.recipient : email.sender;
               const cleanName = from.replace(/<.*>/, "").trim() || from;
@@ -227,14 +226,20 @@ const SwipeableEmailRow = ({
               const bg = palette[hash % palette.length];
               return (
                 <div
-                  className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold cursor-pointer"
-                  style={{ backgroundColor: bg }}
+                  role="checkbox"
+                  aria-checked={isSelected}
+                  title={isSelected ? "Deselect" : "Select"}
+                  className={`group/avatar shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold cursor-pointer transition-all ${isSelected ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : "hover:ring-2 hover:ring-primary/50 hover:ring-offset-2 hover:ring-offset-background"}`}
+                  style={{ backgroundColor: isSelected ? "hsl(var(--primary))" : bg }}
                   onClick={(e) => { e.stopPropagation(); onSelect(); }}
                 >
                   {isSelected ? (
                     <Check className="w-4 h-4" />
                   ) : (
-                    initial
+                    <>
+                      <span className="group-hover/avatar:hidden">{initial}</span>
+                      <Check className="w-4 h-4 hidden group-hover/avatar:block" />
+                    </>
                   )}
                 </div>
               );
