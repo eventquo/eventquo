@@ -10,7 +10,6 @@ import { useOrgId } from "@/hooks/useOrgId";
 import { useProjectCap } from "@/hooks/usePlanLimits";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
 import { useBrandLabels } from "@/hooks/useEventBrand";
-import { getContrastColor } from "@/lib/utils";
 
 interface Client {
   id: string;
@@ -286,8 +285,8 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
                 <label className="text-xs font-sans text-muted-foreground mb-1 block">Brand</label>
                 <Select value={selectedBrandId} onValueChange={(v) => setForm({ ...form, brand_preset_id: v })}>
                   <SelectTrigger
-                    className="w-full border-0"
-                    style={{ backgroundColor: selectedBrandColor, color: getContrastColor(selectedBrandColor) }}
+                    className="w-full border-2"
+                    style={{ borderColor: selectedBrandColor }}
                   >
                     <SelectValue placeholder="Select brand">{selectedBrandLabel}</SelectValue>
                   </SelectTrigger>
