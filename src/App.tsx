@@ -9,6 +9,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "@/hooks/useAuth";
 import { REDIRECTS } from "@/lib/routes";
 import Redirect from "@/components/Redirect";
+import ExternalRedirect from "@/components/ExternalRedirect";
 import AppHostGuard from "@/components/AppHostGuard";
 import FullPageLoader from "@/components/FullPageLoader";
 import AppLanding from "./pages/AppLanding";
