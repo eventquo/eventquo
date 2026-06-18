@@ -151,7 +151,12 @@ const SwipeableEmailRow = ({
 
   const isOutbound = email.direction === "outbound";
   const timestamp = email.sent_at || email.received_at || email.created_at;
-  const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+  const stripHtml = (html: string) => {
+    if (!html) return "";
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("style, script").forEach((el) => el.remove());
+    return doc.body.textContent?.replace(/\s+/g, " ").trim() || "";
+  };
 
   return (
     <>
