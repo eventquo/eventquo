@@ -247,7 +247,7 @@ const SwipeableEmailRow = ({
                   {isOutbound && (
                     <Send className="w-3 h-3 text-muted-foreground shrink-0" />
                   )}
-                  <span className={`text-sm truncate min-w-0 ${isUnread ? "font-bold text-foreground" : "font-bold text-foreground/90"}`}>
+                  <span className={`text-sm truncate min-w-0 ${isUnread ? "font-bold text-foreground" : "font-medium text-foreground/90"}`}>
                     {(isOutbound ? email.recipient : email.sender).replace(/<.*>/, "").trim() || (isOutbound ? email.recipient : email.sender)}
                   </span>
                 </div>
