@@ -121,6 +121,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
       }
     }
 
+    const chosenBrand = form.brand_preset_id || brands[0]?.id || null;
     const { data: trip, error } = await supabase.from("trips").insert({
       client_id: primaryClientId,
       name: form.name.trim(),
@@ -129,6 +130,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
       end_date: isMultiDay ? (form.end_date || null) : (eventDate),
       package_type: form.package_type || null,
       event_type_id: form.event_type_id || null,
+      brand_preset_id: chosenBrand,
       status: "inquiry" as any,
     } as any).select("id").single();
 
