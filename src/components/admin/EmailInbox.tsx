@@ -1329,7 +1329,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                     );
                   })()}
                   <div
-                    className="prose prose-sm max-w-none text-foreground"
+                    className="prose prose-sm max-w-none text-foreground break-words"
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedEmail.body) }}
                   />
                   {/* Reply / Forward Composer */}
