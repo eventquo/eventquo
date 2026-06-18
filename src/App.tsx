@@ -315,29 +315,9 @@ const App = () => (
                 </Route>
 
 
-                {/* Super Admin Platform */}
-                <Route path="/super-admin" element={<SuperAdminLayout />}>
-                  <Route index element={<SuperAdminOverview />} />
-                  <Route path="subscriptions" element={<SuperAdminSubscriptions />} />
-                  <Route path="subscriptions/:orgId" element={<SuperAdminPlannerDetail />} />
-                  <Route path="support" element={<SuperAdminSupport />} />
-                  <Route path="memos" element={<SuperAdminMemos />} />
-                  <Route path="beta-testers" element={<SuperAdminBetaTesters />} />
-                  <Route path="bugs" element={<SuperAdminBugReports />} />
-                  <Route path="team" element={<SuperAdminTeam />} />
-                  <Route path="form-attempts" element={<SuperAdminFormAttempts />} />
-                  <Route path="learning" element={<SuperAdminLearning />} />
-                  <Route path="users" element={<SuperAdminUsers />} />
-                  <Route path="help-center" element={<SuperAdminHelpCenter />} />
-                  <Route path="settings" element={<SuperAdminSiteSettings />} />
-                  <Route path="referrals" element={<SuperAdminReferrals />} />
-                  <Route path="referral-settings" element={<SuperAdminReferralSettings />} />
-                  <Route path="partners" element={<SuperAdminPartners />} />
-                  <Route path="partners/:id" element={<SuperAdminPartnerDetail />} />
-                  <Route path="blog" element={<SuperAdminBlog />} />
-                  <Route path="tickets" element={<SuperAdminTickets />} />
-                  <Route path="tickets/settings" element={<SuperAdminTicketSettings />} />
-                </Route>
+                {/* Super Admin Platform → moved to super.eventquo.com */}
+                <Route path="/super-admin" element={<ExternalRedirect toOrigin="https://super.eventquo.com" preservePath />} />
+
 
                 {/* Referrer portal */}
                 <Route path="/referrer" element={<ReferrerLayout />}>
