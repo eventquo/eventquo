@@ -4,7 +4,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
-import { formatPhone } from "@/lib/utils";
+import { formatPhone, getContrastColor } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -714,6 +714,11 @@ const AdminTripDetail = () => {
   const isEventTabEnabled = eventBrandResolver.isEventTabEnabled;
   // Effective preset name: per-event brand if set, else org-wide primary
   const effectivePresetName = eventBrandResolver.brandPreset?.name || personaConfig.presetName;
+  const selectedBrandId = (trip as any)?.brand_preset_id || brands[0]?.id;
+  const selectedBrand = brands.find((b) => b.id === selectedBrandId) || brands[0];
+  const selectedBrandColor = selectedBrand?.color || brands[0]?.color;
+  const selectedBrandLabel = brandLabels[selectedBrandId] || selectedBrand?.name || "Brand";
+
   const [showSignoff, setShowSignoff] = useState(false);
 
   // Combined visibility: user preferences + persona hidden cards
@@ -731,26 +736,22 @@ const AdminTripDetail = () => {
       >
         {brands.length > 1 && (
           <Select
-            value={(trip as any)?.brand_preset_id || brands[0]?.id}
+            value={selectedBrandId}
             onValueChange={async (v) => {
               await supabase.from("trips").update({ brand_preset_id: v } as any).eq("id", trip.id);
               setTrip({ ...(trip as any), brand_preset_id: v } as any);
             }}
           >
-            <SelectTrigger className="h-8 w-auto gap-1.5 text-xs">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: eventBrandResolver.brandPreset?.color || brands[0]?.color }}
-              />
-              <SelectValue placeholder="Brand" />
+            <SelectTrigger
+              className="h-8 w-auto border-0 text-xs"
+              style={{ backgroundColor: selectedBrandColor, color: getContrastColor(selectedBrandColor) }}
+            >
+              <SelectValue placeholder="Brand">{selectedBrandLabel}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {brands.map((b) => (
                 <SelectItem key={b.id} value={b.id}>
-                  <span className="inline-flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: b.color }} />
-                    {brandLabels[b.id] || b.name}
-                  </span>
+                  {brandLabels[b.id] || b.name}
                 </SelectItem>
               ))}
             </SelectContent>

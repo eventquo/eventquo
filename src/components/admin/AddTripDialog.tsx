@@ -10,6 +10,7 @@ import { useOrgId } from "@/hooks/useOrgId";
 import { useProjectCap } from "@/hooks/usePlanLimits";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
 import { useBrandLabels } from "@/hooks/useEventBrand";
+import { getContrastColor } from "@/lib/utils";
 
 interface Client {
   id: string;
@@ -38,7 +39,13 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
   const { isAtCap, activeCount, cap } = useProjectCap();
   const { brands } = useOrgPersona();
   const brandLabels = useBrandLabels();
+
   const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "", brand_preset_id: "" });
+  const selectedBrandId = form.brand_preset_id || brands[0]?.id;
+  const selectedBrand = brands.find((b) => b.id === selectedBrandId) || brands[0];
+  const selectedBrandColor = selectedBrand?.color || brands[0]?.color;
+  const selectedBrandLabel = brandLabels[selectedBrandId] || selectedBrand?.name || "Brand";
+
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [saving, setSaving] = useState(false);
   const [clients, setClients] = useState<Client[]>([]);
@@ -277,15 +284,17 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
             {brands.length > 1 && (
               <div>
                 <label className="text-xs font-sans text-muted-foreground mb-1 block">Brand</label>
-                <Select value={form.brand_preset_id || brands[0]?.id} onValueChange={(v) => setForm({ ...form, brand_preset_id: v })}>
-                  <SelectTrigger><SelectValue placeholder="Select brand" /></SelectTrigger>
+                <Select value={selectedBrandId} onValueChange={(v) => setForm({ ...form, brand_preset_id: v })}>
+                  <SelectTrigger
+                    className="w-full border-0"
+                    style={{ backgroundColor: selectedBrandColor, color: getContrastColor(selectedBrandColor) }}
+                  >
+                    <SelectValue placeholder="Select brand">{selectedBrandLabel}</SelectValue>
+                  </SelectTrigger>
                   <SelectContent>
                     {brands.map((b) => (
                       <SelectItem key={b.id} value={b.id}>
-                        <span className="inline-flex items-center gap-2">
-                          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: b.color }} />
-                          {brandLabels[b.id] || b.name}
-                        </span>
+                        {brandLabels[b.id] || b.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
