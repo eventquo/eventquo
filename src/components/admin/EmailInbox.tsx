@@ -677,7 +677,12 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
     };
   }, [fetchEmails, fetchTags, scheduleRefetch]);
 
-  const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+  const stripHtml = (html: string) => {
+    if (!html) return "";
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("style, script").forEach((el) => el.remove());
+    return doc.body.textContent?.replace(/\s+/g, " ").trim() || "";
+  };
 
   const q = search.toLowerCase().trim();
 
