@@ -6,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Camera, CalendarHeart, Music, Building2, Sparkles, Film, Plus, Lock, X } from "lucide-react";
+import { Camera, CalendarHeart, Music, Building2, Sparkles, Film, BookHeart, Plus, Lock, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,7 @@ const PRESET_ICONS: Record<string, React.ElementType> = {
   "music": Music,
   "building-2": Building2,
   "film": Film,
+  "book-heart": BookHeart,
 };
 
 const TIER_LEVEL: Record<string, number> = {

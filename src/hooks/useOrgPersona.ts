@@ -52,6 +52,13 @@ export const ALL_EVENT_TABS = [
   { key: "music", label: "Music" },
   { key: "emcee", label: "Emcee Script" },
   { key: "cues", label: "Performance Cues" },
+  { key: "discovery", label: "Discovery" },
+  { key: "script", label: "Ceremony Script" },
+  { key: "vow_vault", label: "Vow Vault" },
+  { key: "license", label: "License" },
+  { key: "cue_sheet", label: "Cue Sheet" },
+  { key: "rehearsal", label: "Rehearsal" },
+  { key: "script_approval", label: "Script Sign-Off" },
 ] as const;
 
 // All possible sidebar items
