@@ -35,6 +35,7 @@ import EventSignoffModal from "@/components/admin/EventSignoffModal";
 import SneakPeekSection from "@/components/admin/SneakPeekSection";
 import SessionsSection from "@/components/admin/SessionsSection";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
+import { useEventTabResolver } from "@/hooks/useEventBrand";
 import CoverPhotoHeader from "@/components/admin/CoverPhotoHeader";
 import DjTechnicalRider from "@/components/admin/dj/DjTechnicalRider";
 import DjMusicCuration from "@/components/admin/dj/DjMusicCuration";
@@ -707,11 +708,16 @@ const AdminTripDetail = () => {
       setHasStorageConnection(!!(gd || db));
     })();
   }, [orgId]);
-  const { isEventTabEnabled, isCardHidden: isPersonaCardHidden, config: personaConfig } = useOrgPersona();
+  const { isCardHidden: isPersonaCardHidden, config: personaConfig, brands } = useOrgPersona();
+  const eventBrandResolver = useEventTabResolver((trip as any)?.brand_preset_id || null);
+  const isEventTabEnabled = eventBrandResolver.isEventTabEnabled;
+  // Effective preset name: per-event brand if set, else org-wide primary
+  const effectivePresetName = eventBrandResolver.brandPreset?.name || personaConfig.presetName;
   const [showSignoff, setShowSignoff] = useState(false);
 
   // Combined visibility: user preferences + persona hidden cards
   const isCardVisible = (key: string) => isVisible(key) && !isPersonaCardHidden(key);
+
 
   if (!trip) return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
 
@@ -722,6 +728,33 @@ const AdminTripDetail = () => {
         backTo="/admin/events"
         backLabel="Events"
       >
+        {brands.length > 1 && (
+          <Select
+            value={(trip as any)?.brand_preset_id || brands[0]?.id}
+            onValueChange={async (v) => {
+              await supabase.from("trips").update({ brand_preset_id: v } as any).eq("id", trip.id);
+              setTrip({ ...(trip as any), brand_preset_id: v } as any);
+            }}
+          >
+            <SelectTrigger className="h-8 w-auto gap-1.5 text-xs">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: eventBrandResolver.brandPreset?.color || brands[0]?.color }}
+              />
+              <SelectValue placeholder="Brand" />
+            </SelectTrigger>
+            <SelectContent>
+              {brands.map((b) => (
+                <SelectItem key={b.id} value={b.id}>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: b.color }} />
+                    {b.name}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         <Button variant="outline" size="sm" onClick={() => {
           const clientId = trip?.client_id;
           navigate(`/portal?preview=true${clientId ? `&clientId=${clientId}` : ""}`);
@@ -744,11 +777,11 @@ const AdminTripDetail = () => {
             const bc = trip.status === "booked" || trip.status === "complete";
             const allTabs = [
               ...(isEventTabEnabled("details") ? [{ key: "details" as const, label: "Event Details", icon: Calendar }] : []),
-              ...(bc && isCardVisible("event_budget") && personaConfig.presetName !== "PhotoQuo" ? [{ key: "budget" as const, label: "Budget", icon: DollarSign }] : []),
+              ...(bc && isCardVisible("event_budget") && effectivePresetName !== "PhotoQuo" ? [{ key: "budget" as const, label: "Budget", icon: DollarSign }] : []),
               ...(bc && orgAddons.event_todos && isEventTabEnabled("todos") ? [{ key: "todos" as const, label: "To-Dos", icon: CheckSquare }] : []),
               ...(isEventTabEnabled("guests") ? [{ key: "guests" as const, label: "Guest List", icon: Users }] : []),
               ...(bc && orgAddons.event_seating && isEventTabEnabled("floorplans") ? [{ key: "floorplans" as const, label: "Floor Plans", icon: LayoutGrid }] : []),
-              ...(bc && isEventTabEnabled("itinerary") ? [{ key: "itinerary" as const, label: personaConfig.presetName === "BoothQuo" ? "Schedule" : "Day Planner", icon: Clock }] : []),
+              ...(bc && isEventTabEnabled("itinerary") ? [{ key: "itinerary" as const, label: effectivePresetName === "BoothQuo" ? "Schedule" : "Day Planner", icon: Clock }] : []),
               ...(bc && orgAddons.design_review && isEventTabEnabled("approvals") ? [{ key: "approvals" as const, label: "Client Approvals", icon: ThumbsUp }] : []),
               ...(bc && isEventTabEnabled("shot_list") ? [{ key: "shot_list" as const, label: "Shot List", icon: Camera }] : []),
               ...(bc && isEventTabEnabled("gallery") ? [{ key: "gallery" as const, label: "Gallery", icon: Images }] : []),
@@ -763,17 +796,17 @@ const AdminTripDetail = () => {
             const photographerOrder = ["details", "sessions", "itinerary", "shot_list", "sneak_peek", "approvals", "gallery"];
             const boothOrder = ["details", "itinerary", "approvals", "gallery"];
             const djOrder = ["details", "itinerary", "tech_rider", "music", "emcee", "cues"];
-            const sorted = personaConfig.presetName === "PhotoQuo"
+            const sorted = effectivePresetName === "PhotoQuo"
               ? [...allTabs].sort((a, b) => {
                   const ai = photographerOrder.indexOf(a.key); const bi = photographerOrder.indexOf(b.key);
                   return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
                 })
-              : personaConfig.presetName === "BoothQuo"
+              : effectivePresetName === "BoothQuo"
               ? [...allTabs].filter(t => boothOrder.includes(t.key)).sort((a, b) => {
                   const ai = boothOrder.indexOf(a.key); const bi = boothOrder.indexOf(b.key);
                   return ai - bi;
                 })
-              : personaConfig.presetName === "VibeQuo"
+              : effectivePresetName === "VibeQuo"
               ? [...allTabs].filter(t => djOrder.includes(t.key)).sort((a, b) => {
                   const ai = djOrder.indexOf(a.key); const bi = djOrder.indexOf(b.key);
                   return ai - bi;
@@ -1055,7 +1088,7 @@ const AdminTripDetail = () => {
           </div>
 
           {/* Set Budget - PlannerQuo only */}
-          {personaConfig.presetName === "PlannerQuo" && (
+          {effectivePresetName === "PlannerQuo" && (
             <div className="flex items-start gap-4">
               <div className="p-2.5 bg-primary/10 rounded-lg"><DollarSign className="w-5 h-5 text-primary" /></div>
               <div className="flex-1 min-w-0">
@@ -1558,7 +1591,7 @@ const AdminTripDetail = () => {
               </div>
             )}
             <Textarea placeholder="Notes" value={tripForm.notes} onChange={(e) => setTripForm({ ...tripForm, notes: e.target.value })} rows={3} />
-            {personaConfig.presetName === "PlannerQuo" && (
+            {effectivePresetName === "PlannerQuo" && (
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">Budget (CAD) — for reference only</label>
                 <Input type="number" step="0.01" placeholder="e.g. 5000" value={tripForm.budget} onChange={(e) => setTripForm({ ...tripForm, budget: e.target.value })} />

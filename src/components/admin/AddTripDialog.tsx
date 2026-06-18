@@ -8,6 +8,7 @@ import { Loader2, X, Search, UserPlus, Lock } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useOrgId } from "@/hooks/useOrgId";
 import { useProjectCap } from "@/hooks/usePlanLimits";
+import { useOrgPersona } from "@/hooks/useOrgPersona";
 
 interface Client {
   id: string;
@@ -34,7 +35,8 @@ interface Props {
 const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName, proposalId, onCreated }: Props) => {
   const { orgId } = useOrgId();
   const { isAtCap, activeCount, cap } = useProjectCap();
-  const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "" });
+  const { brands } = useOrgPersona();
+  const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "", brand_preset_id: "" });
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [saving, setSaving] = useState(false);
   const [clients, setClients] = useState<Client[]>([]);
@@ -84,7 +86,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
   }, [open, initialDate, initialName]);
 
   const resetForm = () => {
-    setForm({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "" });
+    setForm({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "", brand_preset_id: "" });
     setIsMultiDay(false);
     setSelectedClients([]);
     setClientSearch("");
@@ -119,6 +121,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
       }
     }
 
+    const chosenBrand = form.brand_preset_id || brands[0]?.id || null;
     const { data: trip, error } = await supabase.from("trips").insert({
       client_id: primaryClientId,
       name: form.name.trim(),
@@ -127,6 +130,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
       end_date: isMultiDay ? (form.end_date || null) : (eventDate),
       package_type: form.package_type || null,
       event_type_id: form.event_type_id || null,
+      brand_preset_id: chosenBrand,
       status: "inquiry" as any,
     } as any).select("id").single();
 
@@ -267,6 +271,26 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
                 )}
               </div>
             </div>
+
+            {brands.length > 1 && (
+              <div>
+                <label className="text-xs font-sans text-muted-foreground mb-1 block">Brand</label>
+                <Select value={form.brand_preset_id || brands[0]?.id} onValueChange={(v) => setForm({ ...form, brand_preset_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select brand" /></SelectTrigger>
+                  <SelectContent>
+                    {brands.map((b) => (
+                      <SelectItem key={b.id} value={b.id}>
+                        <span className="inline-flex items-center gap-2">
+                          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: b.color }} />
+                          {b.name}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-[11px] text-muted-foreground mt-1">Determines which event tabs and client-facing branding apply.</p>
+              </div>
+            )}
 
             {eventTypes.length > 0 && (
               <div>
