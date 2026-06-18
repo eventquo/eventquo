@@ -9,14 +9,11 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { Search, ExternalLink, FileText, Globe, Trash2 } from "lucide-react";
-import { ROUTES } from "@/lib/routes";
-
 interface PostRow { id: string; slug: string; title: string; category: string | null }
 
 export interface BlogLinkResult {
   href: string;
   newTab: boolean;
-  /** Optional text to insert when no selection exists */
   insertText?: string;
 }
 
@@ -31,24 +28,7 @@ interface Props {
 }
 
 const SITE_PAGES: { label: string; path: string; group?: string }[] = [
-  { label: "Home", path: "/" },
-  { label: "Pricing", path: ROUTES.pricing },
-  { label: "Features", path: ROUTES.features },
-  { label: "About", path: ROUTES.about },
-  { label: "Contact", path: ROUTES.contact },
-  { label: "Book a demo", path: ROUTES.demo },
-  { label: "Help center", path: ROUTES.help },
-  { label: "Blog", path: ROUTES.blog },
-  { label: "Quo Modes", path: ROUTES.modes },
-  { label: "Feature — Contacts", path: ROUTES.featureContacts, group: "Features" },
-  { label: "Feature — Vendors", path: ROUTES.featureVendors, group: "Features" },
-  { label: "Feature — Events", path: ROUTES.featureEvents, group: "Features" },
-  { label: "Feature — Task Flows", path: ROUTES.featureTaskFlows, group: "Features" },
-  { label: "Feature — Guest & Seating", path: ROUTES.featureGuestSeating, group: "Features" },
-  { label: "Feature — Email Marketing", path: ROUTES.featureEmailMarketing, group: "Features" },
-  { label: "Feature — Accounting", path: ROUTES.featureAccounting, group: "Features" },
-  { label: "Feature — Mobile App", path: ROUTES.featureMobileApp, group: "Features" },
-  { label: "Feature — AI Tools", path: ROUTES.featureAi, group: "Features" },
+  { label: "Marketing site", path: "https://eventquo.com" },
 ];
 
 const detectInitialTab = (url: string): "external" | "post" | "page" => {
