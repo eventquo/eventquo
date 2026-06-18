@@ -2,6 +2,7 @@ import { ComponentType, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, type LucideProps } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Separator } from "@/components/ui/separator";
 
 interface AdminPageHeaderProps {
   title?: string;
