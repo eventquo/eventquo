@@ -708,7 +708,7 @@ const AdminTripDetail = () => {
       setHasStorageConnection(!!(gd || db));
     })();
   }, [orgId]);
-  const { isCardHidden: isPersonaCardHidden, config: personaConfig } = useOrgPersona();
+  const { isCardHidden: isPersonaCardHidden, config: personaConfig, brands } = useOrgPersona();
   const eventBrandResolver = useEventTabResolver((trip as any)?.brand_preset_id || null);
   const isEventTabEnabled = eventBrandResolver.isEventTabEnabled;
   // Effective preset name: per-event brand if set, else org-wide primary
