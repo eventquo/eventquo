@@ -10,6 +10,7 @@ import { useOrgId } from "@/hooks/useOrgId";
 import { useProjectCap } from "@/hooks/usePlanLimits";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
 import { useBrandLabels } from "@/hooks/useEventBrand";
+import { getContrastColor } from "@/lib/utils";
 
 interface Client {
   id: string;
