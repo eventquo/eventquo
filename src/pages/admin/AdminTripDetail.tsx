@@ -757,16 +757,15 @@ const AdminTripDetail = () => {
             </SelectContent>
           </Select>
         )}
-        <Button variant="outline" size="sm" onClick={() => {
-          const clientId = trip?.client_id;
-          navigate(`/portal?preview=true${clientId ? `&clientId=${clientId}` : ""}`);
-        }} className="gap-1.5 hidden sm:inline-flex">
-          <Eye className="w-4 h-4" /> Preview as Client
-        </Button>
-        <Button variant="outline" size="icon" onClick={() => {
-          const clientId = trip?.client_id;
-          navigate(`/portal?preview=true${clientId ? `&clientId=${clientId}` : ""}`);
-        }} className="sm:hidden h-8 w-8">
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Preview as Client"
+          onClick={() => {
+            const clientId = trip?.client_id;
+            navigate(`/portal?preview=true${clientId ? `&clientId=${clientId}` : ""}`);
+          }}
+        >
           <Eye className="w-4 h-4" />
         </Button>
         <CardVisibilityToggle cards={EVENT_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
