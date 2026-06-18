@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
+import { useAuth } from "@/hooks/useAuth";
 import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown, ChevronRight, Check, ArrowUp, ArrowDown, Loader2, icons as lucideIcons } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
