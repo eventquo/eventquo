@@ -2,7 +2,6 @@ import { useState, useCallback } from "react";
 import { AnimatePresence } from "framer-motion";
 import { useOrgPersona, PersonaPreset } from "@/hooks/useOrgPersona";
 import { useOrgModules, ALL_MODULE_KEYS, MODULE_META, type ModuleKey } from "@/hooks/useOrgModules";
-import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import PersonaSwitchOverlay from "@/components/admin/PersonaSwitchOverlay";
 import UpgradeGate from "@/components/admin/UpgradeGate";
 import BrandIdentitiesSection from "@/components/admin/BrandIdentitiesSection";
@@ -100,11 +99,8 @@ const PersonaSettings = () => {
 
   if (loading) {
     return (
-      <div>
-        <AdminPageHeader title="Business QuoModes" subtitle="Choose how EventQuo is configured for your business type." />
-        <div className="grid grid-cols-2 gap-4">
-          {[1, 2, 3, 4].map(i => <div key={i} className="h-40 rounded-xl bg-muted animate-pulse" />)}
-        </div>
+      <div className="grid grid-cols-2 gap-4">
+        {[1, 2, 3, 4].map(i => <div key={i} className="h-40 rounded-xl bg-muted animate-pulse" />)}
       </div>
     );
   }
@@ -122,8 +118,6 @@ const PersonaSettings = () => {
         )}
       </AnimatePresence>
     <div>
-      <AdminPageHeader title="Business QuoModes" subtitle="Select a mode that matches your business — this reconfigures modules, sidebar, and event tabs." />
-
       {/* Preset Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mb-6">
         {presets.filter(p => p.is_system && !p.is_hidden).map((preset) => {
