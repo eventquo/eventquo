@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, CalendarDays, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp, TrendingUp, Clock, Camera, Images, CheckCircle2, Send, Mic, Music, Radio, FolderOpen } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, CalendarDays, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp, TrendingUp, Clock, Camera, Images, CheckCircle2, Send, Mic, Music, Radio, FolderOpen, Sparkles as SparklesIcon, Lock as LockIcon, Stamp, ListOrdered } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
@@ -43,6 +43,13 @@ import DjEmceeScript from "@/components/admin/dj/DjEmceeScript";
 import DjPerformanceCues from "@/components/admin/dj/DjPerformanceCues";
 import EventFilesStorage from "@/components/admin/EventFilesStorage";
 import VendorUnifiedTimeline from "@/components/admin/VendorUnifiedTimeline";
+import OfficiantDiscoverySection from "@/components/admin/officiant/OfficiantDiscoverySection";
+import CeremonyScriptSection from "@/components/admin/officiant/CeremonyScriptSection";
+import VowVaultSection from "@/components/admin/officiant/VowVaultSection";
+import MarriageLicenseSection from "@/components/admin/officiant/MarriageLicenseSection";
+import CeremonyCueSheetSection from "@/components/admin/officiant/CeremonyCueSheetSection";
+import RehearsalBlockingSection from "@/components/admin/officiant/RehearsalBlockingSection";
+import ScriptApprovalSection from "@/components/admin/officiant/ScriptApprovalSection";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
@@ -694,7 +701,7 @@ const AdminTripDetail = () => {
   };
 
 
-  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek" | "sessions" | "tech_rider" | "music" | "emcee" | "cues" | "cloud_files" | "budget">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek" | "sessions" | "tech_rider" | "music" | "emcee" | "cues" | "cloud_files" | "budget" | "discovery" | "script" | "vow_vault" | "license" | "cue_sheet" | "rehearsal" | "script_approval">("details");
   const [hasStorageConnection, setHasStorageConnection] = useState(false);
 
   // Check if any storage integration is connected
