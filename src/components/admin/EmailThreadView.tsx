@@ -139,7 +139,7 @@ const EmailThreadView = ({ clientId, tripId, contactEmail, embedded }: EmailThre
 
         {/* Email body */}
         <div
-          className="prose prose-sm max-w-none dark:prose-invert"
+          className="prose prose-sm max-w-none dark:prose-invert break-words"
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(latest.body) || "<em>No content</em>" }}
         />
 
@@ -292,7 +292,7 @@ const EmailRow = ({ email }: { email: Email }) => {
               {isOutbound && <TrackingIndicators email={email} />}
             </div>
             <div
-              className="prose prose-sm max-w-none dark:prose-invert"
+              className="prose prose-sm max-w-none dark:prose-invert break-words"
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(email.body) || "<em>No content</em>" }}
             />
           </div>

@@ -1174,7 +1174,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
 
         {/* Email Detail */}
         {showDetail && (
-          <div className={`flex-1 flex flex-col ${isMobile ? "bg-card" : "bg-card border-l border-t border-border ml-px overflow-hidden"}`}>
+          <div className={`flex-1 min-w-0 flex flex-col ${isMobile ? "bg-card" : "bg-card border-l border-t border-border ml-px overflow-hidden"}`}>
 
             {selectedEmail ? (
               <>
@@ -1188,7 +1188,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                     <p className="text-sm font-semibold text-foreground truncate">
                       {selectedEmail.subject || "(no subject)"}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground break-words">
                       {selectedEmail.direction === "outbound"
                         ? `To: ${selectedEmail.recipient}`
                         : `From: ${selectedEmail.sender}`}
@@ -1272,14 +1272,14 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                   </div>
                 </div>
                 <div className="flex-1 overflow-y-auto p-4">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4 flex-wrap">
                     <span>{selectedEmail.direction === "outbound" ? "Sent" : "Received"}</span>
                     <span>•</span>
                     <span>{new Date(selectedEmail.sent_at || selectedEmail.received_at || selectedEmail.created_at).toLocaleString()}</span>
                     {selectedEmail.client_id && clients.has(selectedEmail.client_id) ? (
                       <>
                         <span>•</span>
-                        <Link to={`/admin/clients/${selectedEmail.client_id}`} className="text-primary hover:underline">
+                        <Link to={`/admin/clients/${selectedEmail.client_id}`} className="text-primary hover:underline truncate min-w-0">
                           {clients.get(selectedEmail.client_id)!.first_name} {clients.get(selectedEmail.client_id)!.last_name}
                         </Link>
                       </>
@@ -1329,7 +1329,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                     );
                   })()}
                   <div
-                    className="prose prose-sm max-w-none text-foreground"
+                    className="prose prose-sm max-w-none text-foreground break-words"
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedEmail.body) }}
                   />
                   {/* Reply / Forward Composer */}
