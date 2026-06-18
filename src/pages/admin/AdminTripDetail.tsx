@@ -743,8 +743,8 @@ const AdminTripDetail = () => {
             }}
           >
             <SelectTrigger
-              className="h-8 w-auto border-0 text-xs"
-              style={{ backgroundColor: selectedBrandColor, color: getContrastColor(selectedBrandColor) }}
+              className="h-8 w-auto border-2 text-xs"
+              style={{ borderColor: selectedBrandColor }}
             >
               <SelectValue placeholder="Brand">{selectedBrandLabel}</SelectValue>
             </SelectTrigger>
