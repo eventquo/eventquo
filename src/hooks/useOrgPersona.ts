@@ -23,6 +23,7 @@ export interface OrgPersona {
   custom_event_tabs: string[];
   custom_sidebar: string[];
   custom_hidden_cards: string[];
+  extra_preset_ids: string[];
 }
 
 interface PersonaConfig {
@@ -81,6 +82,13 @@ const DEFAULT_CONFIG: PersonaConfig = {
   isCustom: false,
 };
 
+const uniq = <T,>(arr: T[]) => Array.from(new Set(arr));
+const intersection = <T,>(arrs: T[][]): T[] => {
+  if (arrs.length === 0) return [];
+  const [first, ...rest] = arrs;
+  return first.filter((x) => rest.every((a) => a.includes(x)));
+};
+
 export function useOrgPersona() {
   const { orgId, loading: orgLoading } = useOrgId();
   const [presets, setPresets] = useState<PersonaPreset[]>([]);
@@ -103,8 +111,11 @@ export function useOrgPersona() {
       .select("*")
       .eq("org_id", orgId)
       .maybeSingle();
-    setOrgPersona(data as OrgPersona | null);
-    return data as OrgPersona | null;
+    const persona = data
+      ? { ...(data as any), extra_preset_ids: (data as any).extra_preset_ids || [] } as OrgPersona
+      : null;
+    setOrgPersona(persona);
+    return persona;
   }, [orgId]);
 
   const resolveConfig = useCallback((persona: OrgPersona | null, presetList: PersonaPreset[]): PersonaConfig => {
@@ -123,15 +134,19 @@ export function useOrgPersona() {
     }
 
     if (persona.preset_id) {
-      const preset = presetList.find(p => p.id === persona.preset_id);
-      if (preset) {
+      const primary = presetList.find(p => p.id === persona.preset_id);
+      if (primary) {
+        const extras = (persona.extra_preset_ids || [])
+          .map((id) => presetList.find((p) => p.id === id))
+          .filter(Boolean) as PersonaPreset[];
+        const all = [primary, ...extras];
         return {
-          modules: preset.enabled_modules,
-          eventTabs: preset.enabled_event_tabs,
-          sidebar: preset.sidebar_config,
-          hiddenCards: preset.hidden_event_cards,
-          presetName: preset.name,
-          presetColor: preset.color,
+          modules: uniq(all.flatMap((p) => p.enabled_modules)),
+          eventTabs: uniq(all.flatMap((p) => p.enabled_event_tabs)),
+          sidebar: uniq(all.flatMap((p) => p.sidebar_config)),
+          hiddenCards: intersection(all.map((p) => p.hidden_event_cards || [])),
+          presetName: primary.name,
+          presetColor: primary.color,
           isCustom: false,
         };
       }
@@ -146,8 +161,7 @@ export function useOrgPersona() {
       return;
     }
     const load = async () => {
-      const [, persona] = await Promise.all([fetchPresets(), fetchOrgPersona()]);
-      // We'll resolve config after presets are fetched
+      await Promise.all([fetchPresets(), fetchOrgPersona()]);
       setLoading(false);
     };
     load();
@@ -160,6 +174,8 @@ export function useOrgPersona() {
 
   const selectPreset = useCallback(async (presetId: string) => {
     if (!orgId) return false;
+    // Remove this preset from extras if it was an extra before
+    const newExtras = (orgPersona?.extra_preset_ids || []).filter((id) => id !== presetId);
     const { error } = await (supabase.from("org_persona" as any) as any)
       .upsert({
         org_id: orgId,
@@ -169,20 +185,47 @@ export function useOrgPersona() {
         custom_event_tabs: [],
         custom_sidebar: [],
         custom_hidden_cards: [],
+        extra_preset_ids: newExtras,
       }, { onConflict: "org_id" });
     if (error) return false;
 
-    const persona: OrgPersona = {
+    setOrgPersona({
       preset_id: presetId,
       is_custom: false,
       custom_modules: [],
       custom_event_tabs: [],
       custom_sidebar: [],
       custom_hidden_cards: [],
-    };
-    setOrgPersona(persona);
+      extra_preset_ids: newExtras,
+    });
     return true;
-  }, [orgId]);
+  }, [orgId, orgPersona]);
+
+  const addBrand = useCallback(async (presetId: string) => {
+    if (!orgId || !orgPersona) return false;
+    const current = orgPersona.extra_preset_ids || [];
+    if (current.includes(presetId)) return false;
+    if (presetId === orgPersona.preset_id) return false;
+    if (current.length >= 2) return false;
+    const next = [...current, presetId];
+    const { error } = await (supabase.from("org_persona" as any) as any)
+      .update({ extra_preset_ids: next })
+      .eq("org_id", orgId);
+    if (error) return false;
+    setOrgPersona({ ...orgPersona, extra_preset_ids: next });
+    return true;
+  }, [orgId, orgPersona]);
+
+  const removeBrand = useCallback(async (presetId: string) => {
+    if (!orgId || !orgPersona) return false;
+    const next = (orgPersona.extra_preset_ids || []).filter((id) => id !== presetId);
+    const { error } = await (supabase.from("org_persona" as any) as any)
+      .update({ extra_preset_ids: next })
+      .eq("org_id", orgId);
+    if (error) return false;
+    setOrgPersona({ ...orgPersona, extra_preset_ids: next });
+    return true;
+  }, [orgId, orgPersona]);
 
   const saveCustomConfig = useCallback(async (customConfig: {
     modules: string[];
@@ -200,6 +243,7 @@ export function useOrgPersona() {
         custom_event_tabs: customConfig.eventTabs,
         custom_sidebar: customConfig.sidebar,
         custom_hidden_cards: customConfig.hiddenCards,
+        extra_preset_ids: [],
       }, { onConflict: "org_id" });
     if (error) return false;
 
@@ -210,11 +254,22 @@ export function useOrgPersona() {
       custom_event_tabs: customConfig.eventTabs,
       custom_sidebar: customConfig.sidebar,
       custom_hidden_cards: customConfig.hiddenCards,
+      extra_preset_ids: [],
     });
     return true;
   }, [orgId]);
 
-  // Helper: check if a module is enabled by persona
+  // Helper: derived brands list (primary first, then extras)
+  const brands: PersonaPreset[] = (() => {
+    if (!orgPersona || orgPersona.is_custom || !orgPersona.preset_id) return [];
+    const primary = presets.find((p) => p.id === orgPersona.preset_id);
+    if (!primary) return [];
+    const extras = (orgPersona.extra_preset_ids || [])
+      .map((id) => presets.find((p) => p.id === id))
+      .filter(Boolean) as PersonaPreset[];
+    return [primary, ...extras];
+  })();
+
   const isModuleEnabled = useCallback((key: string) => config.modules.includes(key), [config.modules]);
   const isEventTabEnabled = useCallback((key: string) => config.eventTabs.includes(key), [config.eventTabs]);
   const isSidebarItemEnabled = useCallback((key: string) => config.sidebar.includes(key), [config.sidebar]);
@@ -224,9 +279,12 @@ export function useOrgPersona() {
     presets,
     orgPersona,
     config,
+    brands,
     loading: loading || orgLoading,
     selectPreset,
     saveCustomConfig,
+    addBrand,
+    removeBrand,
     isModuleEnabled,
     isEventTabEnabled,
     isSidebarItemEnabled,

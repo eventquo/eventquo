@@ -1,80 +1,63 @@
+# Multi-Brand QuoModes (top-tier only)
 
-## Goal
+Let Business-tier orgs run multiple QuoModes side-by-side in one CRM (e.g. Planner + Officiant + DJ). All enabled modes are active simultaneously — sidebar, modules, and event tabs are the **union** of every enabled preset. Up to **1 primary + 2 additional brands** (3 total).
 
-- **eventquo.com** → public marketing site (a new, separate Lovable project)
-- **app.eventquo.com** → the CRM, including sign in / sign up / all portals (this project)
-- Old `eventquo.com/auth`, `/admin`, `/portal`, etc. → 301-redirect to the same path on `app.eventquo.com`
+## 1. Data
 
-## Why keep this project as the App
+Migration on `org_persona`:
+- Add `extra_preset_ids uuid[] not null default '{}'` (max 2 ids; enforce via trigger that also blocks duplicates of `preset_id`).
+- No new RLS; existing org-scoped policies cover it.
 
-All your backend lives here — database, RLS, edge functions, super admin, billing, Stripe, Twilio, push, OAuth callbacks. Moving that out would risk data and history. The marketing pages are small and self-contained, so they're the easier half to extract into a fresh project via Remix.
+## 2. Hook: `useOrgPersona`
 
-## What you do manually
+- Fetch `extra_preset_ids` and resolve each to a `PersonaPreset`.
+- New derived field `brands: PersonaPreset[]` = `[primaryPreset, ...extraPresets]`.
+- `config` becomes the **union** across all brands:
+  - `modules`, `eventTabs`, `sidebar` → deduped union
+  - `hiddenCards` → intersection (a card is only hidden when every brand hides it)
+  - `presetName` → primary's name (kept for existing topbar/Paradigm checks)
+  - `presetColor` → primary's color
+- New mutations:
+  - `addBrand(presetId)` — appends to `extra_preset_ids` (rejects if length ≥ 2, duplicate, or tier check fails).
+  - `removeBrand(presetId)` — removes from array.
+  - `selectPreset` unchanged (sets primary) but **clears `extra_preset_ids`** when the new primary conflicts.
+- Custom mode (`is_custom`) disables the additional-brand UI (extras are preset-only).
 
-1. **Remix this project** (project menu → Remix) → name it something like **"EventQuo Marketing"**. That gives us an identical copy to strip down for the website.
-2. After I finish the work below in both projects:
-   - In **Project Settings → Domains**, disconnect `eventquo.com` from this project.
-   - In the new marketing project, connect `eventquo.com` + `www.eventquo.com`.
-   - In this project, connect `app.eventquo.com` as the primary domain.
-   - DNS: `A app → 185.158.133.1` (root `eventquo.com` stays pointing to Lovable, just on the other project).
+## 3. Topbar (`AdminLayout.tsx`)
 
-## What I'll do in THIS project (App → app.eventquo.com)
+Replace the single avatar-ring color with a small **brand strip** beside the user avatar (desktop sidebar footer + mobile header):
+- Shows a colored chip per active brand (icon + name, primary first).
+- A trailing `+` chip opens a popover to add another brand from the preset list (only system presets not already enabled). Disabled with an "Upgrade to Business" tooltip when tier < `package_three` and not on trial.
+- Clicking an extra chip opens a mini menu with "Remove brand".
+- Collapsed sidebar: shows stacked dots in each brand color instead of full chips.
 
-**Remove marketing-only surface**
-- Delete pages: `Index`, `About`, `Pricing`, `Features`, all `Feature*`, `QuoModes`, `ModePhotoQuo`, `ModePlannerQuo`, `Contact`, `Blog`, `BlogPost`, `BetaSignup`, `BetaFull`, `KnownIssues`, `HelpCenter`, `BookDemo`, `WebinarRegistration`. Drop their routes from `App.tsx` and lazy imports.
-- Delete marketing-only components: `HeroSection`, `ValueProposition`, `FeaturedService`, `PartnersStrip`, `WebinarBanner`, `StickyBanner`, `LeadCapturePopup`, `HomepageLeadCapture`, marketing `Navbar`/`Footer`.
-- Trim `src/lib/routes.ts` and `REDIRECTS` to app routes only.
-- `public/sitemap.xml` → small app-only sitemap (or remove). `robots.txt` → `Disallow: /` for app subdomain (don't index the app).
-- `index.html` → app-only title/description ("EventQuo — Sign in" etc.), remove marketing JSON-LD, og:url → `https://app.eventquo.com/`.
+Tier gate: `currentLevel >= TIER_LEVEL.package_three || subscription.onTrial || role === "super_admin" || hasOverride("all_modules")`. Reuse the same logic as `UpgradeGate`.
 
-**Make `/` the sign-in landing**
-- New `/` route renders the existing `Auth` page (or a thin shell that redirects to `/auth` if signed out, `/dashboard` if signed in).
-- Update all internal links currently pointing at marketing routes to point at `https://eventquo.com/...` (Footer "About / Pricing / Privacy / Terms" links, etc.).
+## 4. PersonaSettings page
 
-**Catch-all redirect for legacy marketing paths**
-- Add a `<MarketingRedirect />` route as the NotFound fallback: if `location.pathname` matches a known marketing slug (about, pricing, blog, features, contact, etc.), `window.location.replace("https://eventquo.com" + pathname + search)`. Everything else falls through to the existing `NotFound`.
+Below the preset grid, add an **"Additional Brands"** section (Business-only, with `UpgradeGate` wrapper when locked):
+- Shows currently selected extras as removable chips.
+- "Add brand" button → dialog listing remaining system presets, disabled when 2 already chosen.
+- Helper text: "Combine multiple QuoModes in one CRM. Sidebar, modules, and event tabs from every brand will appear together."
 
-**Hostname guard (belt-and-braces)**
-- On boot, if `window.location.hostname === "eventquo.com"` or `www.eventquo.com` AND we somehow still load on root, redirect to `https://app.eventquo.com${pathname}`. Prevents accidents during DNS swap.
+## 5. Pricing table (`AdminBilling.tsx`)
 
-**Backend URL config**
-- Update `APP_URL` secret to `https://app.eventquo.com`. Every edge function already reads `Deno.env.get("APP_URL") || "https://eventquo.com"` (contact-form, booking-checkout, addon-checkout, send-proposal, send-email, send-daily-digest, send-alert-email, send-auth-email, scheduled-system-emails, social-oauth-callback, system-email, guest-chat). They pick up the new value automatically once the secret is set; no code changes.
-- Edge functions with hardcoded `eventquo.com` to update: `auth-email-hook` (`ROOT_DOMAIN`, `FROM_DOMAIN`), `send-system-email` (action_link), `blog-sitemap`, `blog-meta` (these two move to marketing — see below).
-- Supabase Auth settings (`configure_auth`): update **Site URL** and **Additional Redirect URLs** to `https://app.eventquo.com/**` so magic links / password reset / OAuth all return to the app subdomain.
-- Google OAuth: managed Lovable OAuth — `app.eventquo.com` gets auto-added to the allowlist once it's a connected custom domain. No console work needed.
+In the `package_three` (Business) tier `features` array, add:
+- `"Up to 2 Additional Brands"`
 
-**Public end-user links (per your answer) stay here**
-- `/portal`, `/book/:token`, `/rental-order/:token`, `/rsvp/:eventId`, `/forms/:formId`, `/schedule/:slug`, `/appointment/manage/:token`, `/w/:slug`, `/p/:token`, `/unsubscribe`, `/reset-password`, `/email-callback`, `/complete-profile`, `/select-org`, `/setup`, `/tv`. Any outbound emails/SMS that embed these links already use `APP_URL` → will become `app.eventquo.com` automatically.
+And add to the `excluded` arrays of `package_one` and `package_two`:
+- `"Multiple brands in one CRM (up to 2 additional)"`
 
-## What you'll do in the NEW marketing project (after Remix)
+## 6. Technical details
 
-I can't edit the remixed project from this one — you'll start a chat there and I'll do the inverse: strip out everything except marketing. As a one-line instruction to me in the new project:
+- `useOrgPersona` resolveConfig: when `brands.length > 1`, compute union; preserve `presetName`/`presetColor` from primary so existing references (`presetName !== "Paradigm"`, avatar ring) keep working.
+- `AdminLayout` sidebar filter at line 286 already keys off `personaConfig.presetName` + `isSidebarItemEnabled`; union-based `config.sidebar` keeps that working with no other changes.
+- Prefetch presets in the topbar popover via the same `useOrgPersona().presets` list (already fetched).
+- New types in `useOrgPersona.ts`: `extra_preset_ids: string[]` on `OrgPersona`.
+- Validate tier server-side via a `SECURITY DEFINER` function `set_extra_brands(_org_id, _ids uuid[])` that checks the org's subscription tier (or trial) before writing — prevents bypass via direct table writes.
 
-> "Strip everything except the marketing site (Index, About, Pricing, Features, Blog, Contact, Privacy, Terms, KnownIssues, HelpCenter, BookDemo, BetaSignup, ModePhoto/Planner, QuoModes). Remove portals, admin, super-admin, staff, vendor, edge functions, Lovable Cloud. All Sign in / Sign up / Get started / Try free buttons link to https://app.eventquo.com/auth. Add a catch-all that 301-redirects /auth, /admin, /portal, /dashboard, /staff, /vendor, /super-admin, /client, /book, /forms, /schedule, /rsvp, /w, /p, /appointment, /unsubscribe, /reset-password, /email-callback, /complete-profile, /select-org, /setup, /tv to https://app.eventquo.com\$&. Keep sitemap.xml + robots.txt on eventquo.com only."
+## Out of scope
 
-Blog data: the marketing project will read blog posts from this project's Supabase using the public anon key (read-only). I'll wire that up in the marketing project when you start that chat — no data duplication.
-
-## Order of operations (no downtime)
-
-1. (Here) I do the App-side cleanup, update `APP_URL` secret, update Supabase auth Site URL.
-2. You Remix → in the new project you tell me to strip it for marketing.
-3. Publish both projects to their `.lovable.app` staging URLs and smoke-test.
-4. Domain cutover in one sitting:
-   - Disconnect `eventquo.com` from this project.
-   - Connect `eventquo.com` + `www` to the marketing project.
-   - Connect `app.eventquo.com` to this project.
-5. DNS propagates → both live. The catch-all redirects in step 1 catch anyone who bookmarked an old `eventquo.com/admin` URL during transition.
-
-## Technical detail (skip if not interested)
-
-- `BrowserRouter` stays. The hostname guard is a tiny effect in `App.tsx` that runs once on mount; SPA fallback already serves `index.html` on every path so deep links keep working.
-- Sitemap is regenerated by `scripts/generate-sitemap.ts` — I'll trim its `entries` array to app routes (or skip the sitemap entirely on the app subdomain since `robots.txt` will disallow indexing).
-- `robots.txt` for `app.eventquo.com` becomes `User-agent: *` `Disallow: /` to stop the app from being indexed (good — Google currently sees `/admin` etc. as 404s).
-- Google Search Console verification token (already in `index.html`) stays on whichever project owns `eventquo.com` — I'll move it to the marketing project's `index.html`.
-- The Lovable AI Quos, Stripe, Twilio, push, and all secrets stay on this project. The marketing project doesn't need Cloud at all.
-
-## Risks
-
-- **OAuth redirect URI mismatch** right after cutover if the Supabase Site URL update lags. We'll update it in step 1 so it's already in place when DNS flips.
-- **Auth email links sent before APP_URL is updated** will point at `eventquo.com/...`. Once the catch-all redirect is live (step 1, deployed to the staging URL and then to `app.` after cutover), those links still work because `eventquo.com/reset-password` → 301 → `app.eventquo.com/reset-password`.
-- **SEO**: the marketing site keeps `eventquo.com`, so backlinks and rankings are preserved.
+- Per-event brand assignment (option 3 from clarifying questions).
+- Custom personas as extras.
+- Reordering brands.

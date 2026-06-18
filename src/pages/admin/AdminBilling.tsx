@@ -43,6 +43,7 @@ const tiers: { key: PlanTier; name: string; price: number; tagline: string; feat
       "Staff portals & shift scheduling",
       "Advanced analytics in every module",
       "Custom branding & white-labeling",
+      "Multiple brands in one CRM (up to 2 additional)",
     ],
   },
   {
@@ -68,6 +69,7 @@ const tiers: { key: PlanTier; name: string; price: number; tagline: string; feat
       "Custom branding & white-labeling",
       "Custom domain mapping",
       "Mass email outreach",
+      "Multiple brands in one CRM (up to 2 additional)",
     ],
   },
   {
@@ -85,6 +87,7 @@ const tiers: { key: PlanTier; name: string; price: number; tagline: string; feat
       "Full custom branding & white-labeling",
       "Custom domain mapping",
       "Mass email outreach",
+      "Up to 2 Additional Brands (run multiple QuoModes in one CRM)",
     ],
   },
 ];

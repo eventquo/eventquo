@@ -4,6 +4,7 @@ import { useOrgPersona, PersonaPreset } from "@/hooks/useOrgPersona";
 import { useOrgModules, ALL_MODULE_KEYS, MODULE_META, type ModuleKey } from "@/hooks/useOrgModules";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import PersonaSwitchOverlay from "@/components/admin/PersonaSwitchOverlay";
+import UpgradeGate from "@/components/admin/UpgradeGate";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
@@ -45,9 +46,12 @@ const PersonaSettings = () => {
     presets,
     orgPersona,
     config,
+    brands,
     loading,
     selectPreset,
     saveCustomConfig,
+    addBrand,
+    removeBrand,
   } = useOrgPersona();
 
   const { modules, loading: modulesLoading, toggleModule } = useOrgModules();
@@ -60,6 +64,11 @@ const PersonaSettings = () => {
 
   const selectedPresetId = orgPersona?.preset_id;
   const isCustom = orgPersona?.is_custom || false;
+  const extraBrands = brands.slice(1);
+  const availableExtras = presets.filter(
+    (p) => p.is_system && !p.is_hidden && p.id !== selectedPresetId && !extraBrands.find((b) => b.id === p.id)
+  );
+
 
   const handleSelectPreset = async (preset: PersonaPreset) => {
     const didSave = await selectPreset(preset.id);
@@ -172,7 +181,85 @@ const PersonaSettings = () => {
         </div>
       )}
 
+      {/* Additional brands (Business tier) */}
+      {!isCustom && selectedPresetId && (
+        <div className="mt-6">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h2 className="text-lg font-serif font-semibold text-foreground">Additional Brands</h2>
+              <p className="text-sm text-muted-foreground">
+                Run multiple QuoModes side-by-side in one CRM. Sidebar, modules, and event tabs from every brand will appear together.
+              </p>
+            </div>
+            <Badge variant="outline" className="text-[10px]">Business plan · {extraBrands.length}/2</Badge>
+          </div>
+          <UpgradeGate minTier="package_three" featureName="Additional Brands" upgradeMessage="Run multiple QuoModes (e.g. Planner + Officiant + DJ) in one CRM. Upgrade to Business to add up to 2 additional brands.">
+            <div className="rounded-xl border border-border/60 bg-card p-4">
+              <div className="flex flex-wrap gap-2">
+                {extraBrands.map((b) => {
+                  const Icon = PRESET_ICONS[b.icon] || Sparkles;
+                  return (
+                    <span
+                      key={b.id}
+                      className="inline-flex items-center gap-2 rounded-full pl-2 pr-1 py-1 text-xs border"
+                      style={{ borderColor: `${b.color}55`, backgroundColor: `${b.color}11` }}
+                    >
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full" style={{ backgroundColor: b.color }}>
+                        <Icon className="h-3 w-3 text-white" />
+                      </span>
+                      {b.name}
+                      <button
+                        onClick={async () => {
+                          const ok = await removeBrand(b.id);
+                          if (ok) toast.success(`${b.name} brand removed`);
+                          else toast.error("Could not remove brand");
+                        }}
+                        className="ml-0.5 h-5 w-5 rounded-full hover:bg-muted flex items-center justify-center text-muted-foreground"
+                        aria-label={`Remove ${b.name}`}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  );
+                })}
+                {extraBrands.length === 0 && (
+                  <p className="text-xs text-muted-foreground">No additional brands yet.</p>
+                )}
+              </div>
+
+              {extraBrands.length < 2 && availableExtras.length > 0 && (
+                <div className="mt-4 border-t border-border/50 pt-4">
+                  <p className="text-xs font-medium text-foreground mb-2">Add a brand</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {availableExtras.map((p) => {
+                      const Icon = PRESET_ICONS[p.icon] || Sparkles;
+                      return (
+                        <button
+                          key={p.id}
+                          onClick={async () => {
+                            const ok = await addBrand(p.id);
+                            if (ok) toast.success(`${p.name} brand added`);
+                            else toast.error("Could not add brand");
+                          }}
+                          className="flex items-center gap-2 rounded-lg border border-border/60 px-3 py-2 text-left hover:border-primary hover:bg-muted/40 transition-colors"
+                        >
+                          <span className="flex h-7 w-7 items-center justify-center rounded-md" style={{ backgroundColor: `${p.color}20` }}>
+                            <Icon className="h-4 w-4" style={{ color: p.color }} />
+                          </span>
+                          <span className="text-sm font-medium truncate">{p.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </UpgradeGate>
+        </div>
+      )}
+
       <Separator className="my-8" />
+
 
       {/* Module toggles */}
       <div>

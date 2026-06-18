@@ -5561,6 +5561,7 @@ export type Database = {
           custom_hidden_cards: string[]
           custom_modules: string[]
           custom_sidebar: string[]
+          extra_preset_ids: string[]
           id: string
           is_custom: boolean
           org_id: string
@@ -5573,6 +5574,7 @@ export type Database = {
           custom_hidden_cards?: string[]
           custom_modules?: string[]
           custom_sidebar?: string[]
+          extra_preset_ids?: string[]
           id?: string
           is_custom?: boolean
           org_id: string
@@ -5585,6 +5587,7 @@ export type Database = {
           custom_hidden_cards?: string[]
           custom_modules?: string[]
           custom_sidebar?: string[]
+          extra_preset_ids?: string[]
           id?: string
           is_custom?: boolean
           org_id?: string

@@ -29,6 +29,7 @@ import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { useOrgModules, ModuleKey } from "@/hooks/useOrgModules";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
+import BrandStrip from "@/components/admin/BrandStrip";
 import { prefetchAdminRoutes } from "@/lib/prefetchAdminRoutes";
 
 const allNavItems = [
@@ -482,11 +483,15 @@ const AdminLayout = () => {
             </Tooltip>
           </div>
 
+          {/* Brand strip */}
+          <BrandStrip collapsed={collapsed} />
+
           {/* User menu */}
           <div className={cn(
             "border-t border-primary-foreground/10",
             collapsed ? "p-2" : "p-3"
           )}>
+
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className={cn(
@@ -580,8 +585,12 @@ const AdminLayout = () => {
               </button>
             </div>
 
+            {/* Brand strip (mobile) */}
+            <div className="px-1 pt-3 -mb-2"><BrandStrip /></div>
+
             {/* Scrollable content */}
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5 pb-8">
+
               {/* Learn progress banner */}
               {learn.showInSidebar && (
                 <div className="relative rounded-xl bg-gradient-to-br from-accent/20 to-primary-foreground/10 border border-primary-foreground/15 p-3.5">
