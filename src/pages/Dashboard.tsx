@@ -121,11 +121,9 @@ const Dashboard = () => {
     return <Navigate to="/partner" replace />;
   }
 
-  // Redirect super_admins to platform panel, admins to admin panel, vendors to vendor portal
-  if (role === "super_admin") {
-    return <Navigate to="/super-admin" replace />;
-  }
-  if (role === "admin") {
+  // Super admins land on the regular admin app; they can jump to the super-admin
+  // panel via their profile menu. Other admins go to the admin panel as well.
+  if (role === "admin" || role === "super_admin") {
     if (!adminOrgCheck.checked) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-cream">
@@ -138,6 +136,7 @@ const Dashboard = () => {
     }
     return <Navigate to="/admin" replace />;
   }
+
   // Note: wizard redirect for new orgs is handled in AdminDashboard
   if (role === "vendor") {
     return <Navigate to="/vendor-portal" replace />;
