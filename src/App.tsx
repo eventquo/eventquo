@@ -7,9 +7,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "@/hooks/useAuth";
-import { ROUTES, REDIRECTS } from "@/lib/routes";
+import { REDIRECTS } from "@/lib/routes";
 import Redirect from "@/components/Redirect";
-import ExternalRedirect from "@/components/ExternalRedirect";
 import AppHostGuard from "@/components/AppHostGuard";
 import FullPageLoader from "@/components/FullPageLoader";
 import AppLanding from "./pages/AppLanding";
@@ -132,21 +131,11 @@ const queryClient = new QueryClient({
 
 const PageTracker = () => { usePageTracker(); return null; };
 
-const PUBLIC_PATHS = [
-  "/",
-  ROUTES.about, ROUTES.contact, ROUTES.auth, ROUTES.beta,
-  ROUTES.knownIssues, ROUTES.pricing, ROUTES.demo, ROUTES.help,
-  ROUTES.features, ROUTES.featureContacts, ROUTES.featureVendors,
-  ROUTES.featureEvents, ROUTES.featureTaskFlows, ROUTES.featureGuestSeating, ROUTES.featureEmailMarketing,
-  ROUTES.featureAccounting, ROUTES.featureMobileApp, ROUTES.featureAi, ROUTES.modes, ROUTES.modePhoto, ROUTES.modePlanner,
-  ROUTES.privacy, ROUTES.conditions,
-];
-
 const PublicChatWidget = () => {
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
   const isEmbed = searchParams.get("embed") === "1";
-  const isPublic = PUBLIC_PATHS.includes(location.pathname) || location.pathname.startsWith("/forms/");
+  const isPublic = location.pathname === "/" || location.pathname.startsWith("/forms/");
   if (!isPublic || isEmbed) return null;
   return <ChatBubble />;
 };
@@ -167,35 +156,8 @@ const App = () => (
             <AppHostGuard />
             <Suspense fallback={<div className="min-h-screen bg-background" />}>
               <Routes>
-                {/* Root: app sign-in landing (marketing root lives on eventquo.com) */}
+                {/* Root: app sign-in landing (marketing site lives on eventquo.com — AppHostGuard redirects marketing paths there). */}
                 <Route path="/" element={<AppLanding />} />
-
-                {/* Marketing routes → 301-redirect to eventquo.com (separate project) */}
-                <Route path={ROUTES.about} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.pricing} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.features} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.featureContacts} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.featureVendors} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.featureEvents} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.featureTaskFlows} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.featureGuestSeating} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.featureEmailMarketing} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.featureAccounting} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.featureMobileApp} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.featureAi} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.modes} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.modePhoto} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.modePlanner} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.contact} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.beta} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path="/beta-full" element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.privacy} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.conditions} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.knownIssues} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.demo} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.help} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path={ROUTES.blog} element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
-                <Route path="/blog/:slug" element={<ExternalRedirect toOrigin="https://eventquo.com" preservePath />} />
 
                 {/* App + user-facing public routes — live on app.eventquo.com */}
                 <Route path="/auth" element={<Auth />} />
