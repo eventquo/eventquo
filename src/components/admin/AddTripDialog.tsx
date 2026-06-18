@@ -8,6 +8,7 @@ import { Loader2, X, Search, UserPlus, Lock } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useOrgId } from "@/hooks/useOrgId";
 import { useProjectCap } from "@/hooks/usePlanLimits";
+import { useOrgPersona } from "@/hooks/useOrgPersona";
 
 interface Client {
   id: string;
