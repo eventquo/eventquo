@@ -1226,6 +1226,21 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                 })
               )}
             </div>
+            {!isMobile && (
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                title="Drag to resize"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  resizingRef.current = true;
+                  document.body.style.cursor = "col-resize";
+                  document.body.style.userSelect = "none";
+                }}
+                onDoubleClick={() => setListWidth(420)}
+                className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize hover:bg-primary/30 active:bg-primary/50 z-20"
+              />
+            )}
           </div>
         )}
 
