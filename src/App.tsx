@@ -18,22 +18,7 @@ import { usePageTracker } from "./hooks/usePageTracker";
 import ChatBubble from "./components/chat/ChatBubble";
 
 /* ── Lazy-loaded pages ─────────────────────────────── */
-const About = lazy(() => import("./pages/About"));
-const Pricing = lazy(() => import("./pages/Pricing"));
-const Features = lazy(() => import("./pages/Features"));
-const FeatureContacts = lazy(() => import("./pages/FeatureContacts"));
-const FeatureVendors = lazy(() => import("./pages/FeatureVendors"));
-const FeatureEvents = lazy(() => import("./pages/FeatureEvents"));
-const FeatureTaskFlows = lazy(() => import("./pages/FeatureTaskFlows"));
-const FeatureGuestSeating = lazy(() => import("./pages/FeatureGuestSeating"));
-const FeatureEmailMarketing = lazy(() => import("./pages/FeatureEmailMarketing"));
-const FeatureAccounting = lazy(() => import("./pages/FeatureAccounting"));
-const FeatureMobileApp = lazy(() => import("./pages/FeatureMobileApp"));
-const FeatureAi = lazy(() => import("./pages/FeatureAi"));
-const QuoModes = lazy(() => import("./pages/QuoModes"));
-const ModePhotoQuo = lazy(() => import("./pages/ModePhotoQuo"));
-const ModePlannerQuo = lazy(() => import("./pages/ModePlannerQuo"));
-const Contact = lazy(() => import("./pages/Contact"));
+
 const Auth = lazy(() => import("./pages/Auth"));
 const CompleteProfile = lazy(() => import("./pages/CompleteProfile"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
