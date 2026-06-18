@@ -134,7 +134,7 @@ const AdminSettings = () => {
         <AdminPageHeader
           title={active.label}
           subtitle={active.description}
-          icon={active.icon}
+          icon={active.icon as React.ComponentType<React.SVGProps<SVGSVGElement>>}
           backTo="/admin/settings"
           backLabel="Back to Settings"
         />
