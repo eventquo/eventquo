@@ -45,9 +45,12 @@ const PersonaSettings = () => {
     presets,
     orgPersona,
     config,
+    brands,
     loading,
     selectPreset,
     saveCustomConfig,
+    addBrand,
+    removeBrand,
   } = useOrgPersona();
 
   const { modules, loading: modulesLoading, toggleModule } = useOrgModules();
@@ -60,6 +63,11 @@ const PersonaSettings = () => {
 
   const selectedPresetId = orgPersona?.preset_id;
   const isCustom = orgPersona?.is_custom || false;
+  const extraBrands = brands.slice(1);
+  const availableExtras = presets.filter(
+    (p) => p.is_system && !p.is_hidden && p.id !== selectedPresetId && !extraBrands.find((b) => b.id === p.id)
+  );
+
 
   const handleSelectPreset = async (preset: PersonaPreset) => {
     const didSave = await selectPreset(preset.id);
