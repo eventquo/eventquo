@@ -35,7 +35,7 @@ import EventSignoffModal from "@/components/admin/EventSignoffModal";
 import SneakPeekSection from "@/components/admin/SneakPeekSection";
 import SessionsSection from "@/components/admin/SessionsSection";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
-import { useEventTabResolver } from "@/hooks/useEventBrand";
+import { useEventTabResolver, useBrandLabels } from "@/hooks/useEventBrand";
 import CoverPhotoHeader from "@/components/admin/CoverPhotoHeader";
 import DjTechnicalRider from "@/components/admin/dj/DjTechnicalRider";
 import DjMusicCuration from "@/components/admin/dj/DjMusicCuration";
