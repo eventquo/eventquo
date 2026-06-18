@@ -274,7 +274,7 @@ const App = () => (
                 <Route path="/admin/flows/:flowId" element={<AdminFlowDetail />} />
                 <Route path="/admin/batches/:batchId" element={<AdminBatchReport />} />
                 <Route path="/admin/migration-test-fixtures" element={<MigrationTestFixtures />} />
-                <Route path="/super-admin/blog/:id" element={<SuperAdminBlogEditor />} />
+                <Route path="/super-admin/*" element={<ExternalRedirect toOrigin="https://super.eventquo.com" preservePath />} />
 
                 {/* Admin CRM */}
                 <Route path="/admin" element={<AdminLayout />}>
