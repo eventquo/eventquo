@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
+import { useAuth } from "@/hooks/useAuth";
 import { MapPin, Calendar, Search, Trash2, Plus, Filter, Ban, ChevronUp, ChevronDown, ChevronRight, Check, ArrowUp, ArrowDown, Loader2, icons as lucideIcons } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import SectionTabBar, { type SectionTab } from "@/components/admin/SectionTabBar";
@@ -41,6 +42,7 @@ interface EventRow {
   budget: number | null;
   package_type: string | null;
   event_type_id: string | null;
+  brand_preset_id: string | null;
   clients: { first_name: string; last_name: string } | null;
   trip_clients?: TripClient[];
 }
@@ -108,12 +110,14 @@ const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key
 const AdminTrips = () => {
   const isMobile = useIsMobile();
   const { orgId, loading: orgLoading } = useOrgId();
+  const { subscription } = useAuth();
   const [searchParams] = useSearchParams();
   
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [events, setEvents] = useState<EventRow[]>([]);
   const [eventTypes, setEventTypes] = useState<EventType[]>([]);
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
+  const [presetColors, setPresetColors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showAddDialog, setShowAddDialog] = useState(false);
@@ -182,18 +186,22 @@ const AdminTrips = () => {
   const fetchAll = async () => {
     if (!orgId) return;
     setLoading(true);
-    const [eventsRes, typesRes, blockedRes] = await Promise.all([
+    const [eventsRes, typesRes, blockedRes, presetsRes] = await Promise.all([
       supabase
         .from("trips")
-        .select("id, name, destination, start_date, end_date, status, budget, package_type, event_type_id, clients(first_name, last_name), trip_clients(client_id, clients(first_name, last_name))")
+        .select("id, name, destination, start_date, end_date, status, budget, package_type, event_type_id, brand_preset_id, clients(first_name, last_name), trip_clients(client_id, clients(first_name, last_name))")
         .eq("org_id", orgId)
         .order("start_date", { ascending: false }),
       supabase.from("event_types" as any).select("*").eq("org_id", orgId).order("sort_order") as any,
       supabase.from("blocked_dates" as any).select("*").eq("org_id", orgId).order("start_date") as any,
+      (supabase.from("persona_presets" as any).select("id,color").or(`is_system.eq.true,org_id.eq.${orgId}`) as any),
     ]);
     setEvents((eventsRes.data as any[]) || []);
     setEventTypes((typesRes.data as EventType[]) || []);
     setBlockedDates((blockedRes.data as BlockedDate[]) || []);
+    const colorMap: Record<string, string> = {};
+    ((presetsRes.data as any[]) || []).forEach((p: any) => { if (p.id && p.color) colorMap[p.id] = p.color; });
+    setPresetColors(colorMap);
     setLoading(false);
   };
 
@@ -411,8 +419,10 @@ const AdminTrips = () => {
   const renderRow = (event: EventRow) => {
     const contacts = getContactNames(event);
     const eventType = eventTypes.find(t => t.id === event.event_type_id);
+    const brandColor = event.brand_preset_id ? presetColors[event.brand_preset_id] : null;
+    const showBrandStripe = subscription.tier === "package_three" && brandColor;
     return (
-      <tr key={event.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
+      <tr key={event.id} className={cn("border-b border-border last:border-0 hover:bg-muted/50 transition-colors", showBrandStripe && "border-l-[4px]")} style={showBrandStripe ? { borderLeftColor: brandColor } : undefined}>
         <td className="px-3 py-3">
           {eventType ? (
             <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: eventType.color + "20", color: eventType.color }}>
@@ -495,11 +505,14 @@ const AdminTrips = () => {
   const renderMobileCard = (event: EventRow) => {
     const contacts = getContactNames(event);
     const eventType = eventTypes.find(t => t.id === event.event_type_id);
+    const brandColor = event.brand_preset_id ? presetColors[event.brand_preset_id] : null;
+    const showBrandStripe = subscription.tier === "package_three" && brandColor;
     return (
       <Link
         key={event.id}
         to={`/admin/events/${event.id}`}
-        className="flex items-center gap-3 p-3 bg-background border border-border rounded-xl active:bg-muted/50 transition-colors"
+        className={cn("flex items-center gap-3 p-3 bg-background border border-border rounded-xl active:bg-muted/50 transition-colors", showBrandStripe && "border-l-[4px]")}
+        style={showBrandStripe ? { borderLeftColor: brandColor } : undefined}
       >
         {eventType ? (
           <span className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: eventType.color + "20", color: eventType.color }}>
