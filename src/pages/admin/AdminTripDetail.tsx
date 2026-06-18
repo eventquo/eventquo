@@ -736,26 +736,22 @@ const AdminTripDetail = () => {
       >
         {brands.length > 1 && (
           <Select
-            value={(trip as any)?.brand_preset_id || brands[0]?.id}
+            value={selectedBrandId}
             onValueChange={async (v) => {
               await supabase.from("trips").update({ brand_preset_id: v } as any).eq("id", trip.id);
               setTrip({ ...(trip as any), brand_preset_id: v } as any);
             }}
           >
-            <SelectTrigger className="h-8 w-auto gap-1.5 text-xs">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: eventBrandResolver.brandPreset?.color || brands[0]?.color }}
-              />
-              <SelectValue placeholder="Brand" />
+            <SelectTrigger
+              className="h-8 w-auto border-0 text-xs"
+              style={{ backgroundColor: selectedBrandColor, color: getContrastColor(selectedBrandColor) }}
+            >
+              <SelectValue placeholder="Brand">{selectedBrandLabel}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {brands.map((b) => (
                 <SelectItem key={b.id} value={b.id}>
-                  <span className="inline-flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: b.color }} />
-                    {brandLabels[b.id] || b.name}
-                  </span>
+                  {brandLabels[b.id] || b.name}
                 </SelectItem>
               ))}
             </SelectContent>
