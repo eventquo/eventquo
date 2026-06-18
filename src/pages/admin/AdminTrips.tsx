@@ -110,12 +110,14 @@ const DEFAULT_VISIBLE = ALL_COLUMNS.filter(c => c.defaultVisible).map(c => c.key
 const AdminTrips = () => {
   const isMobile = useIsMobile();
   const { orgId, loading: orgLoading } = useOrgId();
+  const { subscription } = useAuth();
   const [searchParams] = useSearchParams();
   
   const [sectionTab, setSectionTab] = useState<SectionTab>("main");
   const [events, setEvents] = useState<EventRow[]>([]);
   const [eventTypes, setEventTypes] = useState<EventType[]>([]);
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
+  const [presetColors, setPresetColors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showAddDialog, setShowAddDialog] = useState(false);
