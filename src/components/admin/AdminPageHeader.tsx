@@ -1,6 +1,7 @@
 import { ComponentType, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, type LucideProps } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface AdminPageHeaderProps {
   title?: string;
@@ -29,11 +30,11 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs, i
         </Link>
       )}
       {(title || subtitle || Icon) && (
-        <div className="min-w-0 shrink-0 flex items-center gap-3">
+        <div className={cn("min-w-0 shrink-0 flex items-center gap-3", backTo && "ml-auto")}>
           {Icon && (
             <Icon className="w-5 h-5 text-primary shrink-0" strokeWidth={2} />
           )}
-          <div className="flex flex-col min-w-0">
+          <div className={cn("flex flex-col min-w-0", backTo && "text-right")}>
             {title && (
               <h1 className="text-lg font-semibold text-foreground truncate leading-tight tracking-tight">
                 {title}
