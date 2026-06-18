@@ -2,6 +2,7 @@ import { ComponentType, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, type LucideProps } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Separator } from "@/components/ui/separator";
 
 interface AdminPageHeaderProps {
   title?: string;
@@ -28,6 +29,9 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs, i
           <ChevronLeft className="w-4 h-4" />
           {backLabel || "Back"}
         </Link>
+      )}
+      {backTo && (title || subtitle || Icon) && (
+        <Separator orientation="vertical" className="h-6 mr-3 bg-border" />
       )}
       {(title || subtitle || Icon) && (
         <div className={cn("min-w-0 shrink-0 flex items-center gap-3", backTo && "ml-auto")}>
