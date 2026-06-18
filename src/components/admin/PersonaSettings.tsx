@@ -259,6 +259,8 @@ const PersonaSettings = () => {
         </div>
       )}
 
+      <BrandIdentitiesSection />
+
       <Separator className="my-8" />
 
 
