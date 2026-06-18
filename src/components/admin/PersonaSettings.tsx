@@ -100,11 +100,8 @@ const PersonaSettings = () => {
 
   if (loading) {
     return (
-      <div>
-        <AdminPageHeader title="Business QuoModes" subtitle="Choose how EventQuo is configured for your business type." />
-        <div className="grid grid-cols-2 gap-4">
-          {[1, 2, 3, 4].map(i => <div key={i} className="h-40 rounded-xl bg-muted animate-pulse" />)}
-        </div>
+      <div className="grid grid-cols-2 gap-4">
+        {[1, 2, 3, 4].map(i => <div key={i} className="h-40 rounded-xl bg-muted animate-pulse" />)}
       </div>
     );
   }
