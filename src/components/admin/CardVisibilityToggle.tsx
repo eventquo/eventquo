@@ -17,9 +17,8 @@ const CardVisibilityToggle = ({ cards, hiddenCards, onToggle }: Props) => {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2 text-muted-foreground">
+        <Button variant="outline" size="sm" className="text-muted-foreground" aria-label="Customize">
           <Settings2 className="w-4 h-4" />
-          <span className="hidden sm:inline">Customize</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 p-3">
