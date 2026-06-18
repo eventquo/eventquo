@@ -1272,14 +1272,14 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                   </div>
                 </div>
                 <div className="flex-1 overflow-y-auto p-4">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4 flex-wrap">
                     <span>{selectedEmail.direction === "outbound" ? "Sent" : "Received"}</span>
                     <span>•</span>
                     <span>{new Date(selectedEmail.sent_at || selectedEmail.received_at || selectedEmail.created_at).toLocaleString()}</span>
                     {selectedEmail.client_id && clients.has(selectedEmail.client_id) ? (
                       <>
                         <span>•</span>
-                        <Link to={`/admin/clients/${selectedEmail.client_id}`} className="text-primary hover:underline">
+                        <Link to={`/admin/clients/${selectedEmail.client_id}`} className="text-primary hover:underline truncate min-w-0">
                           {clients.get(selectedEmail.client_id)!.first_name} {clients.get(selectedEmail.client_id)!.last_name}
                         </Link>
                       </>
