@@ -564,6 +564,40 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const [activeFilter, setActiveFilter] = useState<"all" | "unread" | "tag">("all");
   const [filterTagId, setFilterTagId] = useState<string | null>(null);
 
+  // Resizable list width (desktop)
+  const LIST_WIDTH_KEY = "eq.emailInbox.listWidth";
+  const [listWidth, setListWidth] = useState<number>(() => {
+    if (typeof window === "undefined") return 420;
+    const saved = parseInt(localStorage.getItem(LIST_WIDTH_KEY) || "", 10);
+    return Number.isFinite(saved) && saved >= 280 && saved <= 900 ? saved : 420;
+  });
+  const resizingRef = useRef(false);
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!resizingRef.current) return;
+      // width is from the start of the list container; we approximate via clientX minus rail width
+      const rail = document.getElementById("email-list-container");
+      if (!rail) return;
+      const rect = rail.getBoundingClientRect();
+      const w = Math.min(900, Math.max(280, e.clientX - rect.left));
+      setListWidth(w);
+    };
+    const onUp = () => {
+      if (resizingRef.current) {
+        resizingRef.current = false;
+        document.body.style.cursor = "";
+        document.body.style.userSelect = "";
+        try { localStorage.setItem(LIST_WIDTH_KEY, String(listWidth)); } catch {}
+      }
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, [listWidth]);
+
   const fetchTags = useCallback(async () => {
     const { data } = await (supabase.from("tags" as any).select("id, name, color").order("name") as any);
     setAllTags((data as TagRow[]) || []);
