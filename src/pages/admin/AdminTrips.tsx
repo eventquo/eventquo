@@ -419,8 +419,10 @@ const AdminTrips = () => {
   const renderRow = (event: EventRow) => {
     const contacts = getContactNames(event);
     const eventType = eventTypes.find(t => t.id === event.event_type_id);
+    const brandColor = event.brand_preset_id ? presetColors[event.brand_preset_id] : null;
+    const showBrandStripe = subscription.tier === "package_three" && brandColor;
     return (
-      <tr key={event.id} className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors">
+      <tr key={event.id} className={cn("border-b border-border last:border-0 hover:bg-muted/50 transition-colors", showBrandStripe && "border-l-[4px]")} style={showBrandStripe ? { borderLeftColor: brandColor } : undefined}>
         <td className="px-3 py-3">
           {eventType ? (
             <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: eventType.color + "20", color: eventType.color }}>
