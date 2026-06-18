@@ -284,7 +284,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
                       <SelectItem key={b.id} value={b.id}>
                         <span className="inline-flex items-center gap-2">
                           <span className="h-2 w-2 rounded-full" style={{ backgroundColor: b.color }} />
-                          {b.name}
+                          {brandLabels[b.id] || b.name}
                         </span>
                       </SelectItem>
                     ))}
