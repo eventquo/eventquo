@@ -1046,7 +1046,11 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
         {/* Email List */}
 
         {showList && (
-          <div className={`${isMobile ? "w-full min-w-0 bg-card" : "flex-1 min-w-0 max-w-[480px] bg-card border-l border-t border-border"} flex flex-col overflow-hidden`}>
+          <div
+            id="email-list-container"
+            className={`${isMobile ? "w-full min-w-0 bg-card" : "shrink-0 min-w-0 bg-card border-l border-t border-border relative"} flex flex-col overflow-hidden`}
+            style={!isMobile ? { width: `${listWidth}px` } : undefined}
+          >
             <div className="px-3 sm:px-4 pt-3 pb-2 border-b border-border space-y-2">
               {/* Select mode header on mobile */}
               {isMobile && selectMode ? (
