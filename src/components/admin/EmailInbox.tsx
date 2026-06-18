@@ -1188,7 +1188,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                     <p className="text-sm font-semibold text-foreground truncate">
                       {selectedEmail.subject || "(no subject)"}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground break-words">
                       {selectedEmail.direction === "outbound"
                         ? `To: ${selectedEmail.recipient}`
                         : `From: ${selectedEmail.sender}`}
