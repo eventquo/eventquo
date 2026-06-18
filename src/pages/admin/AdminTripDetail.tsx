@@ -796,11 +796,19 @@ const AdminTripDetail = () => {
               ...(bc && isEventTabEnabled("music") ? [{ key: "music" as const, label: "Music", icon: Music }] : []),
               ...(bc && isEventTabEnabled("emcee") ? [{ key: "emcee" as const, label: "Emcee Script", icon: Mic }] : []),
               ...(bc && isEventTabEnabled("cues") ? [{ key: "cues" as const, label: "Cues", icon: Radio }] : []),
+              ...(isEventTabEnabled("discovery") ? [{ key: "discovery" as const, label: "Discovery", icon: SparklesIcon }] : []),
+              ...(isEventTabEnabled("script") ? [{ key: "script" as const, label: "Script", icon: FileText }] : []),
+              ...(isEventTabEnabled("vow_vault") ? [{ key: "vow_vault" as const, label: "Vow Vault", icon: LockIcon }] : []),
+              ...(isEventTabEnabled("license") ? [{ key: "license" as const, label: "License", icon: Stamp }] : []),
+              ...(isEventTabEnabled("cue_sheet") ? [{ key: "cue_sheet" as const, label: "Cue Sheet", icon: ListOrdered }] : []),
+              ...(isEventTabEnabled("rehearsal") ? [{ key: "rehearsal" as const, label: "Rehearsal", icon: Users }] : []),
+              ...(isEventTabEnabled("script_approval") ? [{ key: "script_approval" as const, label: "Sign-Off", icon: CheckCircle2 }] : []),
               ...(bc && hasStorageConnection ? [{ key: "cloud_files" as const, label: "Files", icon: FolderOpen }] : []),
             ];
             const photographerOrder = ["details", "sessions", "itinerary", "shot_list", "sneak_peek", "approvals", "gallery"];
             const boothOrder = ["details", "itinerary", "approvals", "gallery"];
             const djOrder = ["details", "itinerary", "tech_rider", "music", "emcee", "cues"];
+            const officiantOrder = ["details", "discovery", "script", "cue_sheet", "vow_vault", "license", "rehearsal", "script_approval"];
             const sorted = effectivePresetName === "PhotoQuo"
               ? [...allTabs].sort((a, b) => {
                   const ai = photographerOrder.indexOf(a.key); const bi = photographerOrder.indexOf(b.key);
@@ -814,6 +822,11 @@ const AdminTripDetail = () => {
               : effectivePresetName === "VibeQuo"
               ? [...allTabs].filter(t => djOrder.includes(t.key)).sort((a, b) => {
                   const ai = djOrder.indexOf(a.key); const bi = djOrder.indexOf(b.key);
+                  return ai - bi;
+                })
+              : effectivePresetName === "AlterQuo"
+              ? [...allTabs].filter(t => officiantOrder.includes(t.key)).sort((a, b) => {
+                  const ai = officiantOrder.indexOf(a.key); const bi = officiantOrder.indexOf(b.key);
                   return ai - bi;
                 })
               : allTabs;
