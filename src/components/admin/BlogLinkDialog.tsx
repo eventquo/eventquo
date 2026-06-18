@@ -11,6 +11,22 @@ import { Switch } from "@/components/ui/switch";
 import { Search, ExternalLink, FileText, Globe, Trash2 } from "lucide-react";
 interface PostRow { id: string; slug: string; title: string; category: string | null }
 
+export interface BlogLinkResult {
+  href: string;
+  newTab: boolean;
+  insertText?: string;
+}
+
+interface Props {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  initialUrl?: string;
+  initialNewTab?: boolean;
+  hasSelection: boolean;
+  onSubmit: (result: BlogLinkResult) => void;
+  onRemove?: () => void;
+}
+
 const SITE_PAGES: { label: string; path: string; group?: string }[] = [
   { label: "Marketing site", path: "https://eventquo.com" },
 ];
