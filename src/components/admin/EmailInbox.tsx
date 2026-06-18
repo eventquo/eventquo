@@ -190,21 +190,20 @@ const SwipeableEmailRow = ({
           onTouchMove={isMobile ? handleTouchMove : undefined}
           onTouchEnd={isMobile ? handleTouchEnd : undefined}
         >
-          {/* Selection circle */}
-          {(isSelectMode || !isMobile) && (
+          {/* Selection circle — mobile select mode only (desktop uses the avatar itself) */}
+          {isMobile && isSelectMode && (
             <div
               className="flex items-center justify-center pl-3 shrink-0"
               onClick={(e) => { e.stopPropagation(); onSelect(); }}
             >
               <div
-                className={`flex items-center justify-center rounded-full border-2 transition-all cursor-pointer
-                  ${isMobile ? "w-7 h-7" : "w-[18px] h-[18px]"}
+                className={`flex items-center justify-center rounded-full border-2 transition-all cursor-pointer w-7 h-7
                   ${isSelected
                     ? "bg-primary border-primary text-primary-foreground"
                     : "border-muted-foreground/40 hover:border-primary"
                   }`}
               >
-                {isSelected && <Check className={isMobile ? "w-4 h-4" : "w-2.5 h-2.5"} />}
+                {isSelected && <Check className="w-4 h-4" />}
               </div>
             </div>
           )}
@@ -216,7 +215,7 @@ const SwipeableEmailRow = ({
             }}
             className="w-full text-left px-3 py-2.5 sm:py-2 min-w-0 flex items-center gap-3"
           >
-            {/* Avatar circle (Gmail-style) */}
+            {/* Avatar circle (Gmail-style) — doubles as checkbox on desktop */}
             {!isMobile && (() => {
               const from = isOutbound ? email.recipient : email.sender;
               const cleanName = from.replace(/<.*>/, "").trim() || from;
@@ -227,14 +226,20 @@ const SwipeableEmailRow = ({
               const bg = palette[hash % palette.length];
               return (
                 <div
-                  className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold cursor-pointer"
-                  style={{ backgroundColor: bg }}
+                  role="checkbox"
+                  aria-checked={isSelected}
+                  title={isSelected ? "Deselect" : "Select"}
+                  className={`group/avatar shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold cursor-pointer transition-all ${isSelected ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : "hover:ring-2 hover:ring-primary/50 hover:ring-offset-2 hover:ring-offset-background"}`}
+                  style={{ backgroundColor: isSelected ? "hsl(var(--primary))" : bg }}
                   onClick={(e) => { e.stopPropagation(); onSelect(); }}
                 >
                   {isSelected ? (
                     <Check className="w-4 h-4" />
                   ) : (
-                    initial
+                    <>
+                      <span className="group-hover/avatar:hidden">{initial}</span>
+                      <Check className="w-4 h-4 hidden group-hover/avatar:block" />
+                    </>
                   )}
                 </div>
               );
@@ -558,6 +563,40 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   // Filter state
   const [activeFilter, setActiveFilter] = useState<"all" | "unread" | "tag">("all");
   const [filterTagId, setFilterTagId] = useState<string | null>(null);
+
+  // Resizable list width (desktop)
+  const LIST_WIDTH_KEY = "eq.emailInbox.listWidth";
+  const [listWidth, setListWidth] = useState<number>(() => {
+    if (typeof window === "undefined") return 420;
+    const saved = parseInt(localStorage.getItem(LIST_WIDTH_KEY) || "", 10);
+    return Number.isFinite(saved) && saved >= 280 && saved <= 900 ? saved : 420;
+  });
+  const resizingRef = useRef(false);
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!resizingRef.current) return;
+      // width is from the start of the list container; we approximate via clientX minus rail width
+      const rail = document.getElementById("email-list-container");
+      if (!rail) return;
+      const rect = rail.getBoundingClientRect();
+      const w = Math.min(900, Math.max(280, e.clientX - rect.left));
+      setListWidth(w);
+    };
+    const onUp = () => {
+      if (resizingRef.current) {
+        resizingRef.current = false;
+        document.body.style.cursor = "";
+        document.body.style.userSelect = "";
+        try { localStorage.setItem(LIST_WIDTH_KEY, String(listWidth)); } catch {}
+      }
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, [listWidth]);
 
   const fetchTags = useCallback(async () => {
     const { data } = await (supabase.from("tags" as any).select("id, name, color").order("name") as any);
@@ -1007,7 +1046,11 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
         {/* Email List */}
 
         {showList && (
-          <div className={`${isMobile ? "w-full min-w-0 bg-card" : "flex-1 min-w-0 max-w-[480px] bg-card border-l border-t border-border"} flex flex-col overflow-hidden`}>
+          <div
+            id="email-list-container"
+            className={`${isMobile ? "w-full min-w-0 bg-card" : "shrink-0 min-w-0 bg-card border-l border-t border-border relative"} flex flex-col overflow-hidden`}
+            style={!isMobile ? { width: `${listWidth}px` } : undefined}
+          >
             <div className="px-3 sm:px-4 pt-3 pb-2 border-b border-border space-y-2">
               {/* Select mode header on mobile */}
               {isMobile && selectMode ? (
@@ -1183,6 +1226,21 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                 })
               )}
             </div>
+            {!isMobile && (
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                title="Drag to resize"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  resizingRef.current = true;
+                  document.body.style.cursor = "col-resize";
+                  document.body.style.userSelect = "none";
+                }}
+                onDoubleClick={() => setListWidth(420)}
+                className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize hover:bg-primary/30 active:bg-primary/50 z-20"
+              />
+            )}
           </div>
         )}
 
