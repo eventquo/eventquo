@@ -483,11 +483,15 @@ const AdminLayout = () => {
             </Tooltip>
           </div>
 
+          {/* Brand strip */}
+          <BrandStrip collapsed={collapsed} />
+
           {/* User menu */}
           <div className={cn(
             "border-t border-primary-foreground/10",
             collapsed ? "p-2" : "p-3"
           )}>
+
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className={cn(
