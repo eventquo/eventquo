@@ -714,6 +714,11 @@ const AdminTripDetail = () => {
   const isEventTabEnabled = eventBrandResolver.isEventTabEnabled;
   // Effective preset name: per-event brand if set, else org-wide primary
   const effectivePresetName = eventBrandResolver.brandPreset?.name || personaConfig.presetName;
+  const selectedBrandId = (trip as any)?.brand_preset_id || brands[0]?.id;
+  const selectedBrand = brands.find((b) => b.id === selectedBrandId) || brands[0];
+  const selectedBrandColor = selectedBrand?.color || brands[0]?.color;
+  const selectedBrandLabel = brandLabels[selectedBrandId] || selectedBrand?.name || "Brand";
+
   const [showSignoff, setShowSignoff] = useState(false);
 
   // Combined visibility: user preferences + persona hidden cards
