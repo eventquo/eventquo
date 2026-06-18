@@ -1231,6 +1231,138 @@ export type Database = {
           },
         ]
       }
+      ceremony_cue_sheet_items: {
+        Row: {
+          assigned_to: string | null
+          created_at: string
+          cue_type: string
+          id: string
+          notes: string | null
+          org_id: string
+          sort_order: number
+          time_offset_seconds: number | null
+          title: string
+          trip_id: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          created_at?: string
+          cue_type?: string
+          id?: string
+          notes?: string | null
+          org_id: string
+          sort_order?: number
+          time_offset_seconds?: number | null
+          title: string
+          trip_id: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          created_at?: string
+          cue_type?: string
+          id?: string
+          notes?: string | null
+          org_id?: string
+          sort_order?: number
+          time_offset_seconds?: number | null
+          title?: string
+          trip_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ceremony_cue_sheet_items_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ceremony_script_revisions: {
+        Row: {
+          content_html: string | null
+          created_at: string
+          edited_by: string | null
+          id: string
+          org_id: string
+          script_id: string
+          version: number
+        }
+        Insert: {
+          content_html?: string | null
+          created_at?: string
+          edited_by?: string | null
+          id?: string
+          org_id: string
+          script_id: string
+          version: number
+        }
+        Update: {
+          content_html?: string | null
+          created_at?: string
+          edited_by?: string | null
+          id?: string
+          org_id?: string
+          script_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ceremony_script_revisions_script_id_fkey"
+            columns: ["script_id"]
+            isOneToOne: false
+            referencedRelation: "ceremony_scripts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ceremony_scripts: {
+        Row: {
+          content_html: string | null
+          content_text: string | null
+          created_at: string
+          id: string
+          last_edited_by: string | null
+          org_id: string
+          trip_id: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          content_html?: string | null
+          content_text?: string | null
+          created_at?: string
+          id?: string
+          last_edited_by?: string | null
+          org_id: string
+          trip_id: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          content_html?: string | null
+          content_text?: string | null
+          created_at?: string
+          id?: string
+          last_edited_by?: string | null
+          org_id?: string
+          trip_id?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ceremony_scripts_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: true
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_messages: {
         Row: {
           client_id: string
@@ -4994,6 +5126,62 @@ export type Database = {
           },
         ]
       }
+      marriage_license_checklists: {
+        Row: {
+          bringer_name: string | null
+          created_at: string
+          id: string
+          mailed_back_date: string | null
+          notes: string | null
+          obtained: boolean
+          obtained_date: string | null
+          org_id: string
+          registry_office: string | null
+          trip_id: string
+          updated_at: string
+          witness_1_name: string | null
+          witness_2_name: string | null
+        }
+        Insert: {
+          bringer_name?: string | null
+          created_at?: string
+          id?: string
+          mailed_back_date?: string | null
+          notes?: string | null
+          obtained?: boolean
+          obtained_date?: string | null
+          org_id: string
+          registry_office?: string | null
+          trip_id: string
+          updated_at?: string
+          witness_1_name?: string | null
+          witness_2_name?: string | null
+        }
+        Update: {
+          bringer_name?: string | null
+          created_at?: string
+          id?: string
+          mailed_back_date?: string | null
+          notes?: string | null
+          obtained?: boolean
+          obtained_date?: string | null
+          org_id?: string
+          registry_office?: string | null
+          trip_id?: string
+          updated_at?: string
+          witness_1_name?: string | null
+          witness_2_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marriage_license_checklists_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: true
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       message_templates: {
         Row: {
           body: string
@@ -5170,6 +5358,50 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      officiant_discovery_responses: {
+        Row: {
+          answer: string | null
+          created_at: string
+          id: string
+          org_id: string
+          partner: string
+          question: string
+          submitted_at: string | null
+          trip_id: string
+          updated_at: string
+        }
+        Insert: {
+          answer?: string | null
+          created_at?: string
+          id?: string
+          org_id: string
+          partner: string
+          question: string
+          submitted_at?: string | null
+          trip_id: string
+          updated_at?: string
+        }
+        Update: {
+          answer?: string | null
+          created_at?: string
+          id?: string
+          org_id?: string
+          partner?: string
+          question?: string
+          submitted_at?: string | null
+          trip_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "officiant_discovery_responses_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
             referencedColumns: ["id"]
           },
         ]
@@ -7350,6 +7582,50 @@ export type Database = {
         }
         Relationships: []
       }
+      rehearsal_notes: {
+        Row: {
+          created_at: string
+          general_notes: string | null
+          handoffs: Json
+          id: string
+          org_id: string
+          processional_order: Json
+          seating_notes: string | null
+          trip_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          general_notes?: string | null
+          handoffs?: Json
+          id?: string
+          org_id: string
+          processional_order?: Json
+          seating_notes?: string | null
+          trip_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          general_notes?: string | null
+          handoffs?: Json
+          id?: string
+          org_id?: string
+          processional_order?: Json
+          seating_notes?: string | null
+          trip_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rehearsal_notes_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: true
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rental_agreements: {
         Row: {
           body: string
@@ -8014,6 +8290,69 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      script_approvals: {
+        Row: {
+          approval_token: string
+          approved_at: string | null
+          approved_by_name: string | null
+          client_id: string | null
+          created_at: string
+          decline_reason: string | null
+          declined_at: string | null
+          id: string
+          org_id: string
+          script_snapshot_html: string | null
+          sent_at: string | null
+          trip_id: string
+          updated_at: string
+        }
+        Insert: {
+          approval_token?: string
+          approved_at?: string | null
+          approved_by_name?: string | null
+          client_id?: string | null
+          created_at?: string
+          decline_reason?: string | null
+          declined_at?: string | null
+          id?: string
+          org_id: string
+          script_snapshot_html?: string | null
+          sent_at?: string | null
+          trip_id: string
+          updated_at?: string
+        }
+        Update: {
+          approval_token?: string
+          approved_at?: string | null
+          approved_by_name?: string | null
+          client_id?: string | null
+          created_at?: string
+          decline_reason?: string | null
+          declined_at?: string | null
+          id?: string
+          org_id?: string
+          script_snapshot_html?: string | null
+          sent_at?: string | null
+          trip_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "script_approvals_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "script_approvals_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
             referencedColumns: ["id"]
           },
         ]
@@ -10622,6 +10961,53 @@ export type Database = {
           },
         ]
       }
+      vow_submissions: {
+        Row: {
+          created_at: string
+          id: string
+          org_id: string
+          partner_label: string
+          submission_token: string
+          submitted_at: string | null
+          trip_id: string
+          updated_at: string
+          viewed_by_officiant_at: string | null
+          vow_text: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          org_id: string
+          partner_label: string
+          submission_token?: string
+          submitted_at?: string | null
+          trip_id: string
+          updated_at?: string
+          viewed_by_officiant_at?: string | null
+          vow_text?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          org_id?: string
+          partner_label?: string
+          submission_token?: string
+          submitted_at?: string | null
+          trip_id?: string
+          updated_at?: string
+          viewed_by_officiant_at?: string | null
+          vow_text?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vow_submissions_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       webhook_keys: {
         Row: {
           api_key: string
@@ -11002,6 +11388,17 @@ export type Database = {
         }
         Returns: number
       }
+      get_script_approval_by_token: {
+        Args: { _token: string }
+        Returns: {
+          approved_at: string
+          approved_by_name: string
+          declined_at: string
+          id: string
+          script_snapshot_html: string
+          trip_id: string
+        }[]
+      }
       get_staff_org_id: { Args: never; Returns: string }
       get_user_admin_orgs: {
         Args: never
@@ -11023,6 +11420,13 @@ export type Database = {
         }[]
       }
       get_vendor_ids_for_user: { Args: never; Returns: string[] }
+      get_vow_submission_meta: {
+        Args: { _token: string }
+        Returns: {
+          has_submission: boolean
+          partner_label: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -11117,6 +11521,19 @@ export type Database = {
           _reason?: string
           _token: string
         }
+        Returns: undefined
+      }
+      submit_script_decision: {
+        Args: {
+          _decision: string
+          _name: string
+          _reason?: string
+          _token: string
+        }
+        Returns: undefined
+      }
+      submit_vow: {
+        Args: { _token: string; _vow_text: string }
         Returns: undefined
       }
       support_is_rep: { Args: { _uid: string }; Returns: boolean }
