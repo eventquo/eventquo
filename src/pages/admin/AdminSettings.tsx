@@ -106,6 +106,8 @@ const AdminSettings = () => {
     const section = searchParams.get("section");
     if (section && allSections.some((s) => s.id === section)) {
       setActiveSection(section);
+    } else {
+      setActiveSection(null);
     }
   }, [searchParams]);
 
