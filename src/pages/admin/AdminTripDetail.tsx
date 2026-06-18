@@ -716,8 +716,8 @@ const AdminTripDetail = () => {
   const effectivePresetName = eventBrandResolver.brandPreset?.name || personaConfig.presetName;
   const selectedBrandId = (trip as any)?.brand_preset_id || brands[0]?.id;
   const selectedBrand = brands.find((b) => b.id === selectedBrandId) || brands[0];
-  const selectedBrandColor = selectedBrand?.color || brands[0]?.color;
   const selectedBrandLabel = brandLabels[selectedBrandId] || selectedBrand?.name || "Brand";
+
 
   const [showSignoff, setShowSignoff] = useState(false);
 
@@ -742,10 +742,7 @@ const AdminTripDetail = () => {
               setTrip({ ...(trip as any), brand_preset_id: v } as any);
             }}
           >
-            <SelectTrigger
-              className="h-8 w-auto border-2 text-xs"
-              style={{ borderColor: selectedBrandColor }}
-            >
+            <SelectTrigger className="h-8 w-auto text-xs">
               <SelectValue placeholder="Brand">{selectedBrandLabel}</SelectValue>
             </SelectTrigger>
             <SelectContent>
