@@ -132,7 +132,7 @@ const AdminSettings = () => {
       <ActiveComponent />
     );
     return (
-      <div className={["learning", "email_templates", "persona", "invoices", "task_templates", "agreements"].includes(active.id) ? "" : "max-w-4xl"}>
+      <>
         <AdminPageHeader
           title={active.label}
           subtitle={active.description}
@@ -140,8 +140,10 @@ const AdminSettings = () => {
           backTo="/admin/settings"
           backLabel="Back to Settings"
         />
-        {content}
-      </div>
+        <div className={["learning", "email_templates", "persona", "invoices", "task_templates", "agreements"].includes(active.id) ? "" : "max-w-4xl"}>
+          {content}
+        </div>
+      </>
     );
   }
 
