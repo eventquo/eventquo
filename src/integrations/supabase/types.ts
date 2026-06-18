@@ -5319,6 +5319,75 @@ export type Database = {
           },
         ]
       }
+      org_brand_identities: {
+        Row: {
+          brand_color: string | null
+          contact_email: string | null
+          contact_phone: string | null
+          created_at: string
+          email_from_name: string | null
+          id: string
+          logo_url: string | null
+          mailing_address: string | null
+          monogram_url: string | null
+          name: string | null
+          org_id: string
+          preset_id: string
+          social_website: string | null
+          tagline: string | null
+          updated_at: string
+        }
+        Insert: {
+          brand_color?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          email_from_name?: string | null
+          id?: string
+          logo_url?: string | null
+          mailing_address?: string | null
+          monogram_url?: string | null
+          name?: string | null
+          org_id: string
+          preset_id: string
+          social_website?: string | null
+          tagline?: string | null
+          updated_at?: string
+        }
+        Update: {
+          brand_color?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          email_from_name?: string | null
+          id?: string
+          logo_url?: string | null
+          mailing_address?: string | null
+          monogram_url?: string | null
+          name?: string | null
+          org_id?: string
+          preset_id?: string
+          social_website?: string | null
+          tagline?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_brand_identities_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_brand_identities_preset_id_fkey"
+            columns: ["preset_id"]
+            isOneToOne: false
+            referencedRelation: "persona_presets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_feature_overrides: {
         Row: {
           created_at: string
@@ -9736,6 +9805,7 @@ export type Database = {
       }
       trips: {
         Row: {
+          brand_preset_id: string | null
           budget: number | null
           client_id: string
           cover_photo_position: number
@@ -9756,6 +9826,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          brand_preset_id?: string | null
           budget?: number | null
           client_id: string
           cover_photo_position?: number
@@ -9776,6 +9847,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          brand_preset_id?: string | null
           budget?: number | null
           client_id?: string
           cover_photo_position?: number
@@ -9796,6 +9868,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "trips_brand_preset_id_fkey"
+            columns: ["brand_preset_id"]
+            isOneToOne: false
+            referencedRelation: "persona_presets"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "trips_client_id_fkey"
             columns: ["client_id"]
