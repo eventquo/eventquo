@@ -34,7 +34,7 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs, i
           {Icon && (
             <Icon className="w-5 h-5 text-primary shrink-0" strokeWidth={2} />
           )}
-          <div className={cn("flex flex-col min-w-0", backTo && "text-right")}>
+          <div className="flex flex-col min-w-0">
             {title && (
               <h1 className="text-lg font-semibold text-foreground truncate leading-tight tracking-tight">
                 {title}
