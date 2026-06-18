@@ -232,14 +232,11 @@ const App = () => (
                 <Route path="/complete-profile" element={<CompleteProfile />} />
                 <Route path="/select-org" element={<SelectOrg />} />
                 <Route path="/email-callback" element={<EmailCallback />} />
-                <Route path={ROUTES.demo} element={<BookDemo />} />
                 <Route path="/unsubscribe" element={<Unsubscribe />} />
                 <Route path="/schedule/:slug" element={<PublicBookingPage />} />
                 <Route path="/appointment/manage/:token" element={<ManageAppointment />} />
                 <Route path="/setup" element={<AccountWizard />} />
-                <Route path={ROUTES.help} element={<HelpCenter />} />
-                <Route path={ROUTES.blog} element={<Blog />} />
-                <Route path="/blog/:slug" element={<BlogPost />} />
+
                 <Route path="/tv" element={<TVDashboard />} />
                 <Route path="/p/:token" element={<PublicProposal />} />
 
