@@ -18,22 +18,7 @@ import { usePageTracker } from "./hooks/usePageTracker";
 import ChatBubble from "./components/chat/ChatBubble";
 
 /* ── Lazy-loaded pages ─────────────────────────────── */
-const About = lazy(() => import("./pages/About"));
-const Pricing = lazy(() => import("./pages/Pricing"));
-const Features = lazy(() => import("./pages/Features"));
-const FeatureContacts = lazy(() => import("./pages/FeatureContacts"));
-const FeatureVendors = lazy(() => import("./pages/FeatureVendors"));
-const FeatureEvents = lazy(() => import("./pages/FeatureEvents"));
-const FeatureTaskFlows = lazy(() => import("./pages/FeatureTaskFlows"));
-const FeatureGuestSeating = lazy(() => import("./pages/FeatureGuestSeating"));
-const FeatureEmailMarketing = lazy(() => import("./pages/FeatureEmailMarketing"));
-const FeatureAccounting = lazy(() => import("./pages/FeatureAccounting"));
-const FeatureMobileApp = lazy(() => import("./pages/FeatureMobileApp"));
-const FeatureAi = lazy(() => import("./pages/FeatureAi"));
-const QuoModes = lazy(() => import("./pages/QuoModes"));
-const ModePhotoQuo = lazy(() => import("./pages/ModePhotoQuo"));
-const ModePlannerQuo = lazy(() => import("./pages/ModePlannerQuo"));
-const Contact = lazy(() => import("./pages/Contact"));
+
 const Auth = lazy(() => import("./pages/Auth"));
 const CompleteProfile = lazy(() => import("./pages/CompleteProfile"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -127,12 +112,6 @@ const VendorSupport = lazy(() => import("./pages/vendor/VendorSupport"));
 const StaffSupport = lazy(() => import("./pages/staff/StaffSupport"));
 const SuperAdminTickets = lazy(() => import("./pages/super-admin/SuperAdminTickets"));
 const SuperAdminTicketSettings = lazy(() => import("./pages/super-admin/SuperAdminTicketSettings"));
-const BetaSignup = lazy(() => import("./pages/BetaSignup"));
-const BetaFull = lazy(() => import("./pages/BetaFull"));
-const KnownIssues = lazy(() => import("./pages/KnownIssues"));
-const HelpCenter = lazy(() => import("./pages/HelpCenter"));
-const Privacy = lazy(() => import("./pages/Privacy"));
-const Conditions = lazy(() => import("./pages/Conditions"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const PublicForm = lazy(() => import("./pages/PublicForm"));
 const VendorLayout = lazy(() => import("./components/vendor/VendorLayout"));
@@ -150,7 +129,7 @@ const StaffDocuments = lazy(() => import("./pages/staff/StaffDocuments"));
 const BookingWizard = lazy(() => import("./pages/BookingWizard"));
 const RentalOrderBooking = lazy(() => import("./pages/RentalOrderBooking"));
 const RsvpPortal = lazy(() => import("./pages/RsvpPortal"));
-const BookDemo = lazy(() => import("./pages/BookDemo"));
+
 const AccountWizard = lazy(() => import("./pages/AccountWizard"));
 const SignupConfirm = lazy(() => import("./pages/SignupConfirm"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
@@ -159,8 +138,6 @@ const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
 const AdminStripeIntegration = lazy(() => import("./pages/admin/AdminStripeIntegration"));
 const PublicBookingPage = lazy(() => import("./pages/PublicBookingPage"));
 const ManageAppointment = lazy(() => import("./pages/ManageAppointment"));
-const Blog = lazy(() => import("./pages/Blog"));
-const BlogPost = lazy(() => import("./pages/BlogPost"));
 const SuperAdminBlog = lazy(() => import("./pages/super-admin/SuperAdminBlog"));
 const SuperAdminBlogEditor = lazy(() => import("./pages/super-admin/SuperAdminBlogEditor"));
 
@@ -255,14 +232,11 @@ const App = () => (
                 <Route path="/complete-profile" element={<CompleteProfile />} />
                 <Route path="/select-org" element={<SelectOrg />} />
                 <Route path="/email-callback" element={<EmailCallback />} />
-                <Route path={ROUTES.demo} element={<BookDemo />} />
                 <Route path="/unsubscribe" element={<Unsubscribe />} />
                 <Route path="/schedule/:slug" element={<PublicBookingPage />} />
                 <Route path="/appointment/manage/:token" element={<ManageAppointment />} />
                 <Route path="/setup" element={<AccountWizard />} />
-                <Route path={ROUTES.help} element={<HelpCenter />} />
-                <Route path={ROUTES.blog} element={<Blog />} />
-                <Route path="/blog/:slug" element={<BlogPost />} />
+
                 <Route path="/tv" element={<TVDashboard />} />
                 <Route path="/p/:token" element={<PublicProposal />} />
 
