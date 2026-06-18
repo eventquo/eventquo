@@ -129,7 +129,7 @@ const StaffDocuments = lazy(() => import("./pages/staff/StaffDocuments"));
 const BookingWizard = lazy(() => import("./pages/BookingWizard"));
 const RentalOrderBooking = lazy(() => import("./pages/RentalOrderBooking"));
 const RsvpPortal = lazy(() => import("./pages/RsvpPortal"));
-const BookDemo = lazy(() => import("./pages/BookDemo"));
+
 const AccountWizard = lazy(() => import("./pages/AccountWizard"));
 const SignupConfirm = lazy(() => import("./pages/SignupConfirm"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
