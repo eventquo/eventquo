@@ -86,7 +86,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
   }, [open, initialDate, initialName]);
 
   const resetForm = () => {
-    setForm({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "" });
+    setForm({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "", brand_preset_id: "" });
     setIsMultiDay(false);
     setSelectedClients([]);
     setClientSearch("");
