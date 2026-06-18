@@ -710,6 +710,7 @@ const AdminTripDetail = () => {
   }, [orgId]);
   const { isCardHidden: isPersonaCardHidden, config: personaConfig, brands } = useOrgPersona();
   const eventBrandResolver = useEventTabResolver((trip as any)?.brand_preset_id || null);
+  const brandLabels = useBrandLabels();
   const isEventTabEnabled = eventBrandResolver.isEventTabEnabled;
   // Effective preset name: per-event brand if set, else org-wide primary
   const effectivePresetName = eventBrandResolver.brandPreset?.name || personaConfig.presetName;
