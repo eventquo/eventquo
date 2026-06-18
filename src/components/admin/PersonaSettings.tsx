@@ -5,6 +5,7 @@ import { useOrgModules, ALL_MODULE_KEYS, MODULE_META, type ModuleKey } from "@/h
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import PersonaSwitchOverlay from "@/components/admin/PersonaSwitchOverlay";
 import UpgradeGate from "@/components/admin/UpgradeGate";
+import BrandIdentitiesSection from "@/components/admin/BrandIdentitiesSection";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
