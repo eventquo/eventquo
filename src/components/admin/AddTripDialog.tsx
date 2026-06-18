@@ -37,6 +37,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
   const { orgId } = useOrgId();
   const { isAtCap, activeCount, cap } = useProjectCap();
   const { brands } = useOrgPersona();
+  const brandLabels = useBrandLabels();
   const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "", brand_preset_id: "" });
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [saving, setSaving] = useState(false);
