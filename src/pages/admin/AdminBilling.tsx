@@ -87,6 +87,7 @@ const tiers: { key: PlanTier; name: string; price: number; tagline: string; feat
       "Full custom branding & white-labeling",
       "Custom domain mapping",
       "Mass email outreach",
+      "Up to 2 Additional Brands (run multiple QuoModes in one CRM)",
     ],
   },
 ];
