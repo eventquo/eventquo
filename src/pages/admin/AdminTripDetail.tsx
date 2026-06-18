@@ -728,6 +728,33 @@ const AdminTripDetail = () => {
         backTo="/admin/events"
         backLabel="Events"
       >
+        {brands.length > 1 && (
+          <Select
+            value={(trip as any)?.brand_preset_id || brands[0]?.id}
+            onValueChange={async (v) => {
+              await supabase.from("trips").update({ brand_preset_id: v } as any).eq("id", trip.id);
+              setTrip({ ...(trip as any), brand_preset_id: v } as any);
+            }}
+          >
+            <SelectTrigger className="h-8 w-auto gap-1.5 text-xs">
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: eventBrandResolver.brandPreset?.color || brands[0]?.color }}
+              />
+              <SelectValue placeholder="Brand" />
+            </SelectTrigger>
+            <SelectContent>
+              {brands.map((b) => (
+                <SelectItem key={b.id} value={b.id}>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: b.color }} />
+                    {b.name}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         <Button variant="outline" size="sm" onClick={() => {
           const clientId = trip?.client_id;
           navigate(`/portal?preview=true${clientId ? `&clientId=${clientId}` : ""}`);
