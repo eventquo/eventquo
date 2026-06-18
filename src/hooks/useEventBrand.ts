@@ -64,8 +64,11 @@ export function useEventBrand(brandPresetId: string | null | undefined) {
  * to the org-wide union (current useOrgPersona behavior).
  */
 export function useEventTabResolver(brandPresetId: string | null | undefined) {
-  const { presets, isEventTabEnabled, isCardHidden } = useOrgPersona();
-  const preset = brandPresetId ? presets.find((p) => p.id === brandPresetId) : null;
+  const { presets, brands, isEventTabEnabled, isCardHidden } = useOrgPersona();
+  // Fall back to the org's primary brand so events are always scoped to a single
+  // QuoMode preset rather than the union of all enabled brands.
+  const resolvedId = brandPresetId || brands[0]?.id || null;
+  const preset = resolvedId ? presets.find((p) => p.id === resolvedId) || brands.find((b) => b.id === resolvedId) || null : null;
 
   if (preset) {
     return {
@@ -76,3 +79,4 @@ export function useEventTabResolver(brandPresetId: string | null | undefined) {
   }
   return { isEventTabEnabled, isCardHidden, brandPreset: null as PersonaPreset | null };
 }
+
