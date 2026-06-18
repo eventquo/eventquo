@@ -707,11 +707,16 @@ const AdminTripDetail = () => {
       setHasStorageConnection(!!(gd || db));
     })();
   }, [orgId]);
-  const { isEventTabEnabled, isCardHidden: isPersonaCardHidden, config: personaConfig } = useOrgPersona();
+  const { isCardHidden: isPersonaCardHidden, config: personaConfig } = useOrgPersona();
+  const eventBrandResolver = useEventTabResolver((trip as any)?.brand_preset_id || null);
+  const isEventTabEnabled = eventBrandResolver.isEventTabEnabled;
+  // Effective preset name: per-event brand if set, else org-wide primary
+  const effectivePresetName = eventBrandResolver.brandPreset?.name || personaConfig.presetName;
   const [showSignoff, setShowSignoff] = useState(false);
 
   // Combined visibility: user preferences + persona hidden cards
   const isCardVisible = (key: string) => isVisible(key) && !isPersonaCardHidden(key);
+
 
   if (!trip) return <div className="flex items-center justify-center py-12"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
 
