@@ -272,6 +272,26 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
               </div>
             </div>
 
+            {brands.length > 1 && (
+              <div>
+                <label className="text-xs font-sans text-muted-foreground mb-1 block">Brand</label>
+                <Select value={form.brand_preset_id || brands[0]?.id} onValueChange={(v) => setForm({ ...form, brand_preset_id: v })}>
+                  <SelectTrigger><SelectValue placeholder="Select brand" /></SelectTrigger>
+                  <SelectContent>
+                    {brands.map((b) => (
+                      <SelectItem key={b.id} value={b.id}>
+                        <span className="inline-flex items-center gap-2">
+                          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: b.color }} />
+                          {b.name}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-[11px] text-muted-foreground mt-1">Determines which event tabs and client-facing branding apply.</p>
+              </div>
+            )}
+
             {eventTypes.length > 0 && (
               <div>
                 <label className="text-xs font-sans text-muted-foreground mb-1 block">Event Type</label>
