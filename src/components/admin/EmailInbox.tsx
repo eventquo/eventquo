@@ -151,7 +151,12 @@ const SwipeableEmailRow = ({
 
   const isOutbound = email.direction === "outbound";
   const timestamp = email.sent_at || email.received_at || email.created_at;
-  const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+  const stripHtml = (html: string) => {
+    if (!html) return "";
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("style, script").forEach((el) => el.remove());
+    return doc.body.textContent?.replace(/\s+/g, " ").trim() || "";
+  };
 
   return (
     <>
@@ -236,34 +241,38 @@ const SwipeableEmailRow = ({
             })()}
 
             <div className="min-w-0 flex-1">
-              {/* Line 1: sender (+ outbound icon) + time */}
-              <div className="flex items-center gap-2 min-w-0">
-                {isOutbound && (
-                  <Send className="w-3 h-3 text-muted-foreground shrink-0" />
-                )}
-                <span className={`text-[13px] truncate min-w-0 ${isUnread ? "font-bold text-foreground" : "font-medium text-foreground/90"}`}>
-                  {(isOutbound ? email.recipient : email.sender).replace(/<.*>/, "").trim() || (isOutbound ? email.recipient : email.sender)}
+              {/* Line 1: sender + time */}
+              <div className="flex items-center justify-between gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  {isOutbound && (
+                    <Send className="w-3 h-3 text-muted-foreground shrink-0" />
+                  )}
+                  <span className={`text-sm truncate min-w-0 ${isUnread ? "font-bold text-foreground" : "font-bold text-foreground/90"}`}>
+                    {(isOutbound ? email.recipient : email.sender).replace(/<.*>/, "").trim() || (isOutbound ? email.recipient : email.sender)}
+                  </span>
+                </div>
+                <span className={`text-[11px] whitespace-nowrap shrink-0 ${isUnread ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
+                  {new Date(timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                </span>
+              </div>
+
+              {/* Line 2: subject */}
+              <p className={`text-sm truncate min-w-0 ${isUnread ? "font-bold text-foreground" : "font-semibold text-foreground"}`}>
+                {email.subject || "(no subject)"}
+              </p>
+
+              {/* Line 3: snippet + client */}
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="text-sm text-muted-foreground truncate min-w-0">
+                  {stripHtml(email.body || "").substring(0, 100)}
                 </span>
                 {client && (
                   <span className="text-[10px] text-primary truncate min-w-0">
                     · {client.first_name} {client.last_name}
                   </span>
                 )}
-                <div className="flex-1 min-w-0" />
-                <span className={`text-[11px] whitespace-nowrap shrink-0 ${isUnread ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
-                  {new Date(timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                </span>
               </div>
 
-              {/* Line 2: subject — snippet */}
-              <div className="flex items-center gap-1.5 min-w-0 mt-0.5">
-                <span className={`text-[13px] truncate min-w-0 ${isUnread ? "font-semibold text-foreground" : "text-foreground/80"}`}>
-                  {email.subject || "(no subject)"}
-                </span>
-                <span className="text-[13px] text-muted-foreground truncate min-w-0">
-                  — {stripHtml(email.body || "").substring(0, 100)}
-                </span>
-              </div>
 
               {/* Line 3: tags + tracking (compact) */}
               {(emailTags.size > 0 || (isOutbound && (email.opens_count > 0 || email.clicks_count > 0))) && (
@@ -668,7 +677,12 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
     };
   }, [fetchEmails, fetchTags, scheduleRefetch]);
 
-  const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+  const stripHtml = (html: string) => {
+    if (!html) return "";
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("style, script").forEach((el) => el.remove());
+    return doc.body.textContent?.replace(/\s+/g, " ").trim() || "";
+  };
 
   const q = search.toLowerCase().trim();
 
