@@ -9,7 +9,7 @@ import BrandIdentitiesSection from "@/components/admin/BrandIdentitiesSection";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Check, Camera, CalendarHeart, Music, Building2, Sparkles, Film, CalendarCheck, Workflow, CheckSquare, UserPlus, Receipt, Package, Clock } from "lucide-react";
+import { Check, Camera, CalendarHeart, Music, Building2, Sparkles, Film, BookHeart, CalendarCheck, Workflow, CheckSquare, UserPlus, Receipt, Package, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,7 @@ const PRESET_ICONS: Record<string, React.ElementType> = {
   "music": Music,
   "building-2": Building2,
   "film": Film,
+  "book-heart": BookHeart,
 };
 
 const MODULE_ICONS: Record<string, React.ElementType> = {

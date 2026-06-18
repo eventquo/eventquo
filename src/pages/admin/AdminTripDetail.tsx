@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveDialog as Dialog, ResponsiveDialogContent as DialogContent, ResponsiveDialogHeader as DialogHeader, ResponsiveDialogTitle as DialogTitle } from "@/components/ui/responsive-dialog";
-import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, CalendarDays, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp, TrendingUp, Clock, Camera, Images, CheckCircle2, Send, Mic, Music, Radio, FolderOpen } from "lucide-react";
+import { ArrowLeft, Plus, MapPin, Trash2, Pencil, Loader2, Bell, AlertTriangle, Paperclip, FileText, X, CreditCard, Percent, DollarSign, Download, Calendar, CalendarDays, User, Mail, Phone, ShoppingBag, Check, ImagePlus, Eye, Link as LinkIcon, Copy, CheckSquare, LayoutGrid, Users, ThumbsUp, TrendingUp, Clock, Camera, Images, CheckCircle2, Send, Mic, Music, Radio, FolderOpen, Sparkles as SparklesIcon, Lock as LockIcon, Stamp, ListOrdered } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import ItineraryBlocksSection from "@/components/admin/ItineraryBlocksSection";
@@ -43,6 +43,13 @@ import DjEmceeScript from "@/components/admin/dj/DjEmceeScript";
 import DjPerformanceCues from "@/components/admin/dj/DjPerformanceCues";
 import EventFilesStorage from "@/components/admin/EventFilesStorage";
 import VendorUnifiedTimeline from "@/components/admin/VendorUnifiedTimeline";
+import OfficiantDiscoverySection from "@/components/admin/officiant/OfficiantDiscoverySection";
+import CeremonyScriptSection from "@/components/admin/officiant/CeremonyScriptSection";
+import VowVaultSection from "@/components/admin/officiant/VowVaultSection";
+import MarriageLicenseSection from "@/components/admin/officiant/MarriageLicenseSection";
+import CeremonyCueSheetSection from "@/components/admin/officiant/CeremonyCueSheetSection";
+import RehearsalBlockingSection from "@/components/admin/officiant/RehearsalBlockingSection";
+import ScriptApprovalSection from "@/components/admin/officiant/ScriptApprovalSection";
 
 const EVENT_CARDS = [
   { key: "cover_photo", label: "Cover Photo" },
@@ -694,7 +701,7 @@ const AdminTripDetail = () => {
   };
 
 
-  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek" | "sessions" | "tech_rider" | "music" | "emcee" | "cues" | "cloud_files" | "budget">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "todos" | "floorplans" | "guests" | "itinerary" | "approvals" | "shot_list" | "gallery" | "sneak_peek" | "sessions" | "tech_rider" | "music" | "emcee" | "cues" | "cloud_files" | "budget" | "discovery" | "script" | "vow_vault" | "license" | "cue_sheet" | "rehearsal" | "script_approval">("details");
   const [hasStorageConnection, setHasStorageConnection] = useState(false);
 
   // Check if any storage integration is connected
@@ -789,11 +796,19 @@ const AdminTripDetail = () => {
               ...(bc && isEventTabEnabled("music") ? [{ key: "music" as const, label: "Music", icon: Music }] : []),
               ...(bc && isEventTabEnabled("emcee") ? [{ key: "emcee" as const, label: "Emcee Script", icon: Mic }] : []),
               ...(bc && isEventTabEnabled("cues") ? [{ key: "cues" as const, label: "Cues", icon: Radio }] : []),
+              ...(isEventTabEnabled("discovery") ? [{ key: "discovery" as const, label: "Discovery", icon: SparklesIcon }] : []),
+              ...(isEventTabEnabled("script") ? [{ key: "script" as const, label: "Script", icon: FileText }] : []),
+              ...(isEventTabEnabled("vow_vault") ? [{ key: "vow_vault" as const, label: "Vow Vault", icon: LockIcon }] : []),
+              ...(isEventTabEnabled("license") ? [{ key: "license" as const, label: "License", icon: Stamp }] : []),
+              ...(isEventTabEnabled("cue_sheet") ? [{ key: "cue_sheet" as const, label: "Cue Sheet", icon: ListOrdered }] : []),
+              ...(isEventTabEnabled("rehearsal") ? [{ key: "rehearsal" as const, label: "Rehearsal", icon: Users }] : []),
+              ...(isEventTabEnabled("script_approval") ? [{ key: "script_approval" as const, label: "Sign-Off", icon: CheckCircle2 }] : []),
               ...(bc && hasStorageConnection ? [{ key: "cloud_files" as const, label: "Files", icon: FolderOpen }] : []),
             ];
             const photographerOrder = ["details", "sessions", "itinerary", "shot_list", "sneak_peek", "approvals", "gallery"];
             const boothOrder = ["details", "itinerary", "approvals", "gallery"];
             const djOrder = ["details", "itinerary", "tech_rider", "music", "emcee", "cues"];
+            const officiantOrder = ["details", "discovery", "script", "cue_sheet", "vow_vault", "license", "rehearsal", "script_approval"];
             const sorted = effectivePresetName === "PhotoQuo"
               ? [...allTabs].sort((a, b) => {
                   const ai = photographerOrder.indexOf(a.key); const bi = photographerOrder.indexOf(b.key);
@@ -807,6 +822,11 @@ const AdminTripDetail = () => {
               : effectivePresetName === "VibeQuo"
               ? [...allTabs].filter(t => djOrder.includes(t.key)).sort((a, b) => {
                   const ai = djOrder.indexOf(a.key); const bi = djOrder.indexOf(b.key);
+                  return ai - bi;
+                })
+              : effectivePresetName === "AlterQuo"
+              ? [...allTabs].filter(t => officiantOrder.includes(t.key)).sort((a, b) => {
+                  const ai = officiantOrder.indexOf(a.key); const bi = officiantOrder.indexOf(b.key);
                   return ai - bi;
                 })
               : allTabs;
@@ -901,6 +921,20 @@ const AdminTripDetail = () => {
         <div className="rounded-xl border bg-card p-6">
           <DjPerformanceCues tripId={tripId!} />
         </div>
+      ) : activeTab === "discovery" ? (
+        <div className="rounded-xl border bg-card p-6"><OfficiantDiscoverySection tripId={tripId!} /></div>
+      ) : activeTab === "script" ? (
+        <div className="rounded-xl border bg-card p-6"><CeremonyScriptSection tripId={tripId!} /></div>
+      ) : activeTab === "vow_vault" ? (
+        <div className="rounded-xl border bg-card p-6"><VowVaultSection tripId={tripId!} /></div>
+      ) : activeTab === "license" ? (
+        <div className="rounded-xl border bg-card p-6"><MarriageLicenseSection tripId={tripId!} /></div>
+      ) : activeTab === "cue_sheet" ? (
+        <div className="rounded-xl border bg-card p-6"><CeremonyCueSheetSection tripId={tripId!} /></div>
+      ) : activeTab === "rehearsal" ? (
+        <div className="rounded-xl border bg-card p-6"><RehearsalBlockingSection tripId={tripId!} /></div>
+      ) : activeTab === "script_approval" ? (
+        <div className="rounded-xl border bg-card p-6"><ScriptApprovalSection tripId={tripId!} /></div>
       ) : activeTab === "cloud_files" && (trip.status === "booked" || trip.status === "complete") ? (
         <div className="rounded-xl border bg-card p-6">
           <EventFilesStorage tripId={tripId!} tripName={trip.name} />
