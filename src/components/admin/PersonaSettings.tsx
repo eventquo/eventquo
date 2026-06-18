@@ -119,8 +119,6 @@ const PersonaSettings = () => {
         )}
       </AnimatePresence>
     <div>
-      <AdminPageHeader title="Business QuoModes" subtitle="Select a mode that matches your business — this reconfigures modules, sidebar, and event tabs." />
-
       {/* Preset Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mb-6">
         {presets.filter(p => p.is_system && !p.is_hidden).map((preset) => {
