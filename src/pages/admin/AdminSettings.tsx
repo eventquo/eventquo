@@ -131,15 +131,13 @@ const AdminSettings = () => {
     );
     return (
       <div className={["learning", "email_templates", "persona", "invoices", "task_templates", "agreements"].includes(active.id) ? "" : "max-w-4xl"}>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => handleSetSection(null)}
-          className="mt-4 mb-4 gap-1.5 text-muted-foreground hover:text-foreground -ml-2"
-        >
-          <ChevronLeft className="w-4 h-4" />
-          Back to Settings
-        </Button>
+        <AdminPageHeader
+          title={active.label}
+          subtitle={active.description}
+          icon={active.icon as React.ComponentType<React.SVGProps<SVGSVGElement>>}
+          backTo="/admin/settings"
+          backLabel="Back to Settings"
+        />
         {content}
       </div>
     );
