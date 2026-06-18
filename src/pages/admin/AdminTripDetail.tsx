@@ -921,6 +921,20 @@ const AdminTripDetail = () => {
         <div className="rounded-xl border bg-card p-6">
           <DjPerformanceCues tripId={tripId!} />
         </div>
+      ) : activeTab === "discovery" ? (
+        <div className="rounded-xl border bg-card p-6"><OfficiantDiscoverySection tripId={tripId!} /></div>
+      ) : activeTab === "script" ? (
+        <div className="rounded-xl border bg-card p-6"><CeremonyScriptSection tripId={tripId!} /></div>
+      ) : activeTab === "vow_vault" ? (
+        <div className="rounded-xl border bg-card p-6"><VowVaultSection tripId={tripId!} /></div>
+      ) : activeTab === "license" ? (
+        <div className="rounded-xl border bg-card p-6"><MarriageLicenseSection tripId={tripId!} /></div>
+      ) : activeTab === "cue_sheet" ? (
+        <div className="rounded-xl border bg-card p-6"><CeremonyCueSheetSection tripId={tripId!} /></div>
+      ) : activeTab === "rehearsal" ? (
+        <div className="rounded-xl border bg-card p-6"><RehearsalBlockingSection tripId={tripId!} /></div>
+      ) : activeTab === "script_approval" ? (
+        <div className="rounded-xl border bg-card p-6"><ScriptApprovalSection tripId={tripId!} /></div>
       ) : activeTab === "cloud_files" && (trip.status === "booked" || trip.status === "complete") ? (
         <div className="rounded-xl border bg-card p-6">
           <EventFilesStorage tripId={tripId!} tripName={trip.name} />
