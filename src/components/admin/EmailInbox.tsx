@@ -1174,7 +1174,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
 
         {/* Email Detail */}
         {showDetail && (
-          <div className={`flex-1 flex flex-col ${isMobile ? "bg-card" : "bg-card border-l border-t border-border ml-px overflow-hidden"}`}>
+          <div className={`flex-1 min-w-0 flex flex-col ${isMobile ? "bg-card" : "bg-card border-l border-t border-border ml-px overflow-hidden"}`}>
 
             {selectedEmail ? (
               <>
