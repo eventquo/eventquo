@@ -35,7 +35,8 @@ interface Props {
 const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName, proposalId, onCreated }: Props) => {
   const { orgId } = useOrgId();
   const { isAtCap, activeCount, cap } = useProjectCap();
-  const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "" });
+  const { brands } = useOrgPersona();
+  const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "", brand_preset_id: "" });
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [saving, setSaving] = useState(false);
   const [clients, setClients] = useState<Client[]>([]);
