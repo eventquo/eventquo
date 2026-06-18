@@ -42,8 +42,8 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
   const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "", brand_preset_id: "" });
   const selectedBrandId = form.brand_preset_id || brands[0]?.id;
   const selectedBrand = brands.find((b) => b.id === selectedBrandId) || brands[0];
-  const selectedBrandColor = selectedBrand?.color || brands[0]?.color;
   const selectedBrandLabel = brandLabels[selectedBrandId] || selectedBrand?.name || "Brand";
+
 
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -284,10 +284,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
               <div>
                 <label className="text-xs font-sans text-muted-foreground mb-1 block">Brand</label>
                 <Select value={selectedBrandId} onValueChange={(v) => setForm({ ...form, brand_preset_id: v })}>
-                  <SelectTrigger
-                    className="w-full border-2"
-                    style={{ borderColor: selectedBrandColor }}
-                  >
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select brand">{selectedBrandLabel}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
