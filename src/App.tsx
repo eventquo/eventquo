@@ -91,8 +91,6 @@ const AdminSupport = lazy(() => import("./pages/admin/AdminSupport"));
 const ClientSupport = lazy(() => import("./pages/client/ClientSupport"));
 const VendorSupport = lazy(() => import("./pages/vendor/VendorSupport"));
 const StaffSupport = lazy(() => import("./pages/staff/StaffSupport"));
-const SuperAdminTickets = lazy(() => import("./pages/super-admin/SuperAdminTickets"));
-const SuperAdminTicketSettings = lazy(() => import("./pages/super-admin/SuperAdminTicketSettings"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const PublicForm = lazy(() => import("./pages/PublicForm"));
 const VendorLayout = lazy(() => import("./components/vendor/VendorLayout"));
