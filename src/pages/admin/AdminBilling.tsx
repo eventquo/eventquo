@@ -69,6 +69,7 @@ const tiers: { key: PlanTier; name: string; price: number; tagline: string; feat
       "Custom branding & white-labeling",
       "Custom domain mapping",
       "Mass email outreach",
+      "Multiple brands in one CRM (up to 2 additional)",
     ],
   },
   {
