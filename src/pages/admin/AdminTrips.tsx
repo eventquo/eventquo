@@ -42,6 +42,7 @@ interface EventRow {
   budget: number | null;
   package_type: string | null;
   event_type_id: string | null;
+  brand_preset_id: string | null;
   clients: { first_name: string; last_name: string } | null;
   trip_clients?: TripClient[];
 }
