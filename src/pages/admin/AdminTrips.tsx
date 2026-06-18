@@ -186,18 +186,22 @@ const AdminTrips = () => {
   const fetchAll = async () => {
     if (!orgId) return;
     setLoading(true);
-    const [eventsRes, typesRes, blockedRes] = await Promise.all([
+    const [eventsRes, typesRes, blockedRes, presetsRes] = await Promise.all([
       supabase
         .from("trips")
-        .select("id, name, destination, start_date, end_date, status, budget, package_type, event_type_id, clients(first_name, last_name), trip_clients(client_id, clients(first_name, last_name))")
+        .select("id, name, destination, start_date, end_date, status, budget, package_type, event_type_id, brand_preset_id, clients(first_name, last_name), trip_clients(client_id, clients(first_name, last_name))")
         .eq("org_id", orgId)
         .order("start_date", { ascending: false }),
       supabase.from("event_types" as any).select("*").eq("org_id", orgId).order("sort_order") as any,
       supabase.from("blocked_dates" as any).select("*").eq("org_id", orgId).order("start_date") as any,
+      (supabase.from("persona_presets" as any).select("id,color").or(`is_system.eq.true,org_id.eq.${orgId}`) as any),
     ]);
     setEvents((eventsRes.data as any[]) || []);
     setEventTypes((typesRes.data as EventType[]) || []);
     setBlockedDates((blockedRes.data as BlockedDate[]) || []);
+    const colorMap: Record<string, string> = {};
+    ((presetsRes.data as any[]) || []).forEach((p: any) => { if (p.id && p.color) colorMap[p.id] = p.color; });
+    setPresetColors(colorMap);
     setLoading(false);
   };
 
