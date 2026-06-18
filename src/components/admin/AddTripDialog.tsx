@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useOrgId } from "@/hooks/useOrgId";
 import { useProjectCap } from "@/hooks/usePlanLimits";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
+import { useBrandLabels } from "@/hooks/useEventBrand";
 
 interface Client {
   id: string;
@@ -36,6 +37,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
   const { orgId } = useOrgId();
   const { isAtCap, activeCount, cap } = useProjectCap();
   const { brands } = useOrgPersona();
+  const brandLabels = useBrandLabels();
   const [form, setForm] = useState({ name: "", destination: "", start_date: "", end_date: "", package_type: "", event_type_id: "", brand_preset_id: "" });
   const [isMultiDay, setIsMultiDay] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -282,7 +284,7 @@ const AddTripDialog = ({ open, onOpenChange, clientId, initialDate, initialName,
                       <SelectItem key={b.id} value={b.id}>
                         <span className="inline-flex items-center gap-2">
                           <span className="h-2 w-2 rounded-full" style={{ backgroundColor: b.color }} />
-                          {b.name}
+                          {brandLabels[b.id] || b.name}
                         </span>
                       </SelectItem>
                     ))}

@@ -35,7 +35,7 @@ import EventSignoffModal from "@/components/admin/EventSignoffModal";
 import SneakPeekSection from "@/components/admin/SneakPeekSection";
 import SessionsSection from "@/components/admin/SessionsSection";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
-import { useEventTabResolver } from "@/hooks/useEventBrand";
+import { useEventTabResolver, useBrandLabels } from "@/hooks/useEventBrand";
 import CoverPhotoHeader from "@/components/admin/CoverPhotoHeader";
 import DjTechnicalRider from "@/components/admin/dj/DjTechnicalRider";
 import DjMusicCuration from "@/components/admin/dj/DjMusicCuration";
@@ -710,6 +710,7 @@ const AdminTripDetail = () => {
   }, [orgId]);
   const { isCardHidden: isPersonaCardHidden, config: personaConfig, brands } = useOrgPersona();
   const eventBrandResolver = useEventTabResolver((trip as any)?.brand_preset_id || null);
+  const brandLabels = useBrandLabels();
   const isEventTabEnabled = eventBrandResolver.isEventTabEnabled;
   // Effective preset name: per-event brand if set, else org-wide primary
   const effectivePresetName = eventBrandResolver.brandPreset?.name || personaConfig.presetName;
@@ -748,7 +749,7 @@ const AdminTripDetail = () => {
                 <SelectItem key={b.id} value={b.id}>
                   <span className="inline-flex items-center gap-2">
                     <span className="h-2 w-2 rounded-full" style={{ backgroundColor: b.color }} />
-                    {b.name}
+                    {brandLabels[b.id] || b.name}
                   </span>
                 </SelectItem>
               ))}

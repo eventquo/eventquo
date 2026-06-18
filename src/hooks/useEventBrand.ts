@@ -80,3 +80,43 @@ export function useEventTabResolver(brandPresetId: string | null | undefined) {
   return { isEventTabEnabled, isCardHidden, brandPreset: null as PersonaPreset | null };
 }
 
+/**
+ * Returns a map of presetId -> display label using the org's Company Name for the
+ * primary brand and the per-brand identity name (falling back to the preset name)
+ * for additional brands.
+ */
+export function useBrandLabels() {
+  const { orgId } = useOrgId();
+  const { brands } = useOrgPersona();
+  const [labels, setLabels] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      if (!orgId || brands.length === 0) { setLabels({}); return; }
+      const [{ data: org }, { data: idents }] = await Promise.all([
+        supabase.from("organizations").select("name").eq("id", orgId).maybeSingle(),
+        (supabase.from("org_brand_identities" as any) as any)
+          .select("preset_id,name")
+          .eq("org_id", orgId),
+      ]);
+      if (cancelled) return;
+      const map: Record<string, string> = {};
+      brands.forEach((b, i) => {
+        if (i === 0) {
+          map[b.id] = (org as any)?.name || b.name;
+        } else {
+          const ident = (idents || []).find((r: any) => r.preset_id === b.id);
+          map[b.id] = ident?.name || b.name;
+        }
+      });
+      setLabels(map);
+    };
+    run();
+    return () => { cancelled = true; };
+  }, [orgId, brands.map((b) => b.id).join(",")]);
+
+  return labels;
+}
+
+
