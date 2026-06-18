@@ -19,7 +19,7 @@ const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs, i
 
   return (
     <div
-      className="bg-background border-b mb-4 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 flex items-center sticky top-0 z-20 min-h-[65px]"
+      className="w-full bg-background border-b mb-4 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 flex items-center sticky top-0 z-20 min-h-[65px]"
     >
       {backTo && (
         <Link
