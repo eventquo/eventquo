@@ -138,8 +138,6 @@ const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
 const AdminStripeIntegration = lazy(() => import("./pages/admin/AdminStripeIntegration"));
 const PublicBookingPage = lazy(() => import("./pages/PublicBookingPage"));
 const ManageAppointment = lazy(() => import("./pages/ManageAppointment"));
-const Blog = lazy(() => import("./pages/Blog"));
-const BlogPost = lazy(() => import("./pages/BlogPost"));
 const SuperAdminBlog = lazy(() => import("./pages/super-admin/SuperAdminBlog"));
 const SuperAdminBlogEditor = lazy(() => import("./pages/super-admin/SuperAdminBlogEditor"));
 
