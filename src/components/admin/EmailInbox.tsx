@@ -1116,31 +1116,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                       </>
                     )}
                   </div>
-                  {/* Detail tags */}
-                  {(() => {
-                    const tags = emailTagMap.get(selectedEmail.id);
-                    if (!tags || tags.size === 0) return null;
-                    return (
-                      <div className="flex items-center gap-1.5 mb-4 flex-wrap">
-                        {allTags.filter(t => tags.has(t.id)).map(tag => (
-                          <span
-                            key={tag.id}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-border"
-                            style={{ backgroundColor: `${tag.color}18` }}
-                          >
-                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tag.color }} />
-                            {tag.name}
-                            <button
-                              onClick={() => handleToggleEmailTag(selectedEmail.id, tag.id, false)}
-                              className="text-muted-foreground hover:text-destructive ml-0.5"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    );
-                  })()}
+                  {/* Detail tags removed — Gmail labels managed via folder rail */}
                   <div
                     className="prose prose-sm max-w-none text-foreground break-words"
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedEmail.body) }}
@@ -1194,43 +1170,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   );
 };
 
-/* ─── Bulk Tag Button ─── */
-const BulkTagButton = ({ allTags, onApply, isMobile }: { allTags: TagRow[]; onApply: (tagId: string) => void; isMobile?: boolean }) => {
-  const [open, setOpen] = useState(false);
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        {isMobile ? (
-          <button className="flex flex-col items-center gap-1 text-foreground active:text-primary px-3 py-1">
-            <Tag className="w-5 h-5" />
-            <span className="text-[10px] font-medium">Tag</span>
-          </button>
-        ) : (
-          <Button variant="ghost" size="sm" className="h-6 text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground">
-            <Tag className="w-3 h-3" /> Tag
-          </Button>
-        )}
-      </PopoverTrigger>
-      <PopoverContent className="w-48 p-2" align="end">
-        <div className="max-h-48 overflow-y-auto space-y-0.5">
-          {allTags.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-2">No tags</p>
-          ) : (
-            allTags.map(tag => (
-              <button
-                key={tag.id}
-                onClick={() => { onApply(tag.id); setOpen(false); }}
-                className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-md text-xs hover:bg-muted text-foreground text-left active:bg-muted"
-              >
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: tag.color || "#6b7280" }} />
-                <span className="truncate flex-1">{tag.name}</span>
-              </button>
-            ))
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-};
+/* BulkTagButton removed — Gmail labels managed via folder rail */
+
 
 export default EmailInbox;
