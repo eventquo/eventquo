@@ -466,7 +466,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
 
       // Defer secondary fetches so the list paints first
       const emailIds = emailData.map(e => e.id);
-      fetchEmailTags(emailIds);
+      void emailIds;
 
       const clientIds = [...new Set(emailData.map(e => e.client_id).filter(Boolean))] as string[];
       if (clientIds.length > 0) {
@@ -481,7 +481,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
           });
       }
     }
-  }, [user, fetchEmailTags, selectedFolder]);
+  }, [user, selectedFolder]);
 
   // Debounce realtime refetches so a burst of changes triggers a single reload
   const refetchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -492,7 +492,6 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
 
   useEffect(() => {
     fetchEmails();
-    fetchTags();
     const channel = supabase
       .channel("inbox-realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "emails" }, () => scheduleRefetch())
@@ -501,7 +500,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
       if (refetchTimer.current) clearTimeout(refetchTimer.current);
       supabase.removeChannel(channel);
     };
-  }, [fetchEmails, fetchTags, scheduleRefetch]);
+  }, [fetchEmails, scheduleRefetch]);
 
   const stripHtml = (html: string) => {
     if (!html) return "";
@@ -522,10 +521,6 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
     )
     .filter(e => {
       if (activeFilter === "unread") return !e.is_read;
-      if (activeFilter === "tag" && filterTagId) {
-        const tags = emailTagMap.get(e.id);
-        return tags ? tags.has(filterTagId) : false;
-      }
       return true;
     })
     .filter(e => {
