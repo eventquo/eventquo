@@ -661,41 +661,8 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
     setDeleting(false);
   };
 
-  const handleToggleEmailTag = async (emailId: string, tagId: string, assign: boolean) => {
-    if (assign) {
-      await (supabase.from("email_tags" as any) as any).insert({ email_id: emailId, tag_id: tagId });
-      setEmailTagMap(prev => {
-        const next = new Map(prev);
-        if (!next.has(emailId)) next.set(emailId, new Set());
-        next.get(emailId)!.add(tagId);
-        return next;
-      });
-    } else {
-      await (supabase.from("email_tags" as any) as any).delete().eq("email_id", emailId).eq("tag_id", tagId);
-      setEmailTagMap(prev => {
-        const next = new Map(prev);
-        next.get(emailId)?.delete(tagId);
-        return next;
-      });
-    }
-  };
+  // (EventQuo email tag handlers removed)
 
-  const handleBulkTagApply = async (tagId: string) => {
-    const ids = Array.from(selectedIds);
-    const rows = ids.map(id => ({ email_id: id, tag_id: tagId }));
-    for (let i = 0; i < rows.length; i += 50) {
-      await (supabase.from("email_tags" as any) as any).insert(rows.slice(i, i + 50));
-    }
-    setEmailTagMap(prev => {
-      const next = new Map(prev);
-      for (const id of ids) {
-        if (!next.has(id)) next.set(id, new Set());
-        next.get(id)!.add(tagId);
-      }
-      return next;
-    });
-    toast.success(`Tag applied to ${ids.length} email${ids.length > 1 ? "s" : ""}`);
-  };
 
   const toggleSelectAll = () => {
     const filteredIds = filtered.map(e => e.id);
