@@ -856,9 +856,6 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                 <InboxFilterBar
                   activeFilter={activeFilter}
                   setActiveFilter={setActiveFilter}
-                  filterTagId={filterTagId}
-                  setFilterTagId={setFilterTagId}
-                  allTags={allTags}
                 />
               )}
 
@@ -890,7 +887,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                       >
                         <CheckCheck className="w-3 h-3" /> Read
                       </Button>
-                      <BulkTagButton allTags={allTags} onApply={handleBulkTagApply} />
+                      {/* BulkTagButton removed — Gmail labels managed via folder rail */}
                       <Button
                         variant="ghost"
                         size="sm"
@@ -917,7 +914,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                   <CheckCheck className="w-5 h-5" />
                   <span className="text-[10px] font-medium">Read</span>
                 </button>
-                <BulkTagButton allTags={allTags} onApply={handleBulkTagApply} isMobile />
+                {/* BulkTagButton removed */}
                 <button
                   onClick={handleDeleteSelected}
                   disabled={deleting}
@@ -933,7 +930,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
             {isMobile && !selectMode && filtered.length > 0 && (
               <div className="text-center py-1.5 bg-muted/30 border-b">
                 <p className="text-[10px] text-muted-foreground">
-                  Swipe left to delete · Swipe right to tag · Hold to select
+                  Swipe left to delete · Hold to select
                 </p>
               </div>
             )}
@@ -950,7 +947,6 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                   const isOutbound = email.direction === "outbound";
                   const isUnread = !isOutbound && !email.is_read;
                   const client = email.client_id ? clients.get(email.client_id) : null;
-                  const emailTags = emailTagMap.get(email.id) || new Set<string>();
 
                   return (
                     <SwipeableEmailRow
@@ -961,14 +957,10 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                       isActive={selectedEmail?.id === email.id}
                       isUnread={isUnread}
                       client={client}
-                      emailTags={emailTags}
-                      allTags={allTags}
                       onSelect={() => toggleSelect(email.id)}
                       onTap={() => handleSelectEmail(email)}
                       onLongPress={() => enterSelectMode(email.id)}
                       onDelete={() => handleDeleteSingle(email.id)}
-                      onTagSwipe={() => {}}
-                      onToggleTag={handleToggleEmailTag}
                       onDragStart={handleEmailDragStart}
                     />
                   );
