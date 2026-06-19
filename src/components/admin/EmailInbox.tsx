@@ -48,11 +48,8 @@ interface Client {
   email: string | null;
 }
 
-interface TagRow {
-  id: string;
-  name: string;
-  color: string;
-}
+// (EventQuo system tags removed — Gmail labels are managed via folders)
+
 
 /* ─── Swipeable Email Row ─── */
 const SwipeableEmailRow = ({
@@ -62,14 +59,10 @@ const SwipeableEmailRow = ({
   isActive,
   isUnread,
   client,
-  emailTags,
-  allTags,
   onSelect,
   onTap,
   onLongPress,
   onDelete,
-  onTagSwipe,
-  onToggleTag,
   onDragStart,
 }: {
   email: Email;
@@ -78,19 +71,14 @@ const SwipeableEmailRow = ({
   isActive: boolean;
   isUnread: boolean;
   client: Client | null;
-  emailTags: Set<string>;
-  allTags: TagRow[];
   onSelect: () => void;
   onTap: () => void;
   onLongPress: () => void;
   onDelete: () => void;
-  onTagSwipe: () => void;
-  onToggleTag: (emailId: string, tagId: string, assign: boolean) => void;
   onDragStart?: (e: React.DragEvent, emailId: string) => void;
 }) => {
   const [swipeX, setSwipeX] = useState(0);
   const [swiping, setSwiping] = useState(false);
-  const [showTagPicker, setShowTagPicker] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const longPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -136,11 +124,6 @@ const SwipeableEmailRow = ({
         // Swiped left → delete
         setSwipeX(-300);
         setTimeout(() => onDelete(), 200);
-      } else if (swipeX > SWIPE_THRESHOLD) {
-        // Swiped right → tag
-        setSwipeX(0);
-        setSwiping(false);
-        setShowTagPicker(true);
       } else {
         setSwipeX(0);
         setSwiping(false);
@@ -166,13 +149,7 @@ const SwipeableEmailRow = ({
         draggable={!isMobile && !!onDragStart}
         onDragStart={!isMobile && onDragStart ? (e) => onDragStart(e, email.id) : undefined}
       >
-        {/* Swipe backgrounds — only on mobile, shown conditionally */}
-        {isMobile && swiping && swipeX > 0 && (
-          <div className="absolute inset-y-0 left-0 w-full z-0 flex items-center pl-5 bg-accent/20">
-            <Tag className="w-5 h-5 text-accent-foreground" />
-            <span className="ml-2 text-sm font-medium text-accent-foreground">Tag</span>
-          </div>
-        )}
+        {/* Swipe background — delete only (mobile) */}
         {isMobile && swiping && swipeX < 0 && (
           <div className="absolute inset-y-0 right-0 w-full z-0 flex items-center justify-end pr-5 bg-destructive text-destructive-foreground">
             <span className="mr-2 text-sm font-medium">Delete</span>
@@ -279,22 +256,12 @@ const SwipeableEmailRow = ({
               </div>
 
 
-              {/* Line 3: tags + tracking (compact) */}
-              {(emailTags.size > 0 || (isOutbound && (email.opens_count > 0 || email.clicks_count > 0))) && (
+              {/* Line 3: tracking (compact) */}
+              {isOutbound && (email.opens_count > 0 || email.clicks_count > 0) && (
                 <div className="flex items-center gap-1 mt-1 flex-wrap">
-                  {allTags.filter(t => emailTags.has(t.id)).map(tag => (
-                    <span
-                      key={tag.id}
-                      className="inline-flex items-center gap-1 px-1.5 py-0 rounded-full text-[9px] font-medium border border-border"
-                      style={{ backgroundColor: `${tag.color}18` }}
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
-                      {tag.name}
-                    </span>
-                  ))}
-                  {isOutbound && !isMobile && (
+                  {!isMobile && (
                     <TooltipProvider>
-                      <div className="flex items-center gap-1.5 ml-1">
+                      <div className="flex items-center gap-1.5">
                         {email.opens_count > 0 && (
                           <Tooltip>
                             <TooltipTrigger>
@@ -328,16 +295,15 @@ const SwipeableEmailRow = ({
               )}
             </div>
 
-            {!isMobile && (
-              <div className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                <InlineEmailTagPicker
-                  emailId={email.id}
-                  allTags={allTags}
-                  assignedTagIds={emailTags}
-                  onToggle={onToggleTag}
-                />
-              </div>
-            )}
+          </button>
+        </div>
+      </div>
+    </>
+  );
+};
+
+/* (Email tag pickers removed — Gmail labels managed via folder rail) */
+
           </button>
         </div>
       </div>
