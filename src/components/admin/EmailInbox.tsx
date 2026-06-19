@@ -10,7 +10,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Mail, Send, Eye, MousePointerClick, Loader2, Search, ArrowLeft,
-  CheckCheck, Plus, Trash2, Tag, X, ChevronDown, Check, Reply, Forward,
+  CheckCheck, Plus, Trash2, Check, Reply, Forward,
   UserPlus, RefreshCw,
 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -48,11 +48,8 @@ interface Client {
   email: string | null;
 }
 
-interface TagRow {
-  id: string;
-  name: string;
-  color: string;
-}
+// (EventQuo system tags removed — Gmail labels are managed via folders)
+
 
 /* ─── Swipeable Email Row ─── */
 const SwipeableEmailRow = ({
@@ -62,14 +59,10 @@ const SwipeableEmailRow = ({
   isActive,
   isUnread,
   client,
-  emailTags,
-  allTags,
   onSelect,
   onTap,
   onLongPress,
   onDelete,
-  onTagSwipe,
-  onToggleTag,
   onDragStart,
 }: {
   email: Email;
@@ -78,19 +71,14 @@ const SwipeableEmailRow = ({
   isActive: boolean;
   isUnread: boolean;
   client: Client | null;
-  emailTags: Set<string>;
-  allTags: TagRow[];
   onSelect: () => void;
   onTap: () => void;
   onLongPress: () => void;
   onDelete: () => void;
-  onTagSwipe: () => void;
-  onToggleTag: (emailId: string, tagId: string, assign: boolean) => void;
   onDragStart?: (e: React.DragEvent, emailId: string) => void;
 }) => {
   const [swipeX, setSwipeX] = useState(0);
   const [swiping, setSwiping] = useState(false);
-  const [showTagPicker, setShowTagPicker] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const longPressRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -136,11 +124,6 @@ const SwipeableEmailRow = ({
         // Swiped left → delete
         setSwipeX(-300);
         setTimeout(() => onDelete(), 200);
-      } else if (swipeX > SWIPE_THRESHOLD) {
-        // Swiped right → tag
-        setSwipeX(0);
-        setSwiping(false);
-        setShowTagPicker(true);
       } else {
         setSwipeX(0);
         setSwiping(false);
@@ -166,13 +149,7 @@ const SwipeableEmailRow = ({
         draggable={!isMobile && !!onDragStart}
         onDragStart={!isMobile && onDragStart ? (e) => onDragStart(e, email.id) : undefined}
       >
-        {/* Swipe backgrounds — only on mobile, shown conditionally */}
-        {isMobile && swiping && swipeX > 0 && (
-          <div className="absolute inset-y-0 left-0 w-full z-0 flex items-center pl-5 bg-accent/20">
-            <Tag className="w-5 h-5 text-accent-foreground" />
-            <span className="ml-2 text-sm font-medium text-accent-foreground">Tag</span>
-          </div>
-        )}
+        {/* Swipe background — delete only (mobile) */}
         {isMobile && swiping && swipeX < 0 && (
           <div className="absolute inset-y-0 right-0 w-full z-0 flex items-center justify-end pr-5 bg-destructive text-destructive-foreground">
             <span className="mr-2 text-sm font-medium">Delete</span>
@@ -279,22 +256,12 @@ const SwipeableEmailRow = ({
               </div>
 
 
-              {/* Line 3: tags + tracking (compact) */}
-              {(emailTags.size > 0 || (isOutbound && (email.opens_count > 0 || email.clicks_count > 0))) && (
+              {/* Line 3: tracking (compact) */}
+              {isOutbound && (email.opens_count > 0 || email.clicks_count > 0) && (
                 <div className="flex items-center gap-1 mt-1 flex-wrap">
-                  {allTags.filter(t => emailTags.has(t.id)).map(tag => (
-                    <span
-                      key={tag.id}
-                      className="inline-flex items-center gap-1 px-1.5 py-0 rounded-full text-[9px] font-medium border border-border"
-                      style={{ backgroundColor: `${tag.color}18` }}
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tag.color }} />
-                      {tag.name}
-                    </span>
-                  ))}
-                  {isOutbound && !isMobile && (
+                  {!isMobile && (
                     <TooltipProvider>
-                      <div className="flex items-center gap-1.5 ml-1">
+                      <div className="flex items-center gap-1.5">
                         {email.opens_count > 0 && (
                           <Tooltip>
                             <TooltipTrigger>
@@ -328,135 +295,24 @@ const SwipeableEmailRow = ({
               )}
             </div>
 
-            {!isMobile && (
-              <div className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                <InlineEmailTagPicker
-                  emailId={email.id}
-                  allTags={allTags}
-                  assignedTagIds={emailTags}
-                  onToggle={onToggleTag}
-                />
-              </div>
-            )}
           </button>
         </div>
       </div>
-
-      {/* Tag picker popover after swipe-right */}
-      {showTagPicker && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setShowTagPicker(false)} />
-          <div className="relative z-50 mx-3 -mt-1 mb-1 bg-popover border border-border rounded-lg shadow-lg p-2 animate-in fade-in-0 zoom-in-95">
-            <p className="text-xs font-medium text-muted-foreground mb-2 px-1">Apply tag</p>
-            <div className="max-h-48 overflow-y-auto space-y-0.5">
-              {allTags.length === 0 ? (
-                <p className="text-xs text-muted-foreground text-center py-2">No tags available</p>
-              ) : (
-                allTags.map(tag => {
-                  const isAssigned = emailTags.has(tag.id);
-                  return (
-                    <button
-                      key={tag.id}
-                      onClick={() => {
-                        onToggleTag(email.id, tag.id, !isAssigned);
-                        setShowTagPicker(false);
-                      }}
-                      className={`w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-lg text-sm transition-colors text-left ${
-                        isAssigned ? "bg-accent/10 text-accent" : "hover:bg-muted text-foreground active:bg-muted"
-                      }`}
-                    >
-                      <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: tag.color || "#6b7280" }} />
-                      <span className="truncate flex-1">{tag.name}</span>
-                      {isAssigned && <Check className="w-4 h-4 text-accent" />}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </>
-      )}
     </>
   );
 };
 
-/* ─── Inline Email Tag Picker (desktop) ─── */
-const InlineEmailTagPicker = ({
-  emailId,
-  allTags,
-  assignedTagIds,
-  onToggle,
-}: {
-  emailId: string;
-  allTags: TagRow[];
-  assignedTagIds: Set<string>;
-  onToggle: (emailId: string, tagId: string, assign: boolean) => void;
-}) => {
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const filtered = allTags.filter(t => t.name.toLowerCase().includes(search.toLowerCase()));
+/* (Email tag pickers removed — Gmail labels managed via folder rail) */
 
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          onClick={(e) => e.stopPropagation()}
-          className="text-muted-foreground hover:text-accent transition-colors p-0.5 rounded-md"
-          title="Manage tags"
-        >
-          <Tag className="w-3 h-3" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent className="w-52 p-2" align="start" onClick={(e) => e.stopPropagation()}>
-        <Input
-          placeholder="Search tags…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="h-7 text-xs mb-2"
-        />
-        <div className="max-h-40 overflow-y-auto space-y-0.5">
-          {filtered.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-2">No tags found</p>
-          ) : (
-            filtered.map(tag => {
-              const isAssigned = assignedTagIds.has(tag.id);
-              return (
-                <button
-                  key={tag.id}
-                  onClick={() => onToggle(emailId, tag.id, !isAssigned)}
-                  className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors text-left ${
-                    isAssigned ? "bg-accent/10 text-accent" : "hover:bg-muted text-foreground"
-                  }`}
-                >
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: tag.color || "#6b7280" }} />
-                  <span className="truncate flex-1">{tag.name}</span>
-                  {isAssigned && <span className="text-accent text-[10px]">✓</span>}
-                </button>
-              );
-            })
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-};
 
 /* ─── Filter Bar ─── */
 const InboxFilterBar = ({
   activeFilter,
   setActiveFilter,
-  filterTagId,
-  setFilterTagId,
-  allTags,
 }: {
-  activeFilter: "all" | "unread" | "tag";
-  setActiveFilter: (f: "all" | "unread" | "tag") => void;
-  filterTagId: string | null;
-  setFilterTagId: (id: string | null) => void;
-  allTags: TagRow[];
+  activeFilter: "all" | "unread";
+  setActiveFilter: (f: "all" | "unread") => void;
 }) => {
-  const [tagOpen, setTagOpen] = useState(false);
-
   return (
     <div className="flex items-center gap-1.5 sm:gap-1.5 flex-wrap">
       <button
@@ -479,57 +335,6 @@ const InboxFilterBar = ({
       >
         Unread
       </button>
-      <Popover open={tagOpen} onOpenChange={setTagOpen}>
-        <PopoverTrigger asChild>
-          <button
-            className={`px-3 py-1.5 sm:px-2 sm:py-1 rounded-lg sm:rounded-md text-xs sm:text-[11px] font-medium flex items-center gap-1.5 sm:gap-1 transition-colors ${
-              activeFilter === "tag"
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Tag className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-            {activeFilter === "tag" && filterTagId
-              ? allTags.find(t => t.id === filterTagId)?.name || "Tag"
-              : "By Tag"}
-            <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent className="w-52 p-2" align="start">
-          <div className="max-h-48 overflow-y-auto space-y-0.5">
-            {allTags.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-2">No tags</p>
-            ) : (
-              allTags.map(tag => (
-                <button
-                  key={tag.id}
-                  onClick={() => {
-                    setActiveFilter("tag");
-                    setFilterTagId(tag.id);
-                    setTagOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-md text-xs transition-colors text-left ${
-                    filterTagId === tag.id && activeFilter === "tag"
-                      ? "bg-accent/10 text-accent"
-                      : "hover:bg-muted text-foreground"
-                  }`}
-                >
-                  <span className="w-3 h-3 sm:w-2.5 sm:h-2.5 rounded-full shrink-0" style={{ backgroundColor: tag.color || "#6b7280" }} />
-                  <span className="truncate flex-1">{tag.name}</span>
-                </button>
-              ))
-            )}
-          </div>
-        </PopoverContent>
-      </Popover>
-      {activeFilter !== "all" && (
-        <button
-          onClick={() => { setActiveFilter("all"); setFilterTagId(null); }}
-          className="text-muted-foreground hover:text-destructive transition-colors p-1"
-        >
-          <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-        </button>
-      )}
     </div>
   );
 };
@@ -556,13 +361,8 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
 
   const [creatingContact, setCreatingContact] = useState(false);
 
-  // Tags state
-  const [allTags, setAllTags] = useState<TagRow[]>([]);
-  const [emailTagMap, setEmailTagMap] = useState<Map<string, Set<string>>>(new Map());
-
   // Filter state
-  const [activeFilter, setActiveFilter] = useState<"all" | "unread" | "tag">("all");
-  const [filterTagId, setFilterTagId] = useState<string | null>(null);
+  const [activeFilter, setActiveFilter] = useState<"all" | "unread">("all");
 
   // Resizable list width (desktop)
   const LIST_WIDTH_KEY = "eq.emailInbox.listWidth";
@@ -598,21 +398,8 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
     };
   }, [listWidth]);
 
-  const fetchTags = useCallback(async () => {
-    const { data } = await (supabase.from("tags" as any).select("id, name, color").order("name") as any);
-    setAllTags((data as TagRow[]) || []);
-  }, []);
+  // (EventQuo tag fetching removed — Gmail labels managed via folders)
 
-  const fetchEmailTags = useCallback(async (emailIds: string[]) => {
-    if (emailIds.length === 0) { setEmailTagMap(new Map()); return; }
-    const { data } = await (supabase.from("email_tags" as any).select("email_id, tag_id").in("email_id", emailIds) as any);
-    const map = new Map<string, Set<string>>();
-    for (const row of (data || [])) {
-      if (!map.has(row.email_id)) map.set(row.email_id, new Set());
-      map.get(row.email_id)!.add(row.tag_id);
-    }
-    setEmailTagMap(map);
-  }, []);
 
   // Show skeleton immediately when the user switches folders
   useEffect(() => {
@@ -679,7 +466,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
 
       // Defer secondary fetches so the list paints first
       const emailIds = emailData.map(e => e.id);
-      fetchEmailTags(emailIds);
+      void emailIds;
 
       const clientIds = [...new Set(emailData.map(e => e.client_id).filter(Boolean))] as string[];
       if (clientIds.length > 0) {
@@ -694,7 +481,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
           });
       }
     }
-  }, [user, fetchEmailTags, selectedFolder]);
+  }, [user, selectedFolder]);
 
   // Debounce realtime refetches so a burst of changes triggers a single reload
   const refetchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -705,7 +492,6 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
 
   useEffect(() => {
     fetchEmails();
-    fetchTags();
     const channel = supabase
       .channel("inbox-realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "emails" }, () => scheduleRefetch())
@@ -714,7 +500,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
       if (refetchTimer.current) clearTimeout(refetchTimer.current);
       supabase.removeChannel(channel);
     };
-  }, [fetchEmails, fetchTags, scheduleRefetch]);
+  }, [fetchEmails, scheduleRefetch]);
 
   const stripHtml = (html: string) => {
     if (!html) return "";
@@ -735,10 +521,6 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
     )
     .filter(e => {
       if (activeFilter === "unread") return !e.is_read;
-      if (activeFilter === "tag" && filterTagId) {
-        const tags = emailTagMap.get(e.id);
-        return tags ? tags.has(filterTagId) : false;
-      }
       return true;
     })
     .filter(e => {
@@ -879,41 +661,8 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
     setDeleting(false);
   };
 
-  const handleToggleEmailTag = async (emailId: string, tagId: string, assign: boolean) => {
-    if (assign) {
-      await (supabase.from("email_tags" as any) as any).insert({ email_id: emailId, tag_id: tagId });
-      setEmailTagMap(prev => {
-        const next = new Map(prev);
-        if (!next.has(emailId)) next.set(emailId, new Set());
-        next.get(emailId)!.add(tagId);
-        return next;
-      });
-    } else {
-      await (supabase.from("email_tags" as any) as any).delete().eq("email_id", emailId).eq("tag_id", tagId);
-      setEmailTagMap(prev => {
-        const next = new Map(prev);
-        next.get(emailId)?.delete(tagId);
-        return next;
-      });
-    }
-  };
+  // (EventQuo email tag handlers removed)
 
-  const handleBulkTagApply = async (tagId: string) => {
-    const ids = Array.from(selectedIds);
-    const rows = ids.map(id => ({ email_id: id, tag_id: tagId }));
-    for (let i = 0; i < rows.length; i += 50) {
-      await (supabase.from("email_tags" as any) as any).insert(rows.slice(i, i + 50));
-    }
-    setEmailTagMap(prev => {
-      const next = new Map(prev);
-      for (const id of ids) {
-        if (!next.has(id)) next.set(id, new Set());
-        next.get(id)!.add(tagId);
-      }
-      return next;
-    });
-    toast.success(`Tag applied to ${ids.length} email${ids.length > 1 ? "s" : ""}`);
-  };
 
   const toggleSelectAll = () => {
     const filteredIds = filtered.map(e => e.id);
@@ -1107,9 +856,6 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                 <InboxFilterBar
                   activeFilter={activeFilter}
                   setActiveFilter={setActiveFilter}
-                  filterTagId={filterTagId}
-                  setFilterTagId={setFilterTagId}
-                  allTags={allTags}
                 />
               )}
 
@@ -1141,7 +887,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                       >
                         <CheckCheck className="w-3 h-3" /> Read
                       </Button>
-                      <BulkTagButton allTags={allTags} onApply={handleBulkTagApply} />
+                      {/* BulkTagButton removed — Gmail labels managed via folder rail */}
                       <Button
                         variant="ghost"
                         size="sm"
@@ -1168,7 +914,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                   <CheckCheck className="w-5 h-5" />
                   <span className="text-[10px] font-medium">Read</span>
                 </button>
-                <BulkTagButton allTags={allTags} onApply={handleBulkTagApply} isMobile />
+                {/* BulkTagButton removed */}
                 <button
                   onClick={handleDeleteSelected}
                   disabled={deleting}
@@ -1184,7 +930,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
             {isMobile && !selectMode && filtered.length > 0 && (
               <div className="text-center py-1.5 bg-muted/30 border-b">
                 <p className="text-[10px] text-muted-foreground">
-                  Swipe left to delete · Swipe right to tag · Hold to select
+                  Swipe left to delete · Hold to select
                 </p>
               </div>
             )}
@@ -1201,7 +947,6 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                   const isOutbound = email.direction === "outbound";
                   const isUnread = !isOutbound && !email.is_read;
                   const client = email.client_id ? clients.get(email.client_id) : null;
-                  const emailTags = emailTagMap.get(email.id) || new Set<string>();
 
                   return (
                     <SwipeableEmailRow
@@ -1212,14 +957,10 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                       isActive={selectedEmail?.id === email.id}
                       isUnread={isUnread}
                       client={client}
-                      emailTags={emailTags}
-                      allTags={allTags}
                       onSelect={() => toggleSelect(email.id)}
                       onTap={() => handleSelectEmail(email)}
                       onLongPress={() => enterSelectMode(email.id)}
                       onDelete={() => handleDeleteSingle(email.id)}
-                      onTagSwipe={() => {}}
-                      onToggleTag={handleToggleEmailTag}
                       onDragStart={handleEmailDragStart}
                     />
                   );
@@ -1375,31 +1116,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                       </>
                     )}
                   </div>
-                  {/* Detail tags */}
-                  {(() => {
-                    const tags = emailTagMap.get(selectedEmail.id);
-                    if (!tags || tags.size === 0) return null;
-                    return (
-                      <div className="flex items-center gap-1.5 mb-4 flex-wrap">
-                        {allTags.filter(t => tags.has(t.id)).map(tag => (
-                          <span
-                            key={tag.id}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border border-border"
-                            style={{ backgroundColor: `${tag.color}18` }}
-                          >
-                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tag.color }} />
-                            {tag.name}
-                            <button
-                              onClick={() => handleToggleEmailTag(selectedEmail.id, tag.id, false)}
-                              className="text-muted-foreground hover:text-destructive ml-0.5"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    );
-                  })()}
+                  {/* Detail tags removed — Gmail labels managed via folder rail */}
                   <div
                     className="prose prose-sm max-w-none text-foreground break-words"
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedEmail.body) }}
@@ -1453,43 +1170,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   );
 };
 
-/* ─── Bulk Tag Button ─── */
-const BulkTagButton = ({ allTags, onApply, isMobile }: { allTags: TagRow[]; onApply: (tagId: string) => void; isMobile?: boolean }) => {
-  const [open, setOpen] = useState(false);
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        {isMobile ? (
-          <button className="flex flex-col items-center gap-1 text-foreground active:text-primary px-3 py-1">
-            <Tag className="w-5 h-5" />
-            <span className="text-[10px] font-medium">Tag</span>
-          </button>
-        ) : (
-          <Button variant="ghost" size="sm" className="h-6 text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground">
-            <Tag className="w-3 h-3" /> Tag
-          </Button>
-        )}
-      </PopoverTrigger>
-      <PopoverContent className="w-48 p-2" align="end">
-        <div className="max-h-48 overflow-y-auto space-y-0.5">
-          {allTags.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-2">No tags</p>
-          ) : (
-            allTags.map(tag => (
-              <button
-                key={tag.id}
-                onClick={() => { onApply(tag.id); setOpen(false); }}
-                className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-md text-xs hover:bg-muted text-foreground text-left active:bg-muted"
-              >
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: tag.color || "#6b7280" }} />
-                <span className="truncate flex-1">{tag.name}</span>
-              </button>
-            ))
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-};
+/* BulkTagButton removed — Gmail labels managed via folder rail */
+
 
 export default EmailInbox;
