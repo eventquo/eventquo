@@ -361,13 +361,8 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
 
   const [creatingContact, setCreatingContact] = useState(false);
 
-  // Tags state
-  const [allTags, setAllTags] = useState<TagRow[]>([]);
-  const [emailTagMap, setEmailTagMap] = useState<Map<string, Set<string>>>(new Map());
-
   // Filter state
-  const [activeFilter, setActiveFilter] = useState<"all" | "unread" | "tag">("all");
-  const [filterTagId, setFilterTagId] = useState<string | null>(null);
+  const [activeFilter, setActiveFilter] = useState<"all" | "unread">("all");
 
   // Resizable list width (desktop)
   const LIST_WIDTH_KEY = "eq.emailInbox.listWidth";
@@ -403,21 +398,8 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
     };
   }, [listWidth]);
 
-  const fetchTags = useCallback(async () => {
-    const { data } = await (supabase.from("tags" as any).select("id, name, color").order("name") as any);
-    setAllTags((data as TagRow[]) || []);
-  }, []);
+  // (EventQuo tag fetching removed — Gmail labels managed via folders)
 
-  const fetchEmailTags = useCallback(async (emailIds: string[]) => {
-    if (emailIds.length === 0) { setEmailTagMap(new Map()); return; }
-    const { data } = await (supabase.from("email_tags" as any).select("email_id, tag_id").in("email_id", emailIds) as any);
-    const map = new Map<string, Set<string>>();
-    for (const row of (data || [])) {
-      if (!map.has(row.email_id)) map.set(row.email_id, new Set());
-      map.get(row.email_id)!.add(row.tag_id);
-    }
-    setEmailTagMap(map);
-  }, []);
 
   // Show skeleton immediately when the user switches folders
   useEffect(() => {
