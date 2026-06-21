@@ -121,6 +121,30 @@ const ScriptApprovalPage = lazy(() => import("./pages/officiant/ScriptApprovalPa
 const PublicBookingPage = lazy(() => import("./pages/PublicBookingPage"));
 const ManageAppointment = lazy(() => import("./pages/ManageAppointment"));
 
+const SuperAdminLayout = lazy(() => import("./components/super-admin/SuperAdminLayout"));
+const SuperAdminOverview = lazy(() => import("./pages/super-admin/SuperAdminOverview"));
+const SuperAdminPlannerDetail = lazy(() => import("./pages/super-admin/SuperAdminPlannerDetail"));
+const SuperAdminLeads = lazy(() => import("./pages/super-admin/SuperAdminLeads"));
+const SuperAdminSubscriptions = lazy(() => import("./pages/super-admin/SuperAdminSubscriptions"));
+const SuperAdminSupport = lazy(() => import("./pages/super-admin/SuperAdminSupport"));
+const SuperAdminMemos = lazy(() => import("./pages/super-admin/SuperAdminMemos"));
+const SuperAdminBetaTesters = lazy(() => import("./pages/super-admin/SuperAdminBetaTesters"));
+const SuperAdminBugReports = lazy(() => import("./pages/super-admin/SuperAdminBugReports"));
+const SuperAdminTeam = lazy(() => import("./pages/super-admin/SuperAdminTeam"));
+const SuperAdminFormAttempts = lazy(() => import("./pages/super-admin/SuperAdminFormAttempts"));
+const SuperAdminLearning = lazy(() => import("./pages/super-admin/SuperAdminLearning"));
+const SuperAdminHelpCenter = lazy(() => import("./pages/super-admin/SuperAdminHelpCenter"));
+const SuperAdminUsers = lazy(() => import("./pages/super-admin/SuperAdminUsers"));
+const SuperAdminSiteSettings = lazy(() => import("./pages/super-admin/SuperAdminSiteSettings"));
+const SuperAdminReferrals = lazy(() => import("./pages/super-admin/SuperAdminReferrals"));
+const SuperAdminReferralSettings = lazy(() => import("./pages/super-admin/SuperAdminReferralSettings"));
+const SuperAdminPartners = lazy(() => import("./pages/super-admin/SuperAdminPartners"));
+const SuperAdminPartnerDetail = lazy(() => import("./pages/super-admin/SuperAdminPartnerDetail"));
+const SuperAdminTickets = lazy(() => import("./pages/super-admin/SuperAdminTickets"));
+const SuperAdminTicketSettings = lazy(() => import("./pages/super-admin/SuperAdminTicketSettings"));
+const SuperAdminBlog = lazy(() => import("./pages/super-admin/SuperAdminBlog"));
+const SuperAdminBlogEditor = lazy(() => import("./pages/super-admin/SuperAdminBlogEditor"));
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -243,7 +267,8 @@ const App = () => (
                 <Route path="/admin/flows/:flowId" element={<AdminFlowDetail />} />
                 <Route path="/admin/batches/:batchId" element={<AdminBatchReport />} />
                 <Route path="/admin/migration-test-fixtures" element={<MigrationTestFixtures />} />
-                <Route path="/super-admin/*" element={<ExternalRedirect toOrigin="https://super.eventquo.com" preservePath />} />
+                <Route path="/super-admin/blog/:id" element={<SuperAdminBlogEditor />} />
+
 
                 {/* Admin CRM */}
                 <Route path="/admin" element={<AdminLayout />}>
@@ -284,8 +309,31 @@ const App = () => (
                 </Route>
 
 
-                {/* Super Admin Platform → moved to super.eventquo.com */}
-                <Route path="/super-admin" element={<ExternalRedirect toOrigin="https://super.eventquo.com" preservePath />} />
+                {/* Super Admin Platform */}
+                <Route path="/super-admin" element={<SuperAdminLayout />}>
+                  <Route index element={<SuperAdminOverview />} />
+                  <Route path="leads" element={<SuperAdminLeads />} />
+                  <Route path="subscriptions" element={<SuperAdminSubscriptions />} />
+                  <Route path="subscriptions/:orgId" element={<SuperAdminPlannerDetail />} />
+                  <Route path="support" element={<SuperAdminSupport />} />
+                  <Route path="memos" element={<SuperAdminMemos />} />
+                  <Route path="beta-testers" element={<SuperAdminBetaTesters />} />
+                  <Route path="bugs" element={<SuperAdminBugReports />} />
+                  <Route path="team" element={<SuperAdminTeam />} />
+                  <Route path="form-attempts" element={<SuperAdminFormAttempts />} />
+                  <Route path="learning" element={<SuperAdminLearning />} />
+                  <Route path="users" element={<SuperAdminUsers />} />
+                  <Route path="help-center" element={<SuperAdminHelpCenter />} />
+                  <Route path="settings" element={<SuperAdminSiteSettings />} />
+                  <Route path="referrals" element={<SuperAdminReferrals />} />
+                  <Route path="referral-settings" element={<SuperAdminReferralSettings />} />
+                  <Route path="partners" element={<SuperAdminPartners />} />
+                  <Route path="partners/:id" element={<SuperAdminPartnerDetail />} />
+                  <Route path="blog" element={<SuperAdminBlog />} />
+                  <Route path="tickets" element={<SuperAdminTickets />} />
+                  <Route path="tickets/settings" element={<SuperAdminTicketSettings />} />
+                </Route>
+
 
 
                 {/* Referrer portal */}
