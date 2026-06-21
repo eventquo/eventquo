@@ -424,7 +424,7 @@ const AdminDashboard = () => {
   const sortableIds = displayCards.map(c => c.key);
 
   return (
-    <div>
+    <div className="w-full">
       <AdminPageHeader title={`Welcome Back${firstName ? `, ${firstName}` : ""}!`}>
         <div className="flex items-center gap-1.5 sm:gap-2">
           {isEditing && (
