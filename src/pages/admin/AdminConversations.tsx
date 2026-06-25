@@ -1036,7 +1036,7 @@ const AdminConversations = () => {
     // Email conversations
     if (hasConnectedInbox) {
       const { data: emails, error: emailErr } = await supabase.from("emails")
-        .select("id, subject, sender, recipient, direction, created_at, is_read, thread_id, client_id")
+        .select("id, subject, sender, recipient, direction, created_at, is_read, is_archived, thread_id, client_id")
         .not("is_trashed", "is", "true")
         .not("is_draft", "is", "true")
         .order("created_at", { ascending: false }).limit(200);
@@ -1052,7 +1052,9 @@ const AdminConversations = () => {
         for (const [threadKey, threadEmails] of threadMap) {
           const latest = threadEmails[0];
           const contact = latest.direction === "inbound" ? latest.sender : latest.recipient;
-          const unread = threadEmails.filter(e => e.direction === "inbound" && !e.is_read).length;
+          // Only count unread for Inbox-eligible messages (inbound and not archived),
+          // so the channel badge mirrors the Gmail/Inbox view, not All Mail.
+          const unread = threadEmails.filter(e => e.direction === "inbound" && !e.is_read && !(e as any).is_archived).length;
           const hasInbound = threadEmails.some(e => e.direction === "inbound");
           const emailClientId = threadEmails.find(e => e.client_id)?.client_id;
           convos.push({
