@@ -1147,9 +1147,12 @@ const AdminConversations = () => {
   const q = search.toLowerCase().trim();
   const filtered = useMemo(() => {
     let list = conversations;
-    if (activeChannel !== "all" && activeChannel !== "dialer") {
+    if (activeChannel === "all") {
+      list = list.filter(c => c.unreadCount > 0);
+    } else if (activeChannel !== "dialer") {
       list = list.filter(c => c.channel === activeChannel);
     }
+
     if (directionFilter === "received") {
       list = list.filter(c => {
         if (c.channel === "email") return c.meta?.hasInbound || c.meta?.direction === "inbound";
