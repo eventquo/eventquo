@@ -1037,6 +1037,8 @@ const AdminConversations = () => {
     if (hasConnectedInbox) {
       const { data: emails, error: emailErr } = await supabase.from("emails")
         .select("id, subject, sender, recipient, direction, created_at, is_read, thread_id, client_id")
+        .not("is_trashed", "is", "true")
+        .not("is_draft", "is", "true")
         .order("created_at", { ascending: false }).limit(200);
 
       if (emailErr) console.error("[fetchConversations] email error:", emailErr);
