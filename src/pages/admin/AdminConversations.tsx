@@ -1220,7 +1220,7 @@ const AdminConversations = () => {
   const showDetail = !isMobile || !!selectedConvo;
 
   const channelTabs: { key: Channel; label: string; icon: typeof MessageSquare; gradient?: string; activeColor?: string }[] = [
-    { key: "all", label: "All", icon: MessageSquare },
+    { key: "all", label: "New", icon: MessageSquare },
     { key: "email", label: "Email", icon: Mail, gradient: "linear-gradient(135deg, #94a8bb 0%, #5d7388 100%)", activeColor: "#7F91A1" },
     { key: "dialer", label: "Dialer", icon: Phone, gradient: "linear-gradient(135deg, #a98bee 0%, #6f4fc9 100%)", activeColor: "#8C70DC" },
     { key: "sms", label: "SMS", icon: Smartphone, gradient: "linear-gradient(135deg, #bcd6bc 0%, #7ea87e 100%)", activeColor: "#A9C3A9" },
