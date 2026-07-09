@@ -187,9 +187,9 @@ const PersonaSettings = () => {
                 Run multiple QuoModes side-by-side in one CRM. Sidebar, modules, and event tabs from every brand will appear together.
               </p>
             </div>
-            <Badge variant="outline" className="text-[10px]">Business plan · {extraBrands.length}/2</Badge>
+            <Badge variant="outline" className="text-[10px]">Business plan · {extraBrands.length} added</Badge>
           </div>
-          <UpgradeGate minTier="package_three" featureName="Additional Brands" upgradeMessage="Run multiple QuoModes (e.g. Planner + Officiant + DJ) in one CRM. Upgrade to Business to add up to 2 additional brands.">
+          <UpgradeGate minTier="package_three" featureName="Additional Brands" upgradeMessage="Run multiple QuoModes (e.g. Planner + Officiant + DJ) in one CRM. Upgrade to Business to add unlimited additional brands.">
             <div className="rounded-xl border border-border/60 bg-card p-4">
               <div className="flex flex-wrap gap-2">
                 {extraBrands.map((b) => {
@@ -223,7 +223,7 @@ const PersonaSettings = () => {
                 )}
               </div>
 
-              {extraBrands.length < 2 && availableExtras.length > 0 && (
+              {availableExtras.length > 0 && (
                 <div className="mt-4 border-t border-border/50 pt-4">
                   <p className="text-xs font-medium text-foreground mb-2">Add a brand</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">

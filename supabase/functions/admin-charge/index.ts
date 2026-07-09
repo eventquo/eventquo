@@ -24,8 +24,8 @@ const PLAN_PRICES: Record<string, { usd: string; cad: string }> = {
     cad: "price_1TEshhLsAwzWAa1FKW77qtYT",
   },
   package_three: {
-    usd: "price_1TDWlaLsAwzWAa1FdlGbQVtR",
-    cad: "price_1TEsiWLsAwzWAa1F4STEEZSd",
+    usd: "price_1TrLYeLsAwzWAa1FymWMUxm7",
+    cad: "price_1TrLaxLsAwzWAa1FVIbz7Cnw",
   },
 };
 
