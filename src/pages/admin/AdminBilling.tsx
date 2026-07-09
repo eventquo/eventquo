@@ -43,7 +43,7 @@ const tiers: { key: PlanTier; name: string; price: number; tagline: string; feat
       "Staff portals & shift scheduling",
       "Advanced analytics in every module",
       "Custom branding & white-labeling",
-      "Multiple brands in one CRM (up to 2 additional)",
+      "Multiple brands in one CRM (unlimited additional)",
     ],
   },
   {
