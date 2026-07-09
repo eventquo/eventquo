@@ -12,14 +12,14 @@ const corsHeaders = {
 const USD_PRICES: Record<string, Record<string, string>> = {
   package_one:   { monthly: "price_1TDWjyLsAwzWAa1F6hn6iU8Z", yearly: "price_1TDWkRLsAwzWAa1FZnehGYZP" },
   package_two:   { monthly: "price_1TDWkrLsAwzWAa1FPhz9Tjr6", yearly: "price_1TDWlFLsAwzWAa1FsFokQRR5" },
-  package_three: { monthly: "price_1TDWlaLsAwzWAa1FdlGbQVtR", yearly: "price_1TDWm0LsAwzWAa1FHNhXUSL8" },
+  package_three: { monthly: "price_1TrLYeLsAwzWAa1FymWMUxm7", yearly: "price_1TrLa1LsAwzWAa1FYbJj9y1J" },
 };
 
 // CAD price map
 const CAD_PRICES: Record<string, Record<string, string>> = {
   package_one:   { monthly: "price_1TEsgaLsAwzWAa1FAuxBkumb", yearly: "price_1TEshCLsAwzWAa1F1r0sqmM5" },
   package_two:   { monthly: "price_1TEshhLsAwzWAa1FKW77qtYT", yearly: "price_1TEsi9LsAwzWAa1FjlzqTxpW" },
-  package_three: { monthly: "price_1TEsiWLsAwzWAa1F4STEEZSd", yearly: "price_1TEsixLsAwzWAa1FSWTOkNf3" },
+  package_three: { monthly: "price_1TrLaxLsAwzWAa1FVIbz7Cnw", yearly: "price_1TrLbGLsAwzWAa1FQvxPlbEj" },
 };
 
 serve(async (req) => {
