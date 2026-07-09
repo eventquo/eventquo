@@ -213,7 +213,7 @@ export function useOrgPersona() {
     const current = orgPersona.extra_preset_ids || [];
     if (current.includes(presetId)) return false;
     if (presetId === orgPersona.preset_id) return false;
-    if (current.length >= 2) return false;
+    // No cap on additional brands (Business plan gets unlimited)
     const next = [...current, presetId];
     const { error } = await (supabase.from("org_persona" as any) as any)
       .update({ extra_preset_ids: next })
