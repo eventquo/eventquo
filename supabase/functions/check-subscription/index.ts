@@ -275,6 +275,10 @@ serve(async (req) => {
           "prod_UBubnt5AprVX19": { monthly: 99, yearly: 990 },
           "prod_UDJLvOguIORtIY": { monthly: 99, yearly: 990 },
           "prod_UDJLyVYkQ6czG7": { monthly: 99, yearly: 990 },
+          "prod_Ur3g2LyOiS7D3q": { monthly: 135, yearly: 1350 },
+          "prod_Ur3hLdCTR3V6W9": { monthly: 135, yearly: 1350 },
+          "prod_Ur3itpzVqoW1ul": { monthly: 135, yearly: 1350 },
+          "prod_Ur3iw7pbjGZ7om": { monthly: 135, yearly: 1350 },
         };
         const pricing = productToAmount[productId];
         if (pricing) {
