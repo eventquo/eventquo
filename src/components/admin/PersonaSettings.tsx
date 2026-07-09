@@ -223,7 +223,7 @@ const PersonaSettings = () => {
                 )}
               </div>
 
-              {extraBrands.length < 2 && availableExtras.length > 0 && (
+              {availableExtras.length > 0 && (
                 <div className="mt-4 border-t border-border/50 pt-4">
                   <p className="text-xs font-medium text-foreground mb-2">Add a brand</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
