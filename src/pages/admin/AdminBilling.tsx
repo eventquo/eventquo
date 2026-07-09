@@ -69,13 +69,13 @@ const tiers: { key: PlanTier; name: string; price: number; tagline: string; feat
       "Custom branding & white-labeling",
       "Custom domain mapping",
       "Mass email outreach",
-      "Multiple brands in one CRM (up to 2 additional)",
+      "Multiple brands in one CRM (unlimited additional)",
     ],
   },
   {
     key: "package_three",
     name: "Business",
-    price: 99,
+    price: 135,
     tagline: "Enterprise-grade tools for high-volume agencies and venues looking to scale their team and brand.",
     features: [
       "Unlimited active projects",
@@ -87,7 +87,7 @@ const tiers: { key: PlanTier; name: string; price: number; tagline: string; feat
       "Full custom branding & white-labeling",
       "Custom domain mapping",
       "Mass email outreach",
-      "Up to 2 Additional Brands (run multiple QuoModes in one CRM)",
+      "Unlimited Additional Brands (run multiple QuoModes in one CRM)",
     ],
   },
 ];
