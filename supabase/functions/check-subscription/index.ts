@@ -207,6 +207,10 @@ serve(async (req) => {
       "prod_UBubnt5AprVX19": "package_three",
       "prod_UDJLvOguIORtIY": "package_three",
       "prod_UDJLyVYkQ6czG7": "package_three",
+      "prod_Ur3g2LyOiS7D3q": "package_three",
+      "prod_Ur3hLdCTR3V6W9": "package_three",
+      "prod_Ur3itpzVqoW1ul": "package_three",
+      "prod_Ur3iw7pbjGZ7om": "package_three",
     };
     // Always resolve to the actual tier when a Stripe subscription exists,
     // even if status is "trialing" (user committed to paying after trial)
