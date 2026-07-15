@@ -1,12 +1,11 @@
-// Public endpoint used by the ABC webinar landing page.
-// Verifies the email belongs to an active member of the Association of Bridal
-// Consultants (ABC), then returns a Stripe Checkout URL with the 65%-off
-// intro coupon pre-applied. The 30%-off lifetime coupon is applied later by
-// the swap-abc-discount cron job.
+// Public endpoint for the ABC webinar landing page.
+// Anyone with the link can check out with the 65%-off intro coupon.
+// The subscription is tagged with campaign=abc_webinar so the daily
+// swap-abc-discount cron applies the 30%-off-forever coupon once the
+// intro period ends.
 
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
-import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,11 +14,10 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const ABC_PARTNER_ID = "28f838f7-fff5-45f3-9be8-336ab870461c";
 const INTRO_COUPON = "ABC_WEBINAR_65_4MO";
 const LIFETIME_COUPON = "ABC_MEMBER_30_FOREVER";
 
-// USD monthly price IDs (same as create-checkout)
+// USD monthly price IDs
 const PRICE_BY_PLAN: Record<string, string> = {
   package_one: "price_1TDWjyLsAwzWAa1F6hn6iU8Z",
   starter: "price_1TDWjyLsAwzWAa1F6hn6iU8Z",
@@ -43,39 +41,11 @@ serve(async (req) => {
   try {
     const { email, plan, success_url, cancel_url } = await req.json();
 
-    if (!email || typeof email !== "string") {
-      return json({ error: "Email is required" }, 400);
-    }
     const priceId = PRICE_BY_PLAN[(plan || "").toLowerCase()];
     if (!priceId) {
       return json(
         { error: "Invalid plan. Use starter, professional, or business." },
         400,
-      );
-    }
-
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-      { auth: { persistSession: false } },
-    );
-
-    // Check ABC membership (case-insensitive, active only)
-    const { data: isMember, error: memErr } = await supabase.rpc(
-      "is_active_partner_member",
-      { _email: email, _partner_id: ABC_PARTNER_ID },
-    );
-    if (memErr) throw new Error(`Membership lookup failed: ${memErr.message}`);
-
-    if (!isMember) {
-      log("Not an active ABC member", { email });
-      return json(
-        {
-          error:
-            "We couldn't find an active Association of Bridal Consultants membership for that email. Please use the email on file with ABC, or contact ABC to confirm your membership is active.",
-          code: "not_a_member",
-        },
-        403,
       );
     }
 
@@ -88,7 +58,7 @@ serve(async (req) => {
 
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
-      customer_email: email,
+      customer_email: email || undefined,
       line_items: [{ price: priceId, quantity: 1 }],
       discounts: [{ coupon: INTRO_COUPON }],
       allow_promotion_codes: false,
@@ -96,14 +66,12 @@ serve(async (req) => {
         metadata: {
           campaign: "abc_webinar",
           plan,
-          abc_member_email: email,
           post_intro_coupon: LIFETIME_COUPON,
         },
       },
       metadata: {
         campaign: "abc_webinar",
         plan,
-        abc_member_email: email,
       },
       success_url:
         success_url ||
@@ -111,7 +79,7 @@ serve(async (req) => {
       cancel_url: cancel_url || `${origin}/?abc_cancelled=1`,
     });
 
-    log("Checkout created", { sessionId: session.id, email, plan });
+    log("Checkout created", { sessionId: session.id, plan });
     return json({ url: session.url });
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
