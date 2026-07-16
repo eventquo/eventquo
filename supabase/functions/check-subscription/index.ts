@@ -67,15 +67,18 @@ serve(async (req) => {
       if (orgCheck && orgCheck.is_active && MANUAL_PLANS.includes(orgCheck.plan)) {
         logStep("Manual plan detected", { plan: orgCheck.plan });
         // Map known package plan names to product IDs for tier detection
+        // NOTE: These product IDs must match PLAN_TIERS in src/hooks/useAuth.tsx
+        // so that getTierFromProductId() resolves the correct tier and the UI
+        // doesn't render gated modules as locked.
         const planProductMap: Record<string, string> = {
           starter: "prod_UBuZVRtymguRAV",
           package_one: "prod_UBuZVRtymguRAV",
           professional: "prod_UBuaPE1P3LrnPG",
           package_two: "prod_UBuaPE1P3LrnPG",
-          business: "prod_UBuacFlUQ4lrn3",
-          package_three: "prod_UBuacFlUQ4lrn3",
-          beta_tester: "prod_UBuacFlUQ4lrn3",
-          complimentary: "prod_UBuacFlUQ4lrn3",
+          business: "prod_Ur3g2LyOiS7D3q",
+          package_three: "prod_Ur3g2LyOiS7D3q",
+          beta_tester: "prod_Ur3g2LyOiS7D3q",
+          complimentary: "prod_Ur3g2LyOiS7D3q",
         };
         return new Response(JSON.stringify({
           subscribed: true,
