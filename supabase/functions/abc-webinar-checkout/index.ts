@@ -61,7 +61,6 @@ serve(async (req) => {
       customer_email: email || undefined,
       line_items: [{ price: priceId, quantity: 1 }],
       discounts: [{ coupon: INTRO_COUPON }],
-      allow_promotion_codes: false,
       subscription_data: {
         metadata: {
           campaign: "abc_webinar",
