@@ -153,11 +153,10 @@ const AbcPreferred = () => {
       {/* Sticky header */}
       <header className="abc-header sticky top-0 z-50">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-baseline gap-2">
-            <span className="abc-display text-2xl font-semibold tracking-tight">EventQuo</span>
-            <span className="abc-gold hidden text-xs uppercase tracking-[0.25em] sm:inline">
-              × ABC
-            </span>
+          <div className="flex items-center gap-3">
+            <img src={eqLogo.url} alt="EventQuo" className="h-8 w-auto" />
+            <span className="hidden text-white/30 sm:inline">×</span>
+            <img src={abcLogo.url} alt="Association of Bridal Consultants" className="hidden h-9 w-auto sm:block abc-logo-invert" />
           </div>
           <button onClick={scrollToPlans} className="abc-btn-gold text-sm">
             Claim Offer
