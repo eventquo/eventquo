@@ -4,6 +4,8 @@ import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Copy, Check, Loader2, Sparkles } from "lucide-react";
+import eqLogo from "@/assets/eventquo-logo-white.png.asset.json";
+import abcLogo from "@/assets/abc-logo.png.asset.json";
 
 // Sun Jul 19 2026 11:59 PM EST = 2026-07-20 03:59 UTC (EDT is UTC-4 in July)
 const EXPIRY_UTC = new Date("2026-07-20T03:59:00Z").getTime();
