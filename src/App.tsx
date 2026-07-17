@@ -114,6 +114,7 @@ const SignupConfirm = lazy(() => import("./pages/SignupConfirm"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const EmailCallback = lazy(() => import("./pages/EmailCallback"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
+const AbcPreferred = lazy(() => import("./pages/AbcPreferred"));
 const AdminStripeIntegration = lazy(() => import("./pages/admin/AdminStripeIntegration"));
 const PresentationMode = lazy(() => import("./pages/officiant/PresentationMode"));
 const VowSubmissionPage = lazy(() => import("./pages/officiant/VowSubmissionPage"));
@@ -200,6 +201,7 @@ const App = () => (
                 <Route path="/select-org" element={<SelectOrg />} />
                 <Route path="/email-callback" element={<EmailCallback />} />
                 <Route path="/unsubscribe" element={<Unsubscribe />} />
+                <Route path="/abc-preferred" element={<AbcPreferred />} />
                 <Route path="/schedule/:slug" element={<PublicBookingPage />} />
                 <Route path="/appointment/manage/:token" element={<ManageAppointment />} />
                 <Route path="/setup" element={<AccountWizard />} />
