@@ -46,7 +46,7 @@ const PLANS: Plan[] = [
     monthly: 49,
     discounted: 17.15,
     features: [
-      "Unlimited Active Projects",
+      "Unlimited Events",
       "3 Team Seats",
       "Unlimited Contacts & Leads",
       "Client Portal & To-Do Lists",
