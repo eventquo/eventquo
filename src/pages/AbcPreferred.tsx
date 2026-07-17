@@ -249,7 +249,7 @@ const AbcPreferred = () => {
       </section>
 
       {/* Countdown */}
-      <section className="abc-countdown">
+      <section ref={countdownRef} className="abc-countdown">
         <div className="mx-auto max-w-5xl px-6 py-8 text-center">
           {expired ? (
             <p className="abc-display text-xl sm:text-2xl">
