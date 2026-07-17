@@ -30,10 +30,10 @@ const BlockEditor = ({ block, onUpdate, onDelete }: BlockEditorProps) => {
     if (file.size > 5 * 1024 * 1024) { toast.error('Max 5 MB'); return; }
     setUploading(true);
     const ext = file.name.split('.').pop();
-    const path = `email-builder/${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from('comm-attachments').upload(path, file);
+    const path = `email-builder/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await supabase.storage.from('email-assets').upload(path, file, { cacheControl: '31536000', upsert: false });
     if (error) { toast.error('Upload failed'); setUploading(false); return; }
-    const { data: urlData } = supabase.storage.from('comm-attachments').getPublicUrl(path);
+    const { data: urlData } = supabase.storage.from('email-assets').getPublicUrl(path);
     const propKey = block.type === 'signature' ? 'sigPhoto' : 'src';
     onUpdate({ [propKey]: urlData.publicUrl });
     setUploading(false);
