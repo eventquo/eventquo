@@ -101,7 +101,7 @@ const AbcPreferred = () => {
   const [copied, setCopied] = useState(false);
   const [countdownInHeader, setCountdownInHeader] = useState(false);
   const plansRef = useRef<HTMLDivElement>(null);
-  const countdownRef = useRef<HTMLDivElement>(null);
+  const countdownRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const el = countdownRef.current;
