@@ -4,6 +4,8 @@ import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Copy, Check, Loader2, Sparkles } from "lucide-react";
+import eqLogo from "@/assets/eventquo-logo-white.png.asset.json";
+import abcLogo from "@/assets/abc-logo.png.asset.json";
 
 // Sun Jul 19 2026 11:59 PM EST = 2026-07-20 03:59 UTC (EDT is UTC-4 in July)
 const EXPIRY_UTC = new Date("2026-07-20T03:59:00Z").getTime();
@@ -151,11 +153,10 @@ const AbcPreferred = () => {
       {/* Sticky header */}
       <header className="abc-header sticky top-0 z-50">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-baseline gap-2">
-            <span className="abc-display text-2xl font-semibold tracking-tight">EventQuo</span>
-            <span className="abc-gold hidden text-xs uppercase tracking-[0.25em] sm:inline">
-              × ABC
-            </span>
+          <div className="flex items-center gap-3">
+            <img src={eqLogo.url} alt="EventQuo" className="h-8 w-auto" />
+            <span className="hidden text-white/30 sm:inline">×</span>
+            <img src={abcLogo.url} alt="Association of Bridal Consultants" className="hidden h-9 w-auto sm:block abc-logo-invert" />
           </div>
           <button onClick={scrollToPlans} className="abc-btn-gold text-sm">
             Claim Offer
@@ -171,6 +172,11 @@ const AbcPreferred = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7 }}
           >
+            <div className="mb-8 flex items-center justify-center gap-6 sm:gap-10">
+              <img src={eqLogo.url} alt="EventQuo" className="h-10 sm:h-14 w-auto" />
+              <span className="abc-display text-2xl sm:text-3xl text-white/40 italic">×</span>
+              <img src={abcLogo.url} alt="Association of Bridal Consultants" className="h-16 sm:h-24 w-auto abc-logo-invert" />
+            </div>
             <div className="abc-eyebrow mb-6 inline-flex items-center gap-2">
               <Sparkles className="h-3.5 w-3.5" />
               Official Preferred CRM Partner
