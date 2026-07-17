@@ -99,20 +99,7 @@ const AbcPreferred = () => {
   const { days, hours, minutes, seconds, expired } = useCountdown(EXPIRY_UTC);
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [countdownInHeader, setCountdownInHeader] = useState(false);
   const plansRef = useRef<HTMLDivElement>(null);
-  const countdownRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const el = countdownRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([entry]) => setCountdownInHeader(!entry.isIntersecting && entry.boundingClientRect.top < 0),
-      { threshold: 0, rootMargin: "0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
 
   const scrollToPlans = () => plansRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
