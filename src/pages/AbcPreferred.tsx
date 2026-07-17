@@ -99,20 +99,7 @@ const AbcPreferred = () => {
   const { days, hours, minutes, seconds, expired } = useCountdown(EXPIRY_UTC);
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [countdownInHeader, setCountdownInHeader] = useState(false);
   const plansRef = useRef<HTMLDivElement>(null);
-  const countdownRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const el = countdownRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([entry]) => setCountdownInHeader(!entry.isIntersecting && entry.boundingClientRect.top < 0),
-      { threshold: 0, rootMargin: "0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
 
   const scrollToPlans = () => plansRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -186,21 +173,18 @@ const AbcPreferred = () => {
             <span className="hidden text-white/30 sm:inline">×</span>
             <img src={abcLogo.url} alt="Association of Bridal Consultants" className="hidden h-9 w-auto sm:block abc-logo-invert" />
           </div>
-          <div
-            className={`hidden md:flex items-center gap-2 tabular-nums text-white transition-all duration-300 ${
-              countdownInHeader && !expired ? "opacity-100 translate-y-0" : "pointer-events-none opacity-0 -translate-y-2"
-            }`}
-            aria-hidden={!countdownInHeader || expired}
-          >
-            <span className="text-[10px] uppercase tracking-[0.18em] text-white/60 mr-1">Ends in</span>
-            {timeBoxes.map((t, i) => (
-              <span key={t.label} className="flex items-baseline">
-                <span className="abc-display text-lg font-semibold">{String(t.value).padStart(2, "0")}</span>
-                <span className="ml-1 text-[10px] uppercase tracking-widest text-white/60">{t.label[0]}</span>
-                {i < timeBoxes.length - 1 && <span className="mx-1.5 text-white/30">:</span>}
-              </span>
-            ))}
-          </div>
+          {!expired && (
+            <div className="hidden md:flex items-center gap-2 tabular-nums text-white">
+              <span className="text-[10px] uppercase tracking-[0.18em] text-white/60 mr-1">Ends in</span>
+              {timeBoxes.map((t, i) => (
+                <span key={t.label} className="flex items-baseline">
+                  <span className="abc-display text-lg font-semibold">{String(t.value).padStart(2, "0")}</span>
+                  <span className="ml-1 text-[10px] uppercase tracking-widest text-white/60">{t.label[0]}</span>
+                  {i < timeBoxes.length - 1 && <span className="mx-1.5 text-white/30">:</span>}
+                </span>
+              ))}
+            </div>
+          )}
           <button onClick={scrollToPlans} className="abc-btn-gold text-sm whitespace-nowrap">
             Claim Offer
           </button>
@@ -249,7 +233,7 @@ const AbcPreferred = () => {
       </section>
 
       {/* Countdown */}
-      <section ref={countdownRef} className="abc-countdown">
+      <section className="abc-countdown">
         <div className="mx-auto max-w-5xl px-6 py-8 text-center">
           {expired ? (
             <p className="abc-display text-xl sm:text-2xl">
