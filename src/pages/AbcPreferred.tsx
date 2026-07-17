@@ -172,6 +172,11 @@ const AbcPreferred = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7 }}
           >
+            <div className="mb-8 flex items-center justify-center gap-6 sm:gap-10">
+              <img src={eqLogo.url} alt="EventQuo" className="h-10 sm:h-14 w-auto" />
+              <span className="abc-display text-2xl sm:text-3xl text-white/40 italic">×</span>
+              <img src={abcLogo.url} alt="Association of Bridal Consultants" className="h-16 sm:h-24 w-auto abc-logo-invert" />
+            </div>
             <div className="abc-eyebrow mb-6 inline-flex items-center gap-2">
               <Sparkles className="h-3.5 w-3.5" />
               Official Preferred CRM Partner
