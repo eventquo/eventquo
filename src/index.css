@@ -475,6 +475,11 @@
 }
 
 /* Footer */
+/* ABC logo is dark navy → invert to render on dark bg */
+.abc-theme .abc-logo-invert {
+  filter: invert(1) brightness(1.15) hue-rotate(180deg) saturate(0.4);
+  opacity: 0.95;
+}
 .abc-theme .abc-footer {
   background: var(--abc-ink);
   border-top: 1px solid var(--abc-border);
