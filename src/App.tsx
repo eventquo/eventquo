@@ -201,6 +201,7 @@ const App = () => (
                 <Route path="/select-org" element={<SelectOrg />} />
                 <Route path="/email-callback" element={<EmailCallback />} />
                 <Route path="/unsubscribe" element={<Unsubscribe />} />
+                <Route path="/abc-preferred" element={<AbcPreferred />} />
                 <Route path="/schedule/:slug" element={<PublicBookingPage />} />
                 <Route path="/appointment/manage/:token" element={<ManageAppointment />} />
                 <Route path="/setup" element={<AccountWizard />} />
