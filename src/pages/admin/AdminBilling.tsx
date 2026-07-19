@@ -367,6 +367,14 @@ const AdminBilling = () => {
         })}
       </div>
 
+      {subscription.onTrial && (
+        <p className="mt-4 text-center text-xs text-muted-foreground">
+          You're on a free trial. Choose a plan now to lock it in — you won't be charged until your trial ends
+          {subscription.trialEnd ? ` on ${new Date(subscription.trialEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : ""}.
+        </p>
+      )}
+
+
       {/* Invoices */}
       <div className="mt-10">
         <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4 flex items-center gap-2">
