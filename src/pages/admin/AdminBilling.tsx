@@ -355,7 +355,8 @@ const AdminBilling = () => {
                   ) : subscription.subscribed ? (
                     "Upgrade"
                   ) : subscription.onTrial ? (
-                    "Start Free Trial"
+                    "Lock In This Plan"
+                  
                   ) : (
                     "Subscribe"
                   )}
