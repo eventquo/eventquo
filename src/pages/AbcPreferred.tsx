@@ -99,6 +99,7 @@ const AbcPreferred = () => {
   const { days, hours, minutes, seconds, expired } = useCountdown(EXPIRY_UTC);
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [email, setEmail] = useState("");
   const plansRef = useRef<HTMLDivElement>(null);
 
   const scrollToPlans = () => plansRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -108,10 +109,23 @@ const AbcPreferred = () => {
       toast.error("This offer has expired.");
       return;
     }
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      toast.error("Please enter the email you'll use for EventQuo first.");
+      document.getElementById("abc-email-input")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      (document.getElementById("abc-email-input") as HTMLInputElement | null)?.focus();
+      return;
+    }
     setLoadingPlan(plan);
     try {
+      const encoded = encodeURIComponent(cleanEmail);
       const { data, error } = await supabase.functions.invoke("abc-webinar-checkout", {
-        body: { plan, success_url: `${CHECKOUT_URL}/auth?abc=1&session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${window.location.origin}/abc-preferred?cancelled=1` },
+        body: {
+          plan,
+          email: cleanEmail,
+          success_url: `${CHECKOUT_URL}/auth?abc=1&email=${encoded}&session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: `${window.location.origin}/abc-preferred?cancelled=1`,
+        },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -317,6 +331,25 @@ const AbcPreferred = () => {
             <p className="mt-3 abc-navy/70">
               Every plan is <span className="font-semibold">65% off for your first 4 months</span>, then 30% off for
               life as long as you remain an ABC member.
+            </p>
+          </div>
+          <div className="mx-auto mt-10 max-w-md">
+            <label htmlFor="abc-email-input" className="block text-center text-xs uppercase tracking-[0.2em] abc-navy/70 mb-2">
+              Your email (must match your EventQuo account)
+            </label>
+            <input
+              id="abc-email-input"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@yourbusiness.com"
+              className="w-full rounded-md border border-[color:var(--abc-navy)]/25 bg-white px-4 py-3 text-base abc-navy placeholder:abc-navy/40 focus:outline-none focus:ring-2 focus:ring-[color:var(--abc-gold)]"
+            />
+            <p className="mt-2 text-center text-xs abc-navy/60">
+              This is the email your subscription and login will be tied to. Please use the same one for checkout and your account.
             </p>
           </div>
           <div className="mt-12 grid gap-6 md:grid-cols-3">

@@ -25,7 +25,16 @@ const Auth = () => {
   const [searchParams] = useSearchParams();
   // Default to signup; only switch to login if explicitly requested via ?tab=login
   const [mode, setMode] = useState<"login" | "signup">(searchParams.get("tab") === "login" ? "login" : "signup");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(searchParams.get("email") ?? "");
+  const abcFlow = searchParams.get("abc") === "1";
+  useEffect(() => {
+    // When arriving from ABC checkout, force signup mode with the paid email
+    if (abcFlow) {
+      setMode("signup");
+      const e = searchParams.get("email");
+      if (e) setEmail(e);
+    }
+  }, [abcFlow, searchParams]);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [orgName, setOrgName] = useState("");
