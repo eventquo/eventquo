@@ -99,6 +99,7 @@ const AbcPreferred = () => {
   const { days, hours, minutes, seconds, expired } = useCountdown(EXPIRY_UTC);
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [email, setEmail] = useState("");
   const plansRef = useRef<HTMLDivElement>(null);
 
   const scrollToPlans = () => plansRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
