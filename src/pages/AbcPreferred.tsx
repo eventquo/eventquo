@@ -109,10 +109,23 @@ const AbcPreferred = () => {
       toast.error("This offer has expired.");
       return;
     }
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      toast.error("Please enter the email you'll use for EventQuo first.");
+      document.getElementById("abc-email-input")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      (document.getElementById("abc-email-input") as HTMLInputElement | null)?.focus();
+      return;
+    }
     setLoadingPlan(plan);
     try {
+      const encoded = encodeURIComponent(cleanEmail);
       const { data, error } = await supabase.functions.invoke("abc-webinar-checkout", {
-        body: { plan, success_url: `${CHECKOUT_URL}/auth?abc=1&session_id={CHECKOUT_SESSION_ID}`, cancel_url: `${window.location.origin}/abc-preferred?cancelled=1` },
+        body: {
+          plan,
+          email: cleanEmail,
+          success_url: `${CHECKOUT_URL}/auth?abc=1&email=${encoded}&session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: `${window.location.origin}/abc-preferred?cancelled=1`,
+        },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
