@@ -333,6 +333,25 @@ const AbcPreferred = () => {
               life as long as you remain an ABC member.
             </p>
           </div>
+          <div className="mx-auto mt-10 max-w-md">
+            <label htmlFor="abc-email-input" className="block text-center text-xs uppercase tracking-[0.2em] abc-navy/70 mb-2">
+              Your email (must match your EventQuo account)
+            </label>
+            <input
+              id="abc-email-input"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@yourbusiness.com"
+              className="w-full rounded-md border border-[color:var(--abc-navy)]/25 bg-white px-4 py-3 text-base abc-navy placeholder:abc-navy/40 focus:outline-none focus:ring-2 focus:ring-[color:var(--abc-gold)]"
+            />
+            <p className="mt-2 text-center text-xs abc-navy/60">
+              This is the email your subscription and login will be tied to. Please use the same one for checkout and your account.
+            </p>
+          </div>
           <div className="mt-12 grid gap-6 md:grid-cols-3">
             {PLANS.map((p) => (
               <div key={p.key} className={`abc-plan-card ${p.highlight ? "abc-plan-highlight" : ""}`}>
