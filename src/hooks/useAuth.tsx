@@ -125,6 +125,7 @@ export interface SubscriptionInfo {
   subscribed: boolean;
   onTrial: boolean;
   trialEnd: string | null;
+  billingStartsAt: string | null;
   productId: string | null;
   subscriptionEnd: string | null;
   tier: PlanTier;
