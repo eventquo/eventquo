@@ -49,6 +49,14 @@ serve(async (req) => {
       );
     }
 
+    const cleanEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return json(
+        { error: "A valid email is required so we can link your subscription to your EventQuo account." },
+        400,
+      );
+    }
+
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
     if (!stripeKey) throw new Error("STRIPE_SECRET_KEY not set");
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
@@ -56,29 +64,37 @@ serve(async (req) => {
     const origin =
       req.headers.get("origin") || "https://eventquo.lovable.app";
 
+    // Reuse existing Stripe customer if we already know this email — prevents
+    // duplicate customers and keeps the paid subscription findable by email.
+    const existing = await stripe.customers.list({ email: cleanEmail, limit: 1 });
+    const customerId = existing.data[0]?.id;
+
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
-      customer_email: email || undefined,
+      customer: customerId,
+      customer_email: customerId ? undefined : cleanEmail,
       line_items: [{ price: priceId, quantity: 1 }],
       discounts: [{ coupon: INTRO_COUPON }],
       subscription_data: {
         metadata: {
           campaign: "abc_webinar",
           plan,
+          eventquo_email: cleanEmail,
           post_intro_coupon: LIFETIME_COUPON,
         },
       },
       metadata: {
         campaign: "abc_webinar",
         plan,
+        eventquo_email: cleanEmail,
       },
       success_url:
         success_url ||
-        `${origin}/auth?abc=1&session_id={CHECKOUT_SESSION_ID}`,
+        `${origin}/auth?abc=1&email=${encodeURIComponent(cleanEmail)}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: cancel_url || `${origin}/?abc_cancelled=1`,
     });
 
-    log("Checkout created", { sessionId: session.id, plan });
+    log("Checkout created", { sessionId: session.id, plan, email: cleanEmail });
     return json({ url: session.url });
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
