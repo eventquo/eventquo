@@ -206,6 +206,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         subscribed: data.subscribed ?? false,
         onTrial: data.on_trial ?? false,
         trialEnd: data.trial_end ?? null,
+        billingStartsAt: data.billing_starts_at ?? null,
         productId: data.product_id ?? null,
         subscriptionEnd: data.subscription_end ?? null,
         tier: getTierFromProductId(data.product_id ?? null),
