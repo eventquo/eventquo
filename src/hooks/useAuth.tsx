@@ -147,6 +147,7 @@ const defaultSubscription: SubscriptionInfo = {
   subscribed: false,
   onTrial: false,
   trialEnd: null,
+  billingStartsAt: null,
   productId: null,
   subscriptionEnd: null,
   tier: null,
