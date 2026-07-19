@@ -385,13 +385,19 @@ serve(async (req) => {
       }
     }
 
+    // If the user has a real paid subscription (even during Stripe's trial window)
+    // treat them as an active subscriber of their chosen tier. Surface `trial_end`
+    // as `billing_starts_at` so the UI can show "First payment on <date>" instead
+    // of a scary "trial" banner.
+    const hasResolvedPlan = !!productToPlan[productId];
     return new Response(JSON.stringify({
       subscribed: true,
-      on_trial: onTrial,
-      trial_end: trialEnd,
+      on_trial: hasResolvedPlan ? false : onTrial,
+      trial_end: hasResolvedPlan ? null : trialEnd,
+      billing_starts_at: hasResolvedPlan && onTrial ? trialEnd : null,
       product_id: productId,
       subscription_end: subscriptionEnd,
-      status: subscription.status,
+      status: hasResolvedPlan && onTrial ? "active" : subscription.status,
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

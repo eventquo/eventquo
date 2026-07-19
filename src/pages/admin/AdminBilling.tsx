@@ -198,7 +198,12 @@ const AdminBilling = () => {
                 <Clock className="w-3 h-3" /> Trial ends {new Date(subscription.trialEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
               </p>
             )}
-            {subscription.subscriptionEnd && !subscription.onTrial && (
+            {subscription.billingStartsAt && (
+              <p className="text-sm text-muted-foreground flex items-center gap-1">
+                <Clock className="w-3 h-3" /> First payment on {new Date(subscription.billingStartsAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+              </p>
+            )}
+            {subscription.subscriptionEnd && !subscription.onTrial && !subscription.billingStartsAt && (
               <p className="text-sm text-muted-foreground">
                 Next billing: {new Date(subscription.subscriptionEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
               </p>
@@ -350,7 +355,8 @@ const AdminBilling = () => {
                   ) : subscription.subscribed ? (
                     "Upgrade"
                   ) : subscription.onTrial ? (
-                    "Start Free Trial"
+                    "Lock In This Plan"
+                  
                   ) : (
                     "Subscribe"
                   )}
@@ -360,6 +366,14 @@ const AdminBilling = () => {
           );
         })}
       </div>
+
+      {subscription.onTrial && (
+        <p className="mt-4 text-center text-xs text-muted-foreground">
+          You're on a free trial. Choose a plan now to lock it in — you won't be charged until your trial ends
+          {subscription.trialEnd ? ` on ${new Date(subscription.trialEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : ""}.
+        </p>
+      )}
+
 
       {/* Invoices */}
       <div className="mt-10">

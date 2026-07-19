@@ -125,6 +125,7 @@ export interface SubscriptionInfo {
   subscribed: boolean;
   onTrial: boolean;
   trialEnd: string | null;
+  billingStartsAt: string | null;
   productId: string | null;
   subscriptionEnd: string | null;
   tier: PlanTier;
@@ -146,6 +147,7 @@ const defaultSubscription: SubscriptionInfo = {
   subscribed: false,
   onTrial: false,
   trialEnd: null,
+  billingStartsAt: null,
   productId: null,
   subscriptionEnd: null,
   tier: null,
@@ -204,6 +206,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         subscribed: data.subscribed ?? false,
         onTrial: data.on_trial ?? false,
         trialEnd: data.trial_end ?? null,
+        billingStartsAt: data.billing_starts_at ?? null,
         productId: data.product_id ?? null,
         subscriptionEnd: data.subscription_end ?? null,
         tier: getTierFromProductId(data.product_id ?? null),

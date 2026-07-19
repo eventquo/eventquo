@@ -359,7 +359,7 @@ const Auth = () => {
                   {mode === "signup" ? (
                     <>
                       <p className="text-center text-xs font-sans text-muted-foreground">
-                        No credit card required. 14-day free trial.
+                        No credit card required to start. Your 14-day free trial begins today — pick a plan any time during the trial and billing will start automatically when the trial ends.
                       </p>
                       <p className="text-center text-[11px] font-sans text-muted-foreground/80 leading-relaxed pt-1">
                         By signing up, you agree to our{" "}
