@@ -198,7 +198,12 @@ const AdminBilling = () => {
                 <Clock className="w-3 h-3" /> Trial ends {new Date(subscription.trialEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
               </p>
             )}
-            {subscription.subscriptionEnd && !subscription.onTrial && (
+            {subscription.billingStartsAt && (
+              <p className="text-sm text-muted-foreground flex items-center gap-1">
+                <Clock className="w-3 h-3" /> First payment on {new Date(subscription.billingStartsAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+              </p>
+            )}
+            {subscription.subscriptionEnd && !subscription.onTrial && !subscription.billingStartsAt && (
               <p className="text-sm text-muted-foreground">
                 Next billing: {new Date(subscription.subscriptionEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
               </p>
