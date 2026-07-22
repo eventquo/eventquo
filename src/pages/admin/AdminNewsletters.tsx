@@ -81,7 +81,7 @@ const AdminNewslettersInner = () => {
   });
 
   return (
-    <div className="-m-4 sm:-m-6 lg:-m-8 p-4 sm:p-6 lg:p-8 min-h-[calc(100vh-1rem)] bg-cream">
+    <div className="-m-4 sm:-m-6 lg:-m-8 px-4 sm:px-6 lg:px-8 pb-4 sm:pb-6 lg:pb-8 min-h-screen bg-cream">
 
 
       <AdminPageHeader
