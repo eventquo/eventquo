@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Send, Eye, MousePointerClick, AlertTriangle, UserMinus, ExternalLink, Loader2, CheckCircle2, XCircle, Clock, Mail } from "lucide-react";
+import { Send, Eye, MousePointerClick, AlertTriangle, UserMinus, ExternalLink, Loader2, CheckCircle2, XCircle, Clock, Mail, ChevronLeft } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
-import AdminPageHeader from "@/components/admin/AdminPageHeader";
+
 
 interface Batch {
   id: string;
@@ -177,23 +178,34 @@ const AdminBatchReport = () => {
   const progress = batch.total_count > 0 ? Math.round((batch.sent_count / batch.total_count) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-muted/30">
-      <AdminPageHeader
-        title={batch.subject || "(no subject)"}
-        subtitle={`Sent ${fmtDate(batch.created_at)}${batch.completed_at ? ` · Completed ${fmtDate(batch.completed_at)}` : ""}`}
-        icon={Mail}
-        backTo="/admin/settings?tab=batches"
-        backLabel="Batches"
-      >
-        <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${
-          batch.status === "complete" ? "bg-icon-sage text-icon-mint" :
-          isSending ? "bg-icon-sky text-primary" :
-          batch.status === "failed" ? "bg-icon-rose text-destructive" :
-          "bg-muted text-muted-foreground"
-        }`}>{batch.status}</span>
-      </AdminPageHeader>
+    <div className="min-h-screen bg-cream">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 space-y-4">
+        <div className="rounded-2xl border border-border/60 bg-card px-5 py-4 shadow-sm flex items-center gap-4 flex-wrap">
+          <Link to="/admin/settings?tab=batches" className="text-sm font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1 shrink-0">
+            <ChevronLeft className="w-4 h-4" />
+            Batches
+          </Link>
+          <Separator orientation="vertical" className="h-8 bg-border" />
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-9 h-9 rounded-xl bg-icon-sky flex items-center justify-center shrink-0">
+              <Mail className="w-4 h-4 text-primary" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-lg font-semibold text-foreground truncate leading-tight tracking-tight">{batch.subject || "(no subject)"}</h1>
+              <p className="text-xs text-muted-foreground truncate leading-tight mt-0.5">
+                Sent {fmtDate(batch.created_at)}{batch.completed_at ? ` · Completed ${fmtDate(batch.completed_at)}` : ""}
+              </p>
+            </div>
+          </div>
+          <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize shrink-0 ${
+            batch.status === "complete" ? "bg-icon-sage text-icon-mint" :
+            isSending ? "bg-icon-sky text-primary" :
+            batch.status === "failed" ? "bg-icon-rose text-destructive" :
+            "bg-muted text-muted-foreground"
+          }`}>{batch.status}</span>
+        </div>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-8 space-y-4">
+
         {isSending && (
           <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
             <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
