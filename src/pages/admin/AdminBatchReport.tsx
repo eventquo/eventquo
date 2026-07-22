@@ -203,7 +203,6 @@ const AdminBatchReport = () => {
             <Progress value={progress} className="h-2" />
           </div>
         )}
-      </div>
 
       {/* Summary stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
