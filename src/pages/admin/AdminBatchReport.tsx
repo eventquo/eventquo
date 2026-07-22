@@ -159,10 +159,13 @@ const AdminBatchReport = () => {
     return recipients.filter((r) => {
       if (search && !r.email.toLowerCase().includes(search.toLowerCase())) return false;
       const e = emailByRecipient.get(r.email);
+      if (statusFilter === "sent") return r.status === "sent";
       if (statusFilter === "opened") return e && e.opens_count > 0;
       if (statusFilter === "clicked") return e && e.clicks_count > 0;
       if (statusFilter === "bounced") return e && !!e.bounced_at;
       if (statusFilter === "unsubscribed") return unsubEmails.has(r.email);
+      if (statusFilter === "pending") return r.status === "pending";
+      if (statusFilter === "failed") return r.status === "failed";
       return true;
     });
   }, [recipients, emailByRecipient, unsubEmails, search, statusFilter]);
