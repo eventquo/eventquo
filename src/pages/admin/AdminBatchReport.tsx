@@ -346,10 +346,17 @@ const AdminBatchReport = () => {
   );
 };
 
-const StatCard = ({ icon: Icon, label, value, sub, bg, color }: {
+const StatCard = ({ icon: Icon, label, value, sub, bg, color, active, onClick }: {
   icon: React.ElementType; label: string; value: number; sub?: string; bg: string; color: string;
+  active?: boolean; onClick?: () => void;
 }) => (
-  <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm hover:shadow-md transition-shadow">
+  <button
+    type="button"
+    onClick={onClick}
+    className={`text-left rounded-2xl border bg-card p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer ${
+      active ? "border-primary ring-2 ring-primary/30" : "border-border/60"
+    }`}
+  >
     <div className={`w-9 h-9 rounded-xl ${bg} flex items-center justify-center mb-3`}>
       <Icon className={`w-4 h-4 ${color}`} />
     </div>
@@ -358,7 +365,7 @@ const StatCard = ({ icon: Icon, label, value, sub, bg, color }: {
       {sub && <p className="text-xs font-medium text-muted-foreground">{sub}</p>}
     </div>
     <p className="text-xs text-muted-foreground mt-1.5">{label}</p>
-  </div>
+  </button>
 );
 
 const RecipientStatus = ({ recipient, email, unsubbed }: { recipient: Recipient; email?: EmailRow; unsubbed: boolean }) => {
