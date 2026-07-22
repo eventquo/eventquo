@@ -308,10 +308,13 @@ const AdminBatchReport = () => {
               className="h-8 text-xs px-2 rounded-md border border-border bg-background text-foreground"
             >
               <option value="all">All</option>
+              <option value="sent">Sent</option>
               <option value="opened">Opened</option>
               <option value="clicked">Clicked</option>
               <option value="bounced">Bounced</option>
               <option value="unsubscribed">Unsubscribed</option>
+              <option value="pending">Pending</option>
+              <option value="failed">Failed</option>
             </select>
           </div>
         </div>
