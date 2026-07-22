@@ -783,10 +783,10 @@ const AdminTripDetail = () => {
             const allTabs = [
               ...(isEventTabEnabled("details") ? [{ key: "details" as const, label: "Event Details", icon: Calendar }] : []),
               ...(bc && isCardVisible("event_budget") && effectivePresetName !== "PhotoQuo" ? [{ key: "budget" as const, label: "Budget", icon: DollarSign }] : []),
-              ...(bc && orgAddons.event_todos && isEventTabEnabled("todos") ? [{ key: "todos" as const, label: "To-Dos", icon: CheckSquare }] : []),
+              ...(bc && orgAddons.event_todos && isEventTabEnabled("todos") ? [{ key: "todos" as const, label: effectivePresetName === "CoachQuo" ? "Action Items" : "To-Dos", icon: CheckSquare }] : []),
               ...(isEventTabEnabled("guests") ? [{ key: "guests" as const, label: "Guest List", icon: Users }] : []),
               ...(bc && orgAddons.event_seating && isEventTabEnabled("floorplans") ? [{ key: "floorplans" as const, label: "Floor Plans", icon: LayoutGrid }] : []),
-              ...(bc && isEventTabEnabled("itinerary") ? [{ key: "itinerary" as const, label: effectivePresetName === "BoothQuo" ? "Schedule" : "Day Planner", icon: Clock }] : []),
+              ...(bc && isEventTabEnabled("itinerary") ? [{ key: "itinerary" as const, label: effectivePresetName === "BoothQuo" ? "Schedule" : effectivePresetName === "CoachQuo" ? "Program Plan" : "Day Planner", icon: Clock }] : []),
               ...(bc && orgAddons.design_review && isEventTabEnabled("approvals") ? [{ key: "approvals" as const, label: "Client Approvals", icon: ThumbsUp }] : []),
               ...(bc && isEventTabEnabled("shot_list") ? [{ key: "shot_list" as const, label: "Shot List", icon: Camera }] : []),
               ...(bc && isEventTabEnabled("gallery") ? [{ key: "gallery" as const, label: "Gallery", icon: Images }] : []),
