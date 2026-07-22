@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Send, Eye, MousePointerClick, AlertTriangle, UserMinus, ExternalLink, Loader2, CheckCircle2, XCircle, Clock, Mail, ChevronLeft } from "lucide-react";
+import { Send, Eye, MousePointerClick, AlertTriangle, UserMinus, ExternalLink, Loader2, CheckCircle2, XCircle, Clock, Mail, ChevronLeft, FileText } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +18,8 @@ interface Batch {
   status: string;
   created_at: string;
   completed_at: string | null;
+  body?: string | null;
+  preview_text?: string | null;
 }
 
 interface Recipient {
@@ -61,6 +64,7 @@ const AdminBatchReport = () => {
   const [search, setSearch] = useState("");
   type StatusFilter = "all" | "sent" | "opened" | "clicked" | "bounced" | "unsubscribed" | "pending" | "failed";
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [previewOpen, setPreviewOpen] = useState(false);
   const recipientsRef = useRef<HTMLDivElement | null>(null);
 
   const selectFilter = (f: StatusFilter) => {
@@ -209,6 +213,10 @@ const AdminBatchReport = () => {
               </p>
             </div>
           </div>
+          <Button variant="outline" size="sm" onClick={() => setPreviewOpen(true)} className="shrink-0 gap-1.5">
+            <FileText className="w-3.5 h-3.5" />
+            Preview email
+          </Button>
           <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize shrink-0 ${
             batch.status === "complete" ? "bg-icon-sage text-icon-mint" :
             isSending ? "bg-icon-sky text-primary" :
@@ -216,6 +224,29 @@ const AdminBatchReport = () => {
             "bg-muted text-muted-foreground"
           }`}>{batch.status}</span>
         </div>
+
+        <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+          <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
+            <DialogHeader className="px-6 pt-6 pb-3 border-b">
+              <DialogTitle className="truncate">{batch.subject || "(no subject)"}</DialogTitle>
+              {batch.preview_text && (
+                <p className="text-xs text-muted-foreground truncate">{batch.preview_text}</p>
+              )}
+            </DialogHeader>
+            <div className="flex-1 overflow-hidden bg-muted/30">
+              {batch.body ? (
+                <iframe
+                  title="Email preview"
+                  srcDoc={batch.body}
+                  className="w-full h-[75vh] bg-white"
+                  sandbox=""
+                />
+              ) : (
+                <div className="p-8 text-center text-sm text-muted-foreground">No email content available for this batch.</div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
 
 
         {isSending && (
