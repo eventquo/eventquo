@@ -32,6 +32,7 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [showAiDialog, setShowAiDialog] = useState(false);
 
   const handleSelectBlock = (id: string) => {
     setSelectedBlockId(id);
