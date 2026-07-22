@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import { useOrgOverrides } from "@/hooks/useOrgOverrides";
 
-export type ModuleKey = "events" | "vendors" | "task_flows" | "todos" | "staff" | "expenses" | "rentals" | "appointments";
+export type ModuleKey = "events" | "vendors" | "task_flows" | "todos" | "staff" | "expenses" | "rentals" | "appointments" | "newsletters";
 
 export const MODULE_META: Record<ModuleKey, { label: string; description: string }> = {
   events: { label: "Events", description: "Event planning, calendar, budgets & seating plans" },
@@ -14,9 +14,10 @@ export const MODULE_META: Record<ModuleKey, { label: string; description: string
   expenses: { label: "Expenses", description: "Expense tracking and categories" },
   rentals: { label: "Rentals", description: "Equipment rental orders, inventory & scheduling" },
   appointments: { label: "Appointments", description: "Scheduling pages, calendar sync & bookings" },
+  newsletters: { label: "Newsletters", description: "Curated contact lists + branded broadcasts, scheduled or recurring" },
 };
 
-export const ALL_MODULE_KEYS: ModuleKey[] = ["events", "vendors", "task_flows", "todos", "staff", "expenses", "rentals", "appointments"];
+export const ALL_MODULE_KEYS: ModuleKey[] = ["events", "vendors", "task_flows", "todos", "staff", "expenses", "rentals", "appointments", "newsletters"];
 
 type ModuleState = Record<ModuleKey, boolean>;
 
@@ -29,6 +30,7 @@ const DEFAULT_STATE: ModuleState = {
   expenses: true,
   rentals: false,
   appointments: false,
+  newsletters: false,
 };
 
 export function useOrgModules() {
