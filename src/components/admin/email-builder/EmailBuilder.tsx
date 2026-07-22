@@ -2,7 +2,8 @@ import { useState, useCallback } from 'react';
 import { DndContext, DragEndEvent, DragOverlay, DragStartEvent, PointerSensor, useSensor, useSensors, pointerWithin, rectIntersection, CollisionDetection } from '@dnd-kit/core';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ArrowLeft, Eye, EyeOff, Save, Loader2, Plus } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Save, Loader2, Plus, Sparkles } from 'lucide-react';
+import AiTemplateGeneratorDialog from './AiTemplateGeneratorDialog';
 import { EmailTemplateData, Block, BlockType, BlockProps } from './types';
 import { createBlock, createRow, createDefaultTemplate } from './defaults';
 import BlockPalette from './BlockPalette';
@@ -31,6 +32,7 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [showAiDialog, setShowAiDialog] = useState(false);
 
   const handleSelectBlock = (id: string) => {
     setSelectedBlockId(id);
@@ -233,6 +235,16 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
         <div className="flex-1" />
         <Button
           type="button"
+          size="sm"
+          onClick={() => setShowAiDialog(true)}
+          className="gap-1.5 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0"
+          title="Generate template with QuoAI (3 Quos)"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          QuoAI
+        </Button>
+        <Button
+          type="button"
           variant="outline"
           size="sm"
           onClick={() => setPreviewMode(!previewMode)}
@@ -365,6 +377,18 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
           </DragOverlay>
         </DndContext>
       )}
+
+      <AiTemplateGeneratorDialog
+        open={showAiDialog}
+        onOpenChange={setShowAiDialog}
+        hasExistingContent={template.rows.length > 0}
+        onGenerated={({ subject: aiSubject, template: aiTemplate }) => {
+          setTemplate(aiTemplate);
+          if (aiSubject && !subject.trim()) setSubject(aiSubject);
+          setSelectedBlockId(null);
+          setSelectedRowId(null);
+        }}
+      />
     </div>
   );
 };

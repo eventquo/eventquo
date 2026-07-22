@@ -1,61 +1,51 @@
-## ABC Preferred Landing Page
 
-Public marketing page at `/abc-preferred` that converts wedding planners directly into paid EventQuo subscribers using a 65%-off-for-4-months intro (then 30% off for life via existing swap job).
+## Goal
+Add a "QuoAI" button in the Email Template Builder toolbar that opens a dialog to generate a full branded email template (3 Quos), using the org's brand identity (logo, colors, fonts) and a chosen email type + style.
 
-### 1. Stripe setup
+## UX
 
-- Create a new promotion code **`ABCPREFERRED`** in Stripe, attached to the existing `ABC_WEBINAR_65_4MO` coupon (65% off for 4 months). `allow_promotion_codes` is already enabled on our payment links / checkout.
-- No changes to existing coupons or the daily `swap-abc-discount` cron — subscriptions created here will still get the 30%-lifetime coupon after month 4, because the checkout tags them with `metadata.campaign = "abc_webinar"`.
+Placement: In `EmailBuilder.tsx` top toolbar, next to Preview/Save — a purple/blue gradient button with `Sparkles` icon, "QuoAI (3)" label, matching the existing AI visual language.
 
-### 2. Edge function
+Dialog fields:
+- **Email Type** (select): Promotional, Informational / Newsletter, Announcement, Event Invitation, Follow-Up, Thank You, Seasonal / Holiday
+- **Style** (select): Clean & Minimal, Bold & Modern, Elegant & Editorial, Playful & Colorful, Corporate / Professional
+- **Subject line** (short input, optional — AI fills if blank)
+- **Prompt / details** (textarea): what the email should say, CTA, audience
+- Footer: "Uses 3 Quos" + Generate button
 
-Reuse the existing `abc-webinar-checkout` function (public, no auth check, tags subscriptions for the lifetime swap). Add a small enhancement so it accepts an optional `promo_code` and forwards it to the Stripe Checkout session so `ABCPREFERRED` shows pre-applied at checkout.
+On Generate → deduct 3 quos via `useQuos.deductQuos('ai_email_builder', 3)` → call new edge function → replace `template` (rows + globalStyles) and `subject` in the builder. Confirm overwrite if the canvas is non-empty.
 
-### 3. New route: `/abc-preferred`
+## Branding source
 
-Add public route in `src/App.tsx` (outside admin/auth guards, matching pattern used by `/unsubscribe`, `/thank-you`).
+Pull once at dialog open from `org_brand_identities` for the current org (fallback to `organizations` fields):
+- Primary logo URL → forced as first row (logo block, centered, ~180px)
+- Brand colors (primary/accent/background/text) → passed to AI + used in `globalStyles`
+- Brand fonts if present → mapped to nearest `EMAIL_SAFE_FONTS` value
+- Footer row auto-added with company name, address, unsubscribe token
 
-New file: `src/pages/AbcPreferred.tsx`
+If the org has multiple brand identities, use the one tied to the current persona/QuoMode (via `useEventBrand` pattern); if none, use the default org brand.
 
-Sections, top to bottom:
+## Backend
 
-1. **Sticky header** — EventQuo wordmark left, "Claim Offer" button right → scrolls to plan picker.
-2. **Hero** — full-width navy background, gold accents.
-   - H1: "Big News: EventQuo is the Official Preferred CRM of the Association of Bridal Consultants"
-   - Sub: "We know switching systems is hard, so we wanted to make it easy. Join the CRM built exclusively for wedding planners."
-   - Offer chip: "Get 65% off your first 4 months"
-   - Primary CTA: "Sign Up & Claim 65% Off" → scrolls to plan picker.
-3. **Countdown bar** — sticky-feeling gold band directly under hero. Live JS countdown to **Sun Jul 19 2026 23:59 America/New_York**. Days / Hours / Minutes / Seconds. When it hits zero, it swaps to a "This offer has expired" message and hides the CTAs (or disables the checkout call).
-4. **Promo code block** — bordered navy/gold "coupon" card with `ABCPREFERRED` in monospace, click-to-copy with toast confirmation. Copy: "Use this exact promo code at checkout to apply your discount."
-5. **Value prop** — "Stop wrestling with software. Start designing unforgettable weddings." + 3 bullets from the brief. Small ABC logo lockup.
-6. **Plan picker** — 3 cards (Starter / Professional / Business) with normal + discounted price shown. Each button calls `supabase.functions.invoke("abc-webinar-checkout", { body: { plan, promo_code: "ABCPREFERRED" } })` and redirects to the returned Stripe URL in the current tab. Note under buttons: "You'll create your EventQuo account after payment."
-7. **Final CTA** — repeat headline, sub, "Sign Up Now" button (same checkout call, defaults to Professional or scrolls to picker — pick one, going with scroll for clarity).
-8. **Footer** — `© 2026 EventQuo. All rights reserved.` + disclaimer: "Offer valid for new subscribers only. Expires Sunday July 19 at 11:59 PM EST."
+New edge function `ai-generate-email-template`:
+- Input: `{ email_type, style, subject_hint, prompt, brand: { logo_url, colors, fonts, company_name, website } }`
+- Uses Lovable AI Gateway with `google/gemini-3-flash-preview` and AI SDK `Output.object` to return a strict `EmailTemplateData` JSON (rows/columns/blocks/globalStyles) matching `src/components/admin/email-builder/types.ts`.
+- System prompt: enforce logo-first row, brand colors, chosen style guidelines, email-safe fonts, 1–3 column layouts only, include a clear CTA button for Promotional/Announcement/Invitation types, footer row last.
+- Schema kept small (no min/max/enum on colors) with post-parse validation; on `NoObjectGeneratedError` fall back to parsing `error.text`.
+- Register in `supabase/config.toml` with `verify_jwt = false` (matches other AI functions) and validate `org_id` server-side.
 
-### 4. Design system
+Quo deduction happens on the client via `deductQuos` before invoking the function (mirrors `AiEmailWriterDialog`). No refund on failure — surface toast so user retries.
 
-- Deep navy `#0F1B3D`, ink `#0A0F26`, gold `#C9A84C`, cream `#F5F0E0`, white surfaces. Added as CSS variables in `src/index.css` scoped under a `.abc-theme` class so they don't leak into the admin app.
-- Typography: Cormorant Garamond display for headlines, Inter for body — loaded via `<link>` inside the page component's Helmet (already used elsewhere).
-- No purple/generic gradients. Motion via existing `framer-motion` for hero fade-in and countdown pulse.
-- Fully responsive (mobile-first). Countdown collapses to two rows on small screens.
-- Absolutely no "free trial" copy anywhere.
+## Files
 
-### 5. SEO
+- `src/components/admin/email-builder/EmailBuilder.tsx` — add toolbar button + dialog state, wire result into `setTemplate` and `setSubject`.
+- `src/components/admin/email-builder/AiTemplateGeneratorDialog.tsx` — new dialog component.
+- `src/hooks/useOrgBrand.ts` — new small hook to fetch active org brand identity (or reuse `useEventBrand` logic if already covers non-event context).
+- `supabase/functions/ai-generate-email-template/index.ts` — new edge function.
+- `supabase/config.toml` — register function.
 
-`<Helmet>` with:
-- title: "EventQuo × ABC — 65% Off for Wedding Planners"
-- meta description matching the offer
-- `robots: index,follow`
-- canonical `https://app.eventquo.com/abc-preferred`
+## Out of scope
 
-### Technical details
-
-- Files added: `src/pages/AbcPreferred.tsx`, small update to `src/App.tsx`, small tweak to `supabase/functions/abc-webinar-checkout/index.ts` (optional `promo_code` passthrough), CSS block appended to `src/index.css`.
-- Stripe: one new promotion code created via the Stripe API tools — no product/price changes.
-- No DB migrations. No new secrets.
-- The countdown uses a fixed UTC timestamp (`2026-07-20T03:59:00Z` = Sun Jul 19 11:59 PM EST) so it's timezone-safe for all visitors.
-
-### Out of scope
-
-- Analytics/pixel events beyond what's already global.
-- Auto-detecting ABC membership (per your earlier decision — anyone with the link gets the discount).
+- Editing generated blocks with AI inline (per-block regenerate).
+- Image generation for hero images — logo only for now.
+- Saving type/style back to the template record.
