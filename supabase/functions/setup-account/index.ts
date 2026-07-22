@@ -163,6 +163,102 @@ Deno.serve(async (req) => {
         .eq("id", betaTester.id);
     }
 
+    // --- Add trial signup as a warm lead in the EventQuo CRM ---
+    try {
+      const EVENTQUO_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
+      const FREE_TRIAL_STAGE_ID = "e7e73431-9352-4db6-97b8-a133a76e46ae";
+      const trialStartedIso = new Date().toISOString().slice(0, 10);
+      const emailLower = user.email?.toLowerCase() ?? null;
+
+      if (emailLower && user.id !== "40685cc8-1184-4046-b7ff-75ca505c2693") {
+        // Fetch full_name from profile
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("full_name, phone")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        const fullName = profile?.full_name || user.email!.split("@")[0];
+        const [firstName, ...rest] = fullName.trim().split(/\s+/);
+        const lastName = rest.join(" ") || null;
+
+        // Upsert client by (org_id, email)
+        const { data: existingClient } = await supabase
+          .from("clients")
+          .select("id")
+          .eq("org_id", EVENTQUO_ORG_ID)
+          .ilike("email", emailLower)
+          .maybeSingle();
+
+        let clientId: string | null = existingClient?.id ?? null;
+
+        if (!clientId) {
+          const { data: newClient } = await supabase
+            .from("clients")
+            .insert({
+              org_id: EVENTQUO_ORG_ID,
+              first_name: firstName || user.email!,
+              last_name: lastName,
+              email: user.email,
+              phone: profile?.phone ?? phone ?? null,
+              company_name: displayName,
+              client_type: "warm_leads",
+              pipeline_stage_id: FREE_TRIAL_STAGE_ID,
+              source: "Free Trial Signup",
+              notes: `Started free trial on ${trialStartedIso}`,
+            })
+            .select("id")
+            .single();
+          clientId = newClient?.id ?? null;
+        } else {
+          await supabase
+            .from("clients")
+            .update({
+              client_type: "warm_leads",
+              pipeline_stage_id: FREE_TRIAL_STAGE_ID,
+            })
+            .eq("id", clientId);
+        }
+
+        if (clientId) {
+          // Set "Free Trial Started" custom field
+          const { data: cf } = await supabase
+            .from("custom_fields")
+            .select("id")
+            .eq("org_id", EVENTQUO_ORG_ID)
+            .eq("entity_type", "contact")
+            .eq("field_name", "Free Trial Started")
+            .maybeSingle();
+
+          if (cf?.id) {
+            await supabase
+              .from("custom_field_values")
+              .upsert(
+                { custom_field_id: cf.id, entity_id: clientId, value: trialStartedIso },
+                { onConflict: "custom_field_id,entity_id" }
+              );
+          }
+
+          // Add "Free Trial Active" tag
+          const { data: tag } = await supabase
+            .from("tags")
+            .select("id")
+            .eq("org_id", EVENTQUO_ORG_ID)
+            .eq("name", "Free Trial Active")
+            .maybeSingle();
+
+          if (tag?.id) {
+            await supabase
+              .from("contact_tags")
+              .insert({ client_id: clientId, tag_id: tag.id })
+              .then(() => null, () => null); // ignore duplicate errors
+          }
+        }
+      }
+    } catch (crmErr) {
+      console.error("[setup-account] EventQuo CRM sync failed:", crmErr);
+    }
+
     // --- STEP 3: Link any existing client records as additional roles ---
     const { data: clientMatches } = await supabase
       .from("clients")
