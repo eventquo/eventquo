@@ -322,6 +322,29 @@ const AdminNewsletterEditorInner = () => {
             </div>
           )}
 
+          <div className="rounded-lg border border-border p-4 space-y-2">
+            <Label>Daily send limit (optional)</Label>
+            <p className="text-xs text-muted-foreground">
+              Cap how many emails go out per day. Larger newsletters automatically resume the next day until every recipient is sent. Leave blank to send all at once.
+            </p>
+            <Input
+              type="number"
+              min={1}
+              placeholder="e.g. 200"
+              value={nl.daily_send_limit ?? ""}
+              onChange={(e) => {
+                const v = e.target.value.trim();
+                update({ daily_send_limit: v === "" ? null : Math.max(1, parseInt(v) || 1) });
+              }}
+              className="max-w-[200px]"
+            />
+            {nl.pending_contact_ids && nl.pending_contact_ids.length > 0 && (
+              <p className="text-xs text-amber-600 mt-2">
+                {nl.pending_contact_ids.length} recipient{nl.pending_contact_ids.length === 1 ? "" : "s"} remaining — the next batch runs at {nl.scheduled_at ? new Date(nl.scheduled_at).toLocaleString() : "the next scheduled time"}.
+              </p>
+            )}
+          </div>
+
           {nl.last_run_at && (
             <div className="rounded-md bg-muted/50 p-3 text-sm">
               Last sent {new Date(nl.last_run_at).toLocaleString()}.{" "}
