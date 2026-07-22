@@ -177,7 +177,7 @@ const AdminBatchReport = () => {
   const progress = batch.total_count > 0 ? Math.round((batch.sent_count / batch.total_count) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-muted/30">
+    <div className="min-h-screen bg-cream px-3 sm:px-6 lg:px-8">
       <AdminPageHeader
         title={batch.subject || "(no subject)"}
         subtitle={`Sent ${fmtDate(batch.created_at)}${batch.completed_at ? ` · Completed ${fmtDate(batch.completed_at)}` : ""}`}
