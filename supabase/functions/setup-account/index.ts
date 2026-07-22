@@ -168,6 +168,10 @@ Deno.serve(async (req) => {
       const EVENTQUO_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
       const FREE_TRIAL_STAGE_ID = "e7e73431-9352-4db6-97b8-a133a76e46ae";
       const trialStartedIso = new Date().toISOString().slice(0, 10);
+      const trialEndsIso = trialEndsAt ? new Date(trialEndsAt).toISOString().slice(0, 10) : null;
+      const subscriptionDetails = betaTester
+        ? `Beta Tester — Business plan active through ${trialEndsIso ?? "n/a"}`
+        : `Free Trial (14 days) — Started ${trialStartedIso}${trialEndsIso ? `, Ends ${trialEndsIso}` : ""}`;
       const emailLower = user.email?.toLowerCase() ?? null;
 
       if (emailLower && user.id !== "40685cc8-1184-4046-b7ff-75ca505c2693") {
@@ -221,22 +225,32 @@ Deno.serve(async (req) => {
         }
 
         if (clientId) {
-          // Set "Free Trial Started" custom field
-          const { data: cf } = await supabase
+          // Set custom fields: Free Trial Started, Trial Start, Trial Ends, Subscription Details
+          const { data: cfRows } = await supabase
             .from("custom_fields")
-            .select("id")
+            .select("id, field_name")
             .eq("org_id", EVENTQUO_ORG_ID)
             .eq("entity_type", "contact")
-            .eq("field_name", "Free Trial Started")
-            .maybeSingle();
+            .in("field_name", ["Free Trial Started", "Trial Start", "Trial Ends", "Subscription Details"]);
 
-          if (cf?.id) {
-            await supabase
-              .from("custom_field_values")
-              .upsert(
-                { custom_field_id: cf.id, entity_id: clientId, value: trialStartedIso },
-                { onConflict: "custom_field_id,entity_id" }
-              );
+          const cfMap = new Map((cfRows ?? []).map((r: any) => [r.field_name, r.id]));
+          const cfValues: Array<{ field_name: string; value: string | null }> = [
+            { field_name: "Free Trial Started", value: trialStartedIso },
+            { field_name: "Trial Start", value: trialStartedIso },
+            { field_name: "Trial Ends", value: trialEndsIso },
+            { field_name: "Subscription Details", value: subscriptionDetails },
+          ];
+
+          for (const { field_name, value } of cfValues) {
+            const fid = cfMap.get(field_name);
+            if (fid && value != null) {
+              await supabase
+                .from("custom_field_values")
+                .upsert(
+                  { custom_field_id: fid, entity_id: clientId, value },
+                  { onConflict: "custom_field_id,entity_id" }
+                );
+            }
           }
 
           // Add "Free Trial Active" tag
