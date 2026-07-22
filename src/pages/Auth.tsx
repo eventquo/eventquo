@@ -400,7 +400,7 @@ const Auth = () => {
                       onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setError(""); setPassword(""); setConfirmPassword(""); }}
                       className="text-foreground font-semibold hover:underline"
                     >
-                      {mode === "signup" ? "Sign In" : "Pick a plan"}
+                      {mode === "signup" ? "Sign In" : "Start free trial"}
                     </button>
                   </p>
                 </div>
