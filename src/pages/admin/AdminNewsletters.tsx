@@ -81,7 +81,9 @@ const AdminNewslettersInner = () => {
   });
 
   return (
-    <div className="p-4 md:p-6">
+    <div className="-m-4 sm:-m-6 lg:-m-8 px-4 sm:px-6 lg:px-8 pb-4 sm:pb-6 lg:pb-8 min-h-screen bg-cream">
+
+
       <AdminPageHeader
         title="Newsletters"
         subtitle="Build a list, design a branded email, then send now, schedule, or make it recurring."
