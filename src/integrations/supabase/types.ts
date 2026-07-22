@@ -5362,6 +5362,250 @@ export type Database = {
           },
         ]
       }
+      newsletter_list_members: {
+        Row: {
+          added_at: string
+          contact_id: string
+          id: string
+          list_id: string
+          org_id: string
+        }
+        Insert: {
+          added_at?: string
+          contact_id: string
+          id?: string
+          list_id: string
+          org_id: string
+        }
+        Update: {
+          added_at?: string
+          contact_id?: string
+          id?: string
+          list_id?: string
+          org_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletter_list_members_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletter_list_members_list_id_fkey"
+            columns: ["list_id"]
+            isOneToOne: false
+            referencedRelation: "newsletter_lists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletter_list_members_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      newsletter_lists: {
+        Row: {
+          contact_count: number
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          keep_synced: boolean
+          name: string
+          org_id: string
+          source_config: Json
+          source_type: string
+          updated_at: string
+        }
+        Insert: {
+          contact_count?: number
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          keep_synced?: boolean
+          name: string
+          org_id: string
+          source_config?: Json
+          source_type?: string
+          updated_at?: string
+        }
+        Update: {
+          contact_count?: number
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          keep_synced?: boolean
+          name?: string
+          org_id?: string
+          source_config?: Json
+          source_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletter_lists_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      newsletter_runs: {
+        Row: {
+          batch_id: string | null
+          error_message: string | null
+          id: string
+          newsletter_id: string
+          org_id: string
+          recipient_count: number
+          run_at: string
+          status: string
+        }
+        Insert: {
+          batch_id?: string | null
+          error_message?: string | null
+          id?: string
+          newsletter_id: string
+          org_id: string
+          recipient_count?: number
+          run_at?: string
+          status?: string
+        }
+        Update: {
+          batch_id?: string | null
+          error_message?: string | null
+          id?: string
+          newsletter_id?: string
+          org_id?: string
+          recipient_count?: number
+          run_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletter_runs_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "email_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletter_runs_newsletter_id_fkey"
+            columns: ["newsletter_id"]
+            isOneToOne: false
+            referencedRelation: "newsletters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletter_runs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      newsletters: {
+        Row: {
+          builder_data: Json | null
+          created_at: string
+          created_by: string | null
+          extra_tag_ids: string[]
+          from_email: string | null
+          from_name: string | null
+          html_body: string | null
+          id: string
+          last_batch_id: string | null
+          last_run_at: string | null
+          list_ids: string[]
+          name: string
+          next_run_at: string | null
+          org_id: string
+          preview_text: string | null
+          recurrence: Json | null
+          reply_to: string | null
+          schedule_type: string
+          scheduled_at: string | null
+          status: string
+          subject: string
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          builder_data?: Json | null
+          created_at?: string
+          created_by?: string | null
+          extra_tag_ids?: string[]
+          from_email?: string | null
+          from_name?: string | null
+          html_body?: string | null
+          id?: string
+          last_batch_id?: string | null
+          last_run_at?: string | null
+          list_ids?: string[]
+          name?: string
+          next_run_at?: string | null
+          org_id: string
+          preview_text?: string | null
+          recurrence?: Json | null
+          reply_to?: string | null
+          schedule_type?: string
+          scheduled_at?: string | null
+          status?: string
+          subject?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          builder_data?: Json | null
+          created_at?: string
+          created_by?: string | null
+          extra_tag_ids?: string[]
+          from_email?: string | null
+          from_name?: string | null
+          html_body?: string | null
+          id?: string
+          last_batch_id?: string | null
+          last_run_at?: string | null
+          list_ids?: string[]
+          name?: string
+          next_run_at?: string | null
+          org_id?: string
+          preview_text?: string | null
+          recurrence?: Json | null
+          reply_to?: string | null
+          schedule_type?: string
+          scheduled_at?: string | null
+          status?: string
+          subject?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletters_last_batch_id_fkey"
+            columns: ["last_batch_id"]
+            isOneToOne: false
+            referencedRelation: "email_batches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletters_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       officiant_discovery_responses: {
         Row: {
           answer: string | null

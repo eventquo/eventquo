@@ -74,6 +74,9 @@ const AdminMigrationDashboard = lazy(() => import("./pages/admin/AdminMigrationD
 const MigrationTestFixtures = lazy(() => import("./pages/admin/MigrationTestFixtures"));
 const AdminLearn = lazy(() => import("./pages/admin/AdminLearn"));
 const AdminBatchReport = lazy(() => import("./pages/admin/AdminBatchReport"));
+const AdminNewsletters = lazy(() => import("./pages/admin/AdminNewsletters"));
+const AdminNewsletterLists = lazy(() => import("./pages/admin/AdminNewsletterLists"));
+const AdminNewsletterEditor = lazy(() => import("./pages/admin/AdminNewsletterEditor"));
 const AdminAgreements = lazy(() => import("./pages/admin/AdminAgreements"));
 const TVDashboard = lazy(() => import("./pages/TVDashboard"));
 const PublicPartner = lazy(() => import("./pages/PublicPartner"));
@@ -268,6 +271,9 @@ const App = () => (
                 <Route path="/admin/staff/preview" element={<AdminStaffPreview />} />
                 <Route path="/admin/flows/:flowId" element={<AdminFlowDetail />} />
                 <Route path="/admin/batches/:batchId" element={<AdminBatchReport />} />
+                <Route path="/admin/newsletters" element={<AdminNewsletters />} />
+                <Route path="/admin/newsletters/lists" element={<AdminNewsletterLists />} />
+                <Route path="/admin/newsletters/:id" element={<AdminNewsletterEditor />} />
                 <Route path="/admin/migration-test-fixtures" element={<MigrationTestFixtures />} />
                 <Route path="/super-admin/blog/:id" element={<SuperAdminBlogEditor />} />
 
