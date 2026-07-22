@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Send, Eye, MousePointerClick, AlertTriangle, UserMinus, ExternalLink, Loader2, CheckCircle2, XCircle, Clock, Mail, ChevronLeft } from "lucide-react";
@@ -59,7 +59,16 @@ const AdminBatchReport = () => {
   const [unsubEmails, setUnsubEmails] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "opened" | "clicked" | "bounced" | "unsubscribed">("all");
+  type StatusFilter = "all" | "sent" | "opened" | "clicked" | "bounced" | "unsubscribed" | "pending" | "failed";
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const recipientsRef = useRef<HTMLDivElement | null>(null);
+
+  const selectFilter = (f: StatusFilter) => {
+    setStatusFilter((prev) => (prev === f ? "all" : f));
+    requestAnimationFrame(() => {
+      recipientsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
 
   const fetchAll = async () => {
     if (!batchId) return;
@@ -158,10 +167,13 @@ const AdminBatchReport = () => {
     return recipients.filter((r) => {
       if (search && !r.email.toLowerCase().includes(search.toLowerCase())) return false;
       const e = emailByRecipient.get(r.email);
+      if (statusFilter === "sent") return r.status === "sent";
       if (statusFilter === "opened") return e && e.opens_count > 0;
       if (statusFilter === "clicked") return e && e.clicks_count > 0;
       if (statusFilter === "bounced") return e && !!e.bounced_at;
       if (statusFilter === "unsubscribed") return unsubEmails.has(r.email);
+      if (statusFilter === "pending") return r.status === "pending";
+      if (statusFilter === "failed") return r.status === "failed";
       return true;
     });
   }, [recipients, emailByRecipient, unsubEmails, search, statusFilter]);
@@ -218,12 +230,12 @@ const AdminBatchReport = () => {
 
       {/* Summary stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-        <StatCard icon={Send} label="Sent" value={stats.sent} bg="bg-icon-sky" color="text-primary" />
-        <StatCard icon={Eye} label="Opened" value={stats.opened} sub={`${stats.openRate}%`} bg="bg-icon-sage" color="text-icon-mint" />
-        <StatCard icon={MousePointerClick} label="Clicked" value={stats.clicked} sub={`${stats.clickRate}%`} bg="bg-icon-lavender" color="text-icon-bpurple" />
-        <StatCard icon={AlertTriangle} label="Bounced" value={stats.bounced} bg="bg-icon-rose" color="text-destructive" />
-        <StatCard icon={UserMinus} label="Unsubscribed" value={stats.unsubscribed} bg="bg-icon-blush" color="text-icon-bpurple" />
-        <StatCard icon={Clock} label="Pending" value={stats.pending} bg="bg-muted" color="text-muted-foreground" />
+        <StatCard icon={Send} label="Sent" value={stats.sent} bg="bg-icon-sky" color="text-primary" active={statusFilter === "sent"} onClick={() => selectFilter("sent")} />
+        <StatCard icon={Eye} label="Opened" value={stats.opened} sub={`${stats.openRate}%`} bg="bg-icon-sage" color="text-icon-mint" active={statusFilter === "opened"} onClick={() => selectFilter("opened")} />
+        <StatCard icon={MousePointerClick} label="Clicked" value={stats.clicked} sub={`${stats.clickRate}%`} bg="bg-icon-lavender" color="text-icon-bpurple" active={statusFilter === "clicked"} onClick={() => selectFilter("clicked")} />
+        <StatCard icon={AlertTriangle} label="Bounced" value={stats.bounced} bg="bg-icon-rose" color="text-destructive" active={statusFilter === "bounced"} onClick={() => selectFilter("bounced")} />
+        <StatCard icon={UserMinus} label="Unsubscribed" value={stats.unsubscribed} bg="bg-icon-blush" color="text-icon-bpurple" active={statusFilter === "unsubscribed"} onClick={() => selectFilter("unsubscribed")} />
+        <StatCard icon={Clock} label="Pending" value={stats.pending} bg="bg-muted" color="text-muted-foreground" active={statusFilter === "pending"} onClick={() => selectFilter("pending")} />
       </div>
 
       {/* Timeline */}
@@ -279,7 +291,8 @@ const AdminBatchReport = () => {
       </div>
 
       {/* Per-recipient table */}
-      <div className="rounded-2xl border border-border/60 bg-card p-5 shadow-sm">
+      <div ref={recipientsRef} className="rounded-2xl border border-border/60 bg-card p-5 shadow-sm scroll-mt-6">
+
         <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
           <h2 className="text-base font-serif font-semibold text-foreground">Recipients ({filteredRecipients.length})</h2>
           <div className="flex items-center gap-2">
@@ -295,10 +308,13 @@ const AdminBatchReport = () => {
               className="h-8 text-xs px-2 rounded-md border border-border bg-background text-foreground"
             >
               <option value="all">All</option>
+              <option value="sent">Sent</option>
               <option value="opened">Opened</option>
               <option value="clicked">Clicked</option>
               <option value="bounced">Bounced</option>
               <option value="unsubscribed">Unsubscribed</option>
+              <option value="pending">Pending</option>
+              <option value="failed">Failed</option>
             </select>
           </div>
         </div>
@@ -342,10 +358,17 @@ const AdminBatchReport = () => {
   );
 };
 
-const StatCard = ({ icon: Icon, label, value, sub, bg, color }: {
+const StatCard = ({ icon: Icon, label, value, sub, bg, color, active, onClick }: {
   icon: React.ElementType; label: string; value: number; sub?: string; bg: string; color: string;
+  active?: boolean; onClick?: () => void;
 }) => (
-  <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm hover:shadow-md transition-shadow">
+  <button
+    type="button"
+    onClick={onClick}
+    className={`text-left rounded-2xl border bg-card p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer ${
+      active ? "border-primary ring-2 ring-primary/30" : "border-border/60"
+    }`}
+  >
     <div className={`w-9 h-9 rounded-xl ${bg} flex items-center justify-center mb-3`}>
       <Icon className={`w-4 h-4 ${color}`} />
     </div>
@@ -354,7 +377,7 @@ const StatCard = ({ icon: Icon, label, value, sub, bg, color }: {
       {sub && <p className="text-xs font-medium text-muted-foreground">{sub}</p>}
     </div>
     <p className="text-xs text-muted-foreground mt-1.5">{label}</p>
-  </div>
+  </button>
 );
 
 const RecipientStatus = ({ recipient, email, unsubbed }: { recipient: Recipient; email?: EmailRow; unsubbed: boolean }) => {
