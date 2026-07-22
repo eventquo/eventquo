@@ -46,6 +46,7 @@ const allNavItems = [
   { to: "/admin/rentals", icon: Package, label: "Rentals", moduleKey: "rentals" as ModuleKey, sidebarKey: "rentals" },
   { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two", hideOnMobile: true, sidebarKey: "forms" },
   { to: "/admin/agreements", icon: ScrollText, label: "Agreements", notifyKey: "agreements" as const, alwaysVisible: true },
+  { to: "/admin/newsletters", icon: Megaphone, label: "Newsletters", minTier: "package_two", moduleKey: "newsletters" as ModuleKey, sidebarKey: "newsletters", hideOnMobile: true },
   { to: "/admin/payments", icon: CreditCard, label: "Accounting", minTier: "package_two", sidebarKey: "payments" },
   
 ];
