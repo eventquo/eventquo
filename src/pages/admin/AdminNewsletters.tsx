@@ -86,18 +86,15 @@ const AdminNewslettersInner = () => {
         title="Newsletters"
         subtitle="Build a list, design a branded email, then send now, schedule, or make it recurring."
         icon={Mail}
-        actions={
-          <div className="flex gap-2">
-            <Button variant="outline" asChild size="sm">
-              <Link to="/admin/newsletters/lists"><Users className="w-4 h-4 mr-1.5" /> Manage lists</Link>
-            </Button>
-            <Button onClick={createNew} disabled={creating} size="sm">
-              {creating ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Plus className="w-4 h-4 mr-1.5" />}
-              New newsletter
-            </Button>
-          </div>
-        }
-      />
+      >
+        <Button variant="outline" asChild size="sm">
+          <Link to="/admin/newsletters/lists"><Users className="w-4 h-4 mr-1.5" /> Manage lists</Link>
+        </Button>
+        <Button onClick={createNew} disabled={creating} size="sm">
+          {creating ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Plus className="w-4 h-4 mr-1.5" />}
+          New newsletter
+        </Button>
+      </AdminPageHeader>
 
       <Tabs value={tab} onValueChange={setTab} className="mt-4">
         <TabsList>
