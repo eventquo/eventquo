@@ -204,7 +204,13 @@ const BulkEmailDialog = ({
         setSending(false);
         sendingRef.current = false;
         onOpenChange(false);
-        toast.success(`Queued ${recipientPayload.length} emails — sending in the background${applyTagId ? " + tag applied" : ""}`);
+        toast.success(`Queued ${recipientPayload.length} emails — sending in the background${applyTagId ? " + tag applied" : ""}`, {
+          action: {
+            label: "View sending",
+            onClick: () => { window.location.href = `/admin/batches/${batchId}`; },
+          },
+          duration: 10000,
+        });
         onComplete?.();
       } catch (err) {
         console.error("Bulk send error:", err);
