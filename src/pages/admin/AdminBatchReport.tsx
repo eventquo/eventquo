@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Send, Eye, MousePointerClick, AlertTriangle, UserMinus, ExternalLink, Loader2, CheckCircle2, XCircle, Clock, Mail } from "lucide-react";
+import { Send, Eye, MousePointerClick, AlertTriangle, UserMinus, ExternalLink, Loader2, CheckCircle2, XCircle, Clock, Mail, ChevronLeft } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
-import AdminPageHeader from "@/components/admin/AdminPageHeader";
+
 
 interface Batch {
   id: string;
