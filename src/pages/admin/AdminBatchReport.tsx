@@ -213,6 +213,10 @@ const AdminBatchReport = () => {
               </p>
             </div>
           </div>
+          <Button variant="outline" size="sm" onClick={() => setPreviewOpen(true)} className="shrink-0 gap-1.5">
+            <FileText className="w-3.5 h-3.5" />
+            Preview email
+          </Button>
           <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize shrink-0 ${
             batch.status === "complete" ? "bg-icon-sage text-icon-mint" :
             isSending ? "bg-icon-sky text-primary" :
@@ -220,6 +224,29 @@ const AdminBatchReport = () => {
             "bg-muted text-muted-foreground"
           }`}>{batch.status}</span>
         </div>
+
+        <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+          <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
+            <DialogHeader className="px-6 pt-6 pb-3 border-b">
+              <DialogTitle className="truncate">{batch.subject || "(no subject)"}</DialogTitle>
+              {batch.preview_text && (
+                <p className="text-xs text-muted-foreground truncate">{batch.preview_text}</p>
+              )}
+            </DialogHeader>
+            <div className="flex-1 overflow-hidden bg-muted/30">
+              {batch.body ? (
+                <iframe
+                  title="Email preview"
+                  srcDoc={batch.body}
+                  className="w-full h-[75vh] bg-white"
+                  sandbox=""
+                />
+              ) : (
+                <div className="p-8 text-center text-sm text-muted-foreground">No email content available for this batch.</div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
 
 
         {isSending && (
