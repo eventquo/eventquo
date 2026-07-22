@@ -809,6 +809,7 @@ const AdminTripDetail = () => {
             const boothOrder = ["details", "itinerary", "approvals", "gallery"];
             const djOrder = ["details", "itinerary", "tech_rider", "music", "emcee", "cues"];
             const officiantOrder = ["details", "discovery", "script", "cue_sheet", "vow_vault", "license", "rehearsal", "script_approval"];
+            const coachOrder = ["details", "discovery", "sessions", "itinerary", "todos", "approvals", "cloud_files"];
             const sorted = effectivePresetName === "PhotoQuo"
               ? [...allTabs].sort((a, b) => {
                   const ai = photographerOrder.indexOf(a.key); const bi = photographerOrder.indexOf(b.key);
@@ -827,6 +828,11 @@ const AdminTripDetail = () => {
               : effectivePresetName === "AlterQuo"
               ? [...allTabs].filter(t => officiantOrder.includes(t.key)).sort((a, b) => {
                   const ai = officiantOrder.indexOf(a.key); const bi = officiantOrder.indexOf(b.key);
+                  return ai - bi;
+                })
+              : effectivePresetName === "CoachQuo"
+              ? [...allTabs].filter(t => coachOrder.includes(t.key)).sort((a, b) => {
+                  const ai = coachOrder.indexOf(a.key); const bi = coachOrder.indexOf(b.key);
                   return ai - bi;
                 })
               : allTabs;
