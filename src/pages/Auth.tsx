@@ -38,6 +38,8 @@ const Auth = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [orgName, setOrgName] = useState("");
+  const [selectedPackage, setSelectedPackage] = useState<"package_one" | "package_two" | "package_three">("package_two");
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
   // phone removed from trial signup
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
