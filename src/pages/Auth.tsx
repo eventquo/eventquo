@@ -146,7 +146,7 @@ const Auth = () => {
   return (
     <>
       <Helmet>
-        <title>{mode === "login" ? "Sign In" : "Sign Up"} | EventQuo</title>
+        <title>{mode === "login" ? "Sign In" : "Start Your Free Trial"} | EventQuo</title>
         <meta name="robots" content="noindex" />
       </Helmet>
 
