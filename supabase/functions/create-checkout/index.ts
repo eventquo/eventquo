@@ -76,34 +76,6 @@ serve(async (req) => {
       }
     }
 
-    // Check if user is still on a system trial — if so, anchor billing to trial end
-    const { data: roleData } = await supabaseAdmin
-      .from("user_roles")
-      .select("org_id")
-      .eq("user_id", user.id)
-      .eq("role", "admin")
-      .maybeSingle();
-
-    let subscriptionData: Record<string, any> = {};
-
-    if (roleData?.org_id) {
-      const { data: org } = await supabaseAdmin
-        .from("organizations")
-        .select("trial_ends_at, plan")
-        .eq("id", roleData.org_id)
-        .single();
-
-      if (org?.trial_ends_at && org.plan === "trial") {
-        const trialEnd = new Date(org.trial_ends_at);
-        const now = new Date();
-        if (trialEnd > now) {
-          subscriptionData.billing_cycle_anchor = Math.floor(trialEnd.getTime() / 1000);
-          subscriptionData.proration_behavior = "none";
-          console.log("[CREATE-CHECKOUT] Trial active, anchoring billing to", trialEnd.toISOString());
-        }
-      }
-    }
-
     const origin = req.headers.get("origin") || "https://event-flow-application.lovable.app";
 
     const session = await stripe.checkout.sessions.create({
@@ -114,9 +86,6 @@ serve(async (req) => {
       allow_promotion_codes: true,
       success_url: `${origin}/admin?subscription_success=true`,
       cancel_url: `${origin}/admin?subscription_cancelled=true`,
-      ...(Object.keys(subscriptionData).length > 0
-        ? { subscription_data: subscriptionData }
-        : {}),
     });
 
     return new Response(JSON.stringify({ url: session.url }), {
