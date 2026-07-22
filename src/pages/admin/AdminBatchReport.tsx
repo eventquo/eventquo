@@ -61,6 +61,14 @@ const AdminBatchReport = () => {
   const [search, setSearch] = useState("");
   type StatusFilter = "all" | "sent" | "opened" | "clicked" | "bounced" | "unsubscribed" | "pending" | "failed";
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const recipientsRef = useRef<HTMLDivElement | null>(null);
+
+  const selectFilter = (f: StatusFilter) => {
+    setStatusFilter((prev) => (prev === f ? "all" : f));
+    requestAnimationFrame(() => {
+      recipientsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
 
   const fetchAll = async () => {
     if (!batchId) return;
