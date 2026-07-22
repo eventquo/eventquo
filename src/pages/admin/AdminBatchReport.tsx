@@ -64,6 +64,7 @@ const AdminBatchReport = () => {
   const [search, setSearch] = useState("");
   type StatusFilter = "all" | "sent" | "opened" | "clicked" | "bounced" | "unsubscribed" | "pending" | "failed";
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [previewOpen, setPreviewOpen] = useState(false);
   const recipientsRef = useRef<HTMLDivElement | null>(null);
 
   const selectFilter = (f: StatusFilter) => {
