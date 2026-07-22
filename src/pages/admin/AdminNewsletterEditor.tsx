@@ -38,6 +38,8 @@ interface Newsletter {
   scheduled_at: string | null;
   timezone: string;
   recurrence: { frequency?: RecurrenceFreq; interval?: number } | null;
+  daily_send_limit: number | null;
+  pending_contact_ids: string[];
   last_batch_id: string | null;
   last_run_at: string | null;
 }
