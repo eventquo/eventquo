@@ -154,7 +154,7 @@ const AdminNewsletterEditorInner = () => {
   const recipientTotal = nl.list_ids.reduce((sum, lid) => sum + (listMap.get(lid)?.contact_count || 0), 0);
 
   return (
-    <div className="-m-4 sm:-m-6 lg:-m-8 px-4 sm:px-6 lg:px-8 pb-4 sm:pb-6 lg:pb-8 min-h-screen bg-cream">
+    <div className="min-h-screen bg-cream">
       <AdminPageHeader
         title={nl.name || "Untitled newsletter"}
         subtitle="Design your newsletter, pick your audience, and choose when to send."
