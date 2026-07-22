@@ -377,6 +377,18 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
           </DragOverlay>
         </DndContext>
       )}
+
+      <AiTemplateGeneratorDialog
+        open={showAiDialog}
+        onOpenChange={setShowAiDialog}
+        hasExistingContent={template.rows.length > 0}
+        onGenerated={({ subject: aiSubject, template: aiTemplate }) => {
+          setTemplate(aiTemplate);
+          if (aiSubject && !subject.trim()) setSubject(aiSubject);
+          setSelectedBlockId(null);
+          setSelectedRowId(null);
+        }}
+      />
     </div>
   );
 };
