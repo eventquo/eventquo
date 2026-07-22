@@ -114,23 +114,28 @@ const Auth = () => {
       return;
     }
     setSubmitting(true);
+    // Detect country for pricing (CA vs USD)
+    const country = (typeof navigator !== "undefined" && navigator.language && navigator.language.toUpperCase().endsWith("-CA")) ? "CA" : "US";
     const { error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       options: {
-        emailRedirectTo: window.location.origin + "/signup-confirm?type=trial&confirmed=true",
+        emailRedirectTo: window.location.origin + "/signup-confirm?confirmed=true",
         data: {
           org_name: orgName.trim() || undefined,
+          selected_package: selectedPackage,
+          selected_interval: billingInterval,
+          selected_country: country,
         },
       },
     });
     setSubmitting(false);
     if (error) {
       setError(error.message);
-      logFormAttempt({ form_name: "Free Trial Signup", form_data: { email: email.trim(), org_name: orgName.trim() }, status: "error", error_message: error.message });
+      logFormAttempt({ form_name: "Paid Signup", form_data: { email: email.trim(), org_name: orgName.trim(), package: selectedPackage, interval: billingInterval }, status: "error", error_message: error.message });
     } else {
-      logFormAttempt({ form_name: "Free Trial Signup", form_data: { email: email.trim(), org_name: orgName.trim() }, status: "success" });
-      navigate("/signup-confirm?type=trial");
+      logFormAttempt({ form_name: "Paid Signup", form_data: { email: email.trim(), org_name: orgName.trim(), package: selectedPackage, interval: billingInterval }, status: "success" });
+      navigate("/signup-confirm");
     }
   };
 
