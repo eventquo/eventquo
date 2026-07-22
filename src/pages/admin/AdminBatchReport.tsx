@@ -177,30 +177,25 @@ const AdminBatchReport = () => {
   const progress = batch.total_count > 0 ? Math.round((batch.sent_count / batch.total_count) * 100) : 0;
 
   return (
-    <div className="max-w-6xl mx-auto p-6 space-y-6">
-      {/* Header */}
-      <div>
-        <Link to="/admin/settings?tab=batches" className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 mb-3">
-          <ArrowLeft className="w-3.5 h-3.5" /> Batches
-        </Link>
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-serif font-semibold text-foreground">{batch.subject || "(no subject)"}</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Sent {fmtDate(batch.created_at)}
-              {batch.completed_at && ` · Completed ${fmtDate(batch.completed_at)}`}
-            </p>
-          </div>
-          <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${
-            batch.status === "complete" ? "bg-icon-sage text-icon-mint" :
-            isSending ? "bg-icon-sky text-primary" :
-            batch.status === "failed" ? "bg-icon-rose text-destructive" :
-            "bg-muted text-muted-foreground"
-          }`}>{batch.status}</span>
-        </div>
+    <div className="min-h-screen bg-muted/30">
+      <AdminPageHeader
+        title={batch.subject || "(no subject)"}
+        subtitle={`Sent ${fmtDate(batch.created_at)}${batch.completed_at ? ` · Completed ${fmtDate(batch.completed_at)}` : ""}`}
+        icon={Mail}
+        backTo="/admin/settings?tab=batches"
+        backLabel="Batches"
+      >
+        <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize ${
+          batch.status === "complete" ? "bg-icon-sage text-icon-mint" :
+          isSending ? "bg-icon-sky text-primary" :
+          batch.status === "failed" ? "bg-icon-rose text-destructive" :
+          "bg-muted text-muted-foreground"
+        }`}>{batch.status}</span>
+      </AdminPageHeader>
 
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-8 space-y-4">
         {isSending && (
-          <div className="mt-4 rounded-xl border border-border bg-card p-4">
+          <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm">
             <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
               <span className="flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Sending in background…</span>
               <span>{batch.sent_count} / {batch.total_count}</span>
