@@ -83,6 +83,7 @@ const AdminNewsletterEditorInner = () => {
       list_ids: nl.list_ids, schedule_type: nl.schedule_type,
       scheduled_at: nl.scheduled_at, timezone: nl.timezone,
       recurrence: nl.recurrence as any,
+      daily_send_limit: nl.daily_send_limit,
     } as any).eq("id", id) as any);
     setSaving(false);
     if (error) { toast.error("Save failed"); return; }
