@@ -154,26 +154,27 @@ const AdminNewsletterEditorInner = () => {
   const recipientTotal = nl.list_ids.reduce((sum, lid) => sum + (listMap.get(lid)?.contact_count || 0), 0);
 
   return (
-    <div className="min-h-screen bg-cream">
-      <AdminPageHeader
-        title={nl.name || "Untitled newsletter"}
-        subtitle="Design your newsletter, pick your audience, and choose when to send."
-        icon={Mail}
-        backTo="/admin/newsletters"
-        backLabel="Back to Newsletters"
-      >
-        <Button variant="outline" size="sm" onClick={save} disabled={saving}>
-          {saving ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />}
-          Save draft
-        </Button>
-        <Button size="sm" onClick={schedule} disabled={sending}>
-          {sending ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> :
-            nl.schedule_type === "now" ? <Send className="w-4 h-4 mr-1.5" /> : <CalendarClock className="w-4 h-4 mr-1.5" />}
-          {nl.schedule_type === "now" ? "Send now" : nl.schedule_type === "scheduled" ? "Schedule send" : "Start recurring"}
-        </Button>
-      </AdminPageHeader>
+    <div className="-mx-3 min-h-screen bg-cream sm:-mx-6 lg:-mx-8">
+      <div className="px-3 sm:px-6 lg:px-8 pb-6">
+        <AdminPageHeader
+          title={nl.name || "Untitled newsletter"}
+          subtitle="Design your newsletter, pick your audience, and choose when to send."
+          icon={Mail}
+          backTo="/admin/newsletters"
+          backLabel="Back to Newsletters"
+        >
+          <Button variant="outline" size="sm" onClick={save} disabled={saving}>
+            {saving ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />}
+            Save draft
+          </Button>
+          <Button size="sm" onClick={schedule} disabled={sending}>
+            {sending ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> :
+              nl.schedule_type === "now" ? <Send className="w-4 h-4 mr-1.5" /> : <CalendarClock className="w-4 h-4 mr-1.5" />}
+            {nl.schedule_type === "now" ? "Send now" : nl.schedule_type === "scheduled" ? "Schedule send" : "Start recurring"}
+          </Button>
+        </AdminPageHeader>
 
-      <Tabs value={tab} onValueChange={setTab} className="mt-2">
+        <Tabs value={tab} onValueChange={setTab} className="mt-2 min-w-0">
         <TabsList>
           <TabsTrigger value="setup">Setup</TabsTrigger>
           <TabsTrigger value="audience">Audience</TabsTrigger>
@@ -352,7 +353,8 @@ const AdminNewsletterEditorInner = () => {
             </div>
           )}
         </TabsContent>
-      </Tabs>
+        </Tabs>
+      </div>
     </div>
   );
 };
