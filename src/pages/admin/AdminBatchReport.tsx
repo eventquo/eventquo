@@ -59,7 +59,8 @@ const AdminBatchReport = () => {
   const [unsubEmails, setUnsubEmails] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "opened" | "clicked" | "bounced" | "unsubscribed">("all");
+  type StatusFilter = "all" | "sent" | "opened" | "clicked" | "bounced" | "unsubscribed" | "pending" | "failed";
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
   const fetchAll = async () => {
     if (!batchId) return;
