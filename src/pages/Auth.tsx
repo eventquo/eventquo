@@ -276,12 +276,12 @@ const Auth = () => {
               <>
                 <h1 className="text-3xl sm:text-4xl font-serif font-semibold text-foreground mb-3 leading-tight">
                   {mode === "signup"
-                    ? "Pick your plan and start today."
+                    ? "Start building your first itinerary in 60 seconds."
                     : "Welcome back."}
                 </h1>
                 <p className="text-muted-foreground font-sans text-base mb-8 leading-relaxed">
                   {mode === "signup"
-                    ? "Choose a plan, create your account, and you'll be building your first itinerary in 60 seconds. Cancel anytime."
+                    ? "Join the community of event planners using the new Visual Task Flow editor to automate their business."
                     : "Sign in to pick up right where you left off."}
                 </p>
 
