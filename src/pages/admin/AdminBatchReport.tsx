@@ -333,15 +333,15 @@ const AdminBatchReport = () => {
 const StatCard = ({ icon: Icon, label, value, sub, bg, color }: {
   icon: React.ElementType; label: string; value: number; sub?: string; bg: string; color: string;
 }) => (
-  <div className="rounded-xl border border-border/60 bg-card p-4">
-    <div className={`w-8 h-8 rounded-lg ${bg} flex items-center justify-center mb-2`}>
+  <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm hover:shadow-md transition-shadow">
+    <div className={`w-9 h-9 rounded-xl ${bg} flex items-center justify-center mb-3`}>
       <Icon className={`w-4 h-4 ${color}`} />
     </div>
     <div className="flex items-baseline gap-1.5">
-      <p className="text-2xl font-semibold text-foreground tabular-nums">{value}</p>
-      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
+      <p className="text-2xl font-semibold text-foreground tabular-nums leading-none">{value}</p>
+      {sub && <p className="text-xs font-medium text-muted-foreground">{sub}</p>}
     </div>
-    <p className="text-xs text-muted-foreground mt-0.5">{label}</p>
+    <p className="text-xs text-muted-foreground mt-1.5">{label}</p>
   </div>
 );
 
