@@ -222,12 +222,12 @@ const AdminBatchReport = () => {
 
       {/* Summary stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-        <StatCard icon={Send} label="Sent" value={stats.sent} bg="bg-icon-sky" color="text-primary" />
-        <StatCard icon={Eye} label="Opened" value={stats.opened} sub={`${stats.openRate}%`} bg="bg-icon-sage" color="text-icon-mint" />
-        <StatCard icon={MousePointerClick} label="Clicked" value={stats.clicked} sub={`${stats.clickRate}%`} bg="bg-icon-lavender" color="text-icon-bpurple" />
-        <StatCard icon={AlertTriangle} label="Bounced" value={stats.bounced} bg="bg-icon-rose" color="text-destructive" />
-        <StatCard icon={UserMinus} label="Unsubscribed" value={stats.unsubscribed} bg="bg-icon-blush" color="text-icon-bpurple" />
-        <StatCard icon={Clock} label="Pending" value={stats.pending} bg="bg-muted" color="text-muted-foreground" />
+        <StatCard icon={Send} label="Sent" value={stats.sent} bg="bg-icon-sky" color="text-primary" active={statusFilter === "sent"} onClick={() => selectFilter("sent")} />
+        <StatCard icon={Eye} label="Opened" value={stats.opened} sub={`${stats.openRate}%`} bg="bg-icon-sage" color="text-icon-mint" active={statusFilter === "opened"} onClick={() => selectFilter("opened")} />
+        <StatCard icon={MousePointerClick} label="Clicked" value={stats.clicked} sub={`${stats.clickRate}%`} bg="bg-icon-lavender" color="text-icon-bpurple" active={statusFilter === "clicked"} onClick={() => selectFilter("clicked")} />
+        <StatCard icon={AlertTriangle} label="Bounced" value={stats.bounced} bg="bg-icon-rose" color="text-destructive" active={statusFilter === "bounced"} onClick={() => selectFilter("bounced")} />
+        <StatCard icon={UserMinus} label="Unsubscribed" value={stats.unsubscribed} bg="bg-icon-blush" color="text-icon-bpurple" active={statusFilter === "unsubscribed"} onClick={() => selectFilter("unsubscribed")} />
+        <StatCard icon={Clock} label="Pending" value={stats.pending} bg="bg-muted" color="text-muted-foreground" active={statusFilter === "pending"} onClick={() => selectFilter("pending")} />
       </div>
 
       {/* Timeline */}
