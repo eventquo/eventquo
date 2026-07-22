@@ -38,6 +38,8 @@ interface Newsletter {
   scheduled_at: string | null;
   timezone: string;
   recurrence: { frequency?: RecurrenceFreq; interval?: number } | null;
+  daily_send_limit: number | null;
+  pending_contact_ids: string[];
   last_batch_id: string | null;
   last_run_at: string | null;
 }
@@ -81,6 +83,7 @@ const AdminNewsletterEditorInner = () => {
       list_ids: nl.list_ids, schedule_type: nl.schedule_type,
       scheduled_at: nl.scheduled_at, timezone: nl.timezone,
       recurrence: nl.recurrence as any,
+      daily_send_limit: nl.daily_send_limit,
     } as any).eq("id", id) as any);
     setSaving(false);
     if (error) { toast.error("Save failed"); return; }
@@ -318,6 +321,29 @@ const AdminNewsletterEditorInner = () => {
               </div>
             </div>
           )}
+
+          <div className="rounded-lg border border-border p-4 space-y-2">
+            <Label>Daily send limit (optional)</Label>
+            <p className="text-xs text-muted-foreground">
+              Cap how many emails go out per day. Larger newsletters automatically resume the next day until every recipient is sent. Leave blank to send all at once.
+            </p>
+            <Input
+              type="number"
+              min={1}
+              placeholder="e.g. 200"
+              value={nl.daily_send_limit ?? ""}
+              onChange={(e) => {
+                const v = e.target.value.trim();
+                update({ daily_send_limit: v === "" ? null : Math.max(1, parseInt(v) || 1) });
+              }}
+              className="max-w-[200px]"
+            />
+            {nl.pending_contact_ids && nl.pending_contact_ids.length > 0 && (
+              <p className="text-xs text-amber-600 mt-2">
+                {nl.pending_contact_ids.length} recipient{nl.pending_contact_ids.length === 1 ? "" : "s"} remaining — the next batch runs at {nl.scheduled_at ? new Date(nl.scheduled_at).toLocaleString() : "the next scheduled time"}.
+              </p>
+            )}
+          </div>
 
           {nl.last_run_at && (
             <div className="rounded-md bg-muted/50 p-3 text-sm">

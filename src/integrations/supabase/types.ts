@@ -5518,6 +5518,7 @@ export type Database = {
           builder_data: Json | null
           created_at: string
           created_by: string | null
+          daily_send_limit: number | null
           extra_tag_ids: string[]
           from_email: string | null
           from_name: string | null
@@ -5529,6 +5530,7 @@ export type Database = {
           name: string
           next_run_at: string | null
           org_id: string
+          pending_contact_ids: string[]
           preview_text: string | null
           recurrence: Json | null
           reply_to: string | null
@@ -5543,6 +5545,7 @@ export type Database = {
           builder_data?: Json | null
           created_at?: string
           created_by?: string | null
+          daily_send_limit?: number | null
           extra_tag_ids?: string[]
           from_email?: string | null
           from_name?: string | null
@@ -5554,6 +5557,7 @@ export type Database = {
           name?: string
           next_run_at?: string | null
           org_id: string
+          pending_contact_ids?: string[]
           preview_text?: string | null
           recurrence?: Json | null
           reply_to?: string | null
@@ -5568,6 +5572,7 @@ export type Database = {
           builder_data?: Json | null
           created_at?: string
           created_by?: string | null
+          daily_send_limit?: number | null
           extra_tag_ids?: string[]
           from_email?: string | null
           from_name?: string | null
@@ -5579,6 +5584,7 @@ export type Database = {
           name?: string
           next_run_at?: string | null
           org_id?: string
+          pending_contact_ids?: string[]
           preview_text?: string | null
           recurrence?: Json | null
           reply_to?: string | null

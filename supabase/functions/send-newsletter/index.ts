@@ -19,37 +19,69 @@ Deno.serve(async (req) => {
     if (!nl.html_body) throw new Error("Design required — open the designer and save");
     if (!nl.list_ids || nl.list_ids.length === 0) throw new Error("Pick at least one list");
 
-    // Resolve recipients: unique contacts across selected lists
-    const { data: members } = await supabase
-      .from("newsletter_list_members")
-      .select("contact_id, clients:contact_id(id, email, first_name, last_name)")
-      .in("list_id", nl.list_ids);
+    // Resolve recipient pool: use pending queue if this is a continuation, else full audience
+    let contactIds: string[] = Array.isArray(nl.pending_contact_ids) ? nl.pending_contact_ids : [];
+    const isContinuation = contactIds.length > 0;
 
-    const seen = new Set<string>();
-    const recipients: { client_id: string; email: string; sort_order: number }[] = [];
-    let i = 0;
-    for (const m of (members as any[]) || []) {
-      const c = m.clients;
-      if (!c?.email) continue;
-      const key = String(c.email).trim().toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      recipients.push({ client_id: c.id, email: String(c.email).trim(), sort_order: i++ });
-    }
-
-    // Filter out suppressed / unsubscribed
-    if (recipients.length > 0) {
-      const emails = recipients.map((r) => r.email.toLowerCase());
-      const { data: suppressed } = await supabase.from("suppressed_emails").select("email").in("email", emails);
-      const supSet = new Set(((suppressed as any[]) || []).map((s) => String(s.email).toLowerCase()));
-      if (supSet.size > 0) {
-        for (let k = recipients.length - 1; k >= 0; k--) {
-          if (supSet.has(recipients[k].email.toLowerCase())) recipients.splice(k, 1);
+    if (!isContinuation) {
+      const { data: members } = await supabase
+        .from("newsletter_list_members")
+        .select("contact_id")
+        .in("list_id", nl.list_ids);
+      const seen = new Set<string>();
+      for (const m of (members as any[]) || []) {
+        if (m.contact_id && !seen.has(m.contact_id)) {
+          seen.add(m.contact_id);
+          contactIds.push(m.contact_id);
         }
       }
     }
 
-    if (recipients.length === 0) throw new Error("No valid recipients");
+    if (contactIds.length === 0) throw new Error("No recipients");
+
+    // Load contact emails (chunk IN queries at 1000 each)
+    const contactMap = new Map<string, string>();
+    const CHUNK_IN = 1000;
+    for (let i = 0; i < contactIds.length; i += CHUNK_IN) {
+      const slice = contactIds.slice(i, i + CHUNK_IN);
+      const { data: rows } = await supabase.from("clients").select("id, email").in("id", slice);
+      for (const r of (rows as any[]) || []) {
+        if (r.email) contactMap.set(r.id, String(r.email).trim());
+      }
+    }
+
+    // Build ordered recipient list, dedupe emails, drop suppressed
+    const emailsToCheck = Array.from(new Set(Array.from(contactMap.values()).map((e) => e.toLowerCase())));
+    const supSet = new Set<string>();
+    for (let i = 0; i < emailsToCheck.length; i += CHUNK_IN) {
+      const slice = emailsToCheck.slice(i, i + CHUNK_IN);
+      const { data: sup } = await supabase.from("suppressed_emails").select("email").in("email", slice);
+      for (const s of (sup as any[]) || []) supSet.add(String(s.email).toLowerCase());
+    }
+
+    const validContactIds: string[] = [];
+    const seenEmails = new Set<string>();
+    for (const cid of contactIds) {
+      const em = contactMap.get(cid);
+      if (!em) continue;
+      const key = em.toLowerCase();
+      if (seenEmails.has(key) || supSet.has(key)) continue;
+      seenEmails.add(key);
+      validContactIds.push(cid);
+    }
+
+    if (validContactIds.length === 0) throw new Error("No valid recipients (all suppressed or missing email)");
+
+    // Apply daily cap
+    const dailyCap = nl.daily_send_limit && nl.daily_send_limit > 0 ? nl.daily_send_limit : validContactIds.length;
+    const todayContactIds = validContactIds.slice(0, dailyCap);
+    const remainingContactIds = validContactIds.slice(dailyCap);
+
+    const recipients = todayContactIds.map((cid, idx) => ({
+      client_id: cid,
+      email: contactMap.get(cid)!,
+      sort_order: idx,
+    }));
 
     // Create batch
     const { data: batchRow, error: batchErr } = await supabase.from("email_batches").insert({
@@ -66,7 +98,6 @@ Deno.serve(async (req) => {
     if (batchErr || !batchRow) throw batchErr || new Error("Failed to create batch");
     const batchId = batchRow.id;
 
-    // Insert recipients in chunks
     const CHUNK = 500;
     for (let k = 0; k < recipients.length; k += CHUNK) {
       const chunk = recipients.slice(k, k + CHUNK).map((r) => ({
@@ -77,10 +108,17 @@ Deno.serve(async (req) => {
       if (insErr) throw insErr;
     }
 
-    // Compute next_run for recurring
+    // Determine next run + status
     let next_run_at: string | null = null;
     let nextStatus = "sent";
-    if (nl.schedule_type === "recurring" && nl.recurrence) {
+
+    if (remainingContactIds.length > 0) {
+      // More to send tomorrow (same time-of-day if scheduled, else now+24h)
+      const base = nl.next_run_at ? new Date(nl.next_run_at) : new Date();
+      base.setDate(base.getDate() + 1);
+      next_run_at = base.toISOString();
+      nextStatus = "scheduled";
+    } else if (nl.schedule_type === "recurring" && nl.recurrence) {
       const freq = nl.recurrence.frequency || "weekly";
       const interval = Math.max(1, nl.recurrence.interval || 1);
       const base = nl.next_run_at ? new Date(nl.next_run_at) : new Date();
@@ -97,6 +135,7 @@ Deno.serve(async (req) => {
       last_batch_id: batchId,
       last_run_at: new Date().toISOString(),
       next_run_at,
+      pending_contact_ids: remainingContactIds,
     }).eq("id", newsletter_id);
 
     await supabase.from("newsletter_runs").insert({
@@ -104,10 +143,15 @@ Deno.serve(async (req) => {
       recipient_count: recipients.length, status: "sent",
     });
 
-    // Kick off background sender
     supabase.functions.invoke("process-batch-send", { body: { batch_id: batchId } }).catch(() => {});
 
-    return new Response(JSON.stringify({ ok: true, batch_id: batchId, recipient_count: recipients.length }), {
+    return new Response(JSON.stringify({
+      ok: true,
+      batch_id: batchId,
+      recipient_count: recipients.length,
+      remaining: remainingContactIds.length,
+      next_run_at,
+    }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
