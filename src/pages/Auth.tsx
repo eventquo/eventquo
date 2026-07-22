@@ -38,6 +38,8 @@ const Auth = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [orgName, setOrgName] = useState("");
+  const [selectedPackage, setSelectedPackage] = useState<"package_one" | "package_two" | "package_three">("package_two");
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
   // phone removed from trial signup
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
@@ -112,23 +114,28 @@ const Auth = () => {
       return;
     }
     setSubmitting(true);
+    // Detect country for pricing (CA vs USD)
+    const country = (typeof navigator !== "undefined" && navigator.language && navigator.language.toUpperCase().endsWith("-CA")) ? "CA" : "US";
     const { error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       options: {
-        emailRedirectTo: window.location.origin + "/signup-confirm?type=trial&confirmed=true",
+        emailRedirectTo: window.location.origin + "/signup-confirm?confirmed=true",
         data: {
           org_name: orgName.trim() || undefined,
+          selected_package: selectedPackage,
+          selected_interval: billingInterval,
+          selected_country: country,
         },
       },
     });
     setSubmitting(false);
     if (error) {
       setError(error.message);
-      logFormAttempt({ form_name: "Free Trial Signup", form_data: { email: email.trim(), org_name: orgName.trim() }, status: "error", error_message: error.message });
+      logFormAttempt({ form_name: "Paid Signup", form_data: { email: email.trim(), org_name: orgName.trim(), package: selectedPackage, interval: billingInterval }, status: "error", error_message: error.message });
     } else {
-      logFormAttempt({ form_name: "Free Trial Signup", form_data: { email: email.trim(), org_name: orgName.trim() }, status: "success" });
-      navigate("/signup-confirm?type=trial");
+      logFormAttempt({ form_name: "Paid Signup", form_data: { email: email.trim(), org_name: orgName.trim(), package: selectedPackage, interval: billingInterval }, status: "success" });
+      navigate("/signup-confirm");
     }
   };
 
@@ -139,7 +146,7 @@ const Auth = () => {
   return (
     <>
       <Helmet>
-        <title>{mode === "login" ? "Sign In" : "Start Your Free Trial"} | EventQuo</title>
+        <title>{mode === "login" ? "Sign In" : "Sign Up"} | EventQuo</title>
         <meta name="robots" content="noindex" />
       </Helmet>
 
@@ -269,12 +276,12 @@ const Auth = () => {
               <>
                 <h1 className="text-3xl sm:text-4xl font-serif font-semibold text-foreground mb-3 leading-tight">
                   {mode === "signup"
-                    ? "Start building your first itinerary in 60 seconds."
+                    ? "Pick your plan and start today."
                     : "Welcome back."}
                 </h1>
                 <p className="text-muted-foreground font-sans text-base mb-8 leading-relaxed">
                   {mode === "signup"
-                    ? "Join the community of event planners using the new Visual Task Flow editor to automate their business."
+                    ? "Choose a plan, create your account, and you'll be building your first itinerary in 60 seconds. Cancel anytime."
                     : "Sign in to pick up right where you left off."}
                 </p>
 
@@ -343,6 +350,54 @@ const Auth = () => {
                     </div>
                   )}
 
+                  {mode === "signup" && (() => {
+                    const plans = [
+                      { id: "package_one" as const, name: "Starter", monthly: 29, yearly: 290, blurb: "Just getting started" },
+                      { id: "package_two" as const, name: "Professional", monthly: 49, yearly: 490, blurb: "Most popular", highlight: true },
+                      { id: "package_three" as const, name: "Business", monthly: 135, yearly: 1350, blurb: "Multi-brand studios" },
+                    ];
+                    return (
+                      <div className="pt-2 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <label className="text-xs font-sans font-semibold uppercase tracking-wider text-muted-foreground">Choose your plan</label>
+                          <div className="inline-flex rounded-full bg-muted p-0.5 text-[11px] font-sans">
+                            <button type="button" onClick={() => setBillingInterval("monthly")} className={`px-2.5 py-1 rounded-full transition ${billingInterval === "monthly" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>Monthly</button>
+                            <button type="button" onClick={() => setBillingInterval("yearly")} className={`px-2.5 py-1 rounded-full transition ${billingInterval === "yearly" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>Yearly <span className="text-green-600 font-semibold">-17%</span></button>
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          {plans.map((p) => {
+                            const active = selectedPackage === p.id;
+                            const price = billingInterval === "monthly" ? p.monthly : p.yearly;
+                            return (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => setSelectedPackage(p.id)}
+                                className={`relative text-left rounded-lg border-2 p-3 transition-all ${active ? "border-action bg-action/5 shadow-md" : "border-border hover:border-action/50 bg-background"}`}
+                              >
+                                {p.highlight && !active && (
+                                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[hsl(var(--vibrant-1))] to-[hsl(var(--vibrant-2))] text-white text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full">Popular</span>
+                                )}
+                                <div className="font-serif text-sm font-semibold text-foreground">{p.name}</div>
+                                <div className="mt-1 flex items-baseline gap-0.5">
+                                  <span className="text-lg font-semibold text-foreground">${price}</span>
+                                  <span className="text-[10px] text-muted-foreground">/{billingInterval === "monthly" ? "mo" : "yr"}</span>
+                                </div>
+                                <div className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{p.blurb}</div>
+                                {active && (
+                                  <div className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-action flex items-center justify-center">
+                                    <Check className="w-2.5 h-2.5 text-action-foreground" />
+                                  </div>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {error && <p className="text-destructive text-sm font-sans">{error}</p>}
 
                   <button
@@ -353,13 +408,13 @@ const Auth = () => {
                     {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                     {mode === "login"
                       ? loginMethod === "password" ? "Sign In" : "Send Sign-In Link"
-                      : "Create Account"}
+                      : "Continue to Payment"}
                   </button>
 
                   {mode === "signup" ? (
                     <>
                       <p className="text-center text-xs font-sans text-muted-foreground">
-                        No credit card required to start. Your 14-day free trial begins today — pick a plan any time during the trial and billing will start automatically when the trial ends.
+                        After confirming your email, you'll be sent to secure checkout to complete signup. Cancel anytime from Billing.
                       </p>
                       <p className="text-center text-[11px] font-sans text-muted-foreground/80 leading-relaxed pt-1">
                         By signing up, you agree to our{" "}
@@ -393,7 +448,7 @@ const Auth = () => {
                       onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setError(""); setPassword(""); setConfirmPassword(""); }}
                       className="text-foreground font-semibold hover:underline"
                     >
-                      {mode === "signup" ? "Sign In" : "Start free trial"}
+                      {mode === "signup" ? "Sign In" : "Pick a plan"}
                     </button>
                   </p>
                 </div>
