@@ -215,7 +215,7 @@ const AdminBatchReport = () => {
       </div>
 
       {/* Timeline */}
-      <div className="rounded-2xl border border-border/60 bg-card p-5">
+      <div className="rounded-2xl border border-border/60 bg-card p-5 shadow-sm">
         <h2 className="text-base font-serif font-semibold text-foreground mb-4">Engagement timeline (first 48 hours)</h2>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
@@ -244,7 +244,7 @@ const AdminBatchReport = () => {
       </div>
 
       {/* Top links */}
-      <div className="rounded-2xl border border-border/60 bg-card p-5">
+      <div className="rounded-2xl border border-border/60 bg-card p-5 shadow-sm">
         <h2 className="text-base font-serif font-semibold text-foreground mb-4">Top clicked links</h2>
         {topLinks.length === 0 ? (
           <p className="text-sm text-muted-foreground py-4 text-center">No links clicked yet.</p>
@@ -267,7 +267,7 @@ const AdminBatchReport = () => {
       </div>
 
       {/* Per-recipient table */}
-      <div className="rounded-2xl border border-border/60 bg-card p-5">
+      <div className="rounded-2xl border border-border/60 bg-card p-5 shadow-sm">
         <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
           <h2 className="text-base font-serif font-semibold text-foreground">Recipients ({filteredRecipients.length})</h2>
           <div className="flex items-center gap-2">
