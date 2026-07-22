@@ -27,7 +27,7 @@ const DEFAULT_ENABLED: Record<ModuleKey, boolean> = {
   expenses: true,
   rentals: false,
   appointments: false,
-  newsletters: false,
+  newsletters: true,
 };
 
 interface Props {

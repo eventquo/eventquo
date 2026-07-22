@@ -30,7 +30,7 @@ const DEFAULT_STATE: ModuleState = {
   expenses: true,
   rentals: false,
   appointments: false,
-  newsletters: false,
+  newsletters: true,
 };
 
 export function useOrgModules() {
