@@ -291,7 +291,8 @@ const AdminBatchReport = () => {
       </div>
 
       {/* Per-recipient table */}
-      <div className="rounded-2xl border border-border/60 bg-card p-5 shadow-sm">
+      <div ref={recipientsRef} className="rounded-2xl border border-border/60 bg-card p-5 shadow-sm scroll-mt-6">
+
         <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
           <h2 className="text-base font-serif font-semibold text-foreground">Recipients ({filteredRecipients.length})</h2>
           <div className="flex items-center gap-2">
