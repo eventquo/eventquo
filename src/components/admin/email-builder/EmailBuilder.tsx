@@ -235,6 +235,16 @@ const EmailBuilder = ({ initialData, templateName, templateSubject, onSave, onCl
         <div className="flex-1" />
         <Button
           type="button"
+          size="sm"
+          onClick={() => setShowAiDialog(true)}
+          className="gap-1.5 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white border-0"
+          title="Generate template with QuoAI (3 Quos)"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          QuoAI
+        </Button>
+        <Button
+          type="button"
           variant="outline"
           size="sm"
           onClick={() => setPreviewMode(!previewMode)}
