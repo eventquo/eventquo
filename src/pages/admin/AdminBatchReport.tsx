@@ -324,6 +324,7 @@ const AdminBatchReport = () => {
             <p className="text-xs text-muted-foreground text-center pt-3">Showing 200 of {filteredRecipients.length}</p>
           )}
         </div>
+        </div>
       </div>
     </div>
   );
