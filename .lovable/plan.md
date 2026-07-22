@@ -1,37 +1,31 @@
-## CoachQuo — new system QuoMode
+## Tailor Event Tabs for CoachQuo
 
-Add a new system persona preset for coaching businesses (life, business, executive, wellness coaches). Coaches primarily run recurring 1:1 sessions with clients, track goals/action items, send intake forms, and bill for packages — so this mode leans on Contacts, Appointments, To-Dos, Forms, and Accounting, and strips out event-heavy surfaces (guests, floor plans, vendors, staff, rentals).
+Right now CoachQuo events show only three tabs: **Event Details**, **To-Dos**, and **Day Planner** (itinerary). That's too generic. For a coaching engagement, the tabs should reflect the flow of a coaching program — intake, sessions, action items, and shared resources.
 
-### Persona config
+### Proposed CoachQuo event tab set (in order)
 
-- **Name:** CoachQuo
-- **Description:** "Coaching workflow for 1:1 sessions, client action items, intake forms, and packages."
-- **Icon:** `graduation-cap` (Lucide) — swap easily if you prefer `target`, `compass`, or `sparkles`.
-- **Color:** `#10b981` (emerald) — visually distinct from existing presets (pink, purple, blue, amber, red, lavender).
-- **Enabled modules:** `events`, `todos`, `appointments`, `task_flows`
-  - `events` stays so each "coaching engagement / program" can live as a trip with its own tab set.
-  - Vendors, staff, expenses, rentals are off by default.
-- **Enabled event tabs:** `details`, `todos`, `itinerary`
-  - `itinerary` doubles as the session plan / program outline.
-  - Guests, floorplans, approvals, gallery, etc. hidden.
-- **Sidebar:** `dashboard`, `todos`, `conversations`, `clients`, `appointments`, `task_flows`, `forms`, `payments`
-- **Hidden event cards:** `event_budget`, `event_vendors` (coaches rarely need per-event budgets/vendors).
+1. **Program Details** — the existing `details` tab (unchanged, just relabeled contextually).
+2. **Discovery / Intake** — the existing `discovery` tab, used as the client's intake and goals capture.
+3. **Sessions** — the existing `sessions` tab, listing scheduled 1:1 coaching sessions.
+4. **Day Planner** — the existing `itinerary` tab, for the program roadmap / week-by-week plan.
+5. **Action Items** — the existing `todos` tab, relabeled contextually to feel like coaching homework.
+6. **Client Approvals** — the existing `approvals` tab, for signing off on program deliverables (only when the Design Review add-on is on — same rule as today).
+7. **Files** — the existing `cloud_files` tab, for worksheets/resources (only when a storage connection is enabled — same rule as today).
 
-### Where it plugs in
+Hidden by default (already the case): Budget, Vendors, Guest List, Floor Plans, Shot List, Gallery, Music, Cues, etc.
 
-Persona presets are data-driven via `persona_presets` (system rows are shown to every org through `useOrgPersona`). One insert in a new migration makes it appear automatically in:
-- `AdminSettings` → Persona/QuoMode picker
-- `AccountWizard` (persona step)
-- Super Admin persona presets list
-- Trip brand tagging (business tier left-border indicator)
+### How this is implemented
 
-No frontend code changes required — the label lists (`ALL_EVENT_TABS`, `ALL_SIDEBAR_ITEMS`) already cover every key used above.
+- Update the **CoachQuo persona preset** so `enabled_event_tabs` includes: `details`, `discovery`, `sessions`, `itinerary`, `todos`, `approvals`, `cloud_files`.
+- Add a **CoachQuo-specific tab order** in `AdminTripDetail.tsx` (same pattern already used for PhotoQuo / BoothQuo / VibeQuo / AlterQuo) so the tabs render in the order above and any non-coaching tabs are filtered out.
+- Optionally relabel `todos` → **Action Items** and `itinerary` → **Program Plan** when the active brand is CoachQuo (same conditional-label pattern used today for BoothQuo's "Schedule").
 
-### Technical steps
+### Technical notes
 
-1. Migration: `INSERT INTO public.persona_presets (name, description, icon, color, enabled_modules, enabled_event_tabs, sidebar_config, hidden_event_cards, is_system, is_hidden) VALUES ('CoachQuo', …, true, false);`
-2. Verify it renders in `/admin/settings` → QuoMode and can be selected as primary or added as an extra brand on the Business plan.
+- Preset change is a small SQL update to the `persona_presets` row where `name = 'CoachQuo'`.
+- Tab order + conditional labels are UI-only edits inside the `allTabs` block in `src/pages/admin/AdminTripDetail.tsx`.
+- No changes to sidebar, modules, or hidden cards — those already fit a coaching business.
 
-### Open choice
+### Open question
 
-If you'd rather CoachQuo drop the `events` module entirely (pure CRM-style with just Contacts + Appointments + To-Dos + Forms + Payments, similar to Paradigm but non-hidden), say the word and I'll swap that in before writing the migration.
+Do you want me to also relabel **To-Dos → Action Items** and **Day Planner → Program Plan** for CoachQuo, or keep the standard labels? (I'll default to relabeling unless you say otherwise.)
