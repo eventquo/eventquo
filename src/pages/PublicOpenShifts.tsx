@@ -3,11 +3,14 @@ import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Helmet } from "react-helmet-async";
 import { toast } from "sonner";
-import { Loader2, Calendar, Clock, DollarSign, Users, MapPin, CheckCircle2, HandCoins } from "lucide-react";
+import { Loader2, Calendar, Clock, DollarSign, Users, MapPin, CheckCircle2, HandCoins, Filter, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
@@ -23,6 +26,7 @@ interface Shift {
   slots_available: number;
   slots_filled: number;
   trip_name: string | null;
+  location: string | null;
 }
 
 interface BookedShift {
@@ -33,10 +37,12 @@ interface BookedShift {
   end_time: string | null;
   color: string | null;
   notes: string | null;
+  staff_member_id: string | null;
   staff_name: string | null;
   staff_position: string | null;
   staff_color: string | null;
   trip_name: string | null;
+  location: string | null;
 }
 
 interface OrgInfo {
@@ -60,6 +66,8 @@ const PublicOpenShifts = () => {
   const [submitting, setSubmitting] = useState(false);
   const [claimed, setClaimed] = useState<Set<string>>(new Set());
   const [form, setForm] = useState({ name: "", email: "", phone: "", notes: "" });
+  const [rangeFilter, setRangeFilter] = useState<"all" | "week" | "month">("all");
+  const [staffFilter, setStaffFilter] = useState<string>("all");
 
 
   useEffect(() => {
@@ -156,14 +164,65 @@ const PublicOpenShifts = () => {
           </p>
         </div>
 
-        {shifts.length === 0 ? (
+        {(() => {
+          const inRange = (dateStr: string | null | undefined) => {
+            if (rangeFilter === "all") return true;
+            if (!dateStr) return false;
+            const d = new Date(dateStr + "T00:00:00");
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+            if (rangeFilter === "week") {
+              const end = new Date(now); end.setDate(end.getDate() + 7);
+              return d >= now && d <= end;
+            }
+            // month = current calendar month
+            return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+          };
+          const filteredShifts = shifts.filter(s => inRange(s.shift_date));
+          const filteredBooked = booked.filter(b => inRange(b.shift_date) && (staffFilter === "all" || b.staff_member_id === staffFilter));
+          const staffOptions = Array.from(new Map(booked.filter(b => b.staff_member_id).map(b => [b.staff_member_id!, b.staff_name || "Unnamed"])).entries());
+          const activeFilter = rangeFilter !== "all" || staffFilter !== "all";
+
+          return (
+            <>
+              <div className="flex items-center gap-2 flex-wrap mb-5">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Filter className="w-3.5 h-3.5" /> Filter
+                </div>
+                <Select value={rangeFilter} onValueChange={(v: any) => setRangeFilter(v)}>
+                  <SelectTrigger className="h-8 w-auto text-xs gap-1.5"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All dates</SelectItem>
+                    <SelectItem value="week">Next 7 days</SelectItem>
+                    <SelectItem value="month">This month</SelectItem>
+                  </SelectContent>
+                </Select>
+                {staffOptions.length > 0 && (
+                  <Select value={staffFilter} onValueChange={setStaffFilter}>
+                    <SelectTrigger className="h-8 w-auto text-xs gap-1.5"><SelectValue placeholder="Staff" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All staff</SelectItem>
+                      {staffOptions.map(([id, name]) => (
+                        <SelectItem key={id} value={id}>{name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                {activeFilter && (
+                  <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setRangeFilter("all"); setStaffFilter("all"); }}>
+                    <X className="w-3.5 h-3.5 mr-1" /> Clear
+                  </Button>
+                )}
+              </div>
+
+        {filteredShifts.length === 0 ? (
           <div className="bg-card border border-dashed border-border rounded-xl p-12 text-center">
             <HandCoins className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
-            <p className="text-muted-foreground">No open shifts right now — check back soon.</p>
+            <p className="text-muted-foreground">{shifts.length === 0 ? "No open shifts right now — check back soon." : "No open shifts match these filters."}</p>
           </div>
         ) : (
           <div className="space-y-3">
-            {shifts.map(s => {
+            {filteredShifts.map(s => {
               const isFull = s.slots_filled >= s.slots_available;
               const alreadyClaimed = claimed.has(s.id);
               return (
@@ -190,9 +249,14 @@ const PublicOpenShifts = () => {
                             <DollarSign className="w-3.5 h-3.5" />${Number(s.hourly_rate).toFixed(2)}/hr
                           </span>
                         )}
+                        {s.location && (
+                          <span className="flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5" />{s.location}
+                          </span>
+                        )}
                         {s.trip_name && (
                           <span className="flex items-center gap-1.5">
-                            <MapPin className="w-3.5 h-3.5" />{s.trip_name}
+                            <Calendar className="w-3.5 h-3.5" />{s.trip_name}
                           </span>
                         )}
                         <span className="flex items-center gap-1.5">
@@ -224,13 +288,13 @@ const PublicOpenShifts = () => {
           </div>
         )}
 
-        {booked.length > 0 && (
+        {filteredBooked.length > 0 && (
           <div className="mt-10">
             <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-3">
               Scheduled shifts
             </h2>
             <div className="bg-card border border-border rounded-xl divide-y divide-border overflow-hidden">
-              {booked.map(b => (
+              {filteredBooked.map(b => (
                 <div key={b.id} className="flex items-start gap-3 p-4">
                   <div
                     className="w-1.5 self-stretch rounded-full shrink-0"
@@ -260,9 +324,14 @@ const PublicOpenShifts = () => {
                           {b.start_time.slice(0, 5)}{b.end_time && ` – ${b.end_time.slice(0, 5)}`}
                         </span>
                       )}
+                      {b.location && (
+                        <span className="flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5" />{b.location}
+                        </span>
+                      )}
                       {b.trip_name && (
                         <span className="flex items-center gap-1.5">
-                          <MapPin className="w-3.5 h-3.5" />{b.trip_name}
+                          <Calendar className="w-3.5 h-3.5" />{b.trip_name}
                         </span>
                       )}
                     </div>
@@ -273,8 +342,9 @@ const PublicOpenShifts = () => {
             </div>
           </div>
         )}
-
-
+            </>
+          );
+        })()}
 
         <p className="text-center text-xs text-muted-foreground mt-10">
           Powered by <span className="font-medium">EventQuo</span>

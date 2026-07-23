@@ -48,6 +48,7 @@ const StaffShiftDialog = ({ open, onOpenChange, orgId, members, trips, shift, on
     title: "",
     notes: "",
     trip_id: "",
+    location: "",
   });
 
   useEffect(() => {
@@ -60,6 +61,7 @@ const StaffShiftDialog = ({ open, onOpenChange, orgId, members, trips, shift, on
         title: shift?.title || "",
         notes: shift?.notes || "",
         trip_id: shift?.trip_id || "",
+        location: (shift as any)?.location || "",
       });
     }
   }, [open, shift, members]);
@@ -76,6 +78,7 @@ const StaffShiftDialog = ({ open, onOpenChange, orgId, members, trips, shift, on
       title: form.title.trim() || null,
       notes: form.notes.trim() || null,
       trip_id: form.trip_id || null,
+      location: form.location.trim() || null,
     };
     const sb: any = supabase;
     const res = shift?.id
@@ -132,6 +135,10 @@ const StaffShiftDialog = ({ open, onOpenChange, orgId, members, trips, shift, on
           <div>
             <Label>Title / role</Label>
             <Input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Setup, Load-in" />
+          </div>
+          <div>
+            <Label>Location</Label>
+            <Input value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} placeholder="e.g. Grand Ballroom, 123 Main St" />
           </div>
           <div>
             <Label>Attach event (optional)</Label>

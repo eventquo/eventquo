@@ -60,6 +60,7 @@ const OpenShiftsPanel = ({ shifts, orgId, onRefresh }: Props) => {
     end_time: "",
     hourly_rate: "",
     slots_available: "1",
+    location: "",
   });
 
   useEffect(() => {
@@ -87,11 +88,12 @@ const OpenShiftsPanel = ({ shifts, orgId, onRefresh }: Props) => {
       end_time: form.end_time || null,
       hourly_rate: form.hourly_rate ? parseFloat(form.hourly_rate) : null,
       slots_available: parseInt(form.slots_available) || 1,
+      location: form.location.trim() || null,
       created_by: user.id,
     });
     toast.success("Open shift created");
     setDialogOpen(false);
-    setForm({ title: "", description: "", shift_date: "", start_time: "", end_time: "", hourly_rate: "", slots_available: "1" });
+    setForm({ title: "", description: "", shift_date: "", start_time: "", end_time: "", hourly_rate: "", slots_available: "1", location: "" });
     setSaving(false);
     onRefresh();
   };
@@ -194,6 +196,10 @@ const OpenShiftsPanel = ({ shifts, orgId, onRefresh }: Props) => {
                   <Label>Slots Available</Label>
                   <Input type="number" min="1" value={form.slots_available} onChange={e => setForm({ ...form, slots_available: e.target.value })} />
                 </div>
+              </div>
+              <div>
+                <Label>Location</Label>
+                <Input value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} placeholder="e.g. Grand Ballroom, 123 Main St" />
               </div>
               <Button onClick={createShift} disabled={saving || !form.title.trim()} className="w-full">
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : "Create Shift"}

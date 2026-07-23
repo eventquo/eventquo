@@ -5694,6 +5694,7 @@ export type Database = {
           end_time: string | null
           hourly_rate: number | null
           id: string
+          location: string | null
           org_id: string
           shift_date: string | null
           slots_available: number
@@ -5712,6 +5713,7 @@ export type Database = {
           end_time?: string | null
           hourly_rate?: number | null
           id?: string
+          location?: string | null
           org_id: string
           shift_date?: string | null
           slots_available?: number
@@ -5730,6 +5732,7 @@ export type Database = {
           end_time?: string | null
           hourly_rate?: number | null
           id?: string
+          location?: string | null
           org_id?: string
           shift_date?: string | null
           slots_available?: number
@@ -9202,6 +9205,7 @@ export type Database = {
           created_at: string
           end_time: string | null
           id: string
+          location: string | null
           notes: string | null
           org_id: string
           shift_date: string
@@ -9217,6 +9221,7 @@ export type Database = {
           created_at?: string
           end_time?: string | null
           id?: string
+          location?: string | null
           notes?: string | null
           org_id: string
           shift_date: string
@@ -9232,6 +9237,7 @@ export type Database = {
           created_at?: string
           end_time?: string | null
           id?: string
+          location?: string | null
           notes?: string | null
           org_id?: string
           shift_date?: string
