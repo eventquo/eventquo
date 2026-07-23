@@ -78,6 +78,7 @@ const StaffShiftDialog = ({ open, onOpenChange, orgId, members, trips, shift, on
       title: form.title.trim() || null,
       notes: form.notes.trim() || null,
       trip_id: form.trip_id || null,
+      location: form.location.trim() || null,
     };
     const sb: any = supabase;
     const res = shift?.id
