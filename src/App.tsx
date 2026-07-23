@@ -305,6 +305,7 @@ const App = () => (
                   <Route path="flows" element={<AdminFlows />} />
                   <Route path="newsletters" element={<AdminNewsletters />} />
                   <Route path="newsletters/lists" element={<AdminNewsletterLists />} />
+                  <Route path="newsletters/lists/build" element={<AdminNewsletterListBuilder />} />
                   <Route path="newsletters/:id" element={<AdminNewsletterEditor />} />
                   
                   <Route path="learn" element={<AdminLearn />} />
