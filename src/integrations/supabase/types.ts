@@ -9046,6 +9046,54 @@ export type Database = {
           },
         ]
       }
+      staff_members: {
+        Row: {
+          color: string
+          created_at: string
+          email: string | null
+          hourly_rate: number | null
+          id: string
+          is_active: boolean
+          linked_user_id: string | null
+          name: string
+          notes: string | null
+          org_id: string
+          phone: string | null
+          position: string | null
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          email?: string | null
+          hourly_rate?: number | null
+          id?: string
+          is_active?: boolean
+          linked_user_id?: string | null
+          name: string
+          notes?: string | null
+          org_id: string
+          phone?: string | null
+          position?: string | null
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          email?: string | null
+          hourly_rate?: number | null
+          id?: string
+          is_active?: boolean
+          linked_user_id?: string | null
+          name?: string
+          notes?: string | null
+          org_id?: string
+          phone?: string | null
+          position?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       staff_profiles: {
         Row: {
           availability_notes: string | null
@@ -9086,6 +9134,62 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      staff_shifts: {
+        Row: {
+          block_id: string | null
+          color: string | null
+          created_at: string
+          end_time: string | null
+          id: string
+          notes: string | null
+          org_id: string
+          shift_date: string
+          staff_member_id: string
+          start_time: string | null
+          title: string | null
+          trip_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          block_id?: string | null
+          color?: string | null
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          notes?: string | null
+          org_id: string
+          shift_date: string
+          staff_member_id: string
+          start_time?: string | null
+          title?: string | null
+          trip_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          block_id?: string | null
+          color?: string | null
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          notes?: string | null
+          org_id?: string
+          shift_date?: string
+          staff_member_id?: string
+          start_time?: string | null
+          title?: string | null
+          trip_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_shifts_staff_member_id_fkey"
+            columns: ["staff_member_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
             referencedColumns: ["id"]
           },
         ]
