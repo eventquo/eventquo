@@ -25,6 +25,20 @@ interface Shift {
   trip_name: string | null;
 }
 
+interface BookedShift {
+  id: string;
+  title: string | null;
+  shift_date: string | null;
+  start_time: string | null;
+  end_time: string | null;
+  color: string | null;
+  notes: string | null;
+  staff_name: string | null;
+  staff_position: string | null;
+  staff_color: string | null;
+  trip_name: string | null;
+}
+
 interface OrgInfo {
   id: string;
   name: string;
@@ -40,11 +54,13 @@ const PublicOpenShifts = () => {
   const [loading, setLoading] = useState(true);
   const [org, setOrg] = useState<OrgInfo | null>(null);
   const [shifts, setShifts] = useState<Shift[]>([]);
+  const [booked, setBooked] = useState<BookedShift[]>([]);
   const [notFound, setNotFound] = useState(false);
   const [selectedShift, setSelectedShift] = useState<Shift | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [claimed, setClaimed] = useState<Set<string>>(new Set());
   const [form, setForm] = useState({ name: "", email: "", phone: "", notes: "" });
+
 
   useEffect(() => {
     try {
