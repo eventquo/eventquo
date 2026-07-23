@@ -148,12 +148,16 @@ const OpenShiftsPanel = ({ shifts, orgId, onRefresh }: Props) => {
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">Shifts that staff can claim</p>
         </div>
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogTrigger asChild>
-            <Button size="sm" variant="outline" className="gap-1.5">
-              <Plus className="w-3.5 h-3.5" /> Add Shift
-            </Button>
-          </DialogTrigger>
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setShareOpen(true)}>
+            <Share2 className="w-3.5 h-3.5" /> Share link
+          </Button>
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm" variant="outline" className="gap-1.5">
+                <Plus className="w-3.5 h-3.5" /> Add Shift
+              </Button>
+            </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Create Open Shift</DialogTitle>
