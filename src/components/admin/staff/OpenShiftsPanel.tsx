@@ -33,9 +33,24 @@ interface Props {
   onRefresh: () => void;
 }
 
+interface PublicClaim {
+  id: string;
+  shift_id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  notes: string | null;
+  status: string;
+  created_at: string;
+}
+
 const OpenShiftsPanel = ({ shifts, orgId, onRefresh }: Props) => {
   const { user } = useAuth();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string>("");
+  const [copied, setCopied] = useState(false);
+  const [publicClaims, setPublicClaims] = useState<PublicClaim[]>([]);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     title: "",
@@ -46,6 +61,19 @@ const OpenShiftsPanel = ({ shifts, orgId, onRefresh }: Props) => {
     hourly_rate: "",
     slots_available: "1",
   });
+
+  useEffect(() => {
+    if (!orgId) return;
+    const sb: any = supabase;
+    sb.from("organizations").select("staff_share_token").eq("id", orgId).maybeSingle().then(({ data }: any) => {
+      if (data?.staff_share_token) {
+        setShareUrl(`${window.location.origin}/shifts/${data.staff_share_token}`);
+      }
+    });
+    sb.from("public_shift_claims").select("*").eq("org_id", orgId).eq("status", "pending").order("created_at", { ascending: false }).then(({ data }: any) => {
+      setPublicClaims(data || []);
+    });
+  }, [orgId, shifts]);
 
   const createShift = async () => {
     if (!form.title.trim() || !user) return;
@@ -74,7 +102,42 @@ const OpenShiftsPanel = ({ shifts, orgId, onRefresh }: Props) => {
     onRefresh();
   };
 
+  const copyLink = async () => {
+    await navigator.clipboard.writeText(shareUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  const rotateLink = async () => {
+    if (!window.confirm("Rotate the share link? The old link will stop working.")) return;
+    const sb: any = supabase;
+    const newToken = crypto.randomUUID();
+    const { error } = await sb.from("organizations").update({ staff_share_token: newToken }).eq("id", orgId);
+    if (error) { toast.error(error.message); return; }
+    setShareUrl(`${window.location.origin}/shifts/${newToken}`);
+    toast.success("New link generated");
+  };
+
+  const resolveClaim = async (claim: PublicClaim, approve: boolean) => {
+    const sb: any = supabase;
+    if (approve) {
+      const shift = shifts.find(s => s.id === claim.shift_id);
+      if (shift) {
+        await sb.from("open_shifts").update({
+          slots_filled: shift.slots_filled + 1,
+          status: shift.slots_filled + 1 >= shift.slots_available ? "filled" : "open",
+        }).eq("id", claim.shift_id);
+      }
+    }
+    await sb.from("public_shift_claims").update({ status: approve ? "approved" : "declined" }).eq("id", claim.id);
+    toast.success(approve ? "Claim approved" : "Claim declined");
+    setPublicClaims(prev => prev.filter(c => c.id !== claim.id));
+    onRefresh();
+  };
+
   const openShifts = shifts.filter(s => s.status === "open");
+  const shiftTitleById = (id: string) => shifts.find(s => s.id === id)?.title || "shift";
+
 
   return (
     <div>
