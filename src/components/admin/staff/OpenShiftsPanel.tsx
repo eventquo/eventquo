@@ -60,6 +60,7 @@ const OpenShiftsPanel = ({ shifts, orgId, onRefresh }: Props) => {
     end_time: "",
     hourly_rate: "",
     slots_available: "1",
+    location: "",
   });
 
   useEffect(() => {
