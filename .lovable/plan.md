@@ -1,54 +1,47 @@
+## Goal
+Rework the Staff module so staff are managed as records inside the module (not user accounts), and scheduling becomes a calendar-first, drag-and-drop experience. Existing user-based staff and event assignments are preserved. Open Shifts stays.
 
-## Newsletters Module
+## Database (one migration)
+1. **`staff_members`** — standalone staff records
+   - `id`, `org_id`, `name`, `email` (nullable), `phone`, `position`, `hourly_rate`, `color` (for calendar chip), `notes`, `is_active`, `linked_user_id` (nullable — set when migrated from a user-based staff, or later invited)
+   - RLS: org admins full access; staff role can read own org
+   - GRANTs + updated_at trigger
+2. **`staff_shifts`** — calendar entries
+   - `id`, `org_id`, `staff_member_id`, `shift_date`, `start_time`, `end_time`, `title`, `notes`, `trip_id` (nullable), `block_id` (nullable), `color`
+   - RLS same pattern
+3. **Backfill**: insert a `staff_members` row for every current `user_roles.role='staff'` (name/email from profiles, position/rate/phone from `staff_profiles`), with `linked_user_id` set. Convert existing `staff_assignments` blocks into `staff_shifts` entries (date + times pulled from `itinerary_blocks`) so history shows in the new calendar.
 
-Add a new `newsletters` module available on **Professional** (`package_two`) and **Business** (`package_three`) tiers. Users curate contact lists (saved or from tags/filters), design in the existing Email Builder (with QuoAI), then Send Now, Schedule, or set a Recurring cadence.
+## UI
 
-### Data model (migration)
+### Roster tab (`/admin/staff`)
+- Replace user-role-driven table with `staff_members` CRUD.
+- Add "New staff member" dialog (name, email, phone, position, rate, color, notes).
+- Inline edit + delete. Badge if `linked_user_id` (has portal login).
 
-New tables in `public`, all `org_id`-scoped, RLS + GRANTs per project rules:
+### Schedule tab — new drag-drop calendar
+- Weekly view (Mon–Sun), navigable prev/next/today; toggle to month grid.
+- Left rail: list of staff members (chip color, click to filter).
+- Time-block cells per day. Drag a staff chip onto a day/time to open a quick-add popover (start/end, title, optional event link, notes). Drag existing shift to move; resize handle for duration.
+- Shift click → edit dialog with optional `trip_id` selector.
 
-- `newsletter_lists` — `id, org_id, name, description, source_type ('manual'|'tag'|'filter'), source_config jsonb, contact_count int, created_by, created_at, updated_at`.
-- `newsletter_list_members` — `id, list_id, contact_id (clients.id), added_at`; unique `(list_id, contact_id)`. Only used for `manual` and materialized `tag`/`filter` seeds.
-- `newsletters` — `id, org_id, name, subject, preview_text, builder_data jsonb, from_name, from_email, reply_to, list_ids uuid[], status ('draft'|'scheduled'|'sending'|'sent'|'paused'|'failed'), schedule_type ('now'|'once'|'recurring'), scheduled_at timestamptz, timezone text, recurrence jsonb (`{freq:'weekly'|'monthly', interval, byweekday[], bymonthday, endsAt}`), next_run_at, last_run_at, batch_id (fk email_batches), created_by, timestamps`.
-- `newsletter_runs` — `id, newsletter_id, batch_id, run_at, recipient_count, status`; history for recurring sends.
+### Open Shifts panel
+- Kept as-is on the schedule page.
 
-Trigger to auto-refresh `contact_count` on list_members changes.
+## Files
+- Migration (new tables + backfill)
+- `src/pages/admin/AdminStaff.tsx` — swap data source to `staff_members` + `staff_shifts`
+- `src/components/admin/staff/StaffRosterTable.tsx` — rewrite for standalone records
+- `src/components/admin/staff/StaffMemberDialog.tsx` — new create/edit dialog
+- `src/components/admin/staff/StaffScheduleCalendar.tsx` — new drag-drop calendar (replaces `StaffScheduleView.tsx`, which is deleted)
+- `src/components/admin/staff/StaffShiftDialog.tsx` — new shift editor
+- `OpenShiftsPanel.tsx` unchanged
 
-### Backend (edge functions)
+## Technical notes
+- Use HTML5 drag-and-drop (no new deps) with a lightweight time-slot grid; touch fallback via long-press action menu.
+- Schedule reads only `staff_shifts` going forward. `staff_assignments` still updates when admins link a shift to a block, but is not required.
+- Standalone staff have no `auth.users` link → RLS uses `org_id = get_user_org_id()`.
+- Existing "Preview as staff" and Open Shifts flows keep working because `linked_user_id` bridges legacy records.
 
-- `send-newsletter` — resolves list_ids → unique contact recipients (respects unsubscribes/suppression), materializes an `email_batches` row + `email_batch_recipients` reusing existing `BulkEmailDialog` / batch pipeline, sets `newsletters.batch_id`, updates status.
-- `process-newsletter-schedule` — pg_cron every minute; picks `status IN ('scheduled')` with `next_run_at <= now()` (or recurring due), calls `send-newsletter`, computes next occurrence for recurring using `recurrence` + `timezone`, updates `next_run_at`/`last_run_at`, inserts `newsletter_runs`.
-- pg_cron schedule installed via `supabase--insert` (contains service key + project URL, not migration).
-
-### Frontend
-
-New module registered:
-- `useOrgModules.ts`: add `newsletters` key + META (label "Newsletters", desc "Curated contact lists + branded broadcasts").
-- `OrgModulesCard.tsx` + `ModulesSettings.tsx`: add icon (Mail/Megaphone).
-- `DEFAULT_ENABLED.newsletters = false` (opt-in).
-
-Nav + route (wrapped in `UpgradeGate minTier="package_two"` and `useOrgModules` gate):
-- `/admin/newsletters` — list of newsletters (Draft/Scheduled/Sent tabs, statuses, next run, quick actions).
-- `/admin/newsletters/lists` — manage saved lists (create/rename/delete, add contacts from CRM picker, or "Seed from tag/filter" which snapshots current matches into `list_members`; option to "keep synced" toggle re-materializes at send time).
-- `/admin/newsletters/:id` — editor: name, subject, preview, from/reply-to, recipients (multi-select lists + inline tag/filter chips), Email Builder canvas (reuse `EmailBuilder.tsx` + QuoAI button), and a **Delivery** panel:
-  - Send Now
-  - Schedule once (date + time + timezone via shadcn DatePicker)
-  - Recurring: weekly (weekday checkboxes) or monthly (day-of-month), interval, end date
-  - Preview email dialog (iframe) + "Send test to me"
-
-Reuses `renderToHtml`, `EmailTemplatePicker`, unsubscribe footer injection, and the batch delivery path (so analytics land in existing `AdminBatchReport`). Each `newsletter_runs.batch_id` links straight to the batch report.
-
-### Tier gating
-
-- Route + module toggle gated by `UpgradeGate minTier="package_two"`.
-- Super-admin `all_modules` override continues to bypass.
-- `OrgModulesCard` shows a small "Pro+" chip next to Newsletters when the org tier is below Professional.
-
-### Out of scope
-
-- A/B testing, drip sequences (Task Flows already covers automation), open/click heatmaps beyond what BatchReport shows, per-recipient personalization tokens beyond existing `EMAIL_TOKENS`.
-
-### Files touched
-
-- New: migration; `src/pages/admin/AdminNewsletters.tsx`, `AdminNewsletterEditor.tsx`, `AdminNewsletterLists.tsx`; `src/components/admin/newsletters/*` (RecipientPicker, ListManagerDialog, ScheduleCard, RecurrenceEditor); `supabase/functions/send-newsletter/index.ts`, `supabase/functions/process-newsletter-schedule/index.ts`.
-- Edited: `src/hooks/useOrgModules.ts`, `src/components/admin/ModulesSettings.tsx`, `src/components/super-admin/OrgModulesCard.tsx`, `src/App.tsx` (routes), `src/components/admin/AdminLayout.tsx` (sidebar entry), dashboard nav if applicable.
+## Out of scope
+- Inviting standalone staff to a portal (mentioned as future path, not built now).
+- Timesheets/payroll changes.
