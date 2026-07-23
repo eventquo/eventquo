@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import UpgradeGate from "@/components/admin/UpgradeGate";
@@ -8,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Users, Plus, Trash2, Loader2, ListChecks } from "lucide-react";
+import { Users, Plus, Trash2, Loader2, ListChecks, Filter } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
@@ -127,7 +128,13 @@ const AdminNewsletterListsInner = () => {
         icon={ListChecks}
         backTo="/admin/newsletters"
         backLabel="Back to Newsletters"
-      />
+      >
+        <Button asChild size="sm">
+          <Link to="/admin/newsletters/lists/build">
+            <Filter className="w-4 h-4 mr-1.5" /> Build from filters
+          </Link>
+        </Button>
+      </AdminPageHeader>
 
       <div className="grid gap-4 md:grid-cols-2 mt-4">
         <div className="rounded-lg border border-border bg-card p-4">
@@ -162,6 +169,11 @@ const AdminNewsletterListsInner = () => {
                     <p className="text-sm font-medium text-foreground truncate">{l.name}</p>
                     <p className="text-xs text-muted-foreground">{l.contact_count} contacts · updated {format(new Date(l.updated_at), "MMM d")}</p>
                   </div>
+                  <Button size="sm" variant="ghost" asChild title="Add contacts via filters">
+                    <Link to={`/admin/newsletters/lists/build?listId=${l.id}`}>
+                      <Filter className="w-3.5 h-3.5" />
+                    </Link>
+                  </Button>
                   <Button size="sm" variant="outline" onClick={() => openManage(l)}>
                     <Users className="w-3.5 h-3.5 mr-1.5" /> Members
                   </Button>
