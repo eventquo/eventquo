@@ -72,6 +72,17 @@ const AdminNewslettersInner = () => {
     navigate(`/admin/newsletters/${(data as any).id}`);
   };
 
+  const deleteDraft = async (e: React.MouseEvent, n: Newsletter) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (n.status !== "draft") return;
+    if (!confirm(`Delete draft "${n.name || "Untitled"}"? This cannot be undone.`)) return;
+    const { error } = await (supabase.from("newsletters" as any).delete().eq("id", n.id) as any);
+    if (error) { toast.error("Could not delete draft"); return; }
+    setNewsletters((prev) => prev.filter((x) => x.id !== n.id));
+    toast.success("Draft deleted");
+  };
+
   const filtered = newsletters.filter((n) => {
     if (tab === "all") return true;
     if (tab === "drafts") return n.status === "draft";
