@@ -224,6 +224,58 @@ const PublicOpenShifts = () => {
           </div>
         )}
 
+        {booked.length > 0 && (
+          <div className="mt-10">
+            <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-3">
+              Scheduled shifts
+            </h2>
+            <div className="bg-card border border-border rounded-xl divide-y divide-border overflow-hidden">
+              {booked.map(b => (
+                <div key={b.id} className="flex items-start gap-3 p-4">
+                  <div
+                    className="w-1.5 self-stretch rounded-full shrink-0"
+                    style={{ backgroundColor: b.staff_color || b.color || brand }}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-baseline justify-between gap-3 flex-wrap">
+                      <p className="font-semibold text-foreground truncate">
+                        {b.staff_name || "Unassigned"}
+                        {b.staff_position && (
+                          <span className="ml-2 text-xs font-normal text-muted-foreground">
+                            {b.staff_position}
+                          </span>
+                        )}
+                      </p>
+                      {b.shift_date && (
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(b.shift_date + "T00:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 mt-1 flex-wrap text-xs text-muted-foreground">
+                      {b.title && <span className="font-medium text-foreground/80">{b.title}</span>}
+                      {b.start_time && (
+                        <span className="flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5" />
+                          {b.start_time.slice(0, 5)}{b.end_time && ` – ${b.end_time.slice(0, 5)}`}
+                        </span>
+                      )}
+                      {b.trip_name && (
+                        <span className="flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5" />{b.trip_name}
+                        </span>
+                      )}
+                    </div>
+                    {b.notes && <p className="text-xs text-muted-foreground mt-1">{b.notes}</p>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+
+
         <p className="text-center text-xs text-muted-foreground mt-10">
           Powered by <span className="font-medium">EventQuo</span>
         </p>
