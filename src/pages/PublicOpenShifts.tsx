@@ -26,6 +26,7 @@ interface Shift {
   slots_available: number;
   slots_filled: number;
   trip_name: string | null;
+  location: string | null;
 }
 
 interface BookedShift {
@@ -36,10 +37,12 @@ interface BookedShift {
   end_time: string | null;
   color: string | null;
   notes: string | null;
+  staff_member_id: string | null;
   staff_name: string | null;
   staff_position: string | null;
   staff_color: string | null;
   trip_name: string | null;
+  location: string | null;
 }
 
 interface OrgInfo {
