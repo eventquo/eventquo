@@ -304,7 +304,7 @@ const PublicOpenShifts = () => {
                         <Button
                           size="sm"
                           disabled={isFull}
-                          onClick={() => setSelectedShift(s)}
+                          onClick={() => openClaim(s)}
                           style={{ backgroundColor: brand }}
                           className="text-white hover:opacity-90"
                         >
