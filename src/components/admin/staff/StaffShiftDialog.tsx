@@ -48,6 +48,7 @@ const StaffShiftDialog = ({ open, onOpenChange, orgId, members, trips, shift, on
     title: "",
     notes: "",
     trip_id: "",
+    location: "",
   });
 
   useEffect(() => {
@@ -60,6 +61,7 @@ const StaffShiftDialog = ({ open, onOpenChange, orgId, members, trips, shift, on
         title: shift?.title || "",
         notes: shift?.notes || "",
         trip_id: shift?.trip_id || "",
+        location: (shift as any)?.location || "",
       });
     }
   }, [open, shift, members]);
