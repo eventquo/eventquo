@@ -148,6 +148,11 @@ const AdminNewslettersInner = () => {
                       <Link to={`/admin/batches/${n.last_batch_id}`}>View report</Link>
                     </Button>
                   )}
+                  {n.status === "draft" && (
+                    <Button variant="ghost" size="sm" onClick={(e) => deleteDraft(e, n)} title="Delete draft">
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
+                  )}
                 </Link>
               ))}
             </div>
