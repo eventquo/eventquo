@@ -72,15 +72,16 @@ const AdminNewsletterListBuilderInner = () => {
   const fetchAll = useCallback(async () => {
     if (!orgId) return;
     setLoading(true);
+    const sb: any = supabase;
     const [contactsRes, tagsRes, ctRes, typesRes, stagesRes, listsRes] = await Promise.all([
-      supabase.from("clients")
+      sb.from("clients")
         .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, email_status, pipeline_stage_id, pipeline_stage_dates")
         .eq("org_id", orgId).not("email", "is", null).order("first_name").range(0, 9999),
-      supabase.from("tags").select("id, name, color").eq("org_id", orgId),
-      supabase.from("contact_tags").select("client_id, tag_id"),
-      supabase.from("client_types").select("key, label").eq("org_id", orgId),
-      supabase.from("pipeline_stages").select("id, name, client_type_key").eq("org_id", orgId),
-      (supabase.from("newsletter_lists" as any).select("id, name").eq("org_id", orgId).order("name") as any),
+      sb.from("tags").select("id, name, color").eq("org_id", orgId),
+      sb.from("contact_tags").select("client_id, tag_id"),
+      sb.from("client_types").select("key, label").eq("org_id", orgId),
+      sb.from("pipeline_stages").select("id, name, client_type_key").eq("org_id", orgId),
+      sb.from("newsletter_lists").select("id, name").eq("org_id", orgId).order("name"),
     ]);
     setContacts((contactsRes.data as any) || []);
     setAllTags((tagsRes.data as any) || []);
