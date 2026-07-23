@@ -8,7 +8,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Users, CalendarClock, Mail, Repeat, Loader2 } from "lucide-react";
+import { Plus, Users, CalendarClock, Mail, Repeat, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
@@ -70,6 +70,17 @@ const AdminNewslettersInner = () => {
     setCreating(false);
     if (error || !data) { toast.error("Could not create newsletter"); return; }
     navigate(`/admin/newsletters/${(data as any).id}`);
+  };
+
+  const deleteDraft = async (e: React.MouseEvent, n: Newsletter) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (n.status !== "draft") return;
+    if (!confirm(`Delete draft "${n.name || "Untitled"}"? This cannot be undone.`)) return;
+    const { error } = await (supabase.from("newsletters" as any).delete().eq("id", n.id) as any);
+    if (error) { toast.error("Could not delete draft"); return; }
+    setNewsletters((prev) => prev.filter((x) => x.id !== n.id));
+    toast.success("Draft deleted");
   };
 
   const filtered = newsletters.filter((n) => {
@@ -135,6 +146,11 @@ const AdminNewslettersInner = () => {
                   {n.last_batch_id && (
                     <Button asChild variant="ghost" size="sm" onClick={(e) => e.stopPropagation()}>
                       <Link to={`/admin/batches/${n.last_batch_id}`}>View report</Link>
+                    </Button>
+                  )}
+                  {n.status === "draft" && (
+                    <Button variant="ghost" size="sm" onClick={(e) => deleteDraft(e, n)} title="Delete draft">
+                      <Trash2 className="w-4 h-4 text-destructive" />
                     </Button>
                   )}
                 </Link>
