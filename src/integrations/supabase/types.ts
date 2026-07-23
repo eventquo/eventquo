@@ -7491,6 +7491,8 @@ export type Database = {
       }
       public_shift_claims: {
         Row: {
+          confirmation_token: string
+          confirmed_at: string | null
           created_at: string
           email: string | null
           id: string
@@ -7499,10 +7501,13 @@ export type Database = {
           org_id: string
           phone: string | null
           shift_id: string
+          staff_member_id: string | null
           status: string
           updated_at: string
         }
         Insert: {
+          confirmation_token?: string
+          confirmed_at?: string | null
           created_at?: string
           email?: string | null
           id?: string
@@ -7511,10 +7516,13 @@ export type Database = {
           org_id: string
           phone?: string | null
           shift_id: string
+          staff_member_id?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
+          confirmation_token?: string
+          confirmed_at?: string | null
           created_at?: string
           email?: string | null
           id?: string
@@ -7523,6 +7531,7 @@ export type Database = {
           org_id?: string
           phone?: string | null
           shift_id?: string
+          staff_member_id?: string | null
           status?: string
           updated_at?: string
         }
@@ -7539,6 +7548,13 @@ export type Database = {
             columns: ["shift_id"]
             isOneToOne: false
             referencedRelation: "open_shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_shift_claims_staff_member_id_fkey"
+            columns: ["staff_member_id"]
+            isOneToOne: false
+            referencedRelation: "staff_members"
             referencedColumns: ["id"]
           },
         ]
@@ -11719,6 +11735,7 @@ export type Database = {
         Returns: boolean
       }
       client_has_trip_access: { Args: { _trip_id: string }; Returns: boolean }
+      confirm_public_shift_claim: { Args: { _token: string }; Returns: Json }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
@@ -11944,14 +11961,12 @@ export type Database = {
       }
       submit_public_shift_claim: {
         Args: {
-          _email: string
-          _name: string
           _notes: string
-          _phone: string
           _shift_id: string
+          _staff_member_id: string
           _token: string
         }
-        Returns: string
+        Returns: Json
       }
       submit_script_decision: {
         Args: {
