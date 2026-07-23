@@ -197,6 +197,10 @@ const OpenShiftsPanel = ({ shifts, orgId, onRefresh }: Props) => {
                   <Input type="number" min="1" value={form.slots_available} onChange={e => setForm({ ...form, slots_available: e.target.value })} />
                 </div>
               </div>
+              <div>
+                <Label>Location</Label>
+                <Input value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} placeholder="e.g. Grand Ballroom, 123 Main St" />
+              </div>
               <Button onClick={createShift} disabled={saving || !form.title.trim()} className="w-full">
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : "Create Shift"}
               </Button>
