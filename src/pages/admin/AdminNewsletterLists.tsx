@@ -128,7 +128,13 @@ const AdminNewsletterListsInner = () => {
         icon={ListChecks}
         backTo="/admin/newsletters"
         backLabel="Back to Newsletters"
-      />
+      >
+        <Button asChild size="sm">
+          <Link to="/admin/newsletters/lists/build">
+            <Filter className="w-4 h-4 mr-1.5" /> Build from filters
+          </Link>
+        </Button>
+      </AdminPageHeader>
 
       <div className="grid gap-4 md:grid-cols-2 mt-4">
         <div className="rounded-lg border border-border bg-card p-4">
