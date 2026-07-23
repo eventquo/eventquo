@@ -215,6 +215,7 @@ const App = () => (
                 <Route path="/tv" element={<TVDashboard />} />
                 <Route path="/p/:token" element={<PublicProposal />} />
                 <Route path="/shifts/:token" element={<PublicOpenShifts />} />
+                <Route path="/shifts/confirm/:token" element={<PublicShiftConfirm />} />
 
                 {/* Legacy redirects */}
                 {Object.keys(REDIRECTS).map((oldPath) => (
