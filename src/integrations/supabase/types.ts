@@ -6329,6 +6329,7 @@ export type Database = {
           social_linkedin: string | null
           social_tiktok: string | null
           social_website: string | null
+          staff_share_token: string | null
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
           tagline: string | null
@@ -6366,6 +6367,7 @@ export type Database = {
           social_linkedin?: string | null
           social_tiktok?: string | null
           social_website?: string | null
+          staff_share_token?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           tagline?: string | null
@@ -6403,6 +6405,7 @@ export type Database = {
           social_linkedin?: string | null
           social_tiktok?: string | null
           social_website?: string | null
+          staff_share_token?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           tagline?: string | null
@@ -7479,6 +7482,60 @@ export type Database = {
             columns: ["converted_event_id"]
             isOneToOne: false
             referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      public_shift_claims: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          org_id: string
+          phone: string | null
+          shift_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          org_id: string
+          phone?: string | null
+          shift_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          org_id?: string
+          phone?: string | null
+          shift_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_shift_claims_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "public_shift_claims_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "open_shifts"
             referencedColumns: ["id"]
           },
         ]
@@ -11726,6 +11783,7 @@ export type Database = {
           subject: string
         }[]
       }
+      get_public_open_shifts: { Args: { _token: string }; Returns: Json }
       get_published_blog_posts: {
         Args: never
         Returns: {
@@ -11877,6 +11935,17 @@ export type Database = {
           _token: string
         }
         Returns: undefined
+      }
+      submit_public_shift_claim: {
+        Args: {
+          _email: string
+          _name: string
+          _notes: string
+          _phone: string
+          _shift_id: string
+          _token: string
+        }
+        Returns: string
       }
       submit_script_decision: {
         Args: {

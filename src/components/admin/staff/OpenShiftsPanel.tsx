@@ -1,12 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { HandHelping, Plus, Trash2, Calendar, Clock, DollarSign, Users, Loader2 } from "lucide-react";
+import { HandHelping, Plus, Trash2, Calendar, Clock, DollarSign, Users, Loader2, Share2, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
@@ -33,9 +33,24 @@ interface Props {
   onRefresh: () => void;
 }
 
+interface PublicClaim {
+  id: string;
+  shift_id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  notes: string | null;
+  status: string;
+  created_at: string;
+}
+
 const OpenShiftsPanel = ({ shifts, orgId, onRefresh }: Props) => {
   const { user } = useAuth();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string>("");
+  const [copied, setCopied] = useState(false);
+  const [publicClaims, setPublicClaims] = useState<PublicClaim[]>([]);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     title: "",
@@ -46,6 +61,19 @@ const OpenShiftsPanel = ({ shifts, orgId, onRefresh }: Props) => {
     hourly_rate: "",
     slots_available: "1",
   });
+
+  useEffect(() => {
+    if (!orgId) return;
+    const sb: any = supabase;
+    sb.from("organizations").select("staff_share_token").eq("id", orgId).maybeSingle().then(({ data }: any) => {
+      if (data?.staff_share_token) {
+        setShareUrl(`${window.location.origin}/shifts/${data.staff_share_token}`);
+      }
+    });
+    sb.from("public_shift_claims").select("*").eq("org_id", orgId).eq("status", "pending").order("created_at", { ascending: false }).then(({ data }: any) => {
+      setPublicClaims(data || []);
+    });
+  }, [orgId, shifts]);
 
   const createShift = async () => {
     if (!form.title.trim() || !user) return;
@@ -74,7 +102,42 @@ const OpenShiftsPanel = ({ shifts, orgId, onRefresh }: Props) => {
     onRefresh();
   };
 
+  const copyLink = async () => {
+    await navigator.clipboard.writeText(shareUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  const rotateLink = async () => {
+    if (!window.confirm("Rotate the share link? The old link will stop working.")) return;
+    const sb: any = supabase;
+    const newToken = crypto.randomUUID();
+    const { error } = await sb.from("organizations").update({ staff_share_token: newToken }).eq("id", orgId);
+    if (error) { toast.error(error.message); return; }
+    setShareUrl(`${window.location.origin}/shifts/${newToken}`);
+    toast.success("New link generated");
+  };
+
+  const resolveClaim = async (claim: PublicClaim, approve: boolean) => {
+    const sb: any = supabase;
+    if (approve) {
+      const shift = shifts.find(s => s.id === claim.shift_id);
+      if (shift) {
+        await sb.from("open_shifts").update({
+          slots_filled: shift.slots_filled + 1,
+          status: shift.slots_filled + 1 >= shift.slots_available ? "filled" : "open",
+        }).eq("id", claim.shift_id);
+      }
+    }
+    await sb.from("public_shift_claims").update({ status: approve ? "approved" : "declined" }).eq("id", claim.id);
+    toast.success(approve ? "Claim approved" : "Claim declined");
+    setPublicClaims(prev => prev.filter(c => c.id !== claim.id));
+    onRefresh();
+  };
+
   const openShifts = shifts.filter(s => s.status === "open");
+  const shiftTitleById = (id: string) => shifts.find(s => s.id === id)?.title || "shift";
+
 
   return (
     <div>
@@ -85,12 +148,16 @@ const OpenShiftsPanel = ({ shifts, orgId, onRefresh }: Props) => {
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">Shifts that staff can claim</p>
         </div>
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogTrigger asChild>
-            <Button size="sm" variant="outline" className="gap-1.5">
-              <Plus className="w-3.5 h-3.5" /> Add Shift
-            </Button>
-          </DialogTrigger>
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setShareOpen(true)}>
+            <Share2 className="w-3.5 h-3.5" /> Share link
+          </Button>
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm" variant="outline" className="gap-1.5">
+                <Plus className="w-3.5 h-3.5" /> Add Shift
+              </Button>
+            </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Create Open Shift</DialogTitle>
@@ -133,8 +200,56 @@ const OpenShiftsPanel = ({ shifts, orgId, onRefresh }: Props) => {
               </Button>
             </div>
           </DialogContent>
-        </Dialog>
+          </Dialog>
+        </div>
       </div>
+
+      {publicClaims.length > 0 && (
+        <div className="mb-4 bg-amber-50 border border-amber-200 rounded-lg p-3">
+          <p className="text-xs font-semibold text-amber-900 mb-2">Pending requests from your share link</p>
+          <div className="space-y-2">
+            {publicClaims.map(c => (
+              <div key={c.id} className="flex items-center justify-between gap-2 bg-white border border-amber-200 rounded-md px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-foreground truncate">
+                    {c.name} <span className="text-muted-foreground font-normal">wants {shiftTitleById(c.shift_id)}</span>
+                  </p>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {[c.email, c.phone].filter(Boolean).join(" · ") || "No contact info"}
+                    {c.notes && ` — ${c.notes}`}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <Button size="sm" variant="outline" onClick={() => resolveClaim(c, false)}>Decline</Button>
+                  <Button size="sm" onClick={() => resolveClaim(c, true)}>Approve</Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <Dialog open={shareOpen} onOpenChange={setShareOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Share open shifts</DialogTitle>
+            <DialogDescription>
+              Anyone with this link can view open shifts and request to claim them — no account needed. Approve requests here before they count as filled.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <Input readOnly value={shareUrl} className="font-mono text-xs" onFocus={e => e.currentTarget.select()} />
+              <Button size="sm" onClick={copyLink} variant="outline" className="gap-1.5 shrink-0">
+                {copied ? <><Check className="w-3.5 h-3.5" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Copy</>}
+              </Button>
+            </div>
+            <Button size="sm" variant="ghost" onClick={rotateLink} className="text-xs text-muted-foreground">
+              Generate new link (invalidates the current one)
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {openShifts.length === 0 ? (
         <div className="border border-dashed border-border rounded-lg p-6 text-center">
