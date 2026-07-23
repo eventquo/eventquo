@@ -5,7 +5,7 @@ import { Helmet } from "react-helmet-async";
 import { toast } from "sonner";
 import { Loader2, Calendar, Clock, DollarSign, Users, MapPin, CheckCircle2, HandCoins, Filter, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+// Input no longer used after moving to staff-picker claim flow
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -45,6 +45,14 @@ interface BookedShift {
   location: string | null;
 }
 
+interface RosterMember {
+  id: string;
+  name: string;
+  position: string | null;
+  color: string | null;
+  has_email: boolean;
+}
+
 interface OrgInfo {
   id: string;
   name: string;
@@ -53,7 +61,6 @@ interface OrgInfo {
 }
 
 const CLAIMED_KEY = "publicClaimedShifts";
-const CONTACT_KEY = "publicClaimContact";
 
 const PublicOpenShifts = () => {
   const { token } = useParams<{ token: string }>();
@@ -61,11 +68,13 @@ const PublicOpenShifts = () => {
   const [org, setOrg] = useState<OrgInfo | null>(null);
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [booked, setBooked] = useState<BookedShift[]>([]);
+  const [roster, setRoster] = useState<RosterMember[]>([]);
   const [notFound, setNotFound] = useState(false);
   const [selectedShift, setSelectedShift] = useState<Shift | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [claimed, setClaimed] = useState<Set<string>>(new Set());
-  const [form, setForm] = useState({ name: "", email: "", phone: "", notes: "" });
+  const [selectedStaffId, setSelectedStaffId] = useState<string>("");
+  const [claimNotes, setClaimNotes] = useState<string>("");
   const [rangeFilter, setRangeFilter] = useState<"all" | "week" | "month">("all");
   const [staffFilter, setStaffFilter] = useState<string>("all");
 
@@ -74,8 +83,6 @@ const PublicOpenShifts = () => {
     try {
       const saved = JSON.parse(localStorage.getItem(CLAIMED_KEY) || "[]");
       setClaimed(new Set(saved));
-      const contact = JSON.parse(localStorage.getItem(CONTACT_KEY) || "{}");
-      setForm(f => ({ ...f, ...contact }));
     } catch { /* noop */ }
   }, []);
 
@@ -87,35 +94,59 @@ const PublicOpenShifts = () => {
     setOrg((data as any).org);
     setShifts((data as any).shifts || []);
     setBooked((data as any).booked || []);
+    setRoster((data as any).roster || []);
     setLoading(false);
-
   };
 
   useEffect(() => { load(); }, [token]);
 
+  const openClaim = (shift: Shift) => {
+    setSelectedShift(shift);
+    setSelectedStaffId("");
+    setClaimNotes("");
+  };
+
   const submitClaim = async () => {
     if (!selectedShift || !token) return;
-    if (!form.name.trim()) { toast.error("Please enter your name"); return; }
+    if (!selectedStaffId) { toast.error("Please select your name"); return; }
     setSubmitting(true);
-    const { error } = await supabase.rpc("submit_public_shift_claim" as any, {
+    const { data, error } = await supabase.rpc("submit_public_shift_claim" as any, {
       _token: token,
       _shift_id: selectedShift.id,
-      _name: form.name,
-      _email: form.email,
-      _phone: form.phone,
-      _notes: form.notes,
+      _staff_member_id: selectedStaffId,
+      _notes: claimNotes,
+    });
+    if (error) { setSubmitting(false); toast.error(error.message); return; }
+
+    const payload = data as any;
+    // Fire-and-forget: RPC has already stored the claim; email is a courtesy.
+    const emailRes = await supabase.functions.invoke("send-shift-claim-confirmation", {
+      body: {
+        org_id: payload.org_id,
+        staff_name: payload.staff_name,
+        staff_email: payload.staff_email,
+        shift_title: payload.shift_title,
+        shift_date: payload.shift_date,
+        start_time: payload.start_time,
+        end_time: payload.end_time,
+        confirmation_token: payload.confirmation_token,
+      },
     });
     setSubmitting(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success("Request submitted — the team will confirm shortly");
+
+    if (emailRes.error) {
+      toast.warning(`Request saved, but couldn't send email to ${payload.staff_email}. Contact the team directly.`);
+    } else {
+      toast.success(`Confirmation email sent to ${payload.staff_email}`);
+    }
+
     const next = new Set(claimed); next.add(selectedShift.id);
     setClaimed(next);
     localStorage.setItem(CLAIMED_KEY, JSON.stringify([...next]));
-    localStorage.setItem(CONTACT_KEY, JSON.stringify({ name: form.name, email: form.email, phone: form.phone }));
     setSelectedShift(null);
-    setForm(f => ({ ...f, notes: "" }));
     load();
   };
+
 
   if (loading) {
     return (
@@ -273,7 +304,7 @@ const PublicOpenShifts = () => {
                         <Button
                           size="sm"
                           disabled={isFull}
-                          onClick={() => setSelectedShift(s)}
+                          onClick={() => openClaim(s)}
                           style={{ backgroundColor: brand }}
                           className="text-white hover:opacity-90"
                         >
@@ -356,33 +387,41 @@ const PublicOpenShifts = () => {
           <DialogHeader>
             <DialogTitle>Claim this shift</DialogTitle>
             <DialogDescription>
-              {selectedShift?.title} — the team will confirm your spot.
+              {selectedShift?.title} — we'll email you to confirm.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Your name *</Label>
-              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label>Email</Label>
-                <Input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
-              </div>
-              <div>
-                <Label>Phone</Label>
-                <Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
-              </div>
+              <Label>Who are you? *</Label>
+              {roster.length === 0 ? (
+                <p className="text-sm text-muted-foreground mt-2">
+                  No staff members are set up yet. Contact the team directly to be added.
+                </p>
+              ) : (
+                <Select value={selectedStaffId} onValueChange={setSelectedStaffId}>
+                  <SelectTrigger className="mt-1"><SelectValue placeholder="Select your name" /></SelectTrigger>
+                  <SelectContent>
+                    {roster.map(m => (
+                      <SelectItem key={m.id} value={m.id} disabled={!m.has_email}>
+                        {m.name}{m.position ? ` · ${m.position}` : ""}{!m.has_email ? " (no email on file)" : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              <p className="text-xs text-muted-foreground mt-1.5">
+                A confirmation link will be sent to the email your team has on file for you.
+              </p>
             </div>
             <div>
               <Label>Note (optional)</Label>
-              <Textarea rows={2} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="Anything the team should know" />
+              <Textarea rows={2} value={claimNotes} onChange={e => setClaimNotes(e.target.value)} placeholder="Anything the team should know" />
             </div>
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setSelectedShift(null)}>Cancel</Button>
-            <Button onClick={submitClaim} disabled={submitting || !form.name.trim()} style={{ backgroundColor: brand }} className="text-white hover:opacity-90">
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Submit request"}
+            <Button onClick={submitClaim} disabled={submitting || !selectedStaffId} style={{ backgroundColor: brand }} className="text-white hover:opacity-90">
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send confirmation email"}
             </Button>
           </DialogFooter>
         </DialogContent>
