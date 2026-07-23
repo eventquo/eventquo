@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgId } from "@/hooks/useOrgId";
 import UpgradeGate from "@/components/admin/UpgradeGate";
@@ -8,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Users, Plus, Trash2, Loader2, ListChecks } from "lucide-react";
+import { Users, Plus, Trash2, Loader2, ListChecks, Filter } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
