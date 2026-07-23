@@ -54,6 +54,7 @@ const AdminPayments = lazy(() => import("./pages/admin/AdminPayments"));
 const AdminProposalEditor = lazy(() => import("./pages/admin/AdminProposalEditor"));
 const PublicProposal = lazy(() => import("./pages/PublicProposal"));
 const PublicOpenShifts = lazy(() => import("./pages/PublicOpenShifts"));
+const PublicShiftConfirm = lazy(() => import("./pages/PublicShiftConfirm"));
 const AdminConversations = lazy(() => import("./pages/admin/AdminConversations"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const AdminProfile = lazy(() => import("./pages/admin/AdminProfile"));
