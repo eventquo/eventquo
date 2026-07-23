@@ -271,9 +271,6 @@ const App = () => (
                 <Route path="/admin/staff/preview" element={<AdminStaffPreview />} />
                 <Route path="/admin/flows/:flowId" element={<AdminFlowDetail />} />
                 <Route path="/admin/batches/:batchId" element={<AdminBatchReport />} />
-                <Route path="/admin/newsletters" element={<AdminNewsletters />} />
-                <Route path="/admin/newsletters/lists" element={<AdminNewsletterLists />} />
-                <Route path="/admin/newsletters/:id" element={<AdminNewsletterEditor />} />
                 <Route path="/admin/migration-test-fixtures" element={<MigrationTestFixtures />} />
                 <Route path="/super-admin/blog/:id" element={<SuperAdminBlogEditor />} />
 
