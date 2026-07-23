@@ -249,9 +249,14 @@ const PublicOpenShifts = () => {
                             <DollarSign className="w-3.5 h-3.5" />${Number(s.hourly_rate).toFixed(2)}/hr
                           </span>
                         )}
+                        {s.location && (
+                          <span className="flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5" />{s.location}
+                          </span>
+                        )}
                         {s.trip_name && (
                           <span className="flex items-center gap-1.5">
-                            <MapPin className="w-3.5 h-3.5" />{s.trip_name}
+                            <Calendar className="w-3.5 h-3.5" />{s.trip_name}
                           </span>
                         )}
                         <span className="flex items-center gap-1.5">
