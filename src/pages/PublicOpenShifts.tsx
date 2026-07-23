@@ -1,0 +1,254 @@
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Helmet } from "react-helmet-async";
+import { toast } from "sonner";
+import { Loader2, Calendar, Clock, DollarSign, Users, MapPin, CheckCircle2, HandCoins } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
+} from "@/components/ui/dialog";
+
+interface Shift {
+  id: string;
+  title: string;
+  description: string | null;
+  shift_date: string | null;
+  start_time: string | null;
+  end_time: string | null;
+  hourly_rate: number | null;
+  slots_available: number;
+  slots_filled: number;
+  trip_name: string | null;
+}
+
+interface OrgInfo {
+  id: string;
+  name: string;
+  logo_url: string | null;
+  brand_color: string | null;
+}
+
+const CLAIMED_KEY = "publicClaimedShifts";
+const CONTACT_KEY = "publicClaimContact";
+
+const PublicOpenShifts = () => {
+  const { token } = useParams<{ token: string }>();
+  const [loading, setLoading] = useState(true);
+  const [org, setOrg] = useState<OrgInfo | null>(null);
+  const [shifts, setShifts] = useState<Shift[]>([]);
+  const [notFound, setNotFound] = useState(false);
+  const [selectedShift, setSelectedShift] = useState<Shift | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [claimed, setClaimed] = useState<Set<string>>(new Set());
+  const [form, setForm] = useState({ name: "", email: "", phone: "", notes: "" });
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CLAIMED_KEY) || "[]");
+      setClaimed(new Set(saved));
+      const contact = JSON.parse(localStorage.getItem(CONTACT_KEY) || "{}");
+      setForm(f => ({ ...f, ...contact }));
+    } catch { /* noop */ }
+  }, []);
+
+  const load = async () => {
+    if (!token) return;
+    setLoading(true);
+    const { data, error } = await supabase.rpc("get_public_open_shifts" as any, { _token: token });
+    if (error || !data) { setNotFound(true); setLoading(false); return; }
+    setOrg((data as any).org);
+    setShifts((data as any).shifts || []);
+    setLoading(false);
+  };
+
+  useEffect(() => { load(); }, [token]);
+
+  const submitClaim = async () => {
+    if (!selectedShift || !token) return;
+    if (!form.name.trim()) { toast.error("Please enter your name"); return; }
+    setSubmitting(true);
+    const { error } = await supabase.rpc("submit_public_shift_claim" as any, {
+      _token: token,
+      _shift_id: selectedShift.id,
+      _name: form.name,
+      _email: form.email,
+      _phone: form.phone,
+      _notes: form.notes,
+    });
+    setSubmitting(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Request submitted — the team will confirm shortly");
+    const next = new Set(claimed); next.add(selectedShift.id);
+    setClaimed(next);
+    localStorage.setItem(CLAIMED_KEY, JSON.stringify([...next]));
+    localStorage.setItem(CONTACT_KEY, JSON.stringify({ name: form.name, email: form.email, phone: form.phone }));
+    setSelectedShift(null);
+    setForm(f => ({ ...f, notes: "" }));
+    load();
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+  if (notFound || !org) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-6">
+        <div className="text-center max-w-sm">
+          <h1 className="text-xl font-semibold mb-2">Link not found</h1>
+          <p className="text-sm text-muted-foreground">This share link is invalid or has been disabled.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const brand = org.brand_color || "#131919";
+
+  return (
+    <div className="min-h-screen bg-cream">
+      <Helmet>
+        <title>Open Shifts – {org.name}</title>
+        <meta name="robots" content="noindex" />
+      </Helmet>
+
+      {/* Header */}
+      <header className="border-b border-border" style={{ backgroundColor: brand }}>
+        <div className="max-w-4xl mx-auto px-6 py-8 flex items-center gap-4 text-white">
+          {org.logo_url && (
+            <img src={org.logo_url} alt={org.name} className="h-12 w-12 rounded-lg object-contain bg-white/10 p-1.5" />
+          )}
+          <div>
+            <p className="text-xs uppercase tracking-widest opacity-80">Open Shifts</p>
+            <h1 className="text-2xl font-semibold">{org.name}</h1>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-6 py-8">
+        <div className="mb-6">
+          <p className="text-sm text-muted-foreground">
+            These shifts need coverage. Tap <span className="font-medium text-foreground">Claim shift</span> to let the team know you can work it. No account required.
+          </p>
+        </div>
+
+        {shifts.length === 0 ? (
+          <div className="bg-card border border-dashed border-border rounded-xl p-12 text-center">
+            <HandCoins className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
+            <p className="text-muted-foreground">No open shifts right now — check back soon.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {shifts.map(s => {
+              const isFull = s.slots_filled >= s.slots_available;
+              const alreadyClaimed = claimed.has(s.id);
+              return (
+                <div key={s.id} className="bg-card border border-border rounded-xl p-5">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <h2 className="text-base font-semibold text-foreground">{s.title}</h2>
+                      {s.description && <p className="text-sm text-muted-foreground mt-1">{s.description}</p>}
+                      <div className="flex items-center gap-3 mt-3 flex-wrap text-xs text-muted-foreground">
+                        {s.shift_date && (
+                          <span className="flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5" />
+                            {new Date(s.shift_date + "T00:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
+                          </span>
+                        )}
+                        {s.start_time && (
+                          <span className="flex items-center gap-1.5">
+                            <Clock className="w-3.5 h-3.5" />
+                            {s.start_time.slice(0, 5)}{s.end_time && ` – ${s.end_time.slice(0, 5)}`}
+                          </span>
+                        )}
+                        {s.hourly_rate != null && (
+                          <span className="flex items-center gap-1.5">
+                            <DollarSign className="w-3.5 h-3.5" />${Number(s.hourly_rate).toFixed(2)}/hr
+                          </span>
+                        )}
+                        {s.trip_name && (
+                          <span className="flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5" />{s.trip_name}
+                          </span>
+                        )}
+                        <span className="flex items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5" />{s.slots_filled}/{s.slots_available} filled
+                        </span>
+                      </div>
+                    </div>
+                    <div className="shrink-0">
+                      {alreadyClaimed ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary bg-primary/10 px-3 py-1.5 rounded-full">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Requested
+                        </span>
+                      ) : (
+                        <Button
+                          size="sm"
+                          disabled={isFull}
+                          onClick={() => setSelectedShift(s)}
+                          style={{ backgroundColor: brand }}
+                          className="text-white hover:opacity-90"
+                        >
+                          {isFull ? "Full" : "Claim shift"}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <p className="text-center text-xs text-muted-foreground mt-10">
+          Powered by <span className="font-medium">EventQuo</span>
+        </p>
+      </main>
+
+      <Dialog open={!!selectedShift} onOpenChange={(v) => !v && setSelectedShift(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Claim this shift</DialogTitle>
+            <DialogDescription>
+              {selectedShift?.title} — the team will confirm your spot.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <Label>Your name *</Label>
+              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <Label>Email</Label>
+                <Input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+              </div>
+              <div>
+                <Label>Phone</Label>
+                <Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
+              </div>
+            </div>
+            <div>
+              <Label>Note (optional)</Label>
+              <Textarea rows={2} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="Anything the team should know" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setSelectedShift(null)}>Cancel</Button>
+            <Button onClick={submitClaim} disabled={submitting || !form.name.trim()} style={{ backgroundColor: brand }} className="text-white hover:opacity-90">
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Submit request"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default PublicOpenShifts;
