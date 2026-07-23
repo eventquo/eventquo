@@ -78,7 +78,9 @@ const PublicOpenShifts = () => {
     if (error || !data) { setNotFound(true); setLoading(false); return; }
     setOrg((data as any).org);
     setShifts((data as any).shifts || []);
+    setBooked((data as any).booked || []);
     setLoading(false);
+
   };
 
   useEffect(() => { load(); }, [token]);
