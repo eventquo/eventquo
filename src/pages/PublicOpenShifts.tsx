@@ -66,6 +66,8 @@ const PublicOpenShifts = () => {
   const [submitting, setSubmitting] = useState(false);
   const [claimed, setClaimed] = useState<Set<string>>(new Set());
   const [form, setForm] = useState({ name: "", email: "", phone: "", notes: "" });
+  const [rangeFilter, setRangeFilter] = useState<"all" | "week" | "month">("all");
+  const [staffFilter, setStaffFilter] = useState<string>("all");
 
 
   useEffect(() => {
