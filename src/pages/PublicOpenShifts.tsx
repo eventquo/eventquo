@@ -164,14 +164,65 @@ const PublicOpenShifts = () => {
           </p>
         </div>
 
-        {shifts.length === 0 ? (
+        {(() => {
+          const inRange = (dateStr: string | null | undefined) => {
+            if (rangeFilter === "all") return true;
+            if (!dateStr) return false;
+            const d = new Date(dateStr + "T00:00:00");
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+            if (rangeFilter === "week") {
+              const end = new Date(now); end.setDate(end.getDate() + 7);
+              return d >= now && d <= end;
+            }
+            // month = current calendar month
+            return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+          };
+          const filteredShifts = shifts.filter(s => inRange(s.shift_date));
+          const filteredBooked = booked.filter(b => inRange(b.shift_date) && (staffFilter === "all" || b.staff_member_id === staffFilter));
+          const staffOptions = Array.from(new Map(booked.filter(b => b.staff_member_id).map(b => [b.staff_member_id!, b.staff_name || "Unnamed"])).entries());
+          const activeFilter = rangeFilter !== "all" || staffFilter !== "all";
+
+          return (
+            <>
+              <div className="flex items-center gap-2 flex-wrap mb-5">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Filter className="w-3.5 h-3.5" /> Filter
+                </div>
+                <Select value={rangeFilter} onValueChange={(v: any) => setRangeFilter(v)}>
+                  <SelectTrigger className="h-8 w-auto text-xs gap-1.5"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All dates</SelectItem>
+                    <SelectItem value="week">Next 7 days</SelectItem>
+                    <SelectItem value="month">This month</SelectItem>
+                  </SelectContent>
+                </Select>
+                {staffOptions.length > 0 && (
+                  <Select value={staffFilter} onValueChange={setStaffFilter}>
+                    <SelectTrigger className="h-8 w-auto text-xs gap-1.5"><SelectValue placeholder="Staff" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All staff</SelectItem>
+                      {staffOptions.map(([id, name]) => (
+                        <SelectItem key={id} value={id}>{name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                {activeFilter && (
+                  <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={() => { setRangeFilter("all"); setStaffFilter("all"); }}>
+                    <X className="w-3.5 h-3.5 mr-1" /> Clear
+                  </Button>
+                )}
+              </div>
+
+        {filteredShifts.length === 0 ? (
           <div className="bg-card border border-dashed border-border rounded-xl p-12 text-center">
             <HandCoins className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
-            <p className="text-muted-foreground">No open shifts right now — check back soon.</p>
+            <p className="text-muted-foreground">{shifts.length === 0 ? "No open shifts right now — check back soon." : "No open shifts match these filters."}</p>
           </div>
         ) : (
           <div className="space-y-3">
-            {shifts.map(s => {
+            {filteredShifts.map(s => {
               const isFull = s.slots_filled >= s.slots_available;
               const alreadyClaimed = claimed.has(s.id);
               return (
