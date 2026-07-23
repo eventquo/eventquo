@@ -84,15 +84,26 @@ const AdminNewsletterListsInner = () => {
     setManagingList(list);
     setLoadingMembers(true);
     if (!orgId) return;
-    const [membersRes, contactsRes] = await Promise.all([
-      (supabase.from("newsletter_list_members" as any)
-        .select("contact_id, clients:contact_id(id, first_name, last_name, email)")
-        .eq("list_id", list.id) as any),
-      supabase.from("clients").select("id, first_name, last_name, email")
-        .eq("org_id", orgId).not("email", "is", null).order("first_name").limit(2000),
-    ]);
+    const membersRes = await (supabase.from("newsletter_list_members" as any)
+      .select("contact_id, clients:contact_id(id, first_name, last_name, email)")
+      .eq("list_id", list.id) as any);
+
+    // Page through all contacts (Supabase caps at 1000/req)
+    const PAGE = 1000;
+    let from = 0;
+    const all: any[] = [];
+    while (true) {
+      const { data, error } = await supabase.from("clients")
+        .select("id, first_name, last_name, email")
+        .eq("org_id", orgId).not("email", "is", null)
+        .order("first_name").range(from, from + PAGE - 1);
+      if (error || !data || data.length === 0) break;
+      all.push(...data);
+      if (data.length < PAGE) break;
+      from += PAGE;
+    }
     setMembers(((membersRes.data as any) || []).map((m: any) => m.clients).filter(Boolean));
-    setAllContacts((contactsRes.data as any) || []);
+    setAllContacts(all);
     setLoadingMembers(false);
   };
 
