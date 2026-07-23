@@ -77,6 +77,7 @@ const AdminBatchReport = lazy(() => import("./pages/admin/AdminBatchReport"));
 const AdminNewsletters = lazy(() => import("./pages/admin/AdminNewsletters"));
 const AdminNewsletterLists = lazy(() => import("./pages/admin/AdminNewsletterLists"));
 const AdminNewsletterEditor = lazy(() => import("./pages/admin/AdminNewsletterEditor"));
+const AdminNewsletterListBuilder = lazy(() => import("./pages/admin/AdminNewsletterListBuilder"));
 const AdminAgreements = lazy(() => import("./pages/admin/AdminAgreements"));
 const TVDashboard = lazy(() => import("./pages/TVDashboard"));
 const PublicPartner = lazy(() => import("./pages/PublicPartner"));
