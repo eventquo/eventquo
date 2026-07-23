@@ -137,6 +137,10 @@ const StaffShiftDialog = ({ open, onOpenChange, orgId, members, trips, shift, on
             <Input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. Setup, Load-in" />
           </div>
           <div>
+            <Label>Location</Label>
+            <Input value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} placeholder="e.g. Grand Ballroom, 123 Main St" />
+          </div>
+          <div>
             <Label>Attach event (optional)</Label>
             <Select value={form.trip_id || "__none"} onValueChange={v => setForm({ ...form, trip_id: v === "__none" ? "" : v })}>
               <SelectTrigger><SelectValue placeholder="No event" /></SelectTrigger>
