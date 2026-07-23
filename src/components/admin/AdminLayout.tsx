@@ -524,9 +524,13 @@ const AdminLayout = () => {
                     )}
                   </DropdownMenuItem>
                 )}
+                <DropdownMenuItem onClick={() => setTimeout(() => bugReportTrigger.current?.(), 300)}>
+                  <LifeBuoy className="w-4 h-4 mr-2" /> Support
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={signOut}>
                   <LogOut className="w-4 h-4 mr-2" /> Sign Out
                 </DropdownMenuItem>
+
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
