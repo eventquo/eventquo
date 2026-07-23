@@ -5,7 +5,7 @@ import { Helmet } from "react-helmet-async";
 import { toast } from "sonner";
 import { Loader2, Calendar, Clock, DollarSign, Users, MapPin, CheckCircle2, HandCoins, Filter, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+// Input no longer used after moving to staff-picker claim flow
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
