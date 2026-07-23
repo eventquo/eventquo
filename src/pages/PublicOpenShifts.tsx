@@ -83,8 +83,6 @@ const PublicOpenShifts = () => {
     try {
       const saved = JSON.parse(localStorage.getItem(CLAIMED_KEY) || "[]");
       setClaimed(new Set(saved));
-      const contact = JSON.parse(localStorage.getItem(CONTACT_KEY) || "{}");
-      setForm(f => ({ ...f, ...contact }));
     } catch { /* noop */ }
   }, []);
 
@@ -96,35 +94,59 @@ const PublicOpenShifts = () => {
     setOrg((data as any).org);
     setShifts((data as any).shifts || []);
     setBooked((data as any).booked || []);
+    setRoster((data as any).roster || []);
     setLoading(false);
-
   };
 
   useEffect(() => { load(); }, [token]);
 
+  const openClaim = (shift: Shift) => {
+    setSelectedShift(shift);
+    setSelectedStaffId("");
+    setClaimNotes("");
+  };
+
   const submitClaim = async () => {
     if (!selectedShift || !token) return;
-    if (!form.name.trim()) { toast.error("Please enter your name"); return; }
+    if (!selectedStaffId) { toast.error("Please select your name"); return; }
     setSubmitting(true);
-    const { error } = await supabase.rpc("submit_public_shift_claim" as any, {
+    const { data, error } = await supabase.rpc("submit_public_shift_claim" as any, {
       _token: token,
       _shift_id: selectedShift.id,
-      _name: form.name,
-      _email: form.email,
-      _phone: form.phone,
-      _notes: form.notes,
+      _staff_member_id: selectedStaffId,
+      _notes: claimNotes,
+    });
+    if (error) { setSubmitting(false); toast.error(error.message); return; }
+
+    const payload = data as any;
+    // Fire-and-forget: RPC has already stored the claim; email is a courtesy.
+    const emailRes = await supabase.functions.invoke("send-shift-claim-confirmation", {
+      body: {
+        org_id: payload.org_id,
+        staff_name: payload.staff_name,
+        staff_email: payload.staff_email,
+        shift_title: payload.shift_title,
+        shift_date: payload.shift_date,
+        start_time: payload.start_time,
+        end_time: payload.end_time,
+        confirmation_token: payload.confirmation_token,
+      },
     });
     setSubmitting(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success("Request submitted — the team will confirm shortly");
+
+    if (emailRes.error) {
+      toast.warning(`Request saved, but couldn't send email to ${payload.staff_email}. Contact the team directly.`);
+    } else {
+      toast.success(`Confirmation email sent to ${payload.staff_email}`);
+    }
+
     const next = new Set(claimed); next.add(selectedShift.id);
     setClaimed(next);
     localStorage.setItem(CLAIMED_KEY, JSON.stringify([...next]));
-    localStorage.setItem(CONTACT_KEY, JSON.stringify({ name: form.name, email: form.email, phone: form.phone }));
     setSelectedShift(null);
-    setForm(f => ({ ...f, notes: "" }));
     load();
   };
+
 
   if (loading) {
     return (
