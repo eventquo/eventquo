@@ -45,6 +45,14 @@ interface BookedShift {
   location: string | null;
 }
 
+interface RosterMember {
+  id: string;
+  name: string;
+  position: string | null;
+  color: string | null;
+  has_email: boolean;
+}
+
 interface OrgInfo {
   id: string;
   name: string;
@@ -53,7 +61,6 @@ interface OrgInfo {
 }
 
 const CLAIMED_KEY = "publicClaimedShifts";
-const CONTACT_KEY = "publicClaimContact";
 
 const PublicOpenShifts = () => {
   const { token } = useParams<{ token: string }>();
@@ -61,11 +68,13 @@ const PublicOpenShifts = () => {
   const [org, setOrg] = useState<OrgInfo | null>(null);
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [booked, setBooked] = useState<BookedShift[]>([]);
+  const [roster, setRoster] = useState<RosterMember[]>([]);
   const [notFound, setNotFound] = useState(false);
   const [selectedShift, setSelectedShift] = useState<Shift | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [claimed, setClaimed] = useState<Set<string>>(new Set());
-  const [form, setForm] = useState({ name: "", email: "", phone: "", notes: "" });
+  const [selectedStaffId, setSelectedStaffId] = useState<string>("");
+  const [claimNotes, setClaimNotes] = useState<string>("");
   const [rangeFilter, setRangeFilter] = useState<"all" | "week" | "month">("all");
   const [staffFilter, setStaffFilter] = useState<string>("all");
 
