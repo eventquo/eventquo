@@ -288,13 +288,13 @@ const PublicOpenShifts = () => {
           </div>
         )}
 
-        {booked.length > 0 && (
+        {filteredBooked.length > 0 && (
           <div className="mt-10">
             <h2 className="text-sm font-semibold uppercase tracking-widest text-muted-foreground mb-3">
               Scheduled shifts
             </h2>
             <div className="bg-card border border-border rounded-xl divide-y divide-border overflow-hidden">
-              {booked.map(b => (
+              {filteredBooked.map(b => (
                 <div key={b.id} className="flex items-start gap-3 p-4">
                   <div
                     className="w-1.5 self-stretch rounded-full shrink-0"
@@ -324,9 +324,14 @@ const PublicOpenShifts = () => {
                           {b.start_time.slice(0, 5)}{b.end_time && ` – ${b.end_time.slice(0, 5)}`}
                         </span>
                       )}
+                      {b.location && (
+                        <span className="flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5" />{b.location}
+                        </span>
+                      )}
                       {b.trip_name && (
                         <span className="flex items-center gap-1.5">
-                          <MapPin className="w-3.5 h-3.5" />{b.trip_name}
+                          <Calendar className="w-3.5 h-3.5" />{b.trip_name}
                         </span>
                       )}
                     </div>
@@ -337,8 +342,9 @@ const PublicOpenShifts = () => {
             </div>
           </div>
         )}
-
-
+            </>
+          );
+        })()}
 
         <p className="text-center text-xs text-muted-foreground mt-10">
           Powered by <span className="font-medium">EventQuo</span>
