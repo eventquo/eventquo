@@ -96,9 +96,9 @@ const AdminNewsletterListBuilderInner = () => {
     setLists((listsRes.data as any) || []);
 
     // last emailed via client_comments (best-effort, non-blocking)
-    supabase.from("client_comments").select("client_id, created_at")
-      .eq("org_id", orgId).eq("comm_type", "email").order("created_at", { ascending: false }).range(0, 9999)
-      .then(({ data }) => {
+    (sb.from("client_comments").select("client_id, created_at")
+      .eq("org_id", orgId).eq("comm_type", "email").order("created_at", { ascending: false }).range(0, 9999) as any)
+      .then(({ data }: any) => {
         const m: Record<string, string> = {};
         for (const r of (data as any) || []) if (!m[r.client_id]) m[r.client_id] = r.created_at;
         setLastEmailMap(m);
