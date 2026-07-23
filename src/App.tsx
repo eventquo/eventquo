@@ -271,9 +271,6 @@ const App = () => (
                 <Route path="/admin/staff/preview" element={<AdminStaffPreview />} />
                 <Route path="/admin/flows/:flowId" element={<AdminFlowDetail />} />
                 <Route path="/admin/batches/:batchId" element={<AdminBatchReport />} />
-                <Route path="/admin/newsletters" element={<AdminNewsletters />} />
-                <Route path="/admin/newsletters/lists" element={<AdminNewsletterLists />} />
-                <Route path="/admin/newsletters/:id" element={<AdminNewsletterEditor />} />
                 <Route path="/admin/migration-test-fixtures" element={<MigrationTestFixtures />} />
                 <Route path="/super-admin/blog/:id" element={<SuperAdminBlogEditor />} />
 
@@ -305,6 +302,9 @@ const App = () => (
                   <Route path="todos" element={<AdminTodos />} />
                   <Route path="todos/:id" element={<AdminTodoDetail />} />
                   <Route path="flows" element={<AdminFlows />} />
+                  <Route path="newsletters" element={<AdminNewsletters />} />
+                  <Route path="newsletters/lists" element={<AdminNewsletterLists />} />
+                  <Route path="newsletters/:id" element={<AdminNewsletterEditor />} />
                   
                   <Route path="learn" element={<AdminLearn />} />
                   <Route path="rentals" element={<AdminRentals />} />
