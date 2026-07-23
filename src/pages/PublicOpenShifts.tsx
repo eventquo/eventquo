@@ -387,33 +387,41 @@ const PublicOpenShifts = () => {
           <DialogHeader>
             <DialogTitle>Claim this shift</DialogTitle>
             <DialogDescription>
-              {selectedShift?.title} — the team will confirm your spot.
+              {selectedShift?.title} — we'll email you to confirm.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Your name *</Label>
-              <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label>Email</Label>
-                <Input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
-              </div>
-              <div>
-                <Label>Phone</Label>
-                <Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
-              </div>
+              <Label>Who are you? *</Label>
+              {roster.length === 0 ? (
+                <p className="text-sm text-muted-foreground mt-2">
+                  No staff members are set up yet. Contact the team directly to be added.
+                </p>
+              ) : (
+                <Select value={selectedStaffId} onValueChange={setSelectedStaffId}>
+                  <SelectTrigger className="mt-1"><SelectValue placeholder="Select your name" /></SelectTrigger>
+                  <SelectContent>
+                    {roster.map(m => (
+                      <SelectItem key={m.id} value={m.id} disabled={!m.has_email}>
+                        {m.name}{m.position ? ` · ${m.position}` : ""}{!m.has_email ? " (no email on file)" : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+              <p className="text-xs text-muted-foreground mt-1.5">
+                A confirmation link will be sent to the email your team has on file for you.
+              </p>
             </div>
             <div>
               <Label>Note (optional)</Label>
-              <Textarea rows={2} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="Anything the team should know" />
+              <Textarea rows={2} value={claimNotes} onChange={e => setClaimNotes(e.target.value)} placeholder="Anything the team should know" />
             </div>
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setSelectedShift(null)}>Cancel</Button>
-            <Button onClick={submitClaim} disabled={submitting || !form.name.trim()} style={{ backgroundColor: brand }} className="text-white hover:opacity-90">
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Submit request"}
+            <Button onClick={submitClaim} disabled={submitting || !selectedStaffId} style={{ backgroundColor: brand }} className="text-white hover:opacity-90">
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send confirmation email"}
             </Button>
           </DialogFooter>
         </DialogContent>
