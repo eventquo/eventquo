@@ -169,6 +169,11 @@ const AdminNewsletterListsInner = () => {
                     <p className="text-sm font-medium text-foreground truncate">{l.name}</p>
                     <p className="text-xs text-muted-foreground">{l.contact_count} contacts · updated {format(new Date(l.updated_at), "MMM d")}</p>
                   </div>
+                  <Button size="sm" variant="ghost" asChild title="Add contacts via filters">
+                    <Link to={`/admin/newsletters/lists/build?listId=${l.id}`}>
+                      <Filter className="w-3.5 h-3.5" />
+                    </Link>
+                  </Button>
                   <Button size="sm" variant="outline" onClick={() => openManage(l)}>
                     <Users className="w-3.5 h-3.5 mr-1.5" /> Members
                   </Button>
