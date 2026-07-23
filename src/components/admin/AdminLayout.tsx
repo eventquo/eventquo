@@ -436,30 +436,6 @@ const AdminLayout = () => {
 
           </nav>
 
-          {/* Support — desktop, positioned above collapse */}
-          <div className="px-3 pb-1">
-            <Tooltip delayDuration={0}>
-              <TooltipTrigger asChild>
-                <button
-                  onClick={() => {
-                    setTimeout(() => bugReportTrigger.current?.(), 300);
-                  }}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-sans text-primary-foreground/60 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all w-full",
-                    collapsed && "justify-center"
-                  )}
-                >
-                  <LifeBuoy className="w-[18px] h-[18px] shrink-0" />
-                  {!collapsed && "Support"}
-                </button>
-              </TooltipTrigger>
-              {collapsed && (
-                <TooltipContent side="right" sideOffset={8}>
-                  <p>Support</p>
-                </TooltipContent>
-              )}
-            </Tooltip>
-          </div>
 
           {/* Collapse toggle — desktop only */}
           <div className="flex px-3 py-2 border-t border-primary-foreground/10">
