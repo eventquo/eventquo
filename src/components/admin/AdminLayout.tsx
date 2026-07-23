@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoMark from "@/assets/logo-mark-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, GraduationCap, X, Bell, BellOff, Package, Clock, Landmark, ScrollText, LifeBuoy, Megaphone,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ClipboardList, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, GraduationCap, X, Bell, BellOff, Package, Clock, Landmark, ScrollText, LifeBuoy, Megaphone,
 } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Progress } from "@/components/ui/progress";
@@ -44,7 +44,7 @@ const allNavItems = [
   { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two", hideOnMobile: true, moduleKey: "task_flows" as ModuleKey, sidebarKey: "task_flows" },
   { to: "/admin/staff", icon: UserPlus, label: "Staff", minTier: "package_three", moduleKey: "staff" as ModuleKey, sidebarKey: "staff" },
   { to: "/admin/rentals", icon: Package, label: "Rentals", moduleKey: "rentals" as ModuleKey, sidebarKey: "rentals" },
-  { to: "/admin/forms", icon: FileText, label: "Forms", minTier: "package_two", hideOnMobile: true, sidebarKey: "forms" },
+  { to: "/admin/forms", icon: ClipboardList, label: "Forms", minTier: "package_two", hideOnMobile: true, sidebarKey: "forms" },
   { to: "/admin/agreements", icon: ScrollText, label: "Agreements", notifyKey: "agreements" as const, alwaysVisible: true },
   { to: "/admin/newsletters", icon: Megaphone, label: "Newsletters", minTier: "package_two", moduleKey: "newsletters" as ModuleKey, sidebarKey: "newsletters", hideOnMobile: true },
   { to: "/admin/payments", icon: CreditCard, label: "Accounting", minTier: "package_two", sidebarKey: "payments" },
