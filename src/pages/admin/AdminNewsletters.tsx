@@ -8,7 +8,7 @@ import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Users, CalendarClock, Mail, Repeat, Loader2 } from "lucide-react";
+import { Plus, Users, CalendarClock, Mail, Repeat, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
