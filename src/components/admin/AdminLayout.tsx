@@ -20,6 +20,7 @@ import {
 import { Suspense, useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import TrialBanner from "@/components/admin/TrialBanner";
+import PendingCheckoutBanner from "@/components/admin/PendingCheckoutBanner";
 import BugReportButton from "@/components/admin/BugReportButton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
