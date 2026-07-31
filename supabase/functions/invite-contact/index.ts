@@ -42,6 +42,35 @@ serve(async (req) => {
       });
     }
 
+    // Require an authenticated admin/staff of the contact's org (or super_admin)
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const anonClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user: caller } } = await anonClient.auth.getUser();
+    if (!caller) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const { data: callerRoles } = await supabase
+      .from("user_roles").select("org_id, role").eq("user_id", caller.id);
+    const allowed = (callerRoles || []).some((r: any) =>
+      r.role === "super_admin" || (r.org_id === client.org_id && ["admin", "staff"].includes(r.role)));
+    if (!allowed) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (!client.email) {
       return new Response(JSON.stringify({ success: true, skipped: true, reason: "no_email" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
