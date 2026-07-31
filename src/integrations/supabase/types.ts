@@ -6654,6 +6654,7 @@ export type Database = {
           name: string
           referrer_id: string | null
           slug: string
+          stripe_coupon_id: string | null
           student_after_count: number
           student_after_percent: number
           student_after_unit: string
@@ -6683,6 +6684,7 @@ export type Database = {
           name: string
           referrer_id?: string | null
           slug: string
+          stripe_coupon_id?: string | null
           student_after_count?: number
           student_after_percent?: number
           student_after_unit?: string
@@ -6712,6 +6714,7 @@ export type Database = {
           name?: string
           referrer_id?: string | null
           slug?: string
+          stripe_coupon_id?: string | null
           student_after_count?: number
           student_after_percent?: number
           student_after_unit?: string
@@ -11789,6 +11792,23 @@ export type Database = {
           updated_at: string
         }[]
       }
+      get_partner_membership: {
+        Args: { _email: string }
+        Returns: {
+          badge_color: string
+          badge_label: string
+          discount_count: number
+          discount_percent: number
+          discount_unit: string
+          info_description: string
+          info_title: string
+          logo_url: string
+          member_status: string
+          name: string
+          partner_id: string
+          slug: string
+        }[]
+      }
       get_partner_referral_stats: {
         Args: { _partner_id: string }
         Returns: Json
@@ -11986,6 +12006,10 @@ export type Database = {
       support_submit_csat: {
         Args: { _comment: string; _rating: number; _token: string }
         Returns: undefined
+      }
+      sync_partner_membership_link: {
+        Args: { _org_id: string }
+        Returns: string
       }
       toggle_proposal_addon: {
         Args: { _accepted: boolean; _line_item_id: string; _token: string }
