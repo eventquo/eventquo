@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -195,7 +196,7 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
               )}
               <span className="text-muted-foreground ml-auto">{new Date(m.created_at).toLocaleString()}</span>
             </div>
-            <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: m.body_html }} />
+            <div className="prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeHtml(m.body_html) }} />
           </div>
         ))}
         {!staffMode && ticket.status === "resolved" && (

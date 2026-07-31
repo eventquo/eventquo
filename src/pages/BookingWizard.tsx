@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, CalendarDays, MapPin, ScrollText, ClipboardList, CreditCard, Check, ChevronRight, ChevronLeft, Banknote, Shield, FileText } from "lucide-react";
@@ -640,12 +641,12 @@ const BookingWizard = () => {
 
                   <div
                     className="prose prose-sm max-w-none text-foreground rounded-xl border border-border p-5 sm:p-6 max-h-[50vh] overflow-y-auto bg-muted/20"
-                    dangerouslySetInnerHTML={{ __html: replaceAllTokens(agreementTemplate.body, trip, org, paymentTerm, bookingLink?.invoice_items || [], bookingLink?.tax_rate || 0, manualValues, client) }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(replaceAllTokens(agreementTemplate.body, trip, org, paymentTerm, bookingLink?.invoice_items || [], bookingLink?.tax_rate || 0, manualValues, client)) }}
                   />
                   {bookingLink?.appendix_enabled && bookingLink.appendix_title && (
                     <div className="rounded-xl border border-border p-5 bg-muted/20">
                       <h3 className="text-sm font-semibold text-foreground mb-2">{bookingLink.appendix_title}</h3>
-                      <div className="text-sm text-muted-foreground prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: bookingLink.appendix_body || "" }} />
+                      <div className="text-sm text-muted-foreground prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: sanitizeHtml(bookingLink.appendix_body || "") }} />
                     </div>
                   )}
                   {!agreementSigned ? (

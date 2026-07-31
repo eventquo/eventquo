@@ -1,4 +1,5 @@
 import { useParams, useSearchParams } from "react-router-dom";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -237,7 +238,7 @@ const RentalOrderBooking = () => {
               <CardContent>
                 <div
                   className="prose prose-sm max-w-none text-sm"
-                  dangerouslySetInnerHTML={{ __html: agreementTemplate?.body || "" }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(agreementTemplate?.body || "") }}
                 />
               </CardContent>
             </Card>
