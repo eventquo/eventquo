@@ -1,0 +1,12 @@
+CREATE INDEX IF NOT EXISTS idx_clients_org_id ON public.clients (org_id);
+CREATE INDEX IF NOT EXISTS idx_clients_org_created ON public.clients (org_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_vendors_org_id ON public.vendors (org_id);
+CREATE INDEX IF NOT EXISTS idx_payments_client_id ON public.payments (client_id);
+CREATE INDEX IF NOT EXISTS idx_payments_created_at ON public.payments (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_chat_messages_client_created ON public.chat_messages (client_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_chat_messages_created_at ON public.chat_messages (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_flow_step_runs_step_status ON public.flow_step_runs (step_id, status);
+CREATE INDEX IF NOT EXISTS idx_emails_user_created ON public.emails (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_trips_org_created ON public.trips (org_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_contact_tags_client_id ON public.contact_tags (client_id);
+DROP INDEX IF EXISTS public.idx_emails_external_message_id;
