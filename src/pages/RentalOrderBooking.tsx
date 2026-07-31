@@ -41,6 +41,7 @@ const RentalOrderBooking = () => {
       const { data: res, error } = await supabase.functions.invoke("lookup-rental-order", {
         body: {
           action: "sign_agreement",
+          token,
           link_id: data.link.id,
           signed_by_name: signedName,
           signature_data: signedName,
@@ -61,7 +62,7 @@ const RentalOrderBooking = () => {
       if (selectedPayment === "stripe") {
         // Create Stripe checkout session
         const { data: res, error } = await supabase.functions.invoke("lookup-rental-order", {
-          body: { action: "create_stripe_session", link_id: data.link.id },
+          body: { action: "create_stripe_session", token, link_id: data.link.id },
         });
         if (error) throw error;
         if (res?.error) throw new Error(res.error);
@@ -75,6 +76,7 @@ const RentalOrderBooking = () => {
       const { data: res, error } = await supabase.functions.invoke("lookup-rental-order", {
         body: {
           action: "complete",
+          token,
           link_id: data.link.id,
           payment_method: selectedPayment,
           etransfer_date: etransferDate || null,
