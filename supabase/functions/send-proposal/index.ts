@@ -37,6 +37,17 @@ serve(async (req) => {
     if (!p) throw new Error("Proposal not found: " + (pErr?.message || ""));
     if (!p.clients?.email) throw new Error("Contact has no email address");
 
+    // Caller must belong to the proposal's org (or be super_admin)
+    const { data: callerRoles } = await admin
+      .from("user_roles").select("org_id, role").eq("user_id", userData.user.id);
+    const allowed = (callerRoles || []).some((r: any) =>
+      r.role === "super_admin" || (r.org_id === p.org_id && ["admin", "staff"].includes(r.role)));
+    if (!allowed) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const { data: org } = await admin.from("organizations").select("name, brand_color").eq("id", p.org_id).single();
 
     const appUrl = Deno.env.get("APP_URL") || "https://app.eventquo.com";
