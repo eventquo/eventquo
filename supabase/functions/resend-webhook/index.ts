@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { Webhook } from "npm:svix@1.24.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,8 +13,35 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const payload = await req.json();
-    console.log("Resend webhook received:", JSON.stringify(payload));
+    // Verify the Svix signature Resend sends on every webhook request.
+    const webhookSecret = Deno.env.get("RESEND_WEBHOOK_SECRET");
+    const rawBody = await req.text();
+
+    if (webhookSecret) {
+      try {
+        const wh = new Webhook(webhookSecret);
+        wh.verify(rawBody, {
+          "svix-id": req.headers.get("svix-id") ?? "",
+          "svix-timestamp": req.headers.get("svix-timestamp") ?? "",
+          "svix-signature": req.headers.get("svix-signature") ?? "",
+        });
+      } catch (_e) {
+        console.error("Resend webhook signature verification failed");
+        return new Response(JSON.stringify({ error: "Invalid signature" }), {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    } else {
+      console.error("RESEND_WEBHOOK_SECRET not configured — rejecting unsigned webhook");
+      return new Response(JSON.stringify({ error: "Webhook not configured" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const payload = JSON.parse(rawBody);
+    console.log("Resend webhook received:", payload?.type);
 
     const eventType = payload.type;
 
