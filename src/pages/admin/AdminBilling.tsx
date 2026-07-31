@@ -174,6 +174,10 @@ const AdminBilling = () => {
     <div>
       <h2 className="text-xl font-semibold text-foreground mb-6">Billing & Plan</h2>
 
+      {membership && <PartnerMemberBanner membership={membership} />}
+
+
+
       {/* Current status */}
       <div className="bg-background border border-border rounded-sm p-6 mb-8">
         <h3 className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-4 flex items-center gap-2">
