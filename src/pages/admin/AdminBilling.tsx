@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { CreditCard, CheckCircle2, XCircle, Loader2, ExternalLink, Crown, Clock, Download, Receipt } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { usePartnerMembership } from "@/hooks/usePartnerMembership";
+import PartnerMemberBanner from "@/components/partner/PartnerMemberBanner";
 
 interface StripeInvoice {
   id: string;
@@ -96,6 +98,7 @@ const tierOrder: PlanTier[] = ["package_one", "package_two", "package_three"];
 
 const AdminBilling = () => {
   const { subscription, refreshSubscription } = useAuth();
+  const { membership } = usePartnerMembership();
   const [checkingOut, setCheckingOut] = useState<string | null>(null);
   const [managingPortal, setManagingPortal] = useState(false);
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
@@ -170,6 +173,10 @@ const AdminBilling = () => {
   return (
     <div>
       <h2 className="text-xl font-semibold text-foreground mb-6">Billing & Plan</h2>
+
+      {membership && <PartnerMemberBanner membership={membership} />}
+
+
 
       {/* Current status */}
       <div className="bg-background border border-border rounded-sm p-6 mb-8">

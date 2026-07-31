@@ -78,15 +78,61 @@ serve(async (req) => {
 
     const origin = req.headers.get("origin") || "https://event-flow-application.lovable.app";
 
+    // --- Automatic partner-member discount (e.g. ABC members) ---
+    let discounts: { coupon: string }[] | undefined;
+    let partnerMeta: Record<string, string> = {};
+    try {
+      const { data: membership } = await supabaseAdmin.rpc("get_partner_membership", {
+        _email: user.email,
+      });
+      const partner = Array.isArray(membership) ? membership[0] : membership;
+      if (partner && Number(partner.discount_percent) > 0) {
+        let couponId: string | undefined = partner.stripe_coupon_id ?? undefined;
+        if (!couponId) {
+          const pct = Number(partner.discount_percent);
+          const unit = partner.discount_unit as string;
+          const count = Number(partner.discount_count || 0);
+          const months = unit === "years" ? count * 12 : count;
+          const isForever = unit === "lifetime" || !months;
+          couponId = `PARTNER_${String(partner.slug || partner.partner_id)
+            .toUpperCase()
+            .replace(/[^A-Z0-9]/g, "_")}_${pct}_${isForever ? "FOREVER" : `${months}MO`}`;
+          try {
+            await stripe.coupons.retrieve(couponId);
+          } catch {
+            await stripe.coupons.create({
+              id: couponId,
+              percent_off: pct,
+              duration: isForever ? "forever" : "repeating",
+              ...(isForever ? {} : { duration_in_months: months }),
+              name: `${partner.name} member discount`,
+            });
+          }
+        }
+        discounts = [{ coupon: couponId }];
+        partnerMeta = {
+          partner_id: String(partner.partner_id),
+          partner_slug: String(partner.slug ?? ""),
+          partner_discount_percent: String(partner.discount_percent),
+        };
+        console.log(`[CREATE-CHECKOUT] Partner member discount applied: ${couponId}`);
+      }
+    } catch (e) {
+      console.error("[CREATE-CHECKOUT] partner discount lookup failed:", e);
+    }
+
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
       line_items: [{ price: priceId, quantity: 1 }],
       mode: "subscription",
-      allow_promotion_codes: true,
+      ...(discounts ? { discounts } : { allow_promotion_codes: true }),
+      metadata: partnerMeta,
+      subscription_data: Object.keys(partnerMeta).length ? { metadata: partnerMeta } : undefined,
       success_url: `${origin}/admin?subscription_success=true`,
       cancel_url: `${origin}/admin?subscription_cancelled=true`,
     });
+
 
     return new Response(JSON.stringify({ url: session.url }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
