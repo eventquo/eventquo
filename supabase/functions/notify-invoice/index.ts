@@ -29,6 +29,25 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
+    // Require an authenticated caller who is an admin/staff of the client's org
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const anonClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+      { global: { headers: { Authorization: authHeader } } },
+    );
+    const { data: { user: caller } } = await anonClient.auth.getUser();
+    if (!caller) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const { data: client, error: clientError } = await supabase
       .from("clients")
       .select("first_name, last_name, email, org_id")
@@ -39,6 +58,16 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "Client not found" }), {
         status: 404,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { data: callerRoles } = await supabase
+      .from("user_roles").select("org_id, role").eq("user_id", caller.id);
+    const allowed = (callerRoles || []).some((r: any) =>
+      r.role === "super_admin" || (r.org_id === client.org_id && ["admin", "staff"].includes(r.role)));
+    if (!allowed) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 

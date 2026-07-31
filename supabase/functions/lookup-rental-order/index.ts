@@ -34,6 +34,13 @@ Deno.serve(async (req) => {
         });
       }
 
+      // Require the caller to prove they hold the link's secret token
+      if (!token || link.token !== token) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       if (!link.agreement_template_id) {
         return new Response(JSON.stringify({ error: "No agreement on this link" }), {
           status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -94,6 +101,13 @@ Deno.serve(async (req) => {
         });
       }
 
+      // Require the caller to prove they hold the link's secret token
+      if (!token || link.token !== token) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       const order = link.order as any;
 
       // Update link
@@ -140,11 +154,19 @@ Deno.serve(async (req) => {
         .from("rental_booking_links")
         .select("*, order:rental_orders(id, total, order_number, org_id)")
         .eq("id", link_id)
+        .eq("status", "active")
         .single();
 
       if (!link) {
         return new Response(JSON.stringify({ error: "Link not found" }), {
           status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Require the caller to prove they hold the link's secret token
+      if (!token || link.token !== token) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 

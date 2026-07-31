@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+import { verifySignedState } from "../_shared/signed-state.ts";
 
 Deno.serve(async (req) => {
   try {
@@ -14,8 +15,22 @@ Deno.serve(async (req) => {
       });
     }
 
-    const state = JSON.parse(atob(stateParam));
+    let state: any;
+    try {
+      state = await verifySignedState(stateParam);
+    } catch (_e) {
+      return new Response("Invalid or expired authorization request.", {
+        status: 400,
+        headers: { "Content-Type": "text/html" },
+      });
+    }
     const { user_id, org_id, provider, return_url } = state;
+    if (!user_id || !org_id || !provider) {
+      return new Response("Invalid authorization state.", {
+        status: 400,
+        headers: { "Content-Type": "text/html" },
+      });
+    }
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,

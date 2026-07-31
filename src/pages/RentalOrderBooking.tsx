@@ -1,4 +1,5 @@
 import { useParams, useSearchParams } from "react-router-dom";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,7 @@ const RentalOrderBooking = () => {
       const { data: res, error } = await supabase.functions.invoke("lookup-rental-order", {
         body: {
           action: "sign_agreement",
+          token,
           link_id: data.link.id,
           signed_by_name: signedName,
           signature_data: signedName,
@@ -60,7 +62,7 @@ const RentalOrderBooking = () => {
       if (selectedPayment === "stripe") {
         // Create Stripe checkout session
         const { data: res, error } = await supabase.functions.invoke("lookup-rental-order", {
-          body: { action: "create_stripe_session", link_id: data.link.id },
+          body: { action: "create_stripe_session", token, link_id: data.link.id },
         });
         if (error) throw error;
         if (res?.error) throw new Error(res.error);
@@ -74,6 +76,7 @@ const RentalOrderBooking = () => {
       const { data: res, error } = await supabase.functions.invoke("lookup-rental-order", {
         body: {
           action: "complete",
+          token,
           link_id: data.link.id,
           payment_method: selectedPayment,
           etransfer_date: etransferDate || null,
@@ -237,7 +240,7 @@ const RentalOrderBooking = () => {
               <CardContent>
                 <div
                   className="prose prose-sm max-w-none text-sm"
-                  dangerouslySetInnerHTML={{ __html: agreementTemplate?.body || "" }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(agreementTemplate?.body || "") }}
                 />
               </CardContent>
             </Card>

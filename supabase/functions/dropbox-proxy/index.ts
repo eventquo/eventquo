@@ -85,6 +85,22 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
+    // Authorization: caller must belong to the requested org (or be super_admin)
+    if (!org_id) throw new Error("org_id is required");
+    const { data: callerRoles } = await supabase
+      .from("user_roles")
+      .select("org_id, role")
+      .eq("user_id", user.id);
+    const allowed = (callerRoles || []).some(
+      (r: any) => r.role === "super_admin" || (r.org_id === org_id && ["admin", "staff"].includes(r.role))
+    );
+    if (!allowed) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const { data: conn, error: connErr } = await supabase
       .from("dropbox_connections")
       .select("*")

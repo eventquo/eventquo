@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { supabase } from "@/integrations/supabase/client";
 import { useClientPortal } from "@/hooks/useClientPortal";
 import OrgSectionHeader from "@/components/client/OrgSectionHeader";
@@ -254,7 +255,7 @@ const ClientAgreements = () => {
               <div className="bg-muted/30 border border-border rounded-sm p-5 mb-6 max-h-[40vh] overflow-y-auto">
                 <div
                   className="prose prose-sm max-w-none font-sans text-foreground"
-                  dangerouslySetInnerHTML={{ __html: showSign.body }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeHtml(showSign.body) }}
                 />
               </div>
 

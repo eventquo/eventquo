@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+import { signState } from "../_shared/signed-state.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -37,13 +38,13 @@ Deno.serve(async (req) => {
     const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
     const redirectUri = `${Deno.env.get("SUPABASE_URL")}/functions/v1/calendar-oauth-callback`;
 
-    // Encode state with user info
-    const state = btoa(JSON.stringify({
+    // Encode state with user info — HMAC-signed so it cannot be forged
+    const state = await signState({
       user_id: user.id,
       org_id: role.org_id,
       provider,
       return_url: `${appUrl}/admin/settings?section=connections`,
-    }));
+    });
 
     let authUrl: string;
 

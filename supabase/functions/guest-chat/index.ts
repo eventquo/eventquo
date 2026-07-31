@@ -146,11 +146,18 @@ Deno.serve(async (req) => {
         console.log("[GUEST-CHAT] No org_id provided for start_session, client will have no org scope");
       }
 
-      const { data: existing } = await supabase
-        .from("clients")
-        .select("id, org_id")
-        .eq("email", email)
-        .maybeSingle();
+      // Only match existing clients within the requesting org — a cross-org match
+      // would hand out a session token for someone else's client record.
+      let existing: any = null;
+      if (resolvedOrgId) {
+        const { data: found } = await supabase
+          .from("clients")
+          .select("id, org_id")
+          .eq("email", email)
+          .eq("org_id", resolvedOrgId)
+          .maybeSingle();
+        existing = found;
+      }
 
       if (existing) {
         // Update org_id if it's null and we have one now
@@ -439,6 +446,22 @@ Deno.serve(async (req) => {
         .select("first_name, email, org_id")
         .eq("id", client_id)
         .maybeSingle();
+
+      // Caller must be an admin/staff of the client's org (or super_admin)
+      {
+        const { data: notifyRoles } = await supabase
+          .from("user_roles")
+          .select("org_id, role")
+          .eq("user_id", notifyUser.user.id);
+        const canNotify = (notifyRoles || []).some(
+          (r: any) => r.role === "super_admin" ||
+            (clientData?.org_id && r.org_id === clientData.org_id && ["admin", "staff"].includes(r.role))
+        );
+        if (!canNotify) {
+          return new Response(JSON.stringify({ error: "Forbidden" }),
+            { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+      }
 
       if (!clientData?.email) {
         return new Response(JSON.stringify({ success: true, skipped: "no_email" }),
