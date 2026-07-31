@@ -496,6 +496,16 @@ const AdminLayout = () => {
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent side={collapsed ? "right" : "top"} align={collapsed ? "end" : "start"} className="w-56">
+                {partnerMembership && (
+                  <div className="px-2 py-1.5">
+                    <span
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider text-white"
+                      style={{ backgroundColor: partnerMembership.badge_color }}
+                    >
+                      <BadgeCheck className="w-3 h-3" /> {partnerMembership.badge_label}
+                    </span>
+                  </div>
+                )}
                 {role === "super_admin" && (
                   <DropdownMenuItem asChild>
                     <Link to="/super-admin">
