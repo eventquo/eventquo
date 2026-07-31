@@ -62,6 +62,7 @@ const TIER_LEVEL: Record<string, number> = {
 
 const AdminLayout = () => {
   const { role, loading, signOut, user, subscription } = useAuth();
+  const { membership: partnerMembership } = usePartnerMembership();
   const location = useLocation();
   const navigate = useNavigate();
   const learn = useLearnProgress();
