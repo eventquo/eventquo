@@ -724,6 +724,7 @@ const AdminLayout = () => {
 
         {/* Main */}
         <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
+          <PendingCheckoutBanner />
           <TrialBanner />
           {/* Trial Expired Lockout */}
           {!subscription.loading && !subscription.subscribed && !subscription.onTrial && role === "admin" && !location.pathname.startsWith("/admin/billing") ? (
