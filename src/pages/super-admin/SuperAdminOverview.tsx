@@ -203,18 +203,16 @@ const SuperAdminOverview = () => {
   [orgs]);
 
   const trialSignups = orgs.filter((o) => o.plan === "trial").length;
-  // Primary cards are independent of the selected day-range: fixed 30-day window
-  const fixedStart = subDays(now, 30);
-  const fixedPrevStart = subDays(now, 60);
-  const newSubscribers = orgs.filter((o) => o.is_active && o.plan !== "trial" && new Date(o.created_at) >= fixedStart).length;
-  const newSubsPrev = orgs.filter((o) => { const d = new Date(o.created_at); return o.is_active && o.plan !== "trial" && d >= fixedPrevStart && d < fixedStart; }).length;
+  // Total count of paid orgs whose subscription is no longer active
+  const expiredSubscribers = orgs.filter((o) => !o.is_active && o.plan !== "trial").length;
 
   const stats = [
     { label: "Trial Signups", value: trialSignups, change: null, icon: Users, gradient: "from-blue-500 to-cyan-500" },
-    { label: "New Subscribers (30d)", value: newSubscribers, change: pct(newSubscribers, newSubsPrev), icon: UserPlus, gradient: "from-emerald-500 to-teal-500" },
+    { label: "Expired Subscribers", value: expiredSubscribers, change: null, icon: UserPlus, gradient: "from-rose-500 to-red-500" },
     { label: "Active Subscribers", value: activeOrgs, change: null, icon: CreditCard, gradient: "from-purple-500 to-indigo-500" },
     { label: "Est. MRR", value: `$${mrrEstimate.toFixed(0)}`, change: null, icon: DollarSign, gradient: "from-amber-500 to-orange-500" },
   ];
+
 
 
   const secondaryStats = [
