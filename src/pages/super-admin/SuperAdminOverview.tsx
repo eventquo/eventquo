@@ -203,8 +203,11 @@ const SuperAdminOverview = () => {
   [orgs]);
 
   const trialSignups = orgs.filter((o) => o.plan === "trial").length;
-  // Total count of paid orgs whose subscription is no longer active
-  const expiredSubscribers = orgs.filter((o) => !o.is_active && o.plan !== "trial").length;
+  // Anyone whose access has lapsed: deactivated orgs + trials past their end date
+  const expiredSubscribers = orgs.filter(
+    (o) => !o.is_active || (o.plan === "trial" && o.trial_ends_at && new Date(o.trial_ends_at) < now)
+  ).length;
+
 
   const stats = [
     { label: "Trial Signups", value: trialSignups, change: null, icon: Users, gradient: "from-blue-500 to-cyan-500" },
