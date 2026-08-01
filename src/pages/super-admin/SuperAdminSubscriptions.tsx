@@ -410,9 +410,9 @@ const SuperAdminSubscriptions = () => {
           })}
         </div>
 
-        <div className="hidden lg:block bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-x-auto">
+        <div className="hidden lg:block bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-hidden">
 
-          <table className="w-full text-sm min-w-[1050px]">
+          <table className="w-full text-sm table-fixed">
             <thead>
               <tr className="border-b border-[hsl(220,15%,20%)]">
                 <th className="w-10 px-3 py-3">
@@ -420,25 +420,25 @@ const SuperAdminSubscriptions = () => {
                     {selected.size === filtered.length && <Check className="w-3 h-3 text-white" />}
                   </button>
                 </th>
-                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:text-white" onClick={() => toggleSort("name")}>
+                <th className="text-left px-3 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:text-white" onClick={() => toggleSort("name")}>
                   Organization <SortIcon col="name" />
                 </th>
-                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:text-white" onClick={() => toggleSort("owner")}>
+                <th className="text-left px-3 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:text-white" onClick={() => toggleSort("owner")}>
                   Owner <SortIcon col="owner" />
                 </th>
-                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:text-white" onClick={() => toggleSort("plan")}>
+                <th className="text-left px-3 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:text-white" onClick={() => toggleSort("plan")}>
                   Plan <SortIcon col="plan" />
                 </th>
-                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Status</th>
-                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:text-white" onClick={() => toggleSort("created_at")}>
+                <th className="text-left px-3 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider w-[90px]">Status</th>
+                <th className="text-left px-3 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:text-white" onClick={() => toggleSort("created_at")} style={{ width: 110 }}>
                   Joined <SortIcon col="created_at" />
                 </th>
-                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Tags</th>
-                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">QuoMode</th>
-                <th className="text-left px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:text-white" onClick={() => toggleSort("last_login")}>
+                <th className="hidden 2xl:table-cell text-left px-3 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider">Tags</th>
+                <th className="hidden xl:table-cell text-left px-3 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider w-[110px]">QuoMode</th>
+                <th className="hidden xl:table-cell text-left px-3 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider cursor-pointer hover:text-white w-[150px]" onClick={() => toggleSort("last_login")}>
                   Last Login <SortIcon col="last_login" />
                 </th>
-                <th className="px-4 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider text-right">Actions</th>
+                <th className="px-3 py-3 text-[hsl(220,10%,50%)] font-semibold text-xs uppercase tracking-wider text-right w-[140px]">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -453,27 +453,27 @@ const SuperAdminSubscriptions = () => {
                         {isSelected && <Check className="w-3 h-3 text-white" />}
                       </button>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       {isEditing ? (
                         <input value={editName} onChange={(e) => setEditName(e.target.value)} className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded px-2 py-1 text-white text-sm w-full focus:outline-none focus:border-[hsl(210,100%,55%)]" />
                       ) : (
-                        <Link to={`/super-admin/subscriptions/${org.id}`} className="text-white font-medium hover:text-[hsl(210,100%,65%)] transition-colors">
+                        <Link to={`/super-admin/subscriptions/${org.id}`} className="text-white font-medium hover:text-[hsl(210,100%,65%)] transition-colors block truncate">
                           {org.name}
                         </Link>
                       )}
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="text-[hsl(220,10%,75%)] text-sm">{org.owner?.full_name || "—"}</div>
-                      <div className="text-[hsl(220,10%,45%)] text-xs">{org.owner?.email || ""}</div>
+                    <td className="px-3 py-3">
+                      <div className="text-[hsl(220,10%,75%)] text-sm truncate">{org.owner?.full_name || "—"}</div>
+                      <div className="text-[hsl(220,10%,45%)] text-xs truncate">{org.owner?.email || ""}</div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       {isEditing ? (
                         <select value={editPlan} onChange={(e) => setEditPlan(e.target.value)} className="bg-[hsl(220,15%,12%)] border border-[hsl(220,15%,25%)] rounded px-2 py-1 text-white text-xs focus:outline-none focus:border-[hsl(210,100%,55%)]">
                           {PLAN_OPTIONS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
                         </select>
                       ) : planBadge(org.plan, org.trial_ends_at)}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       {isEditing ? (
                         <button onClick={() => setEditActive(!editActive)} className={`text-[10px] px-2 py-0.5 rounded-full font-semibold cursor-pointer ${editActive ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
                           {editActive ? "Active" : "Inactive"}
@@ -484,23 +484,23 @@ const SuperAdminSubscriptions = () => {
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-[hsl(220,10%,55%)] text-xs">
+                    <td className="px-3 py-3 text-[hsl(220,10%,55%)] text-xs">
                       {format(new Date(org.created_at), "MMM d, yyyy")}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="hidden 2xl:table-cell px-3 py-3">
                       <SATagPicker entityType="planner" entityId={org.id} />
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="hidden xl:table-cell px-3 py-3">
                       {org.quoMode ? (
                         <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-[hsl(260,60%,50%,0.2)] text-[hsl(260,80%,70%)]">{org.quoMode}</span>
                       ) : (
                         <span className="text-[hsl(220,10%,35%)] text-xs">—</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-[hsl(220,10%,55%)] text-xs">
+                    <td className="hidden xl:table-cell px-3 py-3 text-[hsl(220,10%,55%)] text-xs">
                       {org.lastSignIn ? format(new Date(org.lastSignIn), "MMM d, yyyy h:mm a") : "—"}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <div className="flex items-center gap-1.5 justify-end">
                         {isEditing ? (
                           <>
