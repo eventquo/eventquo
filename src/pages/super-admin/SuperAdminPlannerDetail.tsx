@@ -336,9 +336,9 @@ const SuperAdminPlannerDetail = () => {
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
           Subscriptions
         </Link>
-        <div className="flex items-center justify-between">
-          <h1 className="text-xl font-semibold text-white truncate">{org.name}</h1>
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <h1 className="text-xl font-semibold text-white break-words">{org.name}</h1>
+          <div className="flex items-center gap-2 flex-wrap">
             <Button
               onClick={async () => {
                 // Find this subscriber as a contact in the super admin's own CRM
@@ -384,13 +384,13 @@ const SuperAdminPlannerDetail = () => {
         </div>
       </div>
 
-      <div className="flex gap-6 items-start">
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* Main Content */}
         <div className="flex-1 min-w-0 space-y-6">
 
           {/* Identity Card */}
-          <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-6 space-y-5">
-            <div className="flex items-start justify-between gap-4">
+          <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-4 sm:p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
               <div className="flex-1 space-y-3">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-xl bg-[hsl(210,100%,55%,0.15)] flex items-center justify-center">
@@ -415,7 +415,7 @@ const SuperAdminPlannerDetail = () => {
                   )}
                   {owner?.email && (
                     <span className="flex items-center gap-1.5">
-                      <Mail className="w-3.5 h-3.5" /> {owner.email}
+                      <Mail className="w-3.5 h-3.5 shrink-0" /> <span className="break-all">{owner.email}</span>
                     </span>
                   )}
                   {owner?.phone && (
@@ -499,7 +499,7 @@ const SuperAdminPlannerDetail = () => {
           </div>
 
           {/* Manage Subscription — front and center */}
-          <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-6 space-y-5">
+          <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-4 sm:p-6 space-y-5">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-lg bg-[hsl(210,100%,55%,0.15)] flex items-center justify-center">
                 <CreditCard className="w-4 h-4 text-[hsl(210,100%,55%)]" />
@@ -611,7 +611,7 @@ const SuperAdminPlannerDetail = () => {
 
 
 
-          <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-6 space-y-4">
+          <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-4 sm:p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-lg bg-blue-500/10 flex items-center justify-center">
@@ -648,9 +648,9 @@ const SuperAdminPlannerDetail = () => {
             {/* Add note form */}
             {showAddNote && (
               <div className="rounded-lg border border-[hsl(220,15%,22%)] p-4 space-y-3 bg-[hsl(220,15%,10%)]">
-                <div className="flex gap-3">
+                <div className="flex flex-col sm:flex-row gap-3">
                   <Select value={noteForm.comm_type} onValueChange={(v) => setNoteForm({ ...noteForm, comm_type: v })}>
-                    <SelectTrigger className="w-[140px] h-9 bg-[hsl(220,15%,12%)] border-[hsl(220,15%,22%)] text-white">
+                    <SelectTrigger className="w-full sm:w-[140px] h-9 bg-[hsl(220,15%,12%)] border-[hsl(220,15%,22%)] text-white">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
