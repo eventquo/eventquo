@@ -544,7 +544,7 @@ const SuperAdminSubscriptions = () => {
 
       {/* Bulk action bar */}
       {selected.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 bg-[hsl(220,15%,13%)] border border-[hsl(220,15%,22%)] rounded-xl px-5 py-3 shadow-2xl flex items-center gap-4">
+        <div className="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-30 bg-[hsl(220,15%,13%)] border border-[hsl(220,15%,22%)] rounded-xl px-5 py-3 shadow-2xl flex items-center gap-4">
           <span className="text-white text-sm font-medium">{selected.size} selected</span>
           <button
             onClick={() => {
