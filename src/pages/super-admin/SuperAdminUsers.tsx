@@ -329,7 +329,93 @@ const SuperAdminUsers = () => {
   }
 
   const renderActions = (u: typeof users[number]) => (
-                  {renderActions(u)}
+                  <div className="flex items-center justify-end gap-1">
+                    {!u.emailConfirmed && u.email && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => resendVerification(u.email!, u.id)}
+                        disabled={resending === u.id}
+                        className="text-[hsl(210,100%,55%)] hover:text-[hsl(210,100%,70%)] hover:bg-[hsl(210,100%,55%,0.1)] text-xs gap-1.5"
+                      >
+                        {resending === u.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Send className="w-3.5 h-3.5" />
+                        )}
+                        Resend
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => openEdit(u)}
+                      className="text-[hsl(220,10%,55%)] hover:text-white hover:bg-[hsl(220,15%,20%)] text-xs gap-1.5"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </Button>
+
+                    {/* Actions dropdown */}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={actionLoading === u.id}
+                          className="text-[hsl(220,10%,55%)] hover:text-white hover:bg-[hsl(220,15%,20%)] text-xs px-2"
+                        >
+                          {actionLoading === u.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <span className="text-lg leading-none">⋮</span>
+                          )}
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="bg-[hsl(220,15%,13%)] border-[hsl(220,15%,22%)] text-white min-w-[180px]">
+                        {u.status === "active" ? (
+                          <DropdownMenuItem
+                            onClick={() => handleSetStatus(u.id, "inactive", "Deactivate")}
+                            className="text-amber-400 hover:text-amber-300 focus:text-amber-300 focus:bg-amber-500/10 gap-2 cursor-pointer"
+                          >
+                            <Power className="w-3.5 h-3.5" />
+                            Deactivate
+                          </DropdownMenuItem>
+                        ) : (
+                          <DropdownMenuItem
+                            onClick={() => handleSetStatus(u.id, "active", "Reactivate")}
+                            className="text-emerald-400 hover:text-emerald-300 focus:text-emerald-300 focus:bg-emerald-500/10 gap-2 cursor-pointer"
+                          >
+                            <Power className="w-3.5 h-3.5" />
+                            Reactivate
+                          </DropdownMenuItem>
+                        )}
+                        {u.status !== "suspended" && (
+                          <DropdownMenuItem
+                            onClick={() => handleSetStatus(u.id, "suspended", "Suspend")}
+                            className="text-orange-400 hover:text-orange-300 focus:text-orange-300 focus:bg-orange-500/10 gap-2 cursor-pointer"
+                          >
+                            <Ban className="w-3.5 h-3.5" />
+                            Suspend
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem
+                          onClick={() => handleRevokeAccess(u.id)}
+                          className="text-red-400 hover:text-red-300 focus:text-red-300 focus:bg-red-500/10 gap-2 cursor-pointer"
+                        >
+                          <ShieldOff className="w-3.5 h-3.5" />
+                          Revoke All Access
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator className="bg-[hsl(220,15%,22%)]" />
+                        <DropdownMenuItem
+                          onClick={() => setDeleteUser(u)}
+                          className="text-red-500 hover:text-red-400 focus:text-red-400 focus:bg-red-500/10 gap-2 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Delete Permanently
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
   );
 
   return (
@@ -441,93 +527,7 @@ const SuperAdminUsers = () => {
                   {format(new Date(u.created_at), "MMM d, yyyy")}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    {!u.emailConfirmed && u.email && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => resendVerification(u.email!, u.id)}
-                        disabled={resending === u.id}
-                        className="text-[hsl(210,100%,55%)] hover:text-[hsl(210,100%,70%)] hover:bg-[hsl(210,100%,55%,0.1)] text-xs gap-1.5"
-                      >
-                        {resending === u.id ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Send className="w-3.5 h-3.5" />
-                        )}
-                        Resend
-                      </Button>
-                    )}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => openEdit(u)}
-                      className="text-[hsl(220,10%,55%)] hover:text-white hover:bg-[hsl(220,15%,20%)] text-xs gap-1.5"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </Button>
-
-                    {/* Actions dropdown */}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={actionLoading === u.id}
-                          className="text-[hsl(220,10%,55%)] hover:text-white hover:bg-[hsl(220,15%,20%)] text-xs px-2"
-                        >
-                          {actionLoading === u.id ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <span className="text-lg leading-none">⋮</span>
-                          )}
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="bg-[hsl(220,15%,13%)] border-[hsl(220,15%,22%)] text-white min-w-[180px]">
-                        {u.status === "active" ? (
-                          <DropdownMenuItem
-                            onClick={() => handleSetStatus(u.id, "inactive", "Deactivate")}
-                            className="text-amber-400 hover:text-amber-300 focus:text-amber-300 focus:bg-amber-500/10 gap-2 cursor-pointer"
-                          >
-                            <Power className="w-3.5 h-3.5" />
-                            Deactivate
-                          </DropdownMenuItem>
-                        ) : (
-                          <DropdownMenuItem
-                            onClick={() => handleSetStatus(u.id, "active", "Reactivate")}
-                            className="text-emerald-400 hover:text-emerald-300 focus:text-emerald-300 focus:bg-emerald-500/10 gap-2 cursor-pointer"
-                          >
-                            <Power className="w-3.5 h-3.5" />
-                            Reactivate
-                          </DropdownMenuItem>
-                        )}
-                        {u.status !== "suspended" && (
-                          <DropdownMenuItem
-                            onClick={() => handleSetStatus(u.id, "suspended", "Suspend")}
-                            className="text-orange-400 hover:text-orange-300 focus:text-orange-300 focus:bg-orange-500/10 gap-2 cursor-pointer"
-                          >
-                            <Ban className="w-3.5 h-3.5" />
-                            Suspend
-                          </DropdownMenuItem>
-                        )}
-                        <DropdownMenuItem
-                          onClick={() => handleRevokeAccess(u.id)}
-                          className="text-red-400 hover:text-red-300 focus:text-red-300 focus:bg-red-500/10 gap-2 cursor-pointer"
-                        >
-                          <ShieldOff className="w-3.5 h-3.5" />
-                          Revoke All Access
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator className="bg-[hsl(220,15%,22%)]" />
-                        <DropdownMenuItem
-                          onClick={() => setDeleteUser(u)}
-                          className="text-red-500 hover:text-red-400 focus:text-red-400 focus:bg-red-500/10 gap-2 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          Delete Permanently
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
+                  {renderActions(u)}
                 </td>
               </tr>
             ))}
