@@ -40,7 +40,7 @@ const Auth = () => {
   const [orgName, setOrgName] = useState("");
   const [selectedPackage, setSelectedPackage] = useState<"package_one" | "package_two" | "package_three">("package_two");
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
-  // phone removed from trial signup
+  const [phone, setPhone] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -123,6 +123,7 @@ const Auth = () => {
         emailRedirectTo: window.location.origin + "/signup-confirm?confirmed=true",
         data: {
           org_name: orgName.trim() || undefined,
+          phone: phone.trim() || undefined,
           selected_package: selectedPackage,
           selected_interval: billingInterval,
           selected_country: country,
@@ -132,9 +133,9 @@ const Auth = () => {
     setSubmitting(false);
     if (error) {
       setError(error.message);
-      logFormAttempt({ form_name: "Paid Signup", form_data: { email: email.trim(), org_name: orgName.trim(), package: selectedPackage, interval: billingInterval }, status: "error", error_message: error.message });
+      logFormAttempt({ form_name: "Paid Signup", form_data: { email: email.trim(), org_name: orgName.trim(), phone: phone.trim(), package: selectedPackage, interval: billingInterval }, status: "error", error_message: error.message });
     } else {
-      logFormAttempt({ form_name: "Paid Signup", form_data: { email: email.trim(), org_name: orgName.trim(), package: selectedPackage, interval: billingInterval }, status: "success" });
+      logFormAttempt({ form_name: "Paid Signup", form_data: { email: email.trim(), org_name: orgName.trim(), phone: phone.trim(), package: selectedPackage, interval: billingInterval }, status: "success" });
       navigate("/signup-confirm");
     }
   };
@@ -289,6 +290,18 @@ const Auth = () => {
                 <form onSubmit={mode === "login" ? handleLoginSubmit : handleSignup} className="space-y-4">
                   {mode === "signup" && (
                     <input type="text" value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder="Company / Organization name" required className={inputClass} />
+                  )}
+                  {mode === "signup" && (
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="Phone number"
+                      autoComplete="tel"
+                      maxLength={25}
+                      required
+                      className={inputClass}
+                    />
                   )}
                   <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your@email.com" required className={inputClass} />
 

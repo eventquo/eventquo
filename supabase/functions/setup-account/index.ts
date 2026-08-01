@@ -120,6 +120,7 @@ Deno.serve(async (req) => {
         slug: uniqueSlug,
         plan: orgPlan,
         trial_ends_at: trialEndsAt,
+        contact_phone: phone || null,
       })
       .select("id")
       .single();
