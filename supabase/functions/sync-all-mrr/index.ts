@@ -129,6 +129,7 @@ serve(async (req) => {
           customer: customerId,
           status: "active",
           limit: 1,
+          expand: ["data.discounts"],
         });
         const sub = subs.data[0];
 
@@ -145,8 +146,12 @@ serve(async (req) => {
           const unitAmount = priceItem.unit_amount || 0;
           const interval = priceItem.recurring?.interval;
           let discountMultiplier = 1;
-          if (sub.discount?.coupon) {
-            const coupon = sub.discount.coupon;
+          const coupon =
+            (sub as any).discount?.coupon ??
+            (Array.isArray((sub as any).discounts)
+              ? (sub as any).discounts.map((d: any) => (typeof d === "string" ? null : d?.coupon)).find(Boolean)
+              : null);
+          if (coupon) {
             if (coupon.percent_off) {
               discountMultiplier = 1 - coupon.percent_off / 100;
             } else if (coupon.amount_off) {
@@ -154,6 +159,7 @@ serve(async (req) => {
               discountMultiplier = unitAmount > 0 ? effective / unitAmount : 0;
             }
           }
+
           const actual = Math.round(unitAmount * discountMultiplier);
           mrrCents = interval === "year" ? Math.round(actual / 12) : actual;
         }
