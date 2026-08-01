@@ -538,7 +538,9 @@ const SuperAdminSubscriptions = () => {
             </tbody>
           </table>
         </div>
+        </>
       )}
+
 
       {/* Bulk action bar */}
       {selected.size > 0 && (
