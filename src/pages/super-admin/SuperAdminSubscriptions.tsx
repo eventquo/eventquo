@@ -259,47 +259,49 @@ const SuperAdminSubscriptions = () => {
       )}
 
       {/* Header */}
-      <div className="flex items-center justify-between mb-1">
-        <h1 className="text-2xl font-semibold text-white">Subscriptions</h1>
-        <span className="text-[hsl(220,10%,45%)] text-sm">{orgs.length} organizations</span>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-1">
+        <h1 className="text-xl sm:text-2xl font-semibold text-white">Subscriptions</h1>
+        <span className="text-[hsl(220,10%,45%)] text-xs sm:text-sm">{orgs.length} organizations</span>
       </div>
       <p className="text-[hsl(220,10%,50%)] text-sm mb-5">Manage planner organizations, plans, and billing</p>
 
       {/* Status tabs */}
-      <div className="flex gap-1 mb-4 bg-[hsl(220,15%,15%)] p-1 rounded-lg w-fit">
-        {STATUS_OPTIONS.map((tab) => (
-          <button
-            key={tab.value}
-            onClick={() => setStatusFilter(tab.value)}
-            className={`px-3 py-1.5 text-xs rounded font-medium transition-colors ${
-              statusFilter === tab.value
-                ? "bg-[hsl(210,100%,55%)] text-white"
-                : "text-[hsl(220,10%,55%)] hover:text-white"
-            }`}
-          >
-            {tab.label}
-            <span className="ml-1 text-[10px] opacity-70">
-              {counts[tab.value as keyof typeof counts] ?? ""}
-            </span>
-          </button>
-        ))}
+      <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto mb-4">
+        <div className="flex gap-1 bg-[hsl(220,15%,15%)] p-1 rounded-lg w-max min-w-full sm:w-fit sm:min-w-0">
+          {STATUS_OPTIONS.map((tab) => (
+            <button
+              key={tab.value}
+              onClick={() => setStatusFilter(tab.value)}
+              className={`whitespace-nowrap px-3 py-1.5 text-xs rounded font-medium transition-colors ${
+                statusFilter === tab.value
+                  ? "bg-[hsl(210,100%,55%)] text-white"
+                  : "text-[hsl(220,10%,55%)] hover:text-white"
+              }`}
+            >
+              {tab.label}
+              <span className="ml-1 text-[10px] opacity-70">
+                {counts[tab.value as keyof typeof counts] ?? ""}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Search + Filters */}
-      <div className="flex items-center gap-3 mb-4">
-        <div className="relative flex-1 max-w-md">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+        <div className="relative flex-1 sm:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[hsl(220,10%,40%)]" />
           <input
             type="text"
             placeholder="Search by org name, owner, or email…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
+            className="w-full pl-10 pr-4 py-2.5 bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg text-base sm:text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
           />
         </div>
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors border ${
+          className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors border ${
             showFilters || planFilter !== "all"
               ? "bg-[hsl(210,100%,55%,0.15)] border-[hsl(210,100%,55%,0.3)] text-[hsl(210,100%,65%)]"
               : "bg-[hsl(220,15%,15%)] border-[hsl(220,15%,20%)] text-[hsl(220,10%,55%)] hover:text-white"
@@ -315,7 +317,8 @@ const SuperAdminSubscriptions = () => {
 
       {/* Filter panel */}
       {showFilters && (
-        <div className="bg-[hsl(220,15%,13%)] border border-[hsl(220,15%,20%)] rounded-xl p-4 mb-4 flex items-center gap-4">
+        <div className="bg-[hsl(220,15%,13%)] border border-[hsl(220,15%,20%)] rounded-xl p-4 mb-4 flex flex-wrap items-center gap-4">
+
           <div>
             <label className="text-[hsl(220,10%,50%)] text-[10px] uppercase tracking-wider font-semibold mb-1 block">Plan</label>
             <select
@@ -341,7 +344,74 @@ const SuperAdminSubscriptions = () => {
           <p className="text-[hsl(220,10%,50%)]">No subscriptions found.</p>
         </div>
       ) : (
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-x-auto">
+        <>
+        {/* Mobile card list */}
+        <div className="lg:hidden space-y-2">
+          {filtered.map((org) => {
+            const isSelected = selected.has(org.id);
+            return (
+              <div
+                key={org.id}
+                className={`bg-[hsl(220,15%,15%)] border rounded-xl p-3 ${isSelected ? "border-[hsl(210,100%,55%,0.5)]" : "border-[hsl(220,15%,20%)]"}`}
+              >
+                <div className="flex items-start gap-3">
+                  <button
+                    onClick={() => toggleSelect(org.id)}
+                    className={`mt-1 w-4 h-4 shrink-0 rounded border flex items-center justify-center ${isSelected ? "bg-[hsl(210,100%,55%)] border-[hsl(210,100%,55%)]" : "border-[hsl(220,15%,30%)]"}`}
+                  >
+                    {isSelected && <Check className="w-3 h-3 text-white" />}
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <Link to={`/super-admin/subscriptions/${org.id}`} className="text-white font-medium text-sm break-words hover:text-[hsl(210,100%,65%)]">
+                      {org.name}
+                    </Link>
+                    <div className="text-[hsl(220,10%,60%)] text-xs mt-0.5 break-words">
+                      {org.owner?.full_name || "—"}
+                    </div>
+                    <div className="text-[hsl(220,10%,45%)] text-xs break-all">{org.owner?.email || ""}</div>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                      {planBadge(org.plan, org.trial_ends_at)}
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${org.is_active ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
+                        {org.is_active ? "Active" : "Inactive"}
+                      </span>
+                      {org.quoMode && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-[hsl(260,60%,50%,0.2)] text-[hsl(260,80%,70%)]">{org.quoMode}</span>
+                      )}
+                    </div>
+                    <div className="mt-2 text-[11px] text-[hsl(220,10%,45%)] space-y-0.5">
+                      <div>Joined {format(new Date(org.created_at), "MMM d, yyyy")}</div>
+                      <div>Last login {org.lastSignIn ? format(new Date(org.lastSignIn), "MMM d, yyyy h:mm a") : "—"}</div>
+                    </div>
+                    <div className="mt-2">
+                      <SATagPicker entityType="planner" entityId={org.id} />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-end gap-1 mt-2 pt-2 border-t border-[hsl(220,15%,20%)]">
+                  <Link to={`/super-admin/subscriptions/${org.id}`} className="p-2 text-[hsl(220,10%,55%)] hover:text-[hsl(210,100%,55%)]" title="View details">
+                    <ExternalLink className="w-4 h-4" />
+                  </Link>
+                  {org.owner?.email && (
+                    <a href={`mailto:${org.owner.email}`} className="p-2 text-[hsl(220,10%,55%)] hover:text-[hsl(210,100%,55%)]" title="Email owner">
+                      <Mail className="w-4 h-4" />
+                    </a>
+                  )}
+                  {(org.owner?.phone || org.contact_phone) && (
+                    <a href={`tel:${org.owner?.phone || org.contact_phone}`} className="p-2 text-[hsl(220,10%,55%)] hover:text-[hsl(210,100%,55%)]" title="Call">
+                      <Phone className="w-4 h-4" />
+                    </a>
+                  )}
+                  <button onClick={() => setDeletingId(org.id)} className="p-2 text-[hsl(220,10%,55%)] hover:text-red-400" title="Delete">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden lg:block bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-x-auto">
+
           <table className="w-full text-sm min-w-[1050px]">
             <thead>
               <tr className="border-b border-[hsl(220,15%,20%)]">
@@ -468,11 +538,13 @@ const SuperAdminSubscriptions = () => {
             </tbody>
           </table>
         </div>
+        </>
       )}
+
 
       {/* Bulk action bar */}
       {selected.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 bg-[hsl(220,15%,13%)] border border-[hsl(220,15%,22%)] rounded-xl px-5 py-3 shadow-2xl flex items-center gap-4">
+        <div className="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-30 bg-[hsl(220,15%,13%)] border border-[hsl(220,15%,22%)] rounded-xl px-5 py-3 shadow-2xl flex items-center gap-4">
           <span className="text-white text-sm font-medium">{selected.size} selected</span>
           <button
             onClick={() => {

@@ -359,7 +359,7 @@ const SuperAdminOverview = () => {
       </div>
 
       {/* Secondary stats */}
-      <div className="grid grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {secondaryStats.map((s) => (
           <GlassCard key={s.label} className="text-center !p-4">
             <s.icon className="w-4 h-4 mx-auto mb-2 text-white/40" />

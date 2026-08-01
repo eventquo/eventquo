@@ -141,7 +141,7 @@ function SlaTab() {
   return (
     <div className="border border-white/10 rounded-md divide-y divide-white/10">
       {policies.map((p) => (
-        <div key={p.id} className="p-3 grid grid-cols-4 gap-3 items-center">
+        <div key={p.id} className="p-3 grid grid-cols-1 sm:grid-cols-4 gap-3 sm:items-center">
           <div className="text-sm text-white">{p.name}</div>
           <div><Label className="text-xs text-white/50">First response (min)</Label>
             <Input type="number" value={p.first_response_minutes} onChange={(e) => update(p.id, "first_response_minutes", parseInt(e.target.value) || 0)} className="bg-white/[0.04] border-white/10 text-white" />

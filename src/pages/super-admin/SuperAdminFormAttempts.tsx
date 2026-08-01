@@ -44,7 +44,7 @@ const SuperAdminFormAttempts = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-white flex items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-semibold text-white flex items-center gap-2">
             <FileText className="w-6 h-6 text-[hsl(210,100%,55%)]" />
             Form Attempts
           </h1>
@@ -52,7 +52,7 @@ const SuperAdminFormAttempts = () => {
             Monitor public form submissions across your site
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
           {(["all", "error", "success"] as const).map((f) => (
             <Button
               key={f}
@@ -70,8 +70,8 @@ const SuperAdminFormAttempts = () => {
         </div>
       </div>
 
-      <div className="rounded-lg border border-[hsl(220,15%,20%)] overflow-hidden">
-        <Table>
+      <div className="rounded-lg border border-[hsl(220,15%,20%)] overflow-x-auto">
+        <Table className="min-w-[800px]">
           <TableHeader>
             <TableRow className="border-[hsl(220,15%,20%)] hover:bg-transparent">
               <TableHead className="text-[hsl(220,10%,55%)]">Status</TableHead>
