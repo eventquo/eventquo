@@ -72,12 +72,66 @@ serve(async (req) => {
 
     for (const org of orgs || []) {
       try {
+        let customerId = org.stripe_customer_id as string | null;
+
+        // Backfill missing Stripe customer by matching owner / admin emails
+        if (!customerId) {
+          const emails = new Set<string>();
+          if (org.owner_id) {
+            const { data: ownerProfile } = await supabaseAdmin
+              .from("profiles")
+              .select("email")
+              .eq("id", org.owner_id)
+              .maybeSingle();
+            if (ownerProfile?.email) emails.add(ownerProfile.email.toLowerCase());
+          }
+          const { data: adminRoles } = await supabaseAdmin
+            .from("user_roles")
+            .select("user_id")
+            .eq("org_id", org.id)
+            .eq("role", "admin");
+          const adminIds = (adminRoles || []).map((r: any) => r.user_id);
+          if (adminIds.length) {
+            const { data: adminProfiles } = await supabaseAdmin
+              .from("profiles")
+              .select("email")
+              .in("id", adminIds);
+            for (const p of adminProfiles || []) {
+              if (p.email) emails.add(p.email.toLowerCase());
+            }
+          }
+
+          for (const email of emails) {
+            const customers = await stripe.customers.list({ email, limit: 10 });
+            for (const c of customers.data) {
+              const cSubs = await stripe.subscriptions.list({ customer: c.id, status: "active", limit: 1 });
+              if (cSubs.data.length) {
+                customerId = c.id;
+                break;
+              }
+              if (!customerId) customerId = c.id;
+            }
+            if (customerId) break;
+          }
+
+          if (customerId) {
+            await supabaseAdmin
+              .from("organizations")
+              .update({ stripe_customer_id: customerId })
+              .eq("id", org.id);
+            log("Backfilled stripe_customer_id", { id: org.id, customerId });
+          }
+        }
+
+        if (!customerId) continue;
+
         const subs = await stripe.subscriptions.list({
-          customer: org.stripe_customer_id!,
+          customer: customerId,
           status: "active",
           limit: 1,
         });
         const sub = subs.data[0];
+
         if (!sub) {
           // No active sub — zero out MRR
           await supabaseAdmin.from("organizations").update({ mrr_cents: 0 }).eq("id", org.id);
