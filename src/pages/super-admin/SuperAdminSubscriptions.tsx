@@ -265,43 +265,42 @@ const SuperAdminSubscriptions = () => {
       </div>
       <p className="text-[hsl(220,10%,50%)] text-sm mb-5">Manage planner organizations, plans, and billing</p>
 
-      {/* Status tabs */}
-      <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto mb-4">
-        <div className="flex gap-1 bg-[hsl(220,15%,15%)] p-1 rounded-lg w-max min-w-full sm:w-fit sm:min-w-0">
-          {STATUS_OPTIONS.map((tab) => (
-            <button
-              key={tab.value}
-              onClick={() => setStatusFilter(tab.value)}
-              className={`whitespace-nowrap px-3 py-1.5 text-xs rounded font-medium transition-colors ${
-                statusFilter === tab.value
-                  ? "bg-[hsl(210,100%,55%)] text-white"
-                  : "text-[hsl(220,10%,55%)] hover:text-white"
-              }`}
-            >
-              {tab.label}
-              <span className="ml-1 text-[10px] opacity-70">
-                {counts[tab.value as keyof typeof counts] ?? ""}
-              </span>
-            </button>
-          ))}
+      {/* Tabs + Search + Filters */}
+      <div className="flex flex-col lg:flex-row lg:items-center gap-3 mb-4">
+        <div className="-mx-4 px-4 sm:mx-0 sm:px-0 overflow-x-auto">
+          <div className="flex gap-1 bg-[hsl(220,15%,15%)] p-1 rounded-lg w-max min-w-full sm:w-fit sm:min-w-0">
+            {STATUS_OPTIONS.map((tab) => (
+              <button
+                key={tab.value}
+                onClick={() => setStatusFilter(tab.value)}
+                className={`whitespace-nowrap px-3 py-1.5 text-xs rounded font-medium transition-colors ${
+                  statusFilter === tab.value
+                    ? "bg-[hsl(210,100%,55%)] text-white"
+                    : "text-[hsl(220,10%,55%)] hover:text-white"
+                }`}
+              >
+                {tab.label}
+                <span className="ml-1 text-[10px] opacity-70">
+                  {counts[tab.value as keyof typeof counts] ?? ""}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      {/* Search + Filters */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
-        <div className="relative flex-1 sm:max-w-md">
+        <div className="relative flex-1 lg:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[hsl(220,10%,40%)]" />
           <input
             type="text"
             placeholder="Search by org name, owner, or email…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg text-base sm:text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
+            className="w-full pl-10 pr-4 py-2 bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg text-base sm:text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
           />
         </div>
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors border ${
+          className={`shrink-0 flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors border ${
             showFilters || planFilter !== "all"
               ? "bg-[hsl(210,100%,55%,0.15)] border-[hsl(210,100%,55%,0.3)] text-[hsl(210,100%,65%)]"
               : "bg-[hsl(220,15%,15%)] border-[hsl(220,15%,20%)] text-[hsl(220,10%,55%)] hover:text-white"
@@ -314,6 +313,7 @@ const SuperAdminSubscriptions = () => {
           )}
         </button>
       </div>
+
 
       {/* Filter panel */}
       {showFilters && (
