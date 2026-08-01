@@ -390,7 +390,7 @@ const SuperAdminPlannerDetail = () => {
 
           {/* Identity Card */}
           <div className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-4 sm:p-6 space-y-5">
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
               <div className="flex-1 space-y-3">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-xl bg-[hsl(210,100%,55%,0.15)] flex items-center justify-center">
