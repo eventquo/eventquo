@@ -168,19 +168,19 @@ const SuperAdminPlanners = () => {
 
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-semibold text-white">Planners</h1>
+          <h1 className="text-xl sm:text-2xl font-semibold text-white">Planners</h1>
           <p className="text-[hsl(220,10%,50%)] text-sm">Manage registered event planners</p>
         </div>
       </div>
 
-      <div className="relative mb-4 max-w-md">
+      <div className="relative mb-4 sm:max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[hsl(220,10%,40%)]" />
         <input
           type="text"
           placeholder="Search planners…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
+          className="w-full pl-10 pr-4 py-2.5 bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg text-base sm:text-sm text-white placeholder:text-[hsl(220,10%,40%)] focus:outline-none focus:border-[hsl(210,100%,55%)]"
         />
       </div>
 
@@ -191,7 +191,42 @@ const SuperAdminPlanners = () => {
           <p className="text-[hsl(220,10%,50%)]">No planners found.</p>
         </div>
       ) : (
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-x-auto">
+        <>
+        {/* Mobile card list */}
+        <div className="lg:hidden space-y-2">
+          {filtered.map((org) => (
+            <div key={org.id} className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-xl p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-white font-medium text-sm break-words">{org.name}</div>
+                  <div className="text-[hsl(220,10%,60%)] text-xs mt-0.5 break-words">{org.owner?.full_name || "—"}</div>
+                  <div className="text-[hsl(220,10%,45%)] text-xs break-all">{org.owner?.email || ""}</div>
+                </div>
+                <Link to={`/super-admin/planners/${org.id}`} className="p-2 -m-1 text-[hsl(210,100%,55%)]" title="View details">
+                  <ExternalLink className="w-4 h-4" />
+                </Link>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                {planBadge(org.plan, org.trial_ends_at)}
+                <span className={`text-xs px-2 py-0.5 rounded font-semibold ${org.is_active ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
+                  {org.is_active ? "Active" : "Inactive"}
+                </span>
+                <span className="text-[11px] text-[hsl(220,10%,45%)]">Joined {format(new Date(org.created_at), "MMM d, yyyy")}</span>
+              </div>
+              <div className="mt-2"><SATagPicker entityType="planner" entityId={org.id} /></div>
+              <div className="flex items-center justify-end gap-1 mt-2 pt-2 border-t border-[hsl(220,15%,20%)]">
+                <button onClick={() => startEdit(org)} className="p-2 text-[hsl(220,10%,55%)] hover:text-[hsl(210,100%,55%)]" title="Edit">
+                  <Pencil className="w-4 h-4" />
+                </button>
+                <button onClick={() => setDeletingId(org.id)} className="p-2 text-[hsl(220,10%,55%)] hover:text-red-400" title="Delete">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="hidden lg:block bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-x-auto">
            <table className="w-full text-sm min-w-[800px]">
             <thead>
               <tr className="border-b border-[hsl(220,15%,20%)]">
@@ -303,6 +338,7 @@ const SuperAdminPlanners = () => {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );
