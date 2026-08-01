@@ -344,7 +344,74 @@ const SuperAdminSubscriptions = () => {
           <p className="text-[hsl(220,10%,50%)]">No subscriptions found.</p>
         </div>
       ) : (
-        <div className="bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-x-auto">
+        <>
+        {/* Mobile card list */}
+        <div className="lg:hidden space-y-2">
+          {filtered.map((org) => {
+            const isSelected = selected.has(org.id);
+            return (
+              <div
+                key={org.id}
+                className={`bg-[hsl(220,15%,15%)] border rounded-xl p-3 ${isSelected ? "border-[hsl(210,100%,55%,0.5)]" : "border-[hsl(220,15%,20%)]"}`}
+              >
+                <div className="flex items-start gap-3">
+                  <button
+                    onClick={() => toggleSelect(org.id)}
+                    className={`mt-1 w-4 h-4 shrink-0 rounded border flex items-center justify-center ${isSelected ? "bg-[hsl(210,100%,55%)] border-[hsl(210,100%,55%)]" : "border-[hsl(220,15%,30%)]"}`}
+                  >
+                    {isSelected && <Check className="w-3 h-3 text-white" />}
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <Link to={`/super-admin/subscriptions/${org.id}`} className="text-white font-medium text-sm break-words hover:text-[hsl(210,100%,65%)]">
+                      {org.name}
+                    </Link>
+                    <div className="text-[hsl(220,10%,60%)] text-xs mt-0.5 break-words">
+                      {org.owner?.full_name || "—"}
+                    </div>
+                    <div className="text-[hsl(220,10%,45%)] text-xs break-all">{org.owner?.email || ""}</div>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                      {planBadge(org.plan, org.trial_ends_at)}
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${org.is_active ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
+                        {org.is_active ? "Active" : "Inactive"}
+                      </span>
+                      {org.quoMode && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-[hsl(260,60%,50%,0.2)] text-[hsl(260,80%,70%)]">{org.quoMode}</span>
+                      )}
+                    </div>
+                    <div className="mt-2 text-[11px] text-[hsl(220,10%,45%)] space-y-0.5">
+                      <div>Joined {format(new Date(org.created_at), "MMM d, yyyy")}</div>
+                      <div>Last login {org.lastSignIn ? format(new Date(org.lastSignIn), "MMM d, yyyy h:mm a") : "—"}</div>
+                    </div>
+                    <div className="mt-2">
+                      <SATagPicker entityType="planner" entityId={org.id} />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-end gap-1 mt-2 pt-2 border-t border-[hsl(220,15%,20%)]">
+                  <Link to={`/super-admin/subscriptions/${org.id}`} className="p-2 text-[hsl(220,10%,55%)] hover:text-[hsl(210,100%,55%)]" title="View details">
+                    <ExternalLink className="w-4 h-4" />
+                  </Link>
+                  {org.owner?.email && (
+                    <a href={`mailto:${org.owner.email}`} className="p-2 text-[hsl(220,10%,55%)] hover:text-[hsl(210,100%,55%)]" title="Email owner">
+                      <Mail className="w-4 h-4" />
+                    </a>
+                  )}
+                  {(org.owner?.phone || org.contact_phone) && (
+                    <a href={`tel:${org.owner?.phone || org.contact_phone}`} className="p-2 text-[hsl(220,10%,55%)] hover:text-[hsl(210,100%,55%)]" title="Call">
+                      <Phone className="w-4 h-4" />
+                    </a>
+                  )}
+                  <button onClick={() => setDeletingId(org.id)} className="p-2 text-[hsl(220,10%,55%)] hover:text-red-400" title="Delete">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden lg:block bg-[hsl(220,15%,15%)] border border-[hsl(220,15%,20%)] rounded-lg overflow-x-auto">
+
           <table className="w-full text-sm min-w-[1050px]">
             <thead>
               <tr className="border-b border-[hsl(220,15%,20%)]">
