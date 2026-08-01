@@ -48,11 +48,11 @@ serve(async (req) => {
     // Get all orgs with a stripe_customer_id
     const { data: orgs, error: orgsErr } = await supabaseAdmin
       .from("organizations")
-      .select("id, stripe_customer_id, plan")
-      .not("stripe_customer_id", "is", null);
+      .select("id, stripe_customer_id, plan, owner_id");
 
     if (orgsErr) throw orgsErr;
-    log("Orgs with Stripe customer", { count: orgs?.length });
+    log("Orgs fetched", { count: orgs?.length });
+
 
     let updated = 0;
     const productToPlan: Record<string, string> = {
