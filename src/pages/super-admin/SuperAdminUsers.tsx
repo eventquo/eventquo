@@ -422,26 +422,26 @@ const SuperAdminUsers = () => {
     <div>
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-semibold text-white">Registered Users</h1>
+          <h1 className="text-xl sm:text-2xl font-semibold text-white">Registered Users</h1>
           <p className="text-sm text-[hsl(220,10%,55%)] mt-1">
             {users.length} total · {users.filter((u) => u.roles.length === 0).length} without roles · {users.filter((u) => u.status !== "active").length} inactive
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="relative">
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="relative w-full sm:w-auto">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[hsl(220,10%,45%)]" />
             <Input
               placeholder="Search users..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 w-64 bg-[hsl(220,15%,15%)] border-[hsl(220,15%,22%)] text-white placeholder:text-[hsl(220,10%,40%)]"
+              className="pl-9 w-full sm:w-64 text-base sm:text-sm bg-[hsl(220,15%,15%)] border-[hsl(220,15%,22%)] text-white placeholder:text-[hsl(220,10%,40%)]"
             />
           </div>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="flex gap-2 mb-4">
+      <div className="flex gap-2 mb-4 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
         {(["all", "no_role", "unverified", "inactive"] as const).map((f) => (
           <button
             key={f}
@@ -450,15 +450,56 @@ const SuperAdminUsers = () => {
               filter === f
                 ? "bg-[hsl(210,100%,55%,0.2)] text-[hsl(210,100%,65%)]"
                 : "bg-[hsl(220,15%,15%)] text-[hsl(220,10%,55%)] hover:bg-[hsl(220,15%,20%)]"
-            }`}
+            } whitespace-nowrap`}
           >
             {f === "all" ? "All Users" : f === "no_role" ? "No Role" : f === "unverified" ? "Unverified" : "Inactive / Suspended"}
           </button>
         ))}
       </div>
 
+      {/* Mobile card list */}
+      <div className="lg:hidden space-y-2">
+        {filtered.length === 0 && (
+          <div className="text-center py-12 text-[hsl(220,10%,40%)] bg-[hsl(220,15%,13%)] rounded-xl border border-[hsl(220,15%,20%)]">No users found</div>
+        )}
+        {filtered.map((u) => (
+          <div key={u.id} className={`rounded-xl border border-[hsl(220,15%,20%)] p-3 ${u.status !== "active" ? "bg-[hsl(220,15%,9%)]" : "bg-[hsl(220,15%,13%)]"}`}>
+            <div className="min-w-0">
+              <p className="text-white font-medium text-sm break-words">{u.full_name || "—"}</p>
+              <p className="text-[hsl(220,10%,50%)] text-xs break-all">{u.email}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5 mt-2">
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${statusBadge(u.status)}`}>
+                {u.status === "active" ? <CheckCircle className="w-3 h-3" /> : u.status === "suspended" ? <Ban className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                {u.status}
+              </span>
+              {u.roles.map((r, i) => (
+                <span key={i} className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${roleBadge(r.role)}`}>
+                  {r.role.replace("_", " ")}
+                </span>
+              ))}
+              {u.roles.length === 0 && <span className="text-[hsl(220,10%,40%)] text-xs italic">No role</span>}
+              {u.emailConfirmed ? (
+                <span className="text-emerald-400 text-[10px]">Email verified</span>
+              ) : (
+                <span className="text-amber-400 text-[10px]">Unverified</span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[11px] text-[hsl(220,10%,50%)]">
+              {u.orgName && (
+                <span className="inline-flex items-center gap-1"><Building2 className="w-3 h-3" />{u.orgName}</span>
+              )}
+              <span>Registered {format(new Date(u.created_at), "MMM d, yyyy")}</span>
+            </div>
+            <div className="mt-2 pt-2 border-t border-[hsl(220,15%,20%)]">
+              {renderActions(u)}
+            </div>
+          </div>
+        ))}
+      </div>
+
       {/* Table */}
-      <div className="rounded-lg border border-[hsl(220,15%,20%)] overflow-hidden">
+      <div className="hidden lg:block rounded-lg border border-[hsl(220,15%,20%)] overflow-hidden">
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-[hsl(220,15%,13%)] text-[hsl(220,10%,50%)] text-xs uppercase tracking-wider">
