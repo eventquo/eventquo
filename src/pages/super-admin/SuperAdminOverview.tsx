@@ -203,15 +203,19 @@ const SuperAdminOverview = () => {
   [orgs]);
 
   const trialSignups = orgs.filter((o) => o.plan === "trial").length;
-  const newSubscribers = orgs.filter((o) => o.is_active && o.plan !== "trial" && new Date(o.created_at) >= rangeStart).length;
-  const newSubsPrev = orgs.filter((o) => { const d = new Date(o.created_at); return o.is_active && o.plan !== "trial" && d >= prevStart && d < rangeStart; }).length;
+  // Primary cards are independent of the selected day-range: fixed 30-day window
+  const fixedStart = subDays(now, 30);
+  const fixedPrevStart = subDays(now, 60);
+  const newSubscribers = orgs.filter((o) => o.is_active && o.plan !== "trial" && new Date(o.created_at) >= fixedStart).length;
+  const newSubsPrev = orgs.filter((o) => { const d = new Date(o.created_at); return o.is_active && o.plan !== "trial" && d >= fixedPrevStart && d < fixedStart; }).length;
 
   const stats = [
     { label: "Trial Signups", value: trialSignups, change: null, icon: Users, gradient: "from-blue-500 to-cyan-500" },
-    { label: "New Subscribers", value: newSubscribers, change: pct(newSubscribers, newSubsPrev), icon: UserPlus, gradient: "from-emerald-500 to-teal-500" },
+    { label: "New Subscribers (30d)", value: newSubscribers, change: pct(newSubscribers, newSubsPrev), icon: UserPlus, gradient: "from-emerald-500 to-teal-500" },
     { label: "Active Subscribers", value: activeOrgs, change: null, icon: CreditCard, gradient: "from-purple-500 to-indigo-500" },
     { label: "Est. MRR", value: `$${mrrEstimate.toFixed(0)}`, change: null, icon: DollarSign, gradient: "from-amber-500 to-orange-500" },
   ];
+
 
   const secondaryStats = [
     { label: "Organizations", value: totalOrgs, icon: Building2 },
@@ -269,50 +273,59 @@ const SuperAdminOverview = () => {
           {myIp && excludedIps.includes(myIp) && (
             <span className="text-[10px] text-white/30">IP excluded ✓</span>
           )}
-          <div className="flex gap-1 p-1 rounded-xl" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
-            {([7, 14, 30] as const).map((r) => (
-              <button
-                key={r}
-                onClick={() => setRange(r)}
-                className={`px-3.5 py-1.5 text-xs rounded-lg font-semibold transition-all ${
-                  range === r
-                    ? "bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-lg shadow-blue-500/25"
-                    : "text-white/40 hover:text-white/70"
-                }`}
-              >
-                {r}d
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
-      {/* Primary stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {stats.map((s) => (
-          <GlassCard key={s.label} className="relative overflow-hidden">
-            <div className={`absolute -top-8 -right-8 w-24 h-24 rounded-full bg-gradient-to-br ${s.gradient} opacity-[0.08] blur-2xl`} />
-            <div className="flex items-center justify-between mb-3">
-              <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${s.gradient} flex items-center justify-center shadow-lg`}>
-                <s.icon className="w-4 h-4 text-white" />
-              </div>
-              {s.change !== null && (
-                <div className={`flex items-center gap-0.5 px-2 py-1 rounded-lg text-[11px] font-semibold ${
-                  s.change >= 0 ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"
-                }`}>
-                  {s.change >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-                  {Math.abs(s.change)}%
+      {/* Primary stat cards — always all-time / fixed, not affected by range */}
+      <div className="rounded-2xl p-4 sm:p-5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <p className="text-[11px] uppercase tracking-wider text-white/40 font-semibold mb-3">Platform Totals</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {stats.map((s) => (
+            <GlassCard key={s.label} className="relative overflow-hidden">
+              <div className={`absolute -top-8 -right-8 w-24 h-24 rounded-full bg-gradient-to-br ${s.gradient} opacity-[0.08] blur-2xl`} />
+              <div className="flex items-center justify-between mb-3">
+                <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${s.gradient} flex items-center justify-center shadow-lg`}>
+                  <s.icon className="w-4 h-4 text-white" />
                 </div>
-              )}
-            </div>
-            <p className="text-2xl sm:text-3xl font-bold text-white">{s.value}</p>
-            <p className="text-[11px] text-white/40 font-medium mt-1 uppercase tracking-wider">{s.label}</p>
-          </GlassCard>
-        ))}
+                {s.change !== null && (
+                  <div className={`flex items-center gap-0.5 px-2 py-1 rounded-lg text-[11px] font-semibold ${
+                    s.change >= 0 ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"
+                  }`}>
+                    {s.change >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                    {Math.abs(s.change)}%
+                  </div>
+                )}
+              </div>
+              <p className="text-2xl sm:text-3xl font-bold text-white">{s.value}</p>
+              <p className="text-[11px] text-white/40 font-medium mt-1 uppercase tracking-wider">{s.label}</p>
+            </GlassCard>
+          ))}
+        </div>
+      </div>
+
+      {/* Range selector — controls everything below */}
+      <div className="flex items-center justify-between gap-3 flex-wrap pt-2">
+        <p className="text-sm font-semibold text-white/70">Activity — last {range} days</p>
+        <div className="flex gap-1 p-1 rounded-xl" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
+          {([7, 14, 30] as const).map((r) => (
+            <button
+              key={r}
+              onClick={() => setRange(r)}
+              className={`px-3.5 py-1.5 text-xs rounded-lg font-semibold transition-all ${
+                range === r
+                  ? "bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-lg shadow-blue-500/25"
+                  : "text-white/40 hover:text-white/70"
+              }`}
+            >
+              {r}d
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Charts */}
       <div className="grid lg:grid-cols-2 gap-4">
+
         <GlassCard>
           <div className="flex items-center gap-2 mb-4">
             <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center">
