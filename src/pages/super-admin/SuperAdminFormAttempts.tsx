@@ -70,8 +70,50 @@ const SuperAdminFormAttempts = () => {
         </div>
       </div>
 
-      <div className="rounded-lg border border-[hsl(220,15%,20%)] overflow-x-auto">
+      {/* Mobile cards */}
+      <div className="lg:hidden space-y-2">
+        {loading ? (
+          <div className="text-center text-[hsl(220,10%,50%)] py-12">Loading…</div>
+        ) : attempts.length === 0 ? (
+          <div className="text-center text-[hsl(220,10%,50%)] py-12 rounded-lg border border-[hsl(220,15%,20%)]">No form attempts yet</div>
+        ) : (
+          attempts.map((a) => (
+            <div key={a.id} className="rounded-xl border border-[hsl(220,15%,20%)] bg-[hsl(220,15%,13%)] p-3 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-white font-medium text-sm break-words min-w-0">{a.form_name}</p>
+                {a.status === "success" ? (
+                  <Badge variant="outline" className="border-emerald-500/30 text-emerald-400 bg-emerald-500/10 gap-1 shrink-0">
+                    <CheckCircle2 className="w-3 h-3" /> OK
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="border-red-500/30 text-red-400 bg-red-500/10 gap-1 shrink-0">
+                    <XCircle className="w-3 h-3" /> Error
+                  </Badge>
+                )}
+              </div>
+              <p className="text-[hsl(220,10%,55%)] text-xs break-all">{a.page_url || "—"}</p>
+              {a.status === "error" ? (
+                <p className="text-red-400 text-xs break-words">{a.error_message}</p>
+              ) : (
+                <p className="text-[hsl(220,10%,45%)] text-xs break-words">
+                  {a.form_data && typeof a.form_data === "object"
+                    ? Object.entries(a.form_data)
+                        .filter(([, v]) => v)
+                        .map(([k, v]) => `${k}: ${v}`)
+                        .slice(0, 3)
+                        .join(" · ")
+                    : "—"}
+                </p>
+              )}
+              <p className="text-[hsl(220,10%,50%)] text-[11px]">{format(new Date(a.created_at), "MMM d, h:mm a")}</p>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="hidden lg:block rounded-lg border border-[hsl(220,15%,20%)] overflow-x-auto">
         <Table className="min-w-[800px]">
+
           <TableHeader>
             <TableRow className="border-[hsl(220,15%,20%)] hover:bg-transparent">
               <TableHead className="text-[hsl(220,10%,55%)]">Status</TableHead>

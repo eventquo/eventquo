@@ -170,10 +170,75 @@ const SuperAdminBlog = () => {
         </div>
       </div>
 
+      {/* Mobile cards */}
+      <div className="lg:hidden space-y-2">
+        {loading ? (
+          <div className="text-center py-12 text-white/40">Loading…</div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-12 text-white/40 rounded-xl border border-white/[0.06]">No posts yet. Click "New Post" to get started.</div>
+        ) : filtered.map((p) => (
+          <div key={p.id} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <Link to={`/super-admin/blog/${p.id}`} className="text-white font-medium hover:text-blue-400 break-words">
+                  {p.title}
+                </Link>
+                <div className="text-[11px] text-white/30 mt-0.5 break-all">/{p.slug}</div>
+              </div>
+              <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${statusStyles[p.status] || "bg-white/10 text-white/60"}`}>
+                {p.status}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-white/50">
+              <span>{p.category || "No category"}</span>
+              <span>{p.published_at ? new Date(p.published_at).toLocaleDateString() : "Not published"}</span>
+              <span>{p.author_name || "—"}</span>
+              <span>{p.view_count} views</span>
+            </div>
+            <div className="flex items-center gap-1 pt-2 border-t border-white/[0.06]">
+              <Link to={`/super-admin/blog/${p.id}`} className="p-2 rounded-lg hover:bg-white/10 text-white/60" title="Edit">
+                <Edit3 className="w-4 h-4" />
+              </Link>
+              {p.status === "published" && (
+                <a href={`/blog/${p.slug}`} target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg hover:bg-white/10 text-white/60" title="View live">
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              )}
+              <button onClick={() => togglePublish(p)} className="p-2 rounded-lg hover:bg-white/10 text-white/60" title={p.status === "published" ? "Unpublish" : "Publish"}>
+                <Power className="w-4 h-4" />
+              </button>
+              <button onClick={() => duplicatePost(p.id)} className="p-2 rounded-lg hover:bg-white/10 text-white/60" title="Duplicate">
+                <Copy className="w-4 h-4" />
+              </button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <button className="p-2 rounded-lg hover:bg-red-500/20 text-white/60 ml-auto" title="Delete">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete this post?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      "{p.title}" will be permanently removed. This cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={() => deletePost(p.id)} className="bg-red-600 hover:bg-red-700">Delete</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </div>
+        ))}
+      </div>
+
       {/* Table */}
-      <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] overflow-hidden">
+      <div className="hidden lg:block rounded-xl border border-white/[0.06] bg-white/[0.02] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[900px]">
+
             <thead className="bg-white/[0.03] text-white/40 text-[11px] uppercase tracking-widest">
               <tr>
                 <th className="text-left px-4 py-3 font-semibold">Title</th>
