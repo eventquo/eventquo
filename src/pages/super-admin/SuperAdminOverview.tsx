@@ -273,50 +273,59 @@ const SuperAdminOverview = () => {
           {myIp && excludedIps.includes(myIp) && (
             <span className="text-[10px] text-white/30">IP excluded ✓</span>
           )}
-          <div className="flex gap-1 p-1 rounded-xl" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
-            {([7, 14, 30] as const).map((r) => (
-              <button
-                key={r}
-                onClick={() => setRange(r)}
-                className={`px-3.5 py-1.5 text-xs rounded-lg font-semibold transition-all ${
-                  range === r
-                    ? "bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-lg shadow-blue-500/25"
-                    : "text-white/40 hover:text-white/70"
-                }`}
-              >
-                {r}d
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
-      {/* Primary stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {stats.map((s) => (
-          <GlassCard key={s.label} className="relative overflow-hidden">
-            <div className={`absolute -top-8 -right-8 w-24 h-24 rounded-full bg-gradient-to-br ${s.gradient} opacity-[0.08] blur-2xl`} />
-            <div className="flex items-center justify-between mb-3">
-              <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${s.gradient} flex items-center justify-center shadow-lg`}>
-                <s.icon className="w-4 h-4 text-white" />
-              </div>
-              {s.change !== null && (
-                <div className={`flex items-center gap-0.5 px-2 py-1 rounded-lg text-[11px] font-semibold ${
-                  s.change >= 0 ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"
-                }`}>
-                  {s.change >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-                  {Math.abs(s.change)}%
+      {/* Primary stat cards — always all-time / fixed, not affected by range */}
+      <div className="rounded-2xl p-4 sm:p-5" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <p className="text-[11px] uppercase tracking-wider text-white/40 font-semibold mb-3">Platform Totals</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {stats.map((s) => (
+            <GlassCard key={s.label} className="relative overflow-hidden">
+              <div className={`absolute -top-8 -right-8 w-24 h-24 rounded-full bg-gradient-to-br ${s.gradient} opacity-[0.08] blur-2xl`} />
+              <div className="flex items-center justify-between mb-3">
+                <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${s.gradient} flex items-center justify-center shadow-lg`}>
+                  <s.icon className="w-4 h-4 text-white" />
                 </div>
-              )}
-            </div>
-            <p className="text-2xl sm:text-3xl font-bold text-white">{s.value}</p>
-            <p className="text-[11px] text-white/40 font-medium mt-1 uppercase tracking-wider">{s.label}</p>
-          </GlassCard>
-        ))}
+                {s.change !== null && (
+                  <div className={`flex items-center gap-0.5 px-2 py-1 rounded-lg text-[11px] font-semibold ${
+                    s.change >= 0 ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"
+                  }`}>
+                    {s.change >= 0 ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
+                    {Math.abs(s.change)}%
+                  </div>
+                )}
+              </div>
+              <p className="text-2xl sm:text-3xl font-bold text-white">{s.value}</p>
+              <p className="text-[11px] text-white/40 font-medium mt-1 uppercase tracking-wider">{s.label}</p>
+            </GlassCard>
+          ))}
+        </div>
+      </div>
+
+      {/* Range selector — controls everything below */}
+      <div className="flex items-center justify-between gap-3 flex-wrap pt-2">
+        <p className="text-sm font-semibold text-white/70">Activity — last {range} days</p>
+        <div className="flex gap-1 p-1 rounded-xl" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.06)" }}>
+          {([7, 14, 30] as const).map((r) => (
+            <button
+              key={r}
+              onClick={() => setRange(r)}
+              className={`px-3.5 py-1.5 text-xs rounded-lg font-semibold transition-all ${
+                range === r
+                  ? "bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-lg shadow-blue-500/25"
+                  : "text-white/40 hover:text-white/70"
+              }`}
+            >
+              {r}d
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Charts */}
       <div className="grid lg:grid-cols-2 gap-4">
+
         <GlassCard>
           <div className="flex items-center gap-2 mb-4">
             <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center">
