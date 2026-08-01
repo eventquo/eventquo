@@ -385,7 +385,7 @@ const SuperAdminPartnerDetail = () => {
         <TabsContent value="discount" className="space-y-4">
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-4">
             <h3 className="text-sm font-semibold text-white">Standard Discount</h3>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <Label className="text-white">Percent Off</Label>
                 <Input type="number" min={0} max={100} value={partner.discount_percent} onChange={(e) => update("discount_percent", parseFloat(e.target.value) || 0)} />
@@ -428,7 +428,7 @@ const SuperAdminPartnerDetail = () => {
                     <Label className="text-white">Free Months</Label>
                     <Input type="number" min={0} value={partner.student_free_months} onChange={(e) => update("student_free_months", parseInt(e.target.value) || 0)} />
                   </div>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <Label className="text-white">Then % Off</Label>
                       <Input type="number" min={0} max={100} value={partner.student_after_percent} onChange={(e) => update("student_after_percent", parseFloat(e.target.value) || 0)} />
