@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import eventquoLogoWhite from "@/assets/eventquo-logo-white.png.asset.json";
+
 
 interface NavItem {
   to: string;
@@ -211,15 +213,11 @@ const SuperAdminLayout = () => {
       >
         {/* Logo */}
         <div className="px-5 py-5 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
-            <Zap className="w-4.5 h-4.5 text-white" />
-          </div>
-          <div>
-            <span className="text-sm font-bold text-white tracking-wide">EventQuo</span>
-            <span className="block text-[9px] uppercase tracking-[0.2em] bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent font-bold">
-              Platform
-            </span>
-          </div>
+          <img src={eventquoLogoWhite.url} alt="EventQuo" className="h-7 w-auto object-contain" />
+          <span className="text-[9px] uppercase tracking-[0.2em] bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent font-bold">
+            Platform
+          </span>
+
           {/* Mobile close */}
           <button onClick={() => setSidebarOpen(false)} className="ml-auto lg:hidden p-1.5 rounded-lg hover:bg-white/10 text-white/50">
             <X className="w-4 h-4" />
