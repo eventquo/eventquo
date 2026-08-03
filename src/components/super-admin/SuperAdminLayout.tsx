@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import eventquoLogoWhite from "@/assets/eventquo-logo-white.png.asset.json";
+
 
 interface NavItem {
   to: string;
