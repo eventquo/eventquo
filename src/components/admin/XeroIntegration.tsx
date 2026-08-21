@@ -114,11 +114,17 @@ const XeroIntegration = () => {
     const { data, error } = await supabase.functions.invoke("xero-oauth-start", { body: {} });
     setBusy(null);
     if (error || !data?.url) {
-      toast.error(data?.error || "Could not start the Xero connection.");
+      let message = data?.error || "Could not start the Xero connection.";
+      try {
+        const raw = await (error as any)?.context?.text?.();
+        if (raw) message = JSON.parse(raw)?.error || raw;
+      } catch { /* keep fallback message */ }
+      toast.error(message);
       return;
     }
     window.location.href = data.url;
   };
+
 
   const manage = async (body: Record<string, unknown>, successMessage: string) => {
     setBusy(String(body.action));
