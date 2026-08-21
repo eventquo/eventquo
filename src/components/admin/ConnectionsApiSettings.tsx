@@ -20,6 +20,7 @@ import FacebookIntegration from "./FacebookIntegration";
 import InstagramIntegration from "./InstagramIntegration";
 import WhatsAppIntegration from "./WhatsAppIntegration";
 import CalendarSyncIntegration from "./CalendarSyncIntegration";
+import XeroIntegration from "./XeroIntegration";
 
 // Company logos
 import stripeLogo from "@/assets/logos/stripe-logo.png";
@@ -32,6 +33,7 @@ import icloudLogo from "@/assets/logos/icloud-logo.png";
 import facebookLogo from "@/assets/logos/facebook-messenger-logo.png";
 import instagramLogo from "@/assets/logos/instagram-logo.png";
 import whatsappLogo from "@/assets/logos/whatsapp-logo.png";
+import xeroLogo from "@/assets/logos/xero-logo.png";
 
 interface IntegrationDef {
   id: string;
@@ -39,7 +41,7 @@ interface IntegrationDef {
   description: string;
   icon?: React.ElementType;
   logo?: string;
-  category: "payments" | "communication" | "storage" | "developer";
+  category: "payments" | "accounting" | "communication" | "storage" | "developer";
   component: React.ComponentType;
 }
 
@@ -67,6 +69,14 @@ const integrations: IntegrationDef[] = [
     logo: helcimLogo,
     category: "payments",
     component: HelcimIntegration,
+  },
+  {
+    id: "xero",
+    name: "Xero",
+    description: "Two-way sync of invoices, payments, clients & expenses",
+    logo: xeroLogo,
+    category: "accounting",
+    component: XeroIntegration,
   },
   {
     id: "twilio",
@@ -143,6 +153,7 @@ const integrations: IntegrationDef[] = [
 ];
 const categoryConfig = {
   payments: { label: "Payments", color: "hsl(142 71% 45%)" },
+  accounting: { label: "Accounting", color: "hsl(199 89% 48%)" },
   communication: { label: "Communication", color: "hsl(25 95% 53%)" },
   storage: { label: "Storage", color: "hsl(262 83% 58%)" },
   developer: { label: "Developer", color: "hsl(var(--primary))" },
@@ -187,6 +198,14 @@ const ConnectionsApiSettings = () => {
       });
       s.helcim = data?.has_key && data?.is_valid;
     } catch { s.helcim = false; }
+
+    // Xero
+    try {
+      const { data } = await supabase.functions.invoke("xero-manage", {
+        body: { action: "status" },
+      });
+      s.xero = !!data?.connected;
+    } catch { s.xero = false; }
 
     // Twilio
     try {
@@ -286,7 +305,7 @@ const ConnectionsApiSettings = () => {
       i.description.toLowerCase().includes(search.toLowerCase())
   );
 
-  const categories = (["payments", "communication", "storage", "developer"] as const).filter(
+  const categories = (["payments", "accounting", "communication", "storage", "developer"] as const).filter(
     (cat) => filtered.some((i) => i.category === cat)
   );
 
