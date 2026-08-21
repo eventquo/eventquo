@@ -1568,6 +1568,7 @@ export type Database = {
           user_id: string | null
           website: string | null
           x_handle: string | null
+          xero_contact_id: string | null
         }
         Insert: {
           address?: string | null
@@ -1605,6 +1606,7 @@ export type Database = {
           user_id?: string | null
           website?: string | null
           x_handle?: string | null
+          xero_contact_id?: string | null
         }
         Update: {
           address?: string | null
@@ -1642,6 +1644,7 @@ export type Database = {
           user_id?: string | null
           website?: string | null
           x_handle?: string | null
+          xero_contact_id?: string | null
         }
         Relationships: [
           {
@@ -3438,6 +3441,8 @@ export type Database = {
           trip_id: string | null
           updated_at: string
           vendor_name: string | null
+          xero_id: string | null
+          xero_source: string | null
         }
         Insert: {
           amount?: number
@@ -3457,6 +3462,8 @@ export type Database = {
           trip_id?: string | null
           updated_at?: string
           vendor_name?: string | null
+          xero_id?: string | null
+          xero_source?: string | null
         }
         Update: {
           amount?: number
@@ -3476,6 +3483,8 @@ export type Database = {
           trip_id?: string | null
           updated_at?: string
           vendor_name?: string | null
+          xero_id?: string | null
+          xero_source?: string | null
         }
         Relationships: [
           {
@@ -6303,6 +6312,147 @@ export type Database = {
           },
         ]
       }
+      org_xero_accounts: {
+        Row: {
+          account_type: string | null
+          code: string | null
+          created_at: string
+          id: string
+          kind: string
+          name: string
+          org_id: string
+          rate: number | null
+          tax_type: string | null
+          xero_id: string | null
+        }
+        Insert: {
+          account_type?: string | null
+          code?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          name: string
+          org_id: string
+          rate?: number | null
+          tax_type?: string | null
+          xero_id?: string | null
+        }
+        Update: {
+          account_type?: string | null
+          code?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          name?: string
+          org_id?: string
+          rate?: number | null
+          tax_type?: string | null
+          xero_id?: string | null
+        }
+        Relationships: []
+      }
+      org_xero_connections: {
+        Row: {
+          access_token: string | null
+          available_tenants: Json
+          base_currency: string | null
+          connected_by: string | null
+          connected_email: string | null
+          created_at: string
+          id: string
+          last_error: string | null
+          last_pull_cursor: string | null
+          last_sync_at: string | null
+          org_id: string
+          push_expenses: boolean
+          refresh_token: string | null
+          status: string
+          sync_mode: string
+          tenant_id: string | null
+          tenant_name: string | null
+          token_expires_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          access_token?: string | null
+          available_tenants?: Json
+          base_currency?: string | null
+          connected_by?: string | null
+          connected_email?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_pull_cursor?: string | null
+          last_sync_at?: string | null
+          org_id: string
+          push_expenses?: boolean
+          refresh_token?: string | null
+          status?: string
+          sync_mode?: string
+          tenant_id?: string | null
+          tenant_name?: string | null
+          token_expires_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string | null
+          available_tenants?: Json
+          base_currency?: string | null
+          connected_by?: string | null
+          connected_email?: string | null
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_pull_cursor?: string | null
+          last_sync_at?: string | null
+          org_id?: string
+          push_expenses?: boolean
+          refresh_token?: string | null
+          status?: string
+          sync_mode?: string
+          tenant_id?: string | null
+          tenant_name?: string | null
+          token_expires_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      org_xero_mappings: {
+        Row: {
+          created_at: string
+          id: string
+          local_id: string
+          local_label: string | null
+          mapping_type: string
+          org_id: string
+          updated_at: string
+          xero_label: string | null
+          xero_value: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          local_id: string
+          local_label?: string | null
+          mapping_type: string
+          org_id: string
+          updated_at?: string
+          xero_label?: string | null
+          xero_value: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          local_id?: string
+          local_label?: string | null
+          mapping_type?: string
+          org_id?: string
+          updated_at?: string
+          xero_label?: string | null
+          xero_value?: string
+        }
+        Relationships: []
+      }
       organizations: {
         Row: {
           automated_emails_paused: boolean
@@ -6795,6 +6945,10 @@ export type Database = {
           status: Database["public"]["Enums"]["payment_status"]
           stripe_session_id: string | null
           trip_id: string | null
+          xero_invoice_id: string | null
+          xero_invoice_number: string | null
+          xero_payment_id: string | null
+          xero_synced_at: string | null
         }
         Insert: {
           amount: number
@@ -6807,6 +6961,10 @@ export type Database = {
           status?: Database["public"]["Enums"]["payment_status"]
           stripe_session_id?: string | null
           trip_id?: string | null
+          xero_invoice_id?: string | null
+          xero_invoice_number?: string | null
+          xero_payment_id?: string | null
+          xero_synced_at?: string | null
         }
         Update: {
           amount?: number
@@ -6819,6 +6977,10 @@ export type Database = {
           status?: Database["public"]["Enums"]["payment_status"]
           stripe_session_id?: string | null
           trip_id?: string | null
+          xero_invoice_id?: string | null
+          xero_invoice_number?: string | null
+          xero_payment_id?: string | null
+          xero_synced_at?: string | null
         }
         Relationships: [
           {
@@ -11710,6 +11872,96 @@ export type Database = {
           },
         ]
       }
+      xero_pending_syncs: {
+        Row: {
+          action: string
+          amount: number | null
+          approved_at: string | null
+          approved_by: string | null
+          attempts: number
+          created_at: string
+          entity_id: string
+          entity_type: string
+          id: string
+          last_error: string | null
+          org_id: string
+          processed_at: string | null
+          status: string
+          summary: string | null
+          updated_at: string
+        }
+        Insert: {
+          action?: string
+          amount?: number | null
+          approved_at?: string | null
+          approved_by?: string | null
+          attempts?: number
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          last_error?: string | null
+          org_id: string
+          processed_at?: string | null
+          status?: string
+          summary?: string | null
+          updated_at?: string
+        }
+        Update: {
+          action?: string
+          amount?: number | null
+          approved_at?: string | null
+          approved_by?: string | null
+          attempts?: number
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          last_error?: string | null
+          org_id?: string
+          processed_at?: string | null
+          status?: string
+          summary?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      xero_sync_log: {
+        Row: {
+          created_at: string
+          direction: string
+          entity_id: string | null
+          entity_type: string
+          id: string
+          message: string | null
+          org_id: string
+          status: string
+          xero_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          direction: string
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          message?: string | null
+          org_id: string
+          status: string
+          xero_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          direction?: string
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          message?: string | null
+          org_id?: string
+          status?: string
+          xero_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -11881,6 +12133,22 @@ export type Database = {
         Returns: {
           has_submission: boolean
           partner_label: string
+        }[]
+      }
+      get_xero_connection_status: {
+        Args: { _org_id: string }
+        Returns: {
+          available_tenants: Json
+          base_currency: string
+          connected: boolean
+          connected_email: string
+          last_error: string
+          last_sync_at: string
+          push_expenses: boolean
+          status: string
+          sync_mode: string
+          tenant_id: string
+          tenant_name: string
         }[]
       }
       has_role: {
