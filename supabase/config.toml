@@ -24,3 +24,9 @@ project_id = "wbidlizbdvoqneagxddb"
     verify_jwt = true
   [functions.blog-meta]
     verify_jwt = false
+  [functions.xero-oauth-callback]
+    verify_jwt = false
+  [functions.xero-webhook]
+    verify_jwt = false
+  [functions.xero-process-queue]
+    verify_jwt = false
