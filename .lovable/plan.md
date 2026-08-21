@@ -1,47 +1,82 @@
-## Goal
-Rework the Staff module so staff are managed as records inside the module (not user accounts), and scheduling becomes a calendar-first, drag-and-drop experience. Existing user-based staff and event assignments are preserved. Open Shifts stays.
+# Xero Accounting Integration
 
-## Database (one migration)
-1. **`staff_members`** — standalone staff records
-   - `id`, `org_id`, `name`, `email` (nullable), `phone`, `position`, `hourly_rate`, `color` (for calendar chip), `notes`, `is_active`, `linked_user_id` (nullable — set when migrated from a user-based staff, or later invited)
-   - RLS: org admins full access; staff role can read own org
-   - GRANTs + updated_at trigger
-2. **`staff_shifts`** — calendar entries
-   - `id`, `org_id`, `staff_member_id`, `shift_date`, `start_time`, `end_time`, `title`, `notes`, `trip_id` (nullable), `block_id` (nullable), `color`
-   - RLS same pattern
-3. **Backfill**: insert a `staff_members` row for every current `user_roles.role='staff'` (name/email from profiles, position/rate/phone from `staff_profiles`), with `linked_user_id` set. Convert existing `staff_assignments` blocks into `staff_shifts` entries (date + times pulled from `itinerary_blocks`) so history shows in the new calendar.
+Add an **Accounting** category to Settings → Integrations, starting with Xero. Each organization connects its own Xero account, and EventQuo keeps invoices, payments, clients, expenses, accounts and tax rates in sync both ways.
 
-## UI
+## What the user gets
 
-### Roster tab (`/admin/staff`)
-- Replace user-role-driven table with `staff_members` CRUD.
-- Add "New staff member" dialog (name, email, phone, position, rate, color, notes).
-- Inline edit + delete. Badge if `linked_user_id` (has portal login).
+**Connect screen (Settings → Integrations → Accounting → Xero)**
+- "Connect to Xero" button that runs the Xero consent flow and comes back with the org's Xero organisation(s) listed.
+- If the account has multiple Xero organisations (tenants), the admin picks which one EventQuo posts to.
+- Connected state shows the Xero organisation name, base currency, last sync time, token health, "Sync now", and "Disconnect".
 
-### Schedule tab — new drag-drop calendar
-- Weekly view (Mon–Sun), navigable prev/next/today; toggle to month grid.
-- Left rail: list of staff members (chip color, click to filter).
-- Time-block cells per day. Drag a staff chip onto a day/time to open a quick-add popover (start/end, title, optional event link, notes). Drag existing shift to move; resize handle for duration.
-- Shift click → edit dialog with optional `trip_id` selector.
+**Sync mode toggle** (per organization)
+- **Fully automatic** — invoices sync the moment they're sent, payments the moment they're recorded, nothing to approve.
+- **Automatic with approval** — every change lands in a "Pending sync" queue on the Xero settings screen; the admin reviews and approves (or approves all) before anything is pushed.
+- Either mode also has manual "Sync to Xero" buttons on individual invoices and a bulk sync action.
 
-### Open Shifts panel
-- Kept as-is on the schedule page.
+**Mapping screen**
+- Pull Xero's chart of accounts and tax rates, then map:
+  - EventQuo revenue → a Xero sales account (default, plus per-service-line override via existing invoice line item settings).
+  - Each EventQuo expense category → a Xero expense account.
+  - Each EventQuo tax (from Billing & Taxes) → a Xero tax rate.
+  - Payment provider (Stripe/Square/Helcim) → the Xero bank/clearing account payments are reconciled into.
+- Unmapped items are flagged and blocked from syncing rather than pushed to a wrong account.
 
-## Files
-- Migration (new tables + backfill)
-- `src/pages/admin/AdminStaff.tsx` — swap data source to `staff_members` + `staff_shifts`
-- `src/components/admin/staff/StaffRosterTable.tsx` — rewrite for standalone records
-- `src/components/admin/staff/StaffMemberDialog.tsx` — new create/edit dialog
-- `src/components/admin/staff/StaffScheduleCalendar.tsx` — new drag-drop calendar (replaces `StaffScheduleView.tsx`, which is deleted)
-- `src/components/admin/staff/StaffShiftDialog.tsx` — new shift editor
-- `OpenShiftsPanel.tsx` unchanged
+**Client billing flow**
+- Sending an invoice creates/updates an AUTHORISED Xero sales invoice against a Xero contact (matched by email, created if new). The Xero invoice number and a deep link show on the invoice in EventQuo.
+- Recording a payment (Stripe/Square/Helcim webhook or manual) posts a matching Xero payment to the mapped bank account, so the invoice reconciles.
+- Voiding/deleting an EventQuo invoice voids the Xero invoice; edits to an unpaid invoice update it in place.
+- Deposits/installments push as separate invoices matching the existing payment-terms split.
 
-## Technical notes
-- Use HTML5 drag-and-drop (no new deps) with a lightweight time-slot grid; touch fallback via long-press action menu.
-- Schedule reads only `staff_shifts` going forward. `staff_assignments` still updates when admins link a shift to a block, but is not required.
-- Standalone staff have no `auth.users` link → RLS uses `org_id = get_user_org_id()`.
-- Existing "Preview as staff" and Open Shifts flows keep working because `linked_user_id` bridges legacy records.
+**Expenses**
+- Xero bills and spend-money transactions are pulled into the Accounting module's Expenses tab (read-only, marked "from Xero", non-deletable in EventQuo) with category assigned by the account mapping.
+- Existing EventQuo expenses stay local unless the admin opts into pushing them as Xero bills.
+- Accounting reports (P&L, category breakdowns) then reflect both sources.
 
-## Out of scope
-- Inviting standalone staff to a portal (mentioned as future path, not built now).
-- Timesheets/payroll changes.
+**Sync activity log**
+- A per-org log of every sync attempt: entity, direction, status, Xero ID, error message, retry button. Failures raise an alert through the existing alert preferences.
+
+## Availability
+
+Available on all paid tiers (hidden/locked during nothing — trials included, consistent with other integrations). Gated behind the org's active subscription only.
+
+## Prerequisite: Xero developer app
+
+Xero is not available as a managed Lovable connector, so EventQuo needs its own Xero app (one app, all customers connect through it):
+1. Create a free developer account at developer.xero.com and add an **OAuth 2.0 Web App**.
+2. Redirect URI: `https://app.eventquo.com/integrations/xero/callback` (plus the preview URL for testing).
+3. Scopes: `offline_access openid profile email accounting.transactions accounting.contacts accounting.settings accounting.reports.read`.
+4. Copy the Client ID and Client Secret — these get stored as backend secrets (`XERO_CLIENT_ID`, `XERO_CLIENT_SECRET`); they are never exposed to the browser.
+5. For public listing later, Xero requires app certification; uncertified apps are limited to 25 connected organisations, which is fine to start.
+
+## Technical outline
+
+**Data**
+- `org_xero_connections` — org_id (unique), tenant_id, tenant_name, access_token, refresh_token, expires_at, base_currency, sync_mode (`auto` | `approval`), connected_by, last_sync_at, status. RLS: org admins read a redacted view; tokens only touched by edge functions with the service role (same pattern as `google_drive_connections`).
+- `org_xero_mappings` — org_id, mapping_type (revenue / expense_category / tax / payment_account), local_id, xero_account_code or xero_tax_type.
+- `xero_sync_log` — org_id, entity_type, entity_id, direction, status, xero_id, payload_hash, error, created_at.
+- `xero_pending_syncs` — queue used in approval mode; approved rows are handed to the push function.
+- Add `xero_invoice_id`, `xero_contact_id`, `xero_payment_id` columns to `payments` / `clients` / `expenses` for idempotent upserts.
+
+**Edge functions**
+- `xero-oauth-start` / `xero-oauth-callback` — PKCE + signed state (org_id + nonce, HMAC-verified, matching the hardening already applied to calendar OAuth), token exchange, tenant list, store connection.
+- `xero-refresh-token` — shared helper; Xero refresh tokens rotate on every use, so the new pair is written back atomically. A 60-day idle disconnect surfaces as a "reconnect required" banner.
+- `xero-sync-push` — contacts, invoices, payments, optional expense bills; batched, idempotent by stored Xero IDs.
+- `xero-sync-pull` — chart of accounts, tax rates, bills/spend-money since last sync cursor.
+- `xero-webhook` — Xero webhook receiver with the required intent-to-receive HMAC handshake, so Xero-side edits flow back.
+- Existing payment webhooks (Stripe/Square/Helcim) enqueue a Xero payment push after marking a payment paid.
+- A scheduled job runs the pull sync hourly and retries failed pushes with backoff; repeated 4xx stops the retry loop and surfaces the error instead of hammering Xero (rate limits: 60 calls/min, 5000/day per tenant).
+
+**Frontend**
+- `src/components/admin/XeroIntegration.tsx` (connect/status/sync-mode/log) + `XeroMappingPanel.tsx`, registered in `ConnectionsApiSettings.tsx` under a new `accounting` category with a Xero logo.
+- Invoice detail and the Accounting module gain a small "Synced to Xero" badge with a link out, plus a manual sync action.
+- New route `/integrations/xero/callback` to complete the OAuth handoff.
+
+## Build order
+
+1. Xero app credentials + secrets, `org_xero_connections` table, OAuth start/callback, connect UI in a new Accounting integrations category.
+2. Pull chart of accounts + tax rates; mapping screen.
+3. Push contacts + invoices, with sync-mode toggle and approval queue.
+4. Push payments on payment events; reconcile against mapped bank accounts.
+5. Pull bills/spend-money into Expenses; surface in accounting reports.
+6. Webhooks, scheduled sync, retry/backoff, sync activity log and failure alerts.
