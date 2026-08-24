@@ -163,14 +163,32 @@ const AdminSettings = () => {
   const pillars = (["identity", "financials", "workflow", "communications"] as const).map((key) => ({
     ...pillarConfig[key],
     key,
-    items: allSections.filter((s) => s.pillar === key),
-  }));
+    items: filteredSections.filter((s) => s.pillar === key),
+  })).filter((pillar) => pillar.items.length > 0);
 
   return (
     <div>
       <AdminPageHeader title="Settings" subtitle="Manage your business infrastructure in one place." />
 
+      <div className="mb-6">
+        <div className="relative max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+          <Input
+            type="text"
+            placeholder="Search settings (e.g. Integrations, Taxes...)"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+      </div>
+
       <div className="flex flex-col gap-8">
+        {pillars.length === 0 && (
+          <div className="text-center py-12 text-muted-foreground">
+            <p className="text-sm">No settings match "{searchQuery}"</p>
+          </div>
+        )}
         {pillars.map((pillar) => (
           <div key={pillar.key} className="flex flex-col gap-3">
             {/* Pillar header */}
