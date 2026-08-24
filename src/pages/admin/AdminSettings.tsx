@@ -3,11 +3,12 @@ import { useOrgPersona } from "@/hooks/useOrgPersona";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useSearchParams } from "react-router-dom";
 import BillingTaxesSettings from "@/components/admin/BillingTaxesSettings";
+import { Input } from "@/components/ui/input";
 import {
   UserCog, Key, FileText, Percent, Building2, Users, ScrollText,
   ChevronLeft, ChevronRight, Tag, Layers, Mail, Receipt,
   Puzzle, GraduationCap, Mails, SlidersHorizontal, Plug,
-  ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio, BellRing, ClipboardList, Tv
+  ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio, BellRing, ClipboardList, Tv, Search
 } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Button } from "@/components/ui/button";
