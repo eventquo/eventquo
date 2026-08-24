@@ -3,11 +3,12 @@ import { useOrgPersona } from "@/hooks/useOrgPersona";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useSearchParams } from "react-router-dom";
 import BillingTaxesSettings from "@/components/admin/BillingTaxesSettings";
+import { Input } from "@/components/ui/input";
 import {
   UserCog, Key, FileText, Percent, Building2, Users, ScrollText,
   ChevronLeft, ChevronRight, Tag, Layers, Mail, Receipt,
   Puzzle, GraduationCap, Mails, SlidersHorizontal, Plug,
-  ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio, BellRing, ClipboardList, Tv
+  ToggleRight, MessageCircle, Shield, Wallet, Workflow, Radio, BellRing, ClipboardList, Tv, Search
 } from "lucide-react";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
 import { Button } from "@/components/ui/button";
@@ -91,6 +92,7 @@ const pillarConfig = {
 const AdminSettings = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeSection, setActiveSection] = useState<string | null>(searchParams.get("section"));
+  const [searchQuery, setSearchQuery] = useState("");
   const learn = useLearnProgress();
   const { config } = useOrgPersona();
   const isParadigm = config.presetName === "Paradigm";
@@ -101,6 +103,17 @@ const AdminSettings = () => {
     ? [...sections, { id: "learning", label: "Learning Center", description: "Video tutorials, guides & training modules", icon: GraduationCap, component: AdminLearn, pillar: "identity" as const }]
     : sections
   ).filter(s => !HIDDEN_SECTION_IDS.includes(s.id));
+
+  const filteredSections = searchQuery.trim()
+    ? allSections.filter((s) => {
+        const q = searchQuery.toLowerCase();
+        return (
+          s.label.toLowerCase().includes(q) ||
+          s.description.toLowerCase().includes(q) ||
+          s.id.toLowerCase().includes(q)
+        );
+      })
+    : allSections;
 
   useEffect(() => {
     const section = searchParams.get("section");
@@ -150,14 +163,32 @@ const AdminSettings = () => {
   const pillars = (["identity", "financials", "workflow", "communications"] as const).map((key) => ({
     ...pillarConfig[key],
     key,
-    items: allSections.filter((s) => s.pillar === key),
-  }));
+    items: filteredSections.filter((s) => s.pillar === key),
+  })).filter((pillar) => pillar.items.length > 0);
 
   return (
     <div>
       <AdminPageHeader title="Settings" subtitle="Manage your business infrastructure in one place." />
 
+      <div className="mb-6">
+        <div className="relative max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+          <Input
+            type="text"
+            placeholder="Search settings (e.g. Integrations, Taxes...)"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+      </div>
+
       <div className="flex flex-col gap-8">
+        {pillars.length === 0 && (
+          <div className="text-center py-12 text-muted-foreground">
+            <p className="text-sm">No settings match "{searchQuery}"</p>
+          </div>
+        )}
         {pillars.map((pillar) => (
           <div key={pillar.key} className="flex flex-col gap-3">
             {/* Pillar header */}
