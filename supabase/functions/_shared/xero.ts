@@ -14,7 +14,6 @@ export const XERO_SCOPES = [
   "accounting.transactions",
   "accounting.contacts",
   "accounting.settings",
-  "accounting.reports.read",
 ].join(" ");
 
 export const corsHeaders = {
