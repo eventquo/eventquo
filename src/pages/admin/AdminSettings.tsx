@@ -92,6 +92,7 @@ const pillarConfig = {
 const AdminSettings = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeSection, setActiveSection] = useState<string | null>(searchParams.get("section"));
+  const [searchQuery, setSearchQuery] = useState("");
   const learn = useLearnProgress();
   const { config } = useOrgPersona();
   const isParadigm = config.presetName === "Paradigm";
@@ -102,6 +103,17 @@ const AdminSettings = () => {
     ? [...sections, { id: "learning", label: "Learning Center", description: "Video tutorials, guides & training modules", icon: GraduationCap, component: AdminLearn, pillar: "identity" as const }]
     : sections
   ).filter(s => !HIDDEN_SECTION_IDS.includes(s.id));
+
+  const filteredSections = searchQuery.trim()
+    ? allSections.filter((s) => {
+        const q = searchQuery.toLowerCase();
+        return (
+          s.label.toLowerCase().includes(q) ||
+          s.description.toLowerCase().includes(q) ||
+          s.id.toLowerCase().includes(q)
+        );
+      })
+    : allSections;
 
   useEffect(() => {
     const section = searchParams.get("section");
