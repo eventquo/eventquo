@@ -42,7 +42,9 @@ serve(async (req) => {
       .eq("user_id", user.id);
 
     const isAllowed = (roles ?? []).some(
-      (r: any) => r.org_id === ALLOWED_ORG_ID && (r.role === "admin" || r.role === "super_admin")
+      (r: any) =>
+        r.role === "super_admin" ||
+        (r.org_id === ALLOWED_ORG_ID && r.role === "admin")
     );
 
     if (!isAllowed) {
