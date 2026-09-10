@@ -14,6 +14,7 @@ import AppHostGuard from "@/components/AppHostGuard";
 import FullPageLoader from "@/components/FullPageLoader";
 import AppLanding from "./pages/AppLanding";
 import ImpersonationBanner from "./components/ImpersonationBanner";
+import OverlayUnsticker from "./components/OverlayUnsticker";
 import { usePageTracker } from "./hooks/usePageTracker";
 import ChatBubble from "./components/chat/ChatBubble";
 
@@ -188,6 +189,7 @@ const App = () => (
             <PageTracker />
             <PublicChatWidget />
             
+            <OverlayUnsticker />
             <ImpersonationBanner />
             <AppHostGuard />
             <Suspense fallback={<div className="min-h-screen bg-background" />}>
