@@ -57,9 +57,7 @@ const SheetContent = React.forwardRef<React.ElementRef<typeof SheetPrimitive.Con
       <SheetOverlay />
       <SheetPrimitive.Content
         ref={ref}
-        className={cn(sheetVariants({ side }), className)}
-        onInteractOutside={(e) => e.preventDefault()}
-        onPointerDownOutside={(e) => e.preventDefault()}
+        className={cn(sheetVariants({ side }), "max-h-dvh overflow-y-auto overscroll-contain", className)}
         {...props}
       >
         {children}
