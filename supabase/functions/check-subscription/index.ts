@@ -397,6 +397,7 @@ serve(async (req) => {
       billing_starts_at: hasResolvedPlan && onTrial ? trialEnd : null,
       product_id: productId,
       subscription_end: subscriptionEnd,
+      cancel_at_period_end: subscription.cancel_at_period_end ?? false,
       status: hasResolvedPlan && onTrial ? "active" : subscription.status,
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -53,7 +53,9 @@ serve(async (req) => {
       .eq("user_id", userId);
 
     const isAllowed = (roles ?? []).some(
-      (r: any) => r.org_id === ALLOWED_ORG_ID && (r.role === "admin" || r.role === "super_admin")
+      (r: any) =>
+        r.role === "super_admin" ||
+        (r.org_id === ALLOWED_ORG_ID && r.role === "admin")
     );
 
     if (!isAllowed) {
@@ -108,6 +110,9 @@ serve(async (req) => {
         amount_due: inv.amount_due,
         amount_paid: inv.amount_paid,
         amount_remaining: inv.amount_remaining,
+        amount_refunded: inv.post_payment_credit_notes_amount ?? 0,
+        payment_intent_id:
+          typeof inv.payment_intent === "string" ? inv.payment_intent : inv.payment_intent?.id ?? null,
         total: inv.total,
         currency: inv.currency,
         created: inv.created,

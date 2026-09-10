@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   Users, BarChart3, CreditCard, LogOut, Menu, X, Zap, TrendingUp, Headphones, Megaphone,
   FlaskConical, ShieldCheck, Bug, FileText, GraduationCap, BookOpen, ChevronRight, Settings, Link2,
-  LayoutDashboard, MoreHorizontal, MessageSquare, Building2, PenSquare, Sparkles, Ticket,
+  LayoutDashboard, MoreHorizontal, MessageSquare, Building2, PenSquare, Sparkles, Ticket, Receipt,
 } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,6 +30,7 @@ const navGroups: NavGroup[] = [
     items: [
       { to: "/super-admin", icon: BarChart3, label: "Overview", end: true },
       { to: "/super-admin/subscriptions", icon: CreditCard, label: "Subscriptions" },
+      { to: "/super-admin/billing", icon: Receipt, label: "Payments & Refunds" },
       { to: "/super-admin/team", icon: ShieldCheck, label: "Super Admins" },
     ],
   },

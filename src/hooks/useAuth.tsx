@@ -128,6 +128,7 @@ export interface SubscriptionInfo {
   billingStartsAt: string | null;
   productId: string | null;
   subscriptionEnd: string | null;
+  cancelAtPeriodEnd: boolean;
   tier: PlanTier;
   loading: boolean;
 }
@@ -150,6 +151,7 @@ const defaultSubscription: SubscriptionInfo = {
   billingStartsAt: null,
   productId: null,
   subscriptionEnd: null,
+  cancelAtPeriodEnd: false,
   tier: null,
   loading: true,
 };
@@ -209,6 +211,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         billingStartsAt: data.billing_starts_at ?? null,
         productId: data.product_id ?? null,
         subscriptionEnd: data.subscription_end ?? null,
+        cancelAtPeriodEnd: data.cancel_at_period_end ?? false,
         tier: getTierFromProductId(data.product_id ?? null),
         loading: false,
       });
