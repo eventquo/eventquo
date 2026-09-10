@@ -104,6 +104,10 @@ const AdminBilling = () => {
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
   const [invoices, setInvoices] = useState<StripeInvoice[]>([]);
   const [loadingInvoices, setLoadingInvoices] = useState(true);
+  const [showCancel, setShowCancel] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelling, setCancelling] = useState(false);
+  const [resuming, setResuming] = useState(false);
 
   useEffect(() => {
     const fetchInvoices = async () => {
@@ -165,6 +169,43 @@ const AdminBilling = () => {
     setManagingPortal(false);
   };
 
+  const handleCancelSubscription = async () => {
+    setCancelling(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-my-subscription", {
+        body: { action: "cancel", reason: cancelReason || null },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      const until = data?.access_until
+        ? new Date(data.access_until).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+        : null;
+      toast.success(until ? `Cancelled. You keep access until ${until}.` : "Subscription cancelled");
+      setShowCancel(false);
+      setCancelReason("");
+      await refreshSubscription();
+    } catch (e: any) {
+      toast.error(e.message || "Could not cancel your plan");
+    }
+    setCancelling(false);
+  };
+
+  const handleResumeSubscription = async () => {
+    setResuming(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-my-subscription", {
+        body: { action: "resume" },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success("Your plan will continue — billing resumed");
+      await refreshSubscription();
+    } catch (e: any) {
+      toast.error(e.message || "Could not resume your plan");
+    }
+    setResuming(false);
+  };
+
   const handleRefresh = async () => {
     await refreshSubscription();
     toast.success("Subscription status refreshed");
@@ -173,6 +214,44 @@ const AdminBilling = () => {
   return (
     <div>
       <h2 className="text-xl font-semibold text-foreground mb-6">Billing & Plan</h2>
+
+      {showCancel && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => !cancelling && setShowCancel(false)}>
+          <div className="bg-background border border-border rounded-sm p-6 w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-serif font-medium text-foreground mb-2">Cancel your plan?</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              You'll keep full access until the end of your current billing period, and you won't be charged again.
+            </p>
+            <label className="block text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-1">
+              Reason (optional)
+            </label>
+            <textarea
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              rows={3}
+              className="w-full text-base border border-border rounded-sm p-2 bg-background text-foreground mb-4"
+              placeholder="Tell us why you're leaving…"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setShowCancel(false)}
+                disabled={cancelling}
+                className="px-4 py-2 border border-border text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-muted transition-colors"
+              >
+                Keep Plan
+              </button>
+              <button
+                onClick={handleCancelSubscription}
+                disabled={cancelling}
+                className="px-4 py-2 bg-destructive text-destructive-foreground text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:opacity-90 transition-opacity flex items-center gap-2 disabled:opacity-50"
+              >
+                {cancelling && <Loader2 className="w-3 h-3 animate-spin" />}
+                Confirm Cancellation
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {membership && <PartnerMemberBanner membership={membership} />}
 
@@ -210,7 +289,16 @@ const AdminBilling = () => {
                 <Clock className="w-3 h-3" /> First payment on {new Date(subscription.billingStartsAt).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
               </p>
             )}
-            {subscription.subscriptionEnd && !subscription.onTrial && !subscription.billingStartsAt && (
+            {subscription.cancelAtPeriodEnd && (
+              <p className="text-sm text-destructive flex items-center gap-1">
+                <XCircle className="w-3 h-3" /> Cancelled — you keep access until{" "}
+                {subscription.subscriptionEnd
+                  ? new Date(subscription.subscriptionEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+                  : "the end of your billing period"}
+                . You won't be billed again.
+              </p>
+            )}
+            {subscription.subscriptionEnd && !subscription.onTrial && !subscription.billingStartsAt && !subscription.cancelAtPeriodEnd && (
               <p className="text-sm text-muted-foreground">
                 Next billing: {new Date(subscription.subscriptionEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
               </p>
@@ -232,6 +320,23 @@ const AdminBilling = () => {
               >
                 Refresh Status
               </button>
+              {subscription.cancelAtPeriodEnd ? (
+                <button
+                  onClick={handleResumeSubscription}
+                  disabled={resuming}
+                  className="px-4 py-2 border border-accent text-accent text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-accent/10 transition-colors flex items-center gap-2 disabled:opacity-50"
+                >
+                  {resuming && <Loader2 className="w-3 h-3 animate-spin" />}
+                  Keep My Plan
+                </button>
+              ) : (
+                <button
+                  onClick={() => setShowCancel(true)}
+                  className="px-4 py-2 border border-destructive/40 text-destructive text-xs font-sans font-semibold tracking-widest uppercase rounded-sm hover:bg-destructive/10 transition-colors"
+                >
+                  Cancel Plan
+                </button>
+              )}
             </div>
           </div>
         ) : (
