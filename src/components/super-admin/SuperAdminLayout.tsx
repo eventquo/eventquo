@@ -1,12 +1,11 @@
 import FullPageLoader from "@/components/FullPageLoader";
-import {
-  Receipt, registerPWAIfAdmin } from "@/lib/registerPWA";
+import { registerPWAIfAdmin } from "@/lib/registerPWA";
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
   Users, BarChart3, CreditCard, LogOut, Menu, X, Zap, TrendingUp, Headphones, Megaphone,
   FlaskConical, ShieldCheck, Bug, FileText, GraduationCap, BookOpen, ChevronRight, Settings, Link2,
-  LayoutDashboard, MoreHorizontal, MessageSquare, Building2, PenSquare, Sparkles, Ticket,
+  LayoutDashboard, MoreHorizontal, MessageSquare, Building2, PenSquare, Sparkles, Ticket, Receipt,
 } from "lucide-react";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
