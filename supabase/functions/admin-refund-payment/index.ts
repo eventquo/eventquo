@@ -86,7 +86,7 @@ serve(async (req) => {
 
     if (!targetPaymentIntent && !targetCharge && invoiceId) {
       const inv: any = await stripe.invoices.retrieve(invoiceId, {
-        expand: ["payments", "payments.data.payment.payment_intent", "charge"],
+        expand: ["payments"],
       });
       if (inv.status !== "paid" || (inv.amount_paid ?? 0) <= 0) {
         throw new Error("This invoice has no captured payment to refund");
