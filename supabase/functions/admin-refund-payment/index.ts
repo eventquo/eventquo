@@ -85,19 +85,54 @@ serve(async (req) => {
     let targetCharge = chargeId;
 
     if (!targetPaymentIntent && !targetCharge && invoiceId) {
-      const inv: any = await stripe.invoices.retrieve(invoiceId);
+      const inv: any = await stripe.invoices.retrieve(invoiceId, {
+        expand: ["payments"],
+      });
       if (inv.status !== "paid" || (inv.amount_paid ?? 0) <= 0) {
         throw new Error("This invoice has no captured payment to refund");
       }
+
+      // Older API shape
       targetPaymentIntent =
         typeof inv.payment_intent === "string" ? inv.payment_intent : inv.payment_intent?.id;
       if (!targetPaymentIntent) {
         targetCharge = typeof inv.charge === "string" ? inv.charge : inv.charge?.id;
       }
+
+      // Newer (Basil) API shape: invoice.payments[].payment.payment_intent
+      if (!targetPaymentIntent && !targetCharge) {
+        const payments: any[] = inv.payments?.data ?? [];
+        for (const p of payments) {
+          const pay = p.payment ?? {};
+          const pi = pay.payment_intent;
+          const ch = pay.charge;
+          if (pi) {
+            targetPaymentIntent = typeof pi === "string" ? pi : pi.id;
+            break;
+          }
+          if (ch) {
+            targetCharge = typeof ch === "string" ? ch : ch.id;
+            break;
+          }
+        }
+      }
+
+      // Last resort: find a succeeded PaymentIntent for this customer/amount
+      if (!targetPaymentIntent && !targetCharge && inv.customer) {
+        const custId = typeof inv.customer === "string" ? inv.customer : inv.customer.id;
+        const pis = await stripe.paymentIntents.list({ customer: custId, limit: 20 });
+        const match = pis.data.find(
+          (pi: any) => pi.status === "succeeded" && pi.amount_received === inv.amount_paid
+        );
+        if (match) targetPaymentIntent = match.id;
+      }
+
       if (!targetPaymentIntent && !targetCharge) {
         throw new Error("Could not find a payment on this invoice");
       }
+      log("Resolved payment", { targetPaymentIntent, targetCharge });
     }
+
 
     const refund = await stripe.refunds.create({
       ...(targetPaymentIntent ? { payment_intent: targetPaymentIntent } : { charge: targetCharge! }),
