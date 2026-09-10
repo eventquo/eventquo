@@ -133,6 +133,7 @@ const SuperAdminOverview = lazy(() => import("./pages/super-admin/SuperAdminOver
 const SuperAdminPlannerDetail = lazy(() => import("./pages/super-admin/SuperAdminPlannerDetail"));
 const SuperAdminLeads = lazy(() => import("./pages/super-admin/SuperAdminLeads"));
 const SuperAdminSubscriptions = lazy(() => import("./pages/super-admin/SuperAdminSubscriptions"));
+const SuperAdminBilling = lazy(() => import("./pages/super-admin/SuperAdminBilling"));
 const SuperAdminSupport = lazy(() => import("./pages/super-admin/SuperAdminSupport"));
 const SuperAdminMemos = lazy(() => import("./pages/super-admin/SuperAdminMemos"));
 const SuperAdminBetaTesters = lazy(() => import("./pages/super-admin/SuperAdminBetaTesters"));
@@ -329,6 +330,7 @@ const App = () => (
                   <Route path="leads" element={<SuperAdminLeads />} />
                   <Route path="subscriptions" element={<SuperAdminSubscriptions />} />
                   <Route path="subscriptions/:orgId" element={<SuperAdminPlannerDetail />} />
+                  <Route path="billing" element={<SuperAdminBilling />} />
                   <Route path="support" element={<SuperAdminSupport />} />
                   <Route path="memos" element={<SuperAdminMemos />} />
                   <Route path="beta-testers" element={<SuperAdminBetaTesters />} />

@@ -1,5 +1,6 @@
 import FullPageLoader from "@/components/FullPageLoader";
-import { registerPWAIfAdmin } from "@/lib/registerPWA";
+import {
+  Receipt, registerPWAIfAdmin } from "@/lib/registerPWA";
 import { Link, Outlet, useLocation, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -30,6 +31,7 @@ const navGroups: NavGroup[] = [
     items: [
       { to: "/super-admin", icon: BarChart3, label: "Overview", end: true },
       { to: "/super-admin/subscriptions", icon: CreditCard, label: "Subscriptions" },
+      { to: "/super-admin/billing", icon: Receipt, label: "Payments & Refunds" },
       { to: "/super-admin/team", icon: ShieldCheck, label: "Super Admins" },
     ],
   },
