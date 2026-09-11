@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+import { enqueueManagedEmail } from "../_shared/enqueue-managed-email.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,14 +21,6 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
-
-    const resendKey = Deno.env.get("RESEND_API_KEY");
-    if (!resendKey) {
-      return new Response(
-        JSON.stringify({ error: "RESEND_API_KEY not configured" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
 
     // Get all pending digest items
     const { data: items, error: fetchErr } = await supabaseAdmin
@@ -118,26 +111,14 @@ Deno.serve(async (req) => {
       );
 
       try {
-        const res = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${resendKey}`,
-          },
-          body: JSON.stringify({
-            from: `${orgName} <notifications@notify.eventquo.com>`,
-            to: [profile.email],
-            subject: `📋 Your Daily Activity Summary — ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" })}`,
-            html: emailHtml,
-          }),
+        await enqueueManagedEmail(supabaseAdmin, {
+          fromName: orgName,
+          to: profile.email,
+          subject: `📋 Your Daily Activity Summary — ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" })}`,
+          html: emailHtml,
+          label: "daily-alert-digest",
         });
-
-        if (res.ok) {
-          sent++;
-        } else {
-          const errText = await res.text();
-          console.error(`Digest send failed for ${profile.email}:`, errText);
-        }
+        sent++;
       } catch (e) {
         console.error(`Error sending digest to ${profile.email}:`, e);
       }

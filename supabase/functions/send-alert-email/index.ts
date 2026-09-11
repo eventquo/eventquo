@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+import { enqueueManagedEmail } from "../_shared/enqueue-managed-email.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -89,15 +90,14 @@ Deno.serve(async (req) => {
     let sent = 0;
     let queued = 0;
 
-    // Send instant emails via Resend
+    // Queue instant emails through the verified managed sender.
     if (instantUserIds.length > 0) {
       const { data: profiles } = await supabaseAdmin
         .from("profiles")
         .select("id, email, full_name")
         .in("id", instantUserIds);
 
-      const resendKey = Deno.env.get("RESEND_API_KEY");
-      if (resendKey && profiles) {
+      if (profiles) {
         // Get org name for branding
         const { data: org } = await supabaseAdmin
           .from("organizations")
@@ -120,26 +120,14 @@ Deno.serve(async (req) => {
               profile.full_name || ""
             );
 
-            const res = await fetch("https://api.resend.com/emails", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${resendKey}`,
-              },
-              body: JSON.stringify({
-                from: `${orgName} <notifications@notify.eventquo.com>`,
-                to: [profile.email],
-                subject: `🔔 ${title}`,
-                html: emailHtml,
-              }),
+            await enqueueManagedEmail(supabaseAdmin, {
+              fromName: orgName,
+              to: profile.email,
+              subject: `🔔 ${title}`,
+              html: emailHtml,
+              label: "instant-alert",
             });
-
-            if (res.ok) {
-              sent++;
-            } else {
-              const errText = await res.text();
-              console.error(`Resend send failed for ${profile.email}:`, errText);
-            }
+            sent++;
           } catch (e) {
             console.error(`Error sending alert to ${profile.email}:`, e);
           }
