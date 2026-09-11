@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Send, ArrowLeft, Lock, Star } from "lucide-react";
+import { Loader2, Send, ArrowLeft, Lock, Star, XCircle } from "lucide-react";
 import { toast } from "sonner";
 
 interface Ticket {
@@ -56,6 +56,7 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
   const [reply, setReply] = useState("");
   const [internal, setInternal] = useState(false);
   const [sending, setSending] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
   const [rating, setRating] = useState(0);
   const [reps, setReps] = useState<{ user_id: string; display_name: string | null }[]>([]);
 
@@ -125,11 +126,18 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
 
   const updateStatus = async (status: string) => {
     if (!ticket) return;
+    setUpdatingStatus(true);
     const patch: any = { status };
     if (status === "resolved") patch.resolved_at = new Date().toISOString();
     if (status === "closed") patch.closed_at = new Date().toISOString();
     const { error } = await supabase.from("support_tickets").update(patch).eq("id", ticket.id);
-    if (error) toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+    } else {
+      setTicket((current) => current ? { ...current, ...patch } : current);
+      toast.success(status === "closed" ? "Ticket closed without sending an email" : "Ticket status updated");
+    }
+    setUpdatingStatus(false);
   };
 
   const updateAssignee = async (rep_user_id: string) => {
@@ -170,6 +178,7 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
             <select
               value={ticket.status}
               onChange={(e) => updateStatus(e.target.value)}
+              disabled={updatingStatus}
               className="text-xs border rounded px-2 py-1 bg-background"
             >
               {statusOptions.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -222,6 +231,17 @@ export default function TicketDetail({ ticketId, staffMode, onBack, requesterRol
                 <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} />
                 Internal note
               </label>
+            )}
+            {staffMode && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => updateStatus("closed")}
+                disabled={updatingStatus || sending}
+              >
+                {updatingStatus ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <XCircle className="w-4 h-4 mr-1" />}
+                Close ticket
+              </Button>
             )}
             <div className="flex-1" />
             <Button size="sm" onClick={sendReply} disabled={sending || !reply.trim()}>
