@@ -52,8 +52,9 @@ Deno.serve(async (req) => {
     let accountEmail: string | null = null;
 
     if (provider === "google") {
-      const clientId = Deno.env.get("GOOGLE_CLIENT_ID")!;
-      const clientSecret = Deno.env.get("GOOGLE_CLIENT_SECRET")!;
+      const clientId = Deno.env.get("GOOGLE_CLIENT_ID");
+      const clientSecret = Deno.env.get("GOOGLE_CLIENT_SECRET");
+      if (!clientId || !clientSecret) throw new Error("Google Calendar connection is not configured");
 
       const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
@@ -86,8 +87,9 @@ Deno.serve(async (req) => {
       }
     } else {
       // Outlook
-      const clientId = Deno.env.get("MICROSOFT_CLIENT_ID")!;
-      const clientSecret = Deno.env.get("MICROSOFT_CLIENT_SECRET")!;
+      const clientId = Deno.env.get("MICROSOFT_CLIENT_ID");
+      const clientSecret = Deno.env.get("MICROSOFT_CLIENT_SECRET");
+      if (!clientId || !clientSecret) throw new Error("Outlook Calendar connection is not configured");
 
       const tokenRes = await fetch("https://login.microsoftonline.com/common/oauth2/v2.0/token", {
         method: "POST",
