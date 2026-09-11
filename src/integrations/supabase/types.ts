@@ -11990,6 +11990,10 @@ export type Database = {
         Returns: boolean
       }
       client_has_trip_access: { Args: { _trip_id: string }; Returns: boolean }
+      client_owns_client_record: {
+        Args: { _client_id: string }
+        Returns: boolean
+      }
       confirm_public_shift_claim: { Args: { _token: string }; Returns: Json }
       delete_email: {
         Args: { message_id: number; queue_name: string }
