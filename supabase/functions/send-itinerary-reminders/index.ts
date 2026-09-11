@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { isOrgAutomatedEmailsPaused } from "../_shared/automated-emails-paused.ts";
+import { enqueueManagedEmail } from "../_shared/enqueue-managed-email.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -10,7 +11,7 @@ const corsHeaders = {
  * send-itinerary-reminders
  * Cron-driven dispatcher. Finds itinerary_reminders whose scheduled fire time
  * (event.start_time + offset_minutes) falls within the last execution window
- * and have not been sent yet. Sends via Email (Resend) or SMS (Twilio).
+ * and have not been sent yet. Sends via managed Email or SMS (Twilio).
  *
  * Body: { windowMinutes?: number } — defaults to 5
  */
@@ -54,7 +55,6 @@ Deno.serve(async (req) => {
   let skipped = 0;
   const errors: string[] = [];
   const now = new Date();
-  const resendKey = Deno.env.get("RESEND_API_KEY");
 
   for (const r of list) {
     try {
@@ -101,7 +101,6 @@ Deno.serve(async (req) => {
         `Heads up — "${eventTitle}"${tripName ? ` (${tripName})` : ""} starts ${fmtTime(eventTimeUTC.toISOString())}.`;
 
       if (r.channel === "email") {
-        if (!resendKey) throw new Error("RESEND_API_KEY missing");
         if (await isOrgAutomatedEmailsPaused(r.org_id, supabase)) { skipped++; continue; }
         for (const to of recipients) {
           const html = `<div style="font-family:Arial,sans-serif;color:#1a1a1a;max-width:560px;margin:auto">
@@ -109,16 +108,18 @@ Deno.serve(async (req) => {
             <p style="font-size:14px;line-height:1.5;color:#444">${text.replace(/\n/g, "<br/>")}</p>
             <p style="font-size:12px;color:#888;margin-top:24px">Sent automatically by EventQuo.</p>
           </div>`;
-          const res = await fetch("https://api.resend.com/emails", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Authorization: `Bearer ${resendKey}` },
-            body: JSON.stringify({
-              from: "EventQuo <notifications@notify.eventquo.com>",
-              to: [to], subject, html,
-            }),
-          });
-          if (!res.ok) errors.push(`email ${to}: ${await res.text()}`);
-          else sent++;
+          try {
+            await enqueueManagedEmail(supabase, {
+              to,
+              subject,
+              html,
+              text,
+              label: "itinerary-reminder",
+            });
+            sent++;
+          } catch (error) {
+            errors.push(`email ${to}: ${(error as Error).message}`);
+          }
         }
       } else if (r.channel === "sms") {
         const { data: tw } = await (supabase.from("org_twilio_connections" as any) as any)
