@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (existing) {
-      await supabase.from("calendar_connections").update({
+      const { error: updateError } = await supabase.from("calendar_connections").update({
         access_token: accessToken,
         refresh_token: refreshToken,
         token_expires_at: expiresAt,
@@ -143,8 +143,9 @@ Deno.serve(async (req) => {
         is_active: true,
         updated_at: new Date().toISOString(),
       }).eq("id", existing.id);
+      if (updateError) throw updateError;
     } else {
-      await supabase.from("calendar_connections").insert({
+      const { error: insertError } = await supabase.from("calendar_connections").insert({
         org_id: org_id,
         user_id: user_id,
         provider,
@@ -154,6 +155,7 @@ Deno.serve(async (req) => {
         account_email: accountEmail,
         is_active: true,
       });
+      if (insertError) throw insertError;
     }
 
     // Redirect back to app
