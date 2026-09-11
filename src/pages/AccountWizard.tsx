@@ -544,7 +544,7 @@ const Step6 = ({ data, updateData }: StepProps) => {
     try {
       setConnecting(true);
       const { data: fnData, error } = await supabase.functions.invoke("email-oauth-start", {
-        body: { provider },
+        body: { provider, return_origin: window.location.origin },
       });
       if (error) throw error;
       if (!fnData?.auth_url) throw new Error("No auth URL returned");
@@ -583,7 +583,7 @@ const Step6 = ({ data, updateData }: StepProps) => {
             </div>
             <div>
               <p className="text-sm font-medium text-foreground">Connect Email Account</p>
-              <p className="text-xs text-muted-foreground">Gmail, Outlook, or custom IMAP</p>
+              <p className="text-xs text-muted-foreground">Gmail, Outlook, or other webmail</p>
             </div>
           </div>
           <Switch checked={data.connect_email} onCheckedChange={(v) => updateData({ connect_email: v })} />
@@ -619,7 +619,7 @@ const Step6 = ({ data, updateData }: StepProps) => {
                 className="gap-2"
               >
                 <Mail className="h-4 w-4" />
-                Connect IMAP
+                Other webmail / IMAP
               </Button>
             </div>
             {connecting && (

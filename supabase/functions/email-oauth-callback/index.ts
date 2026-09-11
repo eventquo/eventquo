@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { verifySignedState } from "../_shared/signed-state.ts";
 
 function getAppUrl(): string {
   const raw = Deno.env.get("APP_URL") || "https://app.eventquo.com";
@@ -6,29 +7,52 @@ function getAppUrl(): string {
   return `https://${raw}`;
 }
 
+function callbackUrl(appUrl: string, status: "success" | "error", message: string) {
+  const target = new URL("/email-callback", appUrl);
+  target.searchParams.set("status", status);
+  target.searchParams.set("message", message);
+  return target.toString();
+}
+
 Deno.serve(async (req) => {
   try {
     const url = new URL(req.url);
     const code = url.searchParams.get("code");
     const stateRaw = url.searchParams.get("state");
-    const appUrl = getAppUrl();
+    const providerError = url.searchParams.get("error");
+    const providerErrorDescription = url.searchParams.get("error_description");
+    let appUrl = getAppUrl();
 
-    if (!code || !stateRaw) {
-      return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Missing code or state")}`, 302);
+    if (!stateRaw) {
+      return Response.redirect(callbackUrl(appUrl, "error", "The connection request expired. Please try again."), 302);
     }
 
-    const state = JSON.parse(stateRaw);
-    const { user_id, provider } = state;
+    let state: Record<string, unknown>;
+    try {
+      state = await verifySignedState(stateRaw);
+    } catch {
+      return Response.redirect(callbackUrl(appUrl, "error", "The connection request is invalid or expired. Please try again."), 302);
+    }
+    const user_id = typeof state.user_id === "string" ? state.user_id : "";
+    const provider = typeof state.provider === "string" ? state.provider : "";
+    const returnOrigin = typeof state.return_origin === "string" ? state.return_origin : "";
+    if (/^https:\/\/(?:app\.eventquo\.com|[a-z0-9-]+\.lovable\.app)$/i.test(returnOrigin)) {
+      appUrl = new URL(returnOrigin).origin;
+    }
 
     if (!user_id || !provider) {
-      return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Invalid state")}`, 302);
+      return Response.redirect(callbackUrl(appUrl, "error", "The connection request is invalid. Please try again."), 302);
+    }
+    if (providerError || !code) {
+      const message = providerErrorDescription || (providerError === "access_denied" ? "Authorization was cancelled." : "The email provider did not authorize the connection.");
+      return Response.redirect(callbackUrl(appUrl, "error", message), 302);
     }
 
     const NYLAS_API_KEY = Deno.env.get("NYLAS_API_KEY");
     const NYLAS_CLIENT_ID = Deno.env.get("NYLAS_CLIENT_ID");
 
     if (!NYLAS_API_KEY || !NYLAS_CLIENT_ID) {
-      return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Nylas not configured")}`, 302);
+      return Response.redirect(callbackUrl(appUrl, "error", "Email connections are temporarily unavailable."), 302);
     }
 
     const CALLBACK_URL = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-oauth-callback`;
@@ -51,7 +75,7 @@ Deno.serve(async (req) => {
 
     if (!tokenRes.ok || !tokenData.grant_id) {
       console.error("Nylas token exchange failed:", tokenData);
-      return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Token exchange failed")}`, 302);
+      return Response.redirect(callbackUrl(appUrl, "error", tokenData?.error_description || tokenData?.message || "The provider could not complete the connection."), 302);
     }
 
     // Save to database using service role
@@ -79,7 +103,7 @@ Deno.serve(async (req) => {
 
     if (upsertError) {
       console.error("DB upsert error:", upsertError);
-      return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Failed to save account")}`, 302);
+      return Response.redirect(callbackUrl(appUrl, "error", "The account connected, but EventQuo could not save it. Please try again."), 302);
     }
 
     // Look up the freshly-inserted account row to get its internal id
@@ -103,10 +127,10 @@ Deno.serve(async (req) => {
       }).catch((e) => console.warn("Backfill trigger failed (non-fatal):", e));
     }
 
-    return Response.redirect(`${appUrl}/email-callback?status=success&message=${encodeURIComponent("Email connected successfully!")}`, 302);
+    return Response.redirect(callbackUrl(appUrl, "success", "Email connected successfully."), 302);
   } catch (err) {
     console.error("email-oauth-callback error:", err);
     const appUrl = getAppUrl();
-    return Response.redirect(`${appUrl}/email-callback?status=error&message=${encodeURIComponent("Internal server error")}`, 302);
+    return Response.redirect(callbackUrl(appUrl, "error", "EventQuo could not complete the connection. Please try again."), 302);
   }
 });

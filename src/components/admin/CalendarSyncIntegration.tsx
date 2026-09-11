@@ -17,6 +17,17 @@ interface CalendarConnection {
   created_at: string;
 }
 
+const getFunctionErrorMessage = async (error: unknown, fallback: string) => {
+  const functionError = error as { message?: string; context?: Response };
+  try {
+    const payload = await functionError.context?.clone().json();
+    if (payload?.error) return String(payload.error);
+  } catch {
+    // Fall back to the client error message below.
+  }
+  return functionError.message || fallback;
+};
+
 const CalendarSyncIntegration = () => {
   const { orgId } = useOrgId();
   const { user } = useAuth();
@@ -29,11 +40,12 @@ const CalendarSyncIntegration = () => {
   }, [orgId, user]);
 
   const fetchConnections = async () => {
+    if (!orgId || !user) return;
     const { data } = await supabase
       .from("calendar_connections")
       .select("id, provider, account_email, is_active, last_sync_at, created_at")
-      .eq("org_id", orgId!)
-      .eq("user_id", user!.id);
+      .eq("org_id", orgId)
+      .eq("user_id", user.id);
     setConnections(data || []);
     setLoading(false);
   };
@@ -42,16 +54,19 @@ const CalendarSyncIntegration = () => {
     setConnecting(provider);
     try {
       const { data, error } = await supabase.functions.invoke("calendar-oauth-start", {
-        body: { provider },
+        body: { provider, org_id: orgId, return_origin: window.location.origin },
       });
-      if (error) throw error;
+      if (error) {
+        throw new Error(await getFunctionErrorMessage(error, `Failed to start ${provider} connection`));
+      }
       if (data?.url) {
         window.location.href = data.url;
       } else {
         throw new Error("No auth URL returned");
       }
-    } catch (err: any) {
-      toast.error(`Failed to start ${provider} connection: ${err.message}`);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : `Failed to start ${provider} connection`;
+      toast.error(message);
       setConnecting(null);
     }
   };
@@ -147,7 +162,7 @@ const CalendarSyncIntegration = () => {
                         variant="ghost"
                         size="sm"
                         className="text-destructive hover:text-destructive"
-                        onClick={() => disconnectCalendar(p.conn!.id)}
+                        onClick={() => p.conn && disconnectCalendar(p.conn.id)}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </Button>

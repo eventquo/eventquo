@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { signState } from "../_shared/signed-state.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -37,7 +38,7 @@ Deno.serve(async (req) => {
 
     const userId = userData.user.id;
 
-    const { provider } = await req.json();
+    const { provider, return_origin } = await req.json();
     if (!provider || !["google", "microsoft", "icloud", "imap"].includes(provider)) {
       return new Response(JSON.stringify({ error: "Invalid provider" }), {
         status: 400,
@@ -54,6 +55,10 @@ Deno.serve(async (req) => {
     }
 
     const CALLBACK_URL = `${Deno.env.get("SUPABASE_URL")}/functions/v1/email-oauth-callback`;
+    const requestedOrigin = typeof return_origin === "string" ? return_origin : "";
+    const allowedOrigin = /^https:\/\/(?:app\.eventquo\.com|[a-z0-9-]+\.lovable\.app)$/i.test(requestedOrigin)
+      ? new URL(requestedOrigin).origin
+      : "https://app.eventquo.com";
 
     // Map our provider names to Nylas provider values
     const nylasProvider = provider === "microsoft" ? "microsoft" : provider === "google" ? "google" : provider === "icloud" ? "icloud" : undefined;
@@ -62,7 +67,7 @@ Deno.serve(async (req) => {
       client_id: NYLAS_CLIENT_ID,
       redirect_uri: CALLBACK_URL,
       response_type: "code",
-      state: JSON.stringify({ user_id: userId, provider }),
+      state: await signState({ user_id: userId, provider, return_origin: allowedOrigin }),
     };
 
     // Note: Nylas v3 manages Google refresh tokens internally — no extra OAuth params needed

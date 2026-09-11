@@ -1,6 +1,17 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { verifySignedState } from "../_shared/signed-state.ts";
 
+function callbackUrl(origin: string, status: "success" | "error", message: string) {
+  const safeOrigin = /^https:\/\/(?:app\.eventquo\.com|[a-z0-9-]+\.lovable\.app)$/i.test(origin)
+    ? new URL(origin).origin
+    : "https://app.eventquo.com";
+  const target = new URL("/email-callback", safeOrigin);
+  target.searchParams.set("kind", "calendar");
+  target.searchParams.set("status", status);
+  target.searchParams.set("message", message);
+  return target.toString();
+}
+
 Deno.serve(async (req) => {
   try {
     const url = new URL(req.url);
@@ -8,28 +19,24 @@ Deno.serve(async (req) => {
     const stateParam = url.searchParams.get("state");
     const error = url.searchParams.get("error");
 
-    if (error || !code || !stateParam) {
-      return new Response("Authorization failed or was cancelled.", {
-        status: 400,
-        headers: { "Content-Type": "text/html" },
-      });
+    if (!stateParam) {
+      return Response.redirect(callbackUrl("https://app.eventquo.com", "error", "The connection request expired. Please try again."), 302);
     }
 
     let state: any;
     try {
       state = await verifySignedState(stateParam);
     } catch (_e) {
-      return new Response("Invalid or expired authorization request.", {
-        status: 400,
-        headers: { "Content-Type": "text/html" },
-      });
+      return Response.redirect(callbackUrl("https://app.eventquo.com", "error", "The connection request is invalid or expired. Please try again."), 302);
     }
-    const { user_id, org_id, provider, return_url } = state;
+    const { user_id, org_id, provider, return_origin } = state;
+    const appOrigin = typeof return_origin === "string" ? return_origin : "https://app.eventquo.com";
     if (!user_id || !org_id || !provider) {
-      return new Response("Invalid authorization state.", {
-        status: 400,
-        headers: { "Content-Type": "text/html" },
-      });
+      return Response.redirect(callbackUrl(appOrigin, "error", "The connection request is invalid. Please try again."), 302);
+    }
+    if (error || !code) {
+      const description = url.searchParams.get("error_description");
+      return Response.redirect(callbackUrl(appOrigin, "error", description || (error === "access_denied" ? "Authorization was cancelled." : "The calendar provider did not authorize the connection.")), 302);
     }
 
     const supabase = createClient(
@@ -146,16 +153,9 @@ Deno.serve(async (req) => {
     }
 
     // Redirect back to app
-    return new Response(null, {
-      status: 302,
-      headers: { Location: return_url || "/" },
-    });
+    return Response.redirect(callbackUrl(appOrigin, "success", "Calendar connected successfully."), 302);
   } catch (err: unknown) {
     console.error("Calendar OAuth callback error:", err);
-    const message = err instanceof Error ? err.message : "Unknown error";
-    return new Response(`<html><body><h2>Calendar connection failed</h2><p>${message}</p></body></html>`, {
-      status: 500,
-      headers: { "Content-Type": "text/html" },
-    });
+    return Response.redirect(callbackUrl("https://app.eventquo.com", "error", "EventQuo could not complete the calendar connection. Please try again."), 302);
   }
 });
