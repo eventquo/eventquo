@@ -1,35 +1,44 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { verifySignedState } from "../_shared/signed-state.ts";
 
+function callbackUrl(origin: string, status: "success" | "error", message: string) {
+  const safeOrigin = /^https:\/\/(?:app\.eventquo\.com|[a-z0-9-]+\.lovable\.app)$/i.test(origin)
+    ? new URL(origin).origin
+    : "https://app.eventquo.com";
+  const target = new URL("/email-callback", safeOrigin);
+  target.searchParams.set("kind", "calendar");
+  target.searchParams.set("status", status);
+  target.searchParams.set("message", message);
+  return target.toString();
+}
+
 Deno.serve(async (req) => {
+  let callbackOrigin = "https://app.eventquo.com";
   try {
     const url = new URL(req.url);
     const code = url.searchParams.get("code");
     const stateParam = url.searchParams.get("state");
     const error = url.searchParams.get("error");
 
-    if (error || !code || !stateParam) {
-      return new Response("Authorization failed or was cancelled.", {
-        status: 400,
-        headers: { "Content-Type": "text/html" },
-      });
+    if (!stateParam) {
+      return Response.redirect(callbackUrl("https://app.eventquo.com", "error", "The connection request expired. Please try again."), 302);
     }
 
     let state: any;
     try {
       state = await verifySignedState(stateParam);
     } catch (_e) {
-      return new Response("Invalid or expired authorization request.", {
-        status: 400,
-        headers: { "Content-Type": "text/html" },
-      });
+      return Response.redirect(callbackUrl("https://app.eventquo.com", "error", "The connection request is invalid or expired. Please try again."), 302);
     }
-    const { user_id, org_id, provider, return_url } = state;
+    const { user_id, org_id, provider, return_origin } = state;
+    const appOrigin = typeof return_origin === "string" ? return_origin : "https://app.eventquo.com";
+    callbackOrigin = appOrigin;
     if (!user_id || !org_id || !provider) {
-      return new Response("Invalid authorization state.", {
-        status: 400,
-        headers: { "Content-Type": "text/html" },
-      });
+      return Response.redirect(callbackUrl(appOrigin, "error", "The connection request is invalid. Please try again."), 302);
+    }
+    if (error || !code) {
+      const description = url.searchParams.get("error_description");
+      return Response.redirect(callbackUrl(appOrigin, "error", description || (error === "access_denied" ? "Authorization was cancelled." : "The calendar provider did not authorize the connection.")), 302);
     }
 
     const supabase = createClient(
@@ -45,8 +54,9 @@ Deno.serve(async (req) => {
     let accountEmail: string | null = null;
 
     if (provider === "google") {
-      const clientId = Deno.env.get("GOOGLE_CLIENT_ID")!;
-      const clientSecret = Deno.env.get("GOOGLE_CLIENT_SECRET")!;
+      const clientId = Deno.env.get("GOOGLE_CLIENT_ID");
+      const clientSecret = Deno.env.get("GOOGLE_CLIENT_SECRET");
+      if (!clientId || !clientSecret) throw new Error("Google Calendar connection is not configured");
 
       const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
         method: "POST",
@@ -79,8 +89,9 @@ Deno.serve(async (req) => {
       }
     } else {
       // Outlook
-      const clientId = Deno.env.get("MICROSOFT_CLIENT_ID")!;
-      const clientSecret = Deno.env.get("MICROSOFT_CLIENT_SECRET")!;
+      const clientId = Deno.env.get("MICROSOFT_CLIENT_ID");
+      const clientSecret = Deno.env.get("MICROSOFT_CLIENT_SECRET");
+      if (!clientId || !clientSecret) throw new Error("Outlook Calendar connection is not configured");
 
       const tokenRes = await fetch("https://login.microsoftonline.com/common/oauth2/v2.0/token", {
         method: "POST",
@@ -124,7 +135,7 @@ Deno.serve(async (req) => {
       .maybeSingle();
 
     if (existing) {
-      await supabase.from("calendar_connections").update({
+      const { error: updateError } = await supabase.from("calendar_connections").update({
         access_token: accessToken,
         refresh_token: refreshToken,
         token_expires_at: expiresAt,
@@ -132,8 +143,9 @@ Deno.serve(async (req) => {
         is_active: true,
         updated_at: new Date().toISOString(),
       }).eq("id", existing.id);
+      if (updateError) throw updateError;
     } else {
-      await supabase.from("calendar_connections").insert({
+      const { error: insertError } = await supabase.from("calendar_connections").insert({
         org_id: org_id,
         user_id: user_id,
         provider,
@@ -143,19 +155,13 @@ Deno.serve(async (req) => {
         account_email: accountEmail,
         is_active: true,
       });
+      if (insertError) throw insertError;
     }
 
     // Redirect back to app
-    return new Response(null, {
-      status: 302,
-      headers: { Location: return_url || "/" },
-    });
+    return Response.redirect(callbackUrl(appOrigin, "success", "Calendar connected successfully."), 302);
   } catch (err: unknown) {
     console.error("Calendar OAuth callback error:", err);
-    const message = err instanceof Error ? err.message : "Unknown error";
-    return new Response(`<html><body><h2>Calendar connection failed</h2><p>${message}</p></body></html>`, {
-      status: 500,
-      headers: { "Content-Type": "text/html" },
-    });
+    return Response.redirect(callbackUrl(callbackOrigin, "error", "EventQuo could not complete the calendar connection. Please try again."), 302);
   }
 });

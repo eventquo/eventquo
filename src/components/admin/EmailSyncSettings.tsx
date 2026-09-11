@@ -29,6 +29,17 @@ interface EmailStats {
   total_clicks: number;
 }
 
+const getFunctionErrorMessage = async (error: unknown, fallback: string) => {
+  const functionError = error as { message?: string; context?: Response };
+  try {
+    const payload = await functionError.context?.clone().json();
+    if (payload?.error) return String(payload.error);
+  } catch {
+    // Fall back to the client error message below.
+  }
+  return functionError.message || fallback;
+};
+
 const EmailSyncSettings = () => {
   const { user } = useAuth();
   const { orgId } = useOrgId();
@@ -103,6 +114,7 @@ const EmailSyncSettings = () => {
 
     // Listen for OAuth callback messages
     const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
       if (event.data?.type === "email-oauth-success") {
         toast.success("Email account connected successfully!");
         fetchAccounts();
@@ -121,10 +133,12 @@ const EmailSyncSettings = () => {
     try {
       setConnecting(true);
       const { data, error } = await supabase.functions.invoke("email-oauth-start", {
-        body: { provider },
+        body: { provider, return_origin: window.location.origin },
       });
 
-      if (error) throw error;
+      if (error) {
+        throw new Error(await getFunctionErrorMessage(error, "Failed to start email connection"));
+      }
       if (!data?.auth_url) throw new Error("No auth URL returned");
 
       // Open OAuth in popup
@@ -147,7 +161,7 @@ const EmailSyncSettings = () => {
       }, 500);
     } catch (err) {
       console.error("Connect inbox error:", err);
-      toast.error("Failed to start email connection");
+      toast.error(err instanceof Error ? err.message : "Failed to start email connection");
       setConnecting(false);
     }
   };
@@ -315,7 +329,7 @@ const EmailSyncSettings = () => {
               Connect Inbox
             </CardTitle>
             <CardDescription>
-              Link your Gmail, Outlook, or any IMAP-compatible inbox to sync emails with your CRM contacts.
+              Link Gmail, Outlook, iCloud, or another webmail inbox to sync emails with your CRM contacts.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -369,9 +383,12 @@ const EmailSyncSettings = () => {
                 className="gap-2"
               >
                 <Mail className="h-4 w-4" />
-                Connect IMAP
+                Other webmail / IMAP
               </Button>
             </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Use Other webmail for Yahoo, Zoho, AOL, GoDaddy, private-domain email, and other IMAP accounts.
+            </p>
             {connecting && (
               <p className="text-sm text-muted-foreground mt-3 flex items-center gap-2">
                 <RefreshCw className="h-3 w-3 animate-spin" />

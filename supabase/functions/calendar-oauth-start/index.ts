@@ -22,20 +22,28 @@ Deno.serve(async (req) => {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) throw new Error("Unauthorized");
 
-    const { data: role } = await supabase
+    const body = await req.json();
+    const provider = body?.provider;
+    const requestedOrgId = typeof body?.org_id === "string" ? body.org_id : "";
+    const requestedOrigin = typeof body?.return_origin === "string" ? body.return_origin : "";
+
+    let roleQuery = supabase
       .from("user_roles")
       .select("org_id")
       .eq("user_id", user.id)
-      .eq("role", "admin")
-      .maybeSingle();
+      .eq("role", "admin");
+    if (requestedOrgId) roleQuery = roleQuery.eq("org_id", requestedOrgId);
+    const { data: roles } = await roleQuery.limit(1);
+    const role = roles?.[0];
     if (!role) throw new Error("Admin access required");
 
-    const { provider } = await req.json();
     if (!provider || !["google", "outlook"].includes(provider)) {
       throw new Error("Invalid provider. Must be 'google' or 'outlook'.");
     }
 
-    const appUrl = Deno.env.get("APP_URL") || "https://eventquo.lovable.app";
+    const appUrl = /^https:\/\/(?:app\.eventquo\.com|[a-z0-9-]+\.lovable\.app)$/i.test(requestedOrigin)
+      ? new URL(requestedOrigin).origin
+      : "https://app.eventquo.com";
     const redirectUri = `${Deno.env.get("SUPABASE_URL")}/functions/v1/calendar-oauth-callback`;
 
     // Encode state with user info — HMAC-signed so it cannot be forged
@@ -43,7 +51,7 @@ Deno.serve(async (req) => {
       user_id: user.id,
       org_id: role.org_id,
       provider,
-      return_url: `${appUrl}/admin/settings?section=connections`,
+      return_origin: appUrl,
     });
 
     let authUrl: string;
