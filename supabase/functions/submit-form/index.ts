@@ -232,7 +232,7 @@ document.getElementById('form').addEventListener('submit', async function(e) {
     }
 
     const fields = extractFields(form.fields);
-    const { form_id: _, ...submissionData } = body;
+    const { form_id: _, client_id: requestedClientId, ...submissionData } = body;
     const isExternal = (form as any).form_type !== "internal";
 
     // ─── Build contact data from mappings ───
@@ -362,8 +362,8 @@ document.getElementById('form').addEventListener('submit', async function(e) {
       }
     }
 
-    // For internal forms, derive client_id from the authenticated user
-    if (!isExternal && !clientId) {
+    // For internal forms, use only a client record owned by the authenticated user.
+    if (!isExternal) {
       const authHeader = req.headers.get("Authorization");
       if (authHeader?.startsWith("Bearer ")) {
         const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -373,15 +373,24 @@ document.getElementById('form').addEventListener('submit', async function(e) {
         const token = authHeader.replace("Bearer ", "");
         const { data: claimsData } = await anonClient.auth.getClaims(token);
         if (claimsData?.claims?.sub) {
-          const { data: clientRecord } = await supabase
+          let clientQuery = supabase
             .from("clients")
             .select("id")
-            .eq("user_id", claimsData.claims.sub)
-            .maybeSingle();
+            .eq("user_id", claimsData.claims.sub);
+          if (typeof requestedClientId === "string" && requestedClientId) {
+            clientQuery = clientQuery.eq("id", requestedClientId);
+          }
+          const { data: clientRecord } = await clientQuery.limit(1).maybeSingle();
           if (clientRecord) {
             clientId = clientRecord.id;
           }
         }
+      }
+      if (!clientId) {
+        return new Response(JSON.stringify({ error: "No matching client record found" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
     }
 

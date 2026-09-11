@@ -21,6 +21,7 @@ interface FormWithTrip {
   brandColor: string;
   tripId: string;
   tripName: string;
+  clientId: string;
   submitted: boolean;
   submittedAt: string | null;
   submissionId: string | null;
@@ -51,14 +52,21 @@ const ClientForms = () => {
 
     // Get trip IDs this client is associated with
     const [{ data: primaryTrips }, { data: linkedRows }] = await Promise.all([
-      supabase.from("trips").select("id, name").in("client_id", clientIds),
-      supabase.from("trip_clients").select("trip_id, trips:trip_id(id, name)").in("client_id", clientIds),
+      supabase.from("trips").select("id, name, client_id").in("client_id", clientIds),
+      supabase.from("trip_clients").select("trip_id, client_id, trips:trip_id(id, name)").in("client_id", clientIds),
     ]);
 
     const tripMap = new Map<string, string>();
-    (primaryTrips || []).forEach((t: any) => tripMap.set(t.id, t.name));
+    const tripClientMap = new Map<string, string>();
+    (primaryTrips || []).forEach((t: any) => {
+      tripMap.set(t.id, t.name);
+      tripClientMap.set(t.id, t.client_id);
+    });
     ((linkedRows || []) as any[]).forEach(tc => {
-      if (tc.trips) tripMap.set(tc.trips.id, tc.trips.name);
+      if (tc.trips) {
+        tripMap.set(tc.trips.id, tc.trips.name);
+        tripClientMap.set(tc.trips.id, tc.client_id);
+      }
     });
     const tripIds = Array.from(tripMap.keys());
     if (tripIds.length === 0) { setForms([]); setLoading(false); return; }
@@ -100,6 +108,7 @@ const ClientForms = () => {
           brandColor: t.forms.brand_color || "#c9a96e",
           tripId: t.trip_id,
           tripName: tripMap.get(t.trip_id) || "Event",
+          clientId: tripClientMap.get(t.trip_id) || clientId || "",
           submitted: !!sub,
           submittedAt: sub?.created_at || null,
           submissionId: sub?.id || null,
@@ -183,7 +192,7 @@ const ClientForms = () => {
         toast.success("Form updated successfully.");
       } else {
         const res = await supabase.functions.invoke("submit-form", {
-          body: { form_id: formData.id, client_id: clientId || undefined, ...values },
+          body: { form_id: formData.id, client_id: formEntry?.clientId || clientId || undefined, ...values },
         });
         if (res.error) throw res.error;
         try { localStorage.removeItem(draftKey(formData.id)); } catch {/* ignore */}
