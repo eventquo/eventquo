@@ -13,6 +13,7 @@ function callbackUrl(origin: string, status: "success" | "error", message: strin
 }
 
 Deno.serve(async (req) => {
+  let callbackOrigin = "https://app.eventquo.com";
   try {
     const url = new URL(req.url);
     const code = url.searchParams.get("code");
@@ -31,6 +32,7 @@ Deno.serve(async (req) => {
     }
     const { user_id, org_id, provider, return_origin } = state;
     const appOrigin = typeof return_origin === "string" ? return_origin : "https://app.eventquo.com";
+    callbackOrigin = appOrigin;
     if (!user_id || !org_id || !provider) {
       return Response.redirect(callbackUrl(appOrigin, "error", "The connection request is invalid. Please try again."), 302);
     }
@@ -158,6 +160,6 @@ Deno.serve(async (req) => {
     return Response.redirect(callbackUrl(appOrigin, "success", "Calendar connected successfully."), 302);
   } catch (err: unknown) {
     console.error("Calendar OAuth callback error:", err);
-    return Response.redirect(callbackUrl("https://app.eventquo.com", "error", "EventQuo could not complete the calendar connection. Please try again."), 302);
+    return Response.redirect(callbackUrl(callbackOrigin, "error", "EventQuo could not complete the calendar connection. Please try again."), 302);
   }
 });
