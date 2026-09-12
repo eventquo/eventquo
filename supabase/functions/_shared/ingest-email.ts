@@ -98,15 +98,26 @@ export async function ingestNylasMessage(
       ? [...toEmails, ...ccEmails].filter(Boolean)
       : [senderEmail].filter(Boolean);
 
-  for (const candidate of candidates) {
-    const { data: client } = await supabaseAdmin
-      .from("clients")
-      .select("id")
-      .ilike("email", candidate)
-      .limit(1);
-    if (client && client.length > 0) {
-      clientId = client[0].id;
-      break;
+  // Only ever match contacts inside the mailbox owner's own organization(s).
+  const { data: ownerRoles } = await supabaseAdmin
+    .from("user_roles")
+    .select("org_id")
+    .eq("user_id", account.user_id)
+    .eq("role", "admin");
+  const ownerOrgIds = (ownerRoles || []).map((r: any) => r.org_id).filter(Boolean);
+
+  if (ownerOrgIds.length > 0) {
+    for (const candidate of candidates) {
+      const { data: client } = await supabaseAdmin
+        .from("clients")
+        .select("id")
+        .in("org_id", ownerOrgIds)
+        .ilike("email", candidate)
+        .limit(1);
+      if (client && client.length > 0) {
+        clientId = client[0].id;
+        break;
+      }
     }
   }
 
