@@ -92,13 +92,23 @@ Deno.serve(async (req) => {
         let clientId: string | null = null;
         const contactEmail = senderEmail !== emailAccount.email_address ? senderEmail : recipientEmail;
         if (contactEmail) {
-          const { data: client } = await supabaseAdmin
-            .from("clients")
-            .select("id")
-            .eq("email", contactEmail)
-            .limit(1);
-          if (client && client.length > 0) {
-            clientId = client[0].id;
+          // Only match contacts belonging to the mailbox owner's organization(s).
+          const { data: ownerRoles } = await supabaseAdmin
+            .from("user_roles")
+            .select("org_id")
+            .eq("user_id", emailAccount.user_id)
+            .eq("role", "admin");
+          const ownerOrgIds = (ownerRoles || []).map((r: any) => r.org_id).filter(Boolean);
+          if (ownerOrgIds.length > 0) {
+            const { data: client } = await supabaseAdmin
+              .from("clients")
+              .select("id")
+              .in("org_id", ownerOrgIds)
+              .eq("email", contactEmail)
+              .limit(1);
+            if (client && client.length > 0) {
+              clientId = client[0].id;
+            }
           }
         }
 
