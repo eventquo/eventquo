@@ -48,26 +48,31 @@ const PendingCheckoutBanner = () => {
     }
   }, [packageId, interval, country]);
 
-  // Clear the pending flag once the subscription is live.
+  // A free trial counts as "subscribed" in our auth state, but there is no
+  // Stripe subscription behind it — only a real paid plan finishes the hand-off.
+  const hasPaidPlan = subscription.subscribed && !subscription.onTrial;
+
+  // Clear the pending flag once a real paid subscription is live.
   useEffect(() => {
     if (!user || subscription.loading) return;
-    if (subscription.subscribed && packageId) {
+    if (hasPaidPlan && packageId) {
       supabase.auth.updateUser({
         data: { selected_package: null, signup_checkout_started: null },
       });
     }
-  }, [user, subscription.loading, subscription.subscribed, packageId]);
+  }, [user, subscription.loading, hasPaidPlan, packageId]);
 
-  // Auto-launch checkout the first time after signup.
+  // Auto-launch checkout the first time after signup (only when they are not
+  // sitting inside a free trial — trial users get the banner instead).
   useEffect(() => {
     if (autoStarted.current) return;
-    if (!user || subscription.loading || subscription.subscribed) return;
+    if (!user || subscription.loading || hasPaidPlan || subscription.onTrial) return;
     if (!packageId || meta.signup_checkout_started) return;
     autoStarted.current = true;
     startCheckout();
-  }, [user, subscription.loading, subscription.subscribed, packageId, meta.signup_checkout_started, startCheckout]);
+  }, [user, subscription.loading, hasPaidPlan, subscription.onTrial, packageId, meta.signup_checkout_started, startCheckout]);
 
-  if (!user || subscription.loading || subscription.subscribed || !packageId) return null;
+  if (!user || subscription.loading || hasPaidPlan || !packageId) return null;
 
   const label = PLAN_LABELS[packageId] || "selected";
 
@@ -75,7 +80,11 @@ const PendingCheckoutBanner = () => {
     <div className="bg-amber-500 text-white px-4 py-2.5 text-center">
       <p className="text-xs md:text-sm font-sans font-medium tracking-wide flex items-center justify-center gap-2 flex-wrap">
         <CreditCard className="w-3.5 h-3.5" />
-        Finish setting up your <strong>{label}</strong> plan — your subscription isn't active yet.
+        {subscription.onTrial ? (
+          <>Add your payment details to keep your <strong>{label}</strong> plan when your trial ends.</>
+        ) : (
+          <>Finish setting up your <strong>{label}</strong> plan — your subscription isn't active yet.</>
+        )}
         <button
           onClick={startCheckout}
           disabled={starting}
