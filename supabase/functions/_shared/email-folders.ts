@@ -109,7 +109,15 @@ export async function syncAccountFolders(
       } catch { /* ignore */ }
     }
   } else {
-    console.warn("syncAccountFolders list failed:", res.status, await res.text());
+    const text = await res.text();
+    console.warn("syncAccountFolders list failed:", res.status, text);
+    if (isAuthFailure(res.status, text)) {
+      await markAccountAuthFailure(
+        supabaseAdmin,
+        account.id,
+        `Mailbox authorization expired or was revoked (${res.status}). Reconnect this inbox.`,
+      );
+    }
   }
 
   // 2) Ensure standard Gmail system folders exist even when the provider API
