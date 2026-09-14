@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Mail, MailPlus, Trash2, RefreshCw, CheckCircle2, Eye, Loader2, Send, Inbox, MousePointerClick, MailOpen, Users } from "lucide-react";
+import { Mail, MailPlus, Trash2, RefreshCw, CheckCircle2, Eye, Loader2, Send, Inbox, MousePointerClick, MailOpen, Users, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 
 interface ConnectedAccount {
@@ -20,6 +20,9 @@ interface ConnectedAccount {
   last_sent_pull_at: string | null;
   created_at: string;
   share_with_org?: boolean;
+  needs_reauth?: boolean | null;
+  sync_error?: string | null;
+  sync_error_at?: string | null;
 }
 
 interface EmailStats {
