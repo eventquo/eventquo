@@ -355,6 +355,15 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const [deleting, setDeleting] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [replyMode, setReplyMode] = useState<"reply" | "forward" | null>(null);
+  const replyComposerRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (replyMode && replyComposerRef.current) {
+      const t = setTimeout(() => {
+        replyComposerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 50);
+      return () => clearTimeout(t);
+    }
+  }, [replyMode]);
   const [selectedFolder, setSelectedFolder] = useState<{ id: string; type: string } | null>(null);
   const { run: runAction } = useEmailActions();
 
