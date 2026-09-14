@@ -1,6 +1,8 @@
 // Shared helpers for Nylas folder/label sync.
 // Used by email-webhook, sync-inbox-incremental, and email-action-dispatcher.
 
+import { isAuthFailure, markAccountAuthFailure } from "./email-account-health.ts";
+
 export const NYLAS_BASE = "https://api.us.nylas.com/v3";
 
 const SYNTHETIC_GMAIL_SYSTEM_FOLDERS = [
