@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +39,15 @@ const EmailThreadView = ({ clientId, tripId, contactEmail, embedded }: EmailThre
   const [emails, setEmails] = useState<Email[]>([]);
   const [loading, setLoading] = useState(true);
   const [showComposer, setShowComposer] = useState(false);
+  const composerRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (showComposer && composerRef.current) {
+      const t = setTimeout(() => {
+        composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 50);
+      return () => clearTimeout(t);
+    }
+  }, [showComposer]);
 
   const fetchEmails = async () => {
     if (!user) return;
