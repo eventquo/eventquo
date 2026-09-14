@@ -1734,8 +1734,11 @@ export type Database = {
           last_message_sync_at: string | null
           last_sent_pull_at: string | null
           last_sync_at: string | null
+          needs_reauth: boolean
           provider_name: string
           refresh_token: string | null
+          sync_error: string | null
+          sync_error_at: string | null
           updated_at: string
           user_id: string
         }
@@ -1752,8 +1755,11 @@ export type Database = {
           last_message_sync_at?: string | null
           last_sent_pull_at?: string | null
           last_sync_at?: string | null
+          needs_reauth?: boolean
           provider_name: string
           refresh_token?: string | null
+          sync_error?: string | null
+          sync_error_at?: string | null
           updated_at?: string
           user_id: string
         }
@@ -1770,8 +1776,11 @@ export type Database = {
           last_message_sync_at?: string | null
           last_sent_pull_at?: string | null
           last_sync_at?: string | null
+          needs_reauth?: boolean
           provider_name?: string
           refresh_token?: string | null
+          sync_error?: string | null
+          sync_error_at?: string | null
           updated_at?: string
           user_id?: string
         }
