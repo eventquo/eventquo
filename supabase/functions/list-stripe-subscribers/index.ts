@@ -188,6 +188,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         invoices: rows,
+        refunds: recentRefunds,
         has_more: invoices.has_more,
         next_starting_after: rows.length > 0 ? rows[rows.length - 1].id : null,
       }),
