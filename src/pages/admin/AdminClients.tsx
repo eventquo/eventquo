@@ -252,6 +252,29 @@ const AdminClients = () => {
     return allRows;
   }, []);
 
+  // contact_tags / client_comments have no org_id column — they are scoped through
+  // their parent client, so filter by the org's client ids in chunks.
+  const fetchRowsByClientIds = useCallback(async (
+    table: string,
+    select: string,
+    clientIds: string[],
+    extraFilters?: Record<string, string>,
+    orderCol?: string,
+  ) => {
+    const chunkSize = 200;
+    const allRows: any[] = [];
+    for (let i = 0; i < clientIds.length; i += chunkSize) {
+      const chunk = clientIds.slice(i, i + chunkSize);
+      let q = (supabase.from(table as any) as any).select(select).in("client_id", chunk);
+      if (extraFilters) Object.entries(extraFilters).forEach(([k, v]) => { q = q.eq(k, v); });
+      if (orderCol) q = q.order(orderCol);
+      const { data, error } = await q;
+      if (error) throw error;
+      allRows.push(...(data || []));
+    }
+    return allRows;
+  }, []);
+
   const fetchStatsSummary = useCallback(async (requestId: number, currentOrgId: string) => {
     setStatsLoading(true);
     try {
@@ -422,9 +445,12 @@ const AdminClients = () => {
       window.setTimeout(() => {
         void (async () => {
           try {
+            const orgClientRows = await fetchAllRows("clients", "id", { org_id: orgId });
+            const orgClientIds = (orgClientRows as any[]).map((r) => r.id);
+
             const [{ data: tags }, ct, { data: types }, { data: stages }] = await Promise.all([
               supabase.from("tags" as any).select("id, name, color").eq("org_id", orgId).order("name") as any,
-              fetchAllRows("contact_tags", "client_id, tag_id", { org_id: orgId }),
+              fetchRowsByClientIds("contact_tags", "client_id, tag_id", orgClientIds),
               supabase.from("client_types").select("key, label, color").eq("org_id", orgId).order("sort_order"),
               (supabase.from("pipeline_stages" as any).select("id, name, client_type_key").eq("org_id", orgId).order("sort_order") as any),
             ]);
