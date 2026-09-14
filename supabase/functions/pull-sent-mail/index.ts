@@ -132,6 +132,7 @@ Deno.serve(async (req) => {
           .from("connected_email_accounts")
           .update({ last_sent_pull_at: new Date().toISOString() })
           .eq("id", acct.id);
+        await clearAccountAuthFailure(supabaseAdmin, acct.id);
 
         summary.push({
           account: acct.email_address,
