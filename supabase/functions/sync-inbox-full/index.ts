@@ -153,6 +153,9 @@ Deno.serve(async (req) => {
           if (!pageToken || messages.length < PAGE_LIMIT) break;
         }
 
+        if (authFailed) continue;
+        await clearAccountAuthFailure(supabaseAdmin, acct.id);
+
         summary.push({
           account: acct.email_address,
           fetched, inserted, duplicates, skipped, pages,
