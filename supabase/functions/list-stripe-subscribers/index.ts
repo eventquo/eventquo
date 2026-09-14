@@ -77,7 +77,7 @@ serve(async (req) => {
     const invoices = await stripe.invoices.list({
       limit,
       starting_after: startingAfter,
-      expand: ["data.customer", "data.subscription"],
+      expand: ["data.customer", "data.subscription", "data.payments"],
     });
 
     // Build subscription status map for invoices that reference a subscription
@@ -100,9 +100,62 @@ serve(async (req) => {
       })
     );
 
+    // Resolve the PaymentIntent / Charge behind each invoice (legacy + Basil shapes)
+    const invoicePayment = (inv: any): { pi: string | null; charge: string | null } => {
+      let pi: string | null =
+        typeof inv.payment_intent === "string" ? inv.payment_intent : inv.payment_intent?.id ?? null;
+      let charge: string | null =
+        typeof inv.charge === "string" ? inv.charge : inv.charge?.id ?? null;
+      if (!pi && !charge) {
+        for (const p of inv.payments?.data ?? []) {
+          const pay = p.payment ?? {};
+          if (pay.payment_intent) {
+            pi = typeof pay.payment_intent === "string" ? pay.payment_intent : pay.payment_intent.id;
+            break;
+          }
+          if (pay.charge) {
+            charge = typeof pay.charge === "string" ? pay.charge : pay.charge.id;
+            break;
+          }
+        }
+      }
+      return { pi, charge };
+    };
+
+    // Pull recent refunds and index them so each invoice can show what was refunded
+    const refundList = await stripe.refunds.list({ limit: 100 });
+    const refundsByInvoice: Record<string, number> = {};
+    const refundsByPi: Record<string, number> = {};
+    const refundsByCharge: Record<string, number> = {};
+    const recentRefunds = refundList.data.map((r: any) => {
+      const amount = r.amount ?? 0;
+      const invId = r.metadata?.invoice_id;
+      if (invId) refundsByInvoice[invId] = (refundsByInvoice[invId] ?? 0) + amount;
+      const pi = typeof r.payment_intent === "string" ? r.payment_intent : r.payment_intent?.id;
+      if (pi) refundsByPi[pi] = (refundsByPi[pi] ?? 0) + amount;
+      const ch = typeof r.charge === "string" ? r.charge : r.charge?.id;
+      if (ch) refundsByCharge[ch] = (refundsByCharge[ch] ?? 0) + amount;
+      return {
+        id: r.id,
+        amount,
+        currency: r.currency,
+        status: r.status,
+        reason: r.reason,
+        created: r.created,
+        invoice_id: invId ?? null,
+        payment_intent_id: pi ?? null,
+      };
+    });
+
     const rows = invoices.data.map((inv: any) => {
       const subId =
         typeof inv.subscription === "string" ? inv.subscription : inv.subscription?.id ?? null;
+      const { pi, charge } = invoicePayment(inv);
+      const refunded =
+        (refundsByInvoice[inv.id] ?? 0) ||
+        (pi ? refundsByPi[pi] ?? 0 : 0) ||
+        (charge ? refundsByCharge[charge] ?? 0 : 0) ||
+        (inv.post_payment_credit_notes_amount ?? 0);
       return {
         id: inv.id,
         number: inv.number,
@@ -110,9 +163,8 @@ serve(async (req) => {
         amount_due: inv.amount_due,
         amount_paid: inv.amount_paid,
         amount_remaining: inv.amount_remaining,
-        amount_refunded: inv.post_payment_credit_notes_amount ?? 0,
-        payment_intent_id:
-          typeof inv.payment_intent === "string" ? inv.payment_intent : inv.payment_intent?.id ?? null,
+        amount_refunded: refunded,
+        payment_intent_id: pi,
         total: inv.total,
         currency: inv.currency,
         created: inv.created,
@@ -136,6 +188,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         invoices: rows,
+        refunds: recentRefunds,
         has_more: invoices.has_more,
         next_starting_after: rows.length > 0 ? rows[rows.length - 1].id : null,
       }),
