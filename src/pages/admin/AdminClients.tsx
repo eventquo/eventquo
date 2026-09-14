@@ -242,7 +242,8 @@ const AdminClients = () => {
       let q = (supabase.from(table as any) as any).select(select).range(offset, offset + pageSize - 1);
       if (filters) Object.entries(filters).forEach(([k, v]) => { q = q.eq(k, v); });
       if (orderCol) q = q.order(orderCol);
-      const { data } = await q;
+      const { data, error } = await q;
+      if (error) throw error;
       const batch = data || [];
       allRows = allRows.concat(batch);
       more = batch.length === pageSize;
