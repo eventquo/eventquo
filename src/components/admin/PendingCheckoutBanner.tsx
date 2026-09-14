@@ -80,7 +80,11 @@ const PendingCheckoutBanner = () => {
     <div className="bg-amber-500 text-white px-4 py-2.5 text-center">
       <p className="text-xs md:text-sm font-sans font-medium tracking-wide flex items-center justify-center gap-2 flex-wrap">
         <CreditCard className="w-3.5 h-3.5" />
-        Finish setting up your <strong>{label}</strong> plan — your subscription isn't active yet.
+        {subscription.onTrial ? (
+          <>Add your payment details to keep your <strong>{label}</strong> plan when your trial ends.</>
+        ) : (
+          <>Finish setting up your <strong>{label}</strong> plan — your subscription isn't active yet.</>
+        )}
         <button
           onClick={startCheckout}
           disabled={starting}
