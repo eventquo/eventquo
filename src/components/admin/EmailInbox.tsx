@@ -1132,7 +1132,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                   />
                   {/* Reply / Forward Composer */}
                   {replyMode && (
-                    <div className="mt-6 pt-4 border-t border-border">
+                    <div ref={replyComposerRef} className="mt-6 pt-4 border-t border-border scroll-mt-4">
                       <div className="flex items-center justify-between mb-3">
                         <h4 className="text-sm font-semibold text-foreground">
                           {replyMode === "reply" ? "Reply" : "Forward"}
