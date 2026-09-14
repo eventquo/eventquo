@@ -466,10 +466,11 @@ const AdminClients = () => {
             }
             setContactTagMap(map);
 
-            const comms = await fetchAllRows(
+            const comms = await fetchRowsByClientIds(
               "client_comments",
               "client_id, created_at",
-              { comm_type: "email", org_id: orgId },
+              orgClientIds,
+              { comm_type: "email" },
               "created_at",
             );
             if (!isCurrentRequest()) return;
@@ -493,7 +494,7 @@ const AdminClients = () => {
         setHasMoreClients(false);
       }
     }
-  }, [orgId, fetchAllRows, fetchStatsSummary, quickSearchClause]);
+  }, [orgId, fetchAllRows, fetchRowsByClientIds, fetchStatsSummary, quickSearchClause]);
 
   const typeLabels: Record<string, string> = useMemo(() => {
     const map: Record<string, string> = { ...FALLBACK_TYPE_LABELS };
