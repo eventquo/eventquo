@@ -150,6 +150,12 @@ serve(async (req) => {
     const rows = invoices.data.map((inv: any) => {
       const subId =
         typeof inv.subscription === "string" ? inv.subscription : inv.subscription?.id ?? null;
+      const { pi, charge } = invoicePayment(inv);
+      const refunded =
+        (refundsByInvoice[inv.id] ?? 0) ||
+        (pi ? refundsByPi[pi] ?? 0 : 0) ||
+        (charge ? refundsByCharge[charge] ?? 0 : 0) ||
+        (inv.post_payment_credit_notes_amount ?? 0);
       return {
         id: inv.id,
         number: inv.number,
@@ -157,9 +163,8 @@ serve(async (req) => {
         amount_due: inv.amount_due,
         amount_paid: inv.amount_paid,
         amount_remaining: inv.amount_remaining,
-        amount_refunded: inv.post_payment_credit_notes_amount ?? 0,
-        payment_intent_id:
-          typeof inv.payment_intent === "string" ? inv.payment_intent : inv.payment_intent?.id ?? null,
+        amount_refunded: refunded,
+        payment_intent_id: pi,
         total: inv.total,
         currency: inv.currency,
         created: inv.created,
