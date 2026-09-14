@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +39,15 @@ const EmailThreadView = ({ clientId, tripId, contactEmail, embedded }: EmailThre
   const [emails, setEmails] = useState<Email[]>([]);
   const [loading, setLoading] = useState(true);
   const [showComposer, setShowComposer] = useState(false);
+  const composerRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (showComposer && composerRef.current) {
+      const t = setTimeout(() => {
+        composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 50);
+      return () => clearTimeout(t);
+    }
+  }, [showComposer]);
 
   const fetchEmails = async () => {
     if (!user) return;
@@ -155,15 +164,18 @@ const EmailThreadView = ({ clientId, tripId, contactEmail, embedded }: EmailThre
         </div>
 
         {showComposer && (
-          <EmailComposer
-            clientId={clientId}
-            tripId={tripId}
-            defaultTo={contactEmail || (isOutbound ? latest.recipient : latest.sender)}
-            onSent={() => {
-              fetchEmails();
-              setShowComposer(false);
-            }}
-          />
+          <div ref={composerRef} className="scroll-mt-4">
+            <EmailComposer
+              clientId={clientId}
+              tripId={tripId}
+              defaultTo={contactEmail || (isOutbound ? latest.recipient : latest.sender)}
+              defaultSubject={latest.subject ? (latest.subject.toLowerCase().startsWith("re:") ? latest.subject : `Re: ${latest.subject}`) : ""}
+              onSent={() => {
+                fetchEmails();
+                setShowComposer(false);
+              }}
+            />
+          </div>
         )}
 
         {/* Older emails in thread */}

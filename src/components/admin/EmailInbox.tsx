@@ -355,6 +355,15 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const [deleting, setDeleting] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [replyMode, setReplyMode] = useState<"reply" | "forward" | null>(null);
+  const replyComposerRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (replyMode && replyComposerRef.current) {
+      const t = setTimeout(() => {
+        replyComposerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 50);
+      return () => clearTimeout(t);
+    }
+  }, [replyMode]);
   const [selectedFolder, setSelectedFolder] = useState<{ id: string; type: string } | null>(null);
   const { run: runAction } = useEmailActions();
 
@@ -1123,7 +1132,7 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                   />
                   {/* Reply / Forward Composer */}
                   {replyMode && (
-                    <div className="mt-6 pt-4 border-t border-border">
+                    <div ref={replyComposerRef} className="mt-6 pt-4 border-t border-border scroll-mt-4">
                       <div className="flex items-center justify-between mb-3">
                         <h4 className="text-sm font-semibold text-foreground">
                           {replyMode === "reply" ? "Reply" : "Forward"}
