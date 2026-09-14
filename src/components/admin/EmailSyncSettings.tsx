@@ -429,9 +429,21 @@ const EmailSyncSettings = () => {
                           >
                             {account.provider_name}
                           </Badge>
-                          <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
+                          {account.needs_reauth ? (
+                            <Badge variant="destructive" className="text-xs gap-1">
+                              <AlertTriangle className="h-3 w-3" />
+                              Reconnect needed
+                            </Badge>
+                          ) : (
+                            <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
+                          )}
                         </div>
-                        {account.last_sync_at && (
+                        {account.needs_reauth && (
+                          <p className="text-xs text-destructive">
+                            Syncing stopped{account.sync_error_at ? ` on ${new Date(account.sync_error_at).toLocaleString()}` : ""}. {account.sync_error || "This mailbox needs to be reconnected."}
+                          </p>
+                        )}
+                        {!account.needs_reauth && account.last_sync_at && (
                           <p className="text-xs text-muted-foreground">
                             Last synced: {new Date(account.last_sync_at).toLocaleString()}
                           </p>
