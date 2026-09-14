@@ -164,15 +164,18 @@ const EmailThreadView = ({ clientId, tripId, contactEmail, embedded }: EmailThre
         </div>
 
         {showComposer && (
-          <EmailComposer
-            clientId={clientId}
-            tripId={tripId}
-            defaultTo={contactEmail || (isOutbound ? latest.recipient : latest.sender)}
-            onSent={() => {
-              fetchEmails();
-              setShowComposer(false);
-            }}
-          />
+          <div ref={composerRef} className="scroll-mt-4">
+            <EmailComposer
+              clientId={clientId}
+              tripId={tripId}
+              defaultTo={contactEmail || (isOutbound ? latest.recipient : latest.sender)}
+              defaultSubject={latest.subject ? (latest.subject.toLowerCase().startsWith("re:") ? latest.subject : `Re: ${latest.subject}`) : ""}
+              onSent={() => {
+                fetchEmails();
+                setShowComposer(false);
+              }}
+            />
+          </div>
         )}
 
         {/* Older emails in thread */}
