@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { ingestNylasMessage } from "../_shared/ingest-email.ts";
+import { isAuthFailure, markAccountAuthFailure, clearAccountAuthFailure } from "../_shared/email-account-health.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -96,7 +97,15 @@ Deno.serve(async (req) => {
         if (!res.ok) {
           const text = await res.text();
           console.warn(`Nylas list failed for ${acct.email_address}: ${res.status} ${text.substring(0, 200)}`);
-          summary.push({ account: acct.email_address, status: "error", code: res.status });
+          const needsReauth = isAuthFailure(res.status, text);
+          if (needsReauth) {
+            await markAccountAuthFailure(
+              supabaseAdmin,
+              acct.id,
+              `Mailbox authorization expired or was revoked (${res.status}). Reconnect this inbox to resume syncing.`,
+            );
+          }
+          summary.push({ account: acct.email_address, status: "error", code: res.status, needs_reauth: needsReauth });
           continue;
         }
 
@@ -123,6 +132,7 @@ Deno.serve(async (req) => {
           .from("connected_email_accounts")
           .update({ last_sent_pull_at: new Date().toISOString() })
           .eq("id", acct.id);
+        await clearAccountAuthFailure(supabaseAdmin, acct.id);
 
         summary.push({
           account: acct.email_address,

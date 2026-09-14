@@ -1,6 +1,8 @@
 // Shared helpers for Nylas folder/label sync.
 // Used by email-webhook, sync-inbox-incremental, and email-action-dispatcher.
 
+import { isAuthFailure, markAccountAuthFailure } from "./email-account-health.ts";
+
 export const NYLAS_BASE = "https://api.us.nylas.com/v3";
 
 const SYNTHETIC_GMAIL_SYSTEM_FOLDERS = [
@@ -109,7 +111,15 @@ export async function syncAccountFolders(
       } catch { /* ignore */ }
     }
   } else {
-    console.warn("syncAccountFolders list failed:", res.status, await res.text());
+    const text = await res.text();
+    console.warn("syncAccountFolders list failed:", res.status, text);
+    if (isAuthFailure(res.status, text)) {
+      await markAccountAuthFailure(
+        supabaseAdmin,
+        account.id,
+        `Mailbox authorization expired or was revoked (${res.status}). Reconnect this inbox.`,
+      );
+    }
   }
 
   // 2) Ensure standard Gmail system folders exist even when the provider API

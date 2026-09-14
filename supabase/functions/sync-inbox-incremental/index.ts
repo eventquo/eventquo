@@ -10,6 +10,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { NYLAS_BASE, syncAccountFolders, setEmailFolders, extractFolderIds } from "../_shared/email-folders.ts";
 import { ingestNylasMessage } from "../_shared/ingest-email.ts";
+import { isAuthFailure, markAccountAuthFailure, clearAccountAuthFailure } from "../_shared/email-account-health.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -75,6 +76,7 @@ Deno.serve(async (req) => {
         let pageToken: string | undefined;
         let pages = 0;
         let fetched = 0, inserted = 0, updated = 0;
+        let authFailed = false;
 
         const sinceSec = body.full
           ? 0
@@ -90,7 +92,16 @@ Deno.serve(async (req) => {
             headers: { Authorization: `Bearer ${NYLAS_API_KEY}`, Accept: "application/json" },
           });
           if (!res.ok) {
-            console.warn(`sync messages failed for ${acct.email_address}: ${res.status}`);
+            const text = await res.text();
+            console.warn(`sync messages failed for ${acct.email_address}: ${res.status} ${text.substring(0, 200)}`);
+            if (isAuthFailure(res.status, text)) {
+              authFailed = true;
+              await markAccountAuthFailure(
+                admin,
+                acct.id,
+                `Mailbox authorization expired or was revoked (${res.status}). Reconnect this inbox to resume syncing.`,
+              );
+            }
             break;
           }
           const json = await res.json();
@@ -129,14 +140,18 @@ Deno.serve(async (req) => {
           if (!pageToken || messages.length < PAGE_LIMIT) break;
         }
 
-        await admin
-          .from("connected_email_accounts")
-          .update({ last_message_sync_at: new Date().toISOString() })
-          .eq("id", acct.id);
+        if (!authFailed) {
+          await admin
+            .from("connected_email_accounts")
+            .update({ last_message_sync_at: new Date().toISOString() })
+            .eq("id", acct.id);
+          await clearAccountAuthFailure(admin, acct.id);
+        }
 
         summary.push({
           account: acct.email_address,
           folders: folderMap.size,
+          needs_reauth: authFailed,
           fetched, inserted, updated, pages,
         });
       } catch (e) {

@@ -242,11 +242,35 @@ const AdminClients = () => {
       let q = (supabase.from(table as any) as any).select(select).range(offset, offset + pageSize - 1);
       if (filters) Object.entries(filters).forEach(([k, v]) => { q = q.eq(k, v); });
       if (orderCol) q = q.order(orderCol);
-      const { data } = await q;
+      const { data, error } = await q;
+      if (error) throw error;
       const batch = data || [];
       allRows = allRows.concat(batch);
       more = batch.length === pageSize;
       offset += pageSize;
+    }
+    return allRows;
+  }, []);
+
+  // contact_tags / client_comments have no org_id column — they are scoped through
+  // their parent client, so filter by the org's client ids in chunks.
+  const fetchRowsByClientIds = useCallback(async (
+    table: string,
+    select: string,
+    clientIds: string[],
+    extraFilters?: Record<string, string>,
+    orderCol?: string,
+  ) => {
+    const chunkSize = 200;
+    const allRows: any[] = [];
+    for (let i = 0; i < clientIds.length; i += chunkSize) {
+      const chunk = clientIds.slice(i, i + chunkSize);
+      let q = (supabase.from(table as any) as any).select(select).in("client_id", chunk);
+      if (extraFilters) Object.entries(extraFilters).forEach(([k, v]) => { q = q.eq(k, v); });
+      if (orderCol) q = q.order(orderCol);
+      const { data, error } = await q;
+      if (error) throw error;
+      allRows.push(...(data || []));
     }
     return allRows;
   }, []);
@@ -421,9 +445,12 @@ const AdminClients = () => {
       window.setTimeout(() => {
         void (async () => {
           try {
+            const orgClientRows = await fetchAllRows("clients", "id", { org_id: orgId });
+            const orgClientIds = (orgClientRows as any[]).map((r) => r.id);
+
             const [{ data: tags }, ct, { data: types }, { data: stages }] = await Promise.all([
               supabase.from("tags" as any).select("id, name, color").eq("org_id", orgId).order("name") as any,
-              fetchAllRows("contact_tags", "client_id, tag_id", { org_id: orgId }),
+              fetchRowsByClientIds("contact_tags", "client_id, tag_id", orgClientIds),
               supabase.from("client_types").select("key, label, color").eq("org_id", orgId).order("sort_order"),
               (supabase.from("pipeline_stages" as any).select("id, name, client_type_key").eq("org_id", orgId).order("sort_order") as any),
             ]);
@@ -439,10 +466,11 @@ const AdminClients = () => {
             }
             setContactTagMap(map);
 
-            const comms = await fetchAllRows(
+            const comms = await fetchRowsByClientIds(
               "client_comments",
               "client_id, created_at",
-              { comm_type: "email", org_id: orgId },
+              orgClientIds,
+              { comm_type: "email" },
               "created_at",
             );
             if (!isCurrentRequest()) return;
@@ -466,7 +494,7 @@ const AdminClients = () => {
         setHasMoreClients(false);
       }
     }
-  }, [orgId, fetchAllRows, fetchStatsSummary, quickSearchClause]);
+  }, [orgId, fetchAllRows, fetchRowsByClientIds, fetchStatsSummary, quickSearchClause]);
 
   const typeLabels: Record<string, string> = useMemo(() => {
     const map: Record<string, string> = { ...FALLBACK_TYPE_LABELS };
