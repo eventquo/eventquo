@@ -26,6 +26,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
+import { useUnreadCounts } from "@/hooks/useUnreadCounts";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
@@ -74,6 +75,8 @@ const AdminLayout = () => {
   const [unreadClientsCount, setUnreadClientsCount] = useState(0);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [unreadSupportCount, setUnreadSupportCount] = useState(0);
+  const { counts: conversationUnread } = useUnreadCounts();
+  const conversationUnreadTotal = conversationUnread.total;
   const [pendingAgreementsCount, setPendingAgreementsCount] = useState(0);
   const [upcomingAppointmentsCount, setUpcomingAppointmentsCount] = useState(0);
   const [profileName, setProfileName] = useState<string | null>(null);
@@ -301,7 +304,7 @@ const AdminLayout = () => {
       ? item.notifyKey === "clients" ? unreadClientsCount
       : item.notifyKey === "agreements" ? pendingAgreementsCount
       : item.notifyKey === "appointments" ? upcomingAppointmentsCount
-      : (unreadMessagesCount + unreadSupportCount)
+      : conversationUnreadTotal
       : 0;
 
     const isLocked = shouldEnforceTiers && !subscription.loading && item.minTier
@@ -621,7 +624,7 @@ const AdminLayout = () => {
                     ? item.notifyKey === "clients" ? unreadClientsCount
                     : item.notifyKey === "agreements" ? pendingAgreementsCount
                     : item.notifyKey === "appointments" ? upcomingAppointmentsCount
-                    : (unreadMessagesCount + unreadSupportCount)
+                    : conversationUnreadTotal
                     : 0;
                   const isLocked = shouldEnforceTiers && !subscription.loading && item.minTier
                     ? currentTierLevel < (TIER_LEVEL[item.minTier] ?? 0)

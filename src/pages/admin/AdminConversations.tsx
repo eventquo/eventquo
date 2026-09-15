@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
+import { useUnreadCounts } from "@/hooks/useUnreadCounts";
 import { useTypingIndicator } from "@/hooks/useTypingIndicator";
 import TypingIndicator from "@/components/chat/TypingIndicator";
 import ReadReceipt from "@/components/chat/ReadReceipt";
@@ -70,12 +71,23 @@ interface UnifiedConversation {
   meta?: Record<string, any>;
 }
 
+interface NewItem {
+  id: string;
+  channel: "email" | "chat" | "support" | "sms" | "voicemail";
+  title: string;
+  preview: string;
+  at: string;
+  count: number;
+  meta?: Record<string, any>;
+}
+
 /* ── Channel config ── */
 const CHANNEL_CONFIG: Record<string, { icon: typeof Mail; label: string; bg: string; fg: string }> = {
   email: { icon: Mail, label: "Email", bg: "#7F91A120", fg: "#4A5A6A" },
   chat: { icon: MessageCircle, label: "Chat", bg: "#F0C87020", fg: "#8B6914" },
   support: { icon: LifeBuoy, label: "Support", bg: "#E0D5E220", fg: "#5C4866" },
   sms: { icon: Smartphone, label: "SMS", bg: "#A9C3A920", fg: "#3A6B3A" },
+  voicemail: { icon: Voicemail, label: "Voicemail", bg: "#8C70DC20", fg: "#6F4FC9" },
 };
 
 /* ── Chat Detail ── */
@@ -475,12 +487,12 @@ const SmsDetail = ({
 };
 
 /* ── Dialer Tab Content (call log + voicemail + floating dialer) ── */
-const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColor?: string; defaultNumber?: string; autoOpen?: boolean }) => {
+const DialerTabContent = ({ accentColor, defaultNumber, autoOpen, initialView }: { accentColor?: string; defaultNumber?: string; autoOpen?: boolean; initialView?: "calls" | "voicemails" }) => {
   const [callLog, setCallLog] = useState<any[]>([]);
   const [voicemails, setVoicemails] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showDialer, setShowDialer] = useState(!!autoOpen);
-  const [activeView, setActiveView] = useState<"calls" | "voicemails">("calls");
+  const [activeView, setActiveView] = useState<"calls" | "voicemails">(initialView || "calls");
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [contactMap, setContactMap] = useState<Map<string, string>>(new Map());
@@ -942,6 +954,10 @@ const AdminConversations = () => {
   const [dialerDefaultNumber, setDialerDefaultNumber] = useState("");
   const [smsDefaultNumber, setSmsDefaultNumber] = useState("");
   const [hasTwilio, setHasTwilio] = useState<boolean | null>(null);
+  const [dialerInitialView, setDialerInitialView] = useState<"calls" | "voicemails">("calls");
+  const [newItems, setNewItems] = useState<NewItem[]>([]);
+  const [newLoading, setNewLoading] = useState(true);
+  const { counts: unreadCounts } = useUnreadCounts();
   const [forwardEnabled, setForwardEnabled] = useState(false);
   const [forwardPhone, setForwardPhone] = useState("");
   const [togglingForward, setTogglingForward] = useState(false);
@@ -1147,9 +1163,7 @@ const AdminConversations = () => {
   const q = search.toLowerCase().trim();
   const filtered = useMemo(() => {
     let list = conversations;
-    if (activeChannel === "all") {
-      list = list.filter(c => c.unreadCount > 0);
-    } else if (activeChannel !== "dialer") {
+    if (activeChannel !== "dialer" && activeChannel !== "all") {
       list = list.filter(c => c.channel === activeChannel);
     }
 
@@ -1176,14 +1190,171 @@ const AdminConversations = () => {
     return list;
   }, [conversations, activeChannel, q, directionFilter]);
 
-  const counts = useMemo(() => {
-    const c = { all: 0, email: 0, chat: 0, support: 0, sms: 0, dialer: 0 };
-    for (const conv of conversations) {
-      if (conv.channel in c) c[conv.channel as keyof typeof c] += conv.unreadCount;
-      c.all += conv.unreadCount;
+  const counts = useMemo(() => ({
+    all: unreadCounts.total,
+    email: unreadCounts.email,
+    chat: unreadCounts.chat,
+    support: unreadCounts.support,
+    sms: unreadCounts.sms,
+    dialer: unreadCounts.voicemail,
+  }), [unreadCounts]);
+
+  /* ── "New" tab: unread items across every channel ── */
+  const fetchNewItems = useCallback(async () => {
+    if (!orgId) return;
+    const items: NewItem[] = [];
+
+    const [emailRes, smsRes, chatRes, supportRes, vmRes] = await Promise.all([
+      supabase.from("emails")
+        .select("id, subject, sender, body, created_at, thread_id, client_id")
+        .eq("direction", "inbound").eq("is_read", false)
+        .not("is_archived", "is", true).not("is_trashed", "is", true).not("is_draft", "is", true)
+        .order("created_at", { ascending: false }).limit(100),
+      (supabase.from("sms_log" as any) as any)
+        .select("id, from_number, body, created_at, client_id")
+        .eq("org_id", orgId).eq("direction", "inbound").eq("is_read", false)
+        .order("created_at", { ascending: false }).limit(100),
+      supabase.from("chat_messages")
+        .select("id, client_id, content, created_at")
+        .eq("read", false).eq("sender_role", "client")
+        .order("created_at", { ascending: false }).limit(100),
+      supabase.from("support_messages")
+        .select("id, content, created_at")
+        .eq("org_id", orgId).eq("read", false).eq("sender_role", "super_admin")
+        .order("created_at", { ascending: false }).limit(50),
+      (supabase.from("voicemails" as any) as any)
+        .select("id, from_number, created_at, recording_duration")
+        .eq("org_id", orgId).eq("is_read", false)
+        .order("created_at", { ascending: false }).limit(50),
+    ]);
+
+    // Email — grouped per thread
+    const emailThreads = new Map<string, any[]>();
+    for (const e of (emailRes.data || [])) {
+      const key = e.thread_id || e.id;
+      if (!emailThreads.has(key)) emailThreads.set(key, []);
+      emailThreads.get(key)!.push(e);
     }
-    return c;
-  }, [conversations]);
+    for (const [key, msgs] of emailThreads) {
+      const latest = msgs[0];
+      items.push({
+        id: `email-${key}`, channel: "email",
+        title: latest.sender || "Unknown sender",
+        preview: latest.subject || (latest.body ? String(latest.body).replace(/<[^>]*>/g, "").slice(0, 120) : "(no subject)"),
+        at: latest.created_at, count: msgs.length,
+        meta: { threadId: key, emailId: latest.id, clientId: latest.client_id },
+      });
+    }
+
+    // SMS — grouped per phone number
+    const smsGroups = new Map<string, any[]>();
+    for (const m of (smsRes.data || [])) {
+      const phone = m.from_number;
+      if (!phone) continue;
+      if (!smsGroups.has(phone)) smsGroups.set(phone, []);
+      smsGroups.get(phone)!.push(m);
+    }
+    // Chat — grouped per client
+    const chatGroups = new Map<string, any[]>();
+    for (const m of (chatRes.data || [])) {
+      if (!m.client_id) continue;
+      if (!chatGroups.has(m.client_id)) chatGroups.set(m.client_id, []);
+      chatGroups.get(m.client_id)!.push(m);
+    }
+
+    const normalizeP = (p: string) => p.replace(/[^\d+]/g, "").replace(/^\+?1/, "");
+    const phoneNameMap = new Map<string, { name: string; id: string }>();
+    const chatNameMap = new Map<string, { name: string; email?: string }>();
+    if (smsGroups.size > 0 || chatGroups.size > 0) {
+      const { data: clientRows } = await supabase
+        .from("clients").select("id, first_name, last_name, email, phone").limit(10000);
+      for (const c of (clientRows || [])) {
+        const name = `${c.first_name || ""} ${c.last_name || ""}`.trim() || "Client";
+        if (c.phone) phoneNameMap.set(normalizeP(c.phone), { name, id: c.id });
+        chatNameMap.set(c.id, { name, email: c.email || undefined });
+      }
+    }
+
+    for (const [phone, msgs] of smsGroups) {
+      const matched = phoneNameMap.get(normalizeP(phone));
+      items.push({
+        id: `sms-${phone}`, channel: "sms",
+        title: matched?.name || phone,
+        preview: msgs[0].body || "(no content)",
+        at: msgs[0].created_at, count: msgs.length,
+        meta: { phoneNumber: phone, clientId: matched?.id || msgs[0].client_id },
+      });
+    }
+
+    for (const [clientId, msgs] of chatGroups) {
+      const info = chatNameMap.get(clientId);
+      items.push({
+        id: `chat-${clientId}`, channel: "chat",
+        title: info?.name || "Client",
+        preview: msgs[0].content || "",
+        at: msgs[0].created_at, count: msgs.length,
+        meta: { clientId, contactEmail: info?.email },
+      });
+    }
+
+    const supportMsgs = supportRes.data || [];
+    if (supportMsgs.length > 0) {
+      items.push({
+        id: "support", channel: "support",
+        title: "Platform Support",
+        preview: supportMsgs[0].content || "",
+        at: supportMsgs[0].created_at, count: supportMsgs.length,
+        meta: { orgId },
+      });
+    }
+
+    for (const vm of (vmRes.data || [])) {
+      const matched = phoneNameMap.get(normalizeP(vm.from_number || ""));
+      items.push({
+        id: `vm-${vm.id}`, channel: "voicemail",
+        title: matched?.name || vm.from_number || "Unknown caller",
+        preview: vm.recording_duration ? `New voicemail · ${vm.recording_duration}s` : "New voicemail",
+        at: vm.created_at, count: 1,
+        meta: { voicemailId: vm.id },
+      });
+    }
+
+    items.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+    setNewItems(items);
+    setNewLoading(false);
+  }, [orgId]);
+
+  useEffect(() => {
+    if (!orgId || activeChannel !== "all") return;
+    setNewLoading(true);
+    fetchNewItems();
+  }, [orgId, activeChannel, fetchNewItems, unreadCounts.total]);
+
+  const openNewItem = (item: NewItem) => {
+    if (item.channel === "voicemail") {
+      setDialerInitialView("voicemails");
+      setSelectedConvo(null);
+      setActiveChannel("dialer");
+      return;
+    }
+    if (item.channel === "email") {
+      setSelectedConvo(null);
+      setActiveChannel("email");
+      return;
+    }
+    const convo: UnifiedConversation = {
+      id: item.id,
+      channel: item.channel,
+      contactName: item.title,
+      contactEmail: item.meta?.contactEmail,
+      lastMessage: item.preview,
+      lastAt: item.at,
+      unreadCount: item.count,
+      meta: item.meta,
+    };
+    setActiveChannel(item.channel);
+    setSelectedConvo(convo);
+  };
 
   const handleSelectConvo = (convo: UnifiedConversation) => setSelectedConvo(convo);
 
@@ -1345,6 +1516,61 @@ const AdminConversations = () => {
     </div>
   );
 
+  // "New" tab → unread items across all channels; tapping jumps to that channel
+  if (activeChannel === "all") {
+    return (
+      <UpgradeGate minTier="package_two" featureName="Conversations">
+        <div className="conversations-full-bleed h-full flex-1 min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8">
+          {renderPageHeader()}
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            {newLoading ? (
+              <div className="flex justify-center py-16"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
+            ) : newItems.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+                <MessageSquare className="w-10 h-10 mb-3 opacity-30" />
+                <p className="text-sm font-medium text-foreground">You're all caught up</p>
+                <p className="text-xs mt-1">New email, SMS, chat, support and voicemail will appear here.</p>
+              </div>
+            ) : (
+              <div className="max-w-3xl mx-auto w-full px-2 sm:px-4 py-3">
+                {newItems.map(item => {
+                  const cfg = CHANNEL_CONFIG[item.channel];
+                  const Icon = cfg.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => openNewItem(item)}
+                      className="w-full text-left flex items-start gap-3 px-3 py-3 rounded-xl hover:bg-muted/60 transition-colors"
+                    >
+                      <div className="mt-0.5 flex items-center justify-center w-9 h-9 rounded-full shrink-0" style={{ backgroundColor: cfg.bg }}>
+                        <Icon className="w-4 h-4" style={{ color: cfg.fg }} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-sm font-semibold text-foreground truncate">{item.title}</p>
+                          <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0">{formatTime(item.at)}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <Badge variant="outline" className="text-[9px] px-1 py-0 h-4 shrink-0 border-current/20" style={{ color: cfg.fg }}>{cfg.label}</Badge>
+                          <p className="text-xs text-muted-foreground truncate">{item.preview}</p>
+                        </div>
+                      </div>
+                      {item.count > 1 && (
+                        <span className="mt-1 min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center shrink-0">
+                          {item.count > 99 ? "99+" : item.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </UpgradeGate>
+    );
+  }
+
   // Email tab → full EmailInbox or Activity Log
   if (activeChannel === "email" && !selectedConvo) {
     const emailHeaderExtra = (
@@ -1426,7 +1652,7 @@ const AdminConversations = () => {
         <div className="conversations-full-bleed h-full flex-1 min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8">
           {renderPageHeader(dialerHeaderExtra)}
           <TwilioLockGate>
-            <DialerTabContent accentColor={activeColor} defaultNumber={dialerDefaultNumber} autoOpen={showDialerOverlay} />
+            <DialerTabContent accentColor={activeColor} defaultNumber={dialerDefaultNumber} autoOpen={showDialerOverlay} initialView={dialerInitialView} />
           </TwilioLockGate>
         </div>
       </UpgradeGate>
