@@ -7267,6 +7267,7 @@ export type Database = {
           id: string
           job_title: string | null
           last_name: string | null
+          learn_dismissed_at: string | null
           location: string | null
           mobile_phone: string | null
           phone: string | null
@@ -7291,6 +7292,7 @@ export type Database = {
           id: string
           job_title?: string | null
           last_name?: string | null
+          learn_dismissed_at?: string | null
           location?: string | null
           mobile_phone?: string | null
           phone?: string | null
@@ -7315,6 +7317,7 @@ export type Database = {
           id?: string
           job_title?: string | null
           last_name?: string | null
+          learn_dismissed_at?: string | null
           location?: string | null
           mobile_phone?: string | null
           phone?: string | null
