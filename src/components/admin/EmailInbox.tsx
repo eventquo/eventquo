@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import {
   Mail, Send, Eye, MousePointerClick, Loader2, Search, ArrowLeft,
   CheckCheck, Plus, Trash2, Check, Reply, Forward,
-  UserPlus, RefreshCw,
+  UserPlus, RefreshCw, X,
 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
