@@ -488,6 +488,7 @@ const SmsDetail = ({
 
 /* ── Dialer Tab Content (call log + voicemail + floating dialer) ── */
 const DialerTabContent = ({ accentColor, defaultNumber, autoOpen, initialView }: { accentColor?: string; defaultNumber?: string; autoOpen?: boolean; initialView?: "calls" | "voicemails" }) => {
+  const { user } = useAuth();
   const [callLog, setCallLog] = useState<any[]>([]);
   const [voicemails, setVoicemails] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -496,6 +497,13 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen, initialView }:
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [contactMap, setContactMap] = useState<Map<string, string>>(new Map());
+  const [demoSeen, setDemoSeen] = useState(true);
+
+  // Demo voicemails show only on the user's very first visit (saved per user, not per browser tab)
+  useEffect(() => {
+    if (!user) return;
+    setDemoSeen(localStorage.getItem(`eventquo-vm-demo-seen-${user.id}`) === "1");
+  }, [user?.id]);
 
   // Normalize phone to digits-only for matching
   const normalizePhone = (p: string) => p.replace(/[^\d+]/g, "").replace(/^\+?1/, "");
