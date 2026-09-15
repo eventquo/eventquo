@@ -488,6 +488,7 @@ const SmsDetail = ({
 
 /* ── Dialer Tab Content (call log + voicemail + floating dialer) ── */
 const DialerTabContent = ({ accentColor, defaultNumber, autoOpen, initialView }: { accentColor?: string; defaultNumber?: string; autoOpen?: boolean; initialView?: "calls" | "voicemails" }) => {
+  const { user } = useAuth();
   const [callLog, setCallLog] = useState<any[]>([]);
   const [voicemails, setVoicemails] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -496,6 +497,13 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen, initialView }:
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [contactMap, setContactMap] = useState<Map<string, string>>(new Map());
+  const [demoSeen, setDemoSeen] = useState(true);
+
+  // Demo voicemails show only on the user's very first visit (saved per user, not per browser tab)
+  useEffect(() => {
+    if (!user) return;
+    setDemoSeen(localStorage.getItem(`eventquo-vm-demo-seen-${user.id}`) === "1");
+  }, [user?.id]);
 
   // Normalize phone to digits-only for matching
   const normalizePhone = (p: string) => p.replace(/[^\d+]/g, "").replace(/^\+?1/, "");
@@ -595,8 +603,17 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen, initialView }:
   };
   const unreadVmCount = voicemails.filter(v => !v.is_read).length;
 
-  // Demo voicemails when empty
-  const demoVoicemails = voicemails.length === 0 ? [
+  const showDemoVoicemails = !loading && !!user && !demoSeen && voicemails.length === 0;
+
+  // Remember the demo has been shown so it never appears again for this user
+  useEffect(() => {
+    if (showDemoVoicemails && user) {
+      localStorage.setItem(`eventquo-vm-demo-seen-${user.id}`, "1");
+    }
+  }, [showDemoVoicemails, user?.id]);
+
+  // Demo voicemails when empty (first visit only)
+  const demoVoicemails = showDemoVoicemails ? [
     { id: "demo-1", from_number: "+1 (555) 123-4567", recording_duration: 32, is_read: false, created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), recording_url: null, isDemo: true },
     { id: "demo-2", from_number: "+1 (555) 987-6543", recording_duration: 18, is_read: true, created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), recording_url: null, isDemo: true },
   ] : [];
@@ -708,7 +725,7 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen, initialView }:
             </div>
           ) : (
             <div className="divide-y">
-              {voicemails.length === 0 && (
+              {showDemoVoicemails && (
                 <div className="px-4 py-2 bg-accent/5 border-b">
                   <p className="text-[11px] text-muted-foreground italic">
                     ✨ Demo voicemails — configure your Twilio webhook to start receiving real voicemails
