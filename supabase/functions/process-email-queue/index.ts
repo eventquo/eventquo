@@ -260,7 +260,12 @@ Deno.serve(async (req) => {
             text: payload.text,
             purpose: payload.purpose,
             label: payload.label,
-            idempotency_key: payload.idempotency_key,
+            // The email API rejects reuse of an idempotency key whose send
+            // already failed (409 run_failed), so derive a fresh key per read
+            // attempt; the message_id prefix keeps dedup per logical email.
+            idempotency_key: payload.idempotency_key && msg.read_ct
+              ? `${payload.idempotency_key}-a${msg.read_ct}`
+              : payload.idempotency_key,
             unsubscribe_token: payload.unsubscribe_token,
             message_id: payload.message_id,
           },
