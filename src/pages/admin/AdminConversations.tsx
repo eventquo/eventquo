@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
+import { useUnreadCounts } from "@/hooks/useUnreadCounts";
 import { useTypingIndicator } from "@/hooks/useTypingIndicator";
 import TypingIndicator from "@/components/chat/TypingIndicator";
 import ReadReceipt from "@/components/chat/ReadReceipt";
@@ -475,12 +476,12 @@ const SmsDetail = ({
 };
 
 /* ── Dialer Tab Content (call log + voicemail + floating dialer) ── */
-const DialerTabContent = ({ accentColor, defaultNumber, autoOpen }: { accentColor?: string; defaultNumber?: string; autoOpen?: boolean }) => {
+const DialerTabContent = ({ accentColor, defaultNumber, autoOpen, initialView }: { accentColor?: string; defaultNumber?: string; autoOpen?: boolean; initialView?: "calls" | "voicemails" }) => {
   const [callLog, setCallLog] = useState<any[]>([]);
   const [voicemails, setVoicemails] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showDialer, setShowDialer] = useState(!!autoOpen);
-  const [activeView, setActiveView] = useState<"calls" | "voicemails">("calls");
+  const [activeView, setActiveView] = useState<"calls" | "voicemails">(initialView || "calls");
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [contactMap, setContactMap] = useState<Map<string, string>>(new Map());
@@ -942,6 +943,10 @@ const AdminConversations = () => {
   const [dialerDefaultNumber, setDialerDefaultNumber] = useState("");
   const [smsDefaultNumber, setSmsDefaultNumber] = useState("");
   const [hasTwilio, setHasTwilio] = useState<boolean | null>(null);
+  const [dialerInitialView, setDialerInitialView] = useState<"calls" | "voicemails">("calls");
+  const [newItems, setNewItems] = useState<NewItem[]>([]);
+  const [newLoading, setNewLoading] = useState(true);
+  const { counts: unreadCounts, refresh: refreshUnread } = useUnreadCounts();
   const [forwardEnabled, setForwardEnabled] = useState(false);
   const [forwardPhone, setForwardPhone] = useState("");
   const [togglingForward, setTogglingForward] = useState(false);
@@ -1147,9 +1152,7 @@ const AdminConversations = () => {
   const q = search.toLowerCase().trim();
   const filtered = useMemo(() => {
     let list = conversations;
-    if (activeChannel === "all") {
-      list = list.filter(c => c.unreadCount > 0);
-    } else if (activeChannel !== "dialer") {
+    if (activeChannel !== "dialer" && activeChannel !== "all") {
       list = list.filter(c => c.channel === activeChannel);
     }
 
@@ -1176,14 +1179,14 @@ const AdminConversations = () => {
     return list;
   }, [conversations, activeChannel, q, directionFilter]);
 
-  const counts = useMemo(() => {
-    const c = { all: 0, email: 0, chat: 0, support: 0, sms: 0, dialer: 0 };
-    for (const conv of conversations) {
-      if (conv.channel in c) c[conv.channel as keyof typeof c] += conv.unreadCount;
-      c.all += conv.unreadCount;
-    }
-    return c;
-  }, [conversations]);
+  const counts = useMemo(() => ({
+    all: unreadCounts.total,
+    email: unreadCounts.email,
+    chat: unreadCounts.chat,
+    support: unreadCounts.support,
+    sms: unreadCounts.sms,
+    dialer: unreadCounts.voicemail,
+  }), [unreadCounts]);
 
   const handleSelectConvo = (convo: UnifiedConversation) => setSelectedConvo(convo);
 
@@ -1426,7 +1429,7 @@ const AdminConversations = () => {
         <div className="conversations-full-bleed h-full flex-1 min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8">
           {renderPageHeader(dialerHeaderExtra)}
           <TwilioLockGate>
-            <DialerTabContent accentColor={activeColor} defaultNumber={dialerDefaultNumber} autoOpen={showDialerOverlay} />
+            <DialerTabContent accentColor={activeColor} defaultNumber={dialerDefaultNumber} autoOpen={showDialerOverlay} initialView={dialerInitialView} />
           </TwilioLockGate>
         </div>
       </UpgradeGate>
