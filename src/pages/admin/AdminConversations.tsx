@@ -957,7 +957,7 @@ const AdminConversations = () => {
   const [dialerInitialView, setDialerInitialView] = useState<"calls" | "voicemails">("calls");
   const [newItems, setNewItems] = useState<NewItem[]>([]);
   const [newLoading, setNewLoading] = useState(true);
-  const { counts: unreadCounts, refresh: refreshUnread } = useUnreadCounts();
+  const { counts: unreadCounts } = useUnreadCounts();
   const [forwardEnabled, setForwardEnabled] = useState(false);
   const [forwardPhone, setForwardPhone] = useState("");
   const [togglingForward, setTogglingForward] = useState(false);
@@ -1515,6 +1515,61 @@ const AdminConversations = () => {
       </div>
     </div>
   );
+
+  // "New" tab → unread items across all channels; tapping jumps to that channel
+  if (activeChannel === "all") {
+    return (
+      <UpgradeGate minTier="package_two" featureName="Conversations">
+        <div className="conversations-full-bleed h-full flex-1 min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8">
+          {renderPageHeader()}
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            {newLoading ? (
+              <div className="flex justify-center py-16"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
+            ) : newItems.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+                <MessageSquare className="w-10 h-10 mb-3 opacity-30" />
+                <p className="text-sm font-medium text-foreground">You're all caught up</p>
+                <p className="text-xs mt-1">New email, SMS, chat, support and voicemail will appear here.</p>
+              </div>
+            ) : (
+              <div className="max-w-3xl mx-auto w-full px-2 sm:px-4 py-3">
+                {newItems.map(item => {
+                  const cfg = CHANNEL_CONFIG[item.channel];
+                  const Icon = cfg.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => openNewItem(item)}
+                      className="w-full text-left flex items-start gap-3 px-3 py-3 rounded-xl hover:bg-muted/60 transition-colors"
+                    >
+                      <div className="mt-0.5 flex items-center justify-center w-9 h-9 rounded-full shrink-0" style={{ backgroundColor: cfg.bg }}>
+                        <Icon className="w-4 h-4" style={{ color: cfg.fg }} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-sm font-semibold text-foreground truncate">{item.title}</p>
+                          <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0">{formatTime(item.at)}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <Badge variant="outline" className="text-[9px] px-1 py-0 h-4 shrink-0 border-current/20" style={{ color: cfg.fg }}>{cfg.label}</Badge>
+                          <p className="text-xs text-muted-foreground truncate">{item.preview}</p>
+                        </div>
+                      </div>
+                      {item.count > 1 && (
+                        <span className="mt-1 min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center shrink-0">
+                          {item.count > 99 ? "99+" : item.count}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </UpgradeGate>
+    );
+  }
 
   // Email tab → full EmailInbox or Activity Log
   if (activeChannel === "email" && !selectedConvo) {
