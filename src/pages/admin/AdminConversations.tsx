@@ -1611,7 +1611,7 @@ const AdminConversations = () => {
         <div className="conversations-full-bleed h-full flex-1 min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8">
           {renderPageHeader(emailHeaderExtra)}
           <div className="flex-1 min-h-0 overflow-hidden">
-            {showEmailActivity ? <EmailActivityLog /> : <EmailInbox accentColor={activeColor} />}
+            {showEmailActivity ? <EmailActivityLog /> : <EmailInbox accentColor={activeColor} initialEmailId={initialEmailId} />}
           </div>
         </div>
       </UpgradeGate>
