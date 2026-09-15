@@ -75,6 +75,8 @@ const AdminLayout = () => {
   const [unreadClientsCount, setUnreadClientsCount] = useState(0);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [unreadSupportCount, setUnreadSupportCount] = useState(0);
+  const { counts: conversationUnread } = useUnreadCounts();
+  const conversationUnreadTotal = conversationUnread.total;
   const [pendingAgreementsCount, setPendingAgreementsCount] = useState(0);
   const [upcomingAppointmentsCount, setUpcomingAppointmentsCount] = useState(0);
   const [profileName, setProfileName] = useState<string | null>(null);
