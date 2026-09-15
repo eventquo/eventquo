@@ -63,6 +63,7 @@ Deno.serve(async (req) => {
       .eq("user_id", userId)
       .eq("is_active", true);
     if (body.account_id) query = query.eq("id", body.account_id);
+    else query = query.or("needs_reauth.is.null,needs_reauth.eq.false");
 
     const { data: accounts, error: accountsErr } = await query;
     if (accountsErr) {

@@ -47,6 +47,10 @@ Deno.serve(async (req) => {
       .select("id, user_id, account_id, email_address, delta_cursor")
       .eq("is_active", true);
 
+    // Back-off: never re-hit the provider for grants already flagged as dead,
+    // unless this run explicitly targets that one account (a reconnect check).
+    if (!body.account_id) query = query.or("needs_reauth.is.null,needs_reauth.eq.false");
+
     if (isService) {
       if (body.account_id) query = query.eq("id", body.account_id);
       // else: all active accounts (cron path)

@@ -262,15 +262,24 @@ const AdminClients = () => {
     orderCol?: string,
   ) => {
     const chunkSize = 200;
+    const pageSize = 1000;
     const allRows: any[] = [];
     for (let i = 0; i < clientIds.length; i += chunkSize) {
       const chunk = clientIds.slice(i, i + chunkSize);
-      let q = (supabase.from(table as any) as any).select(select).in("client_id", chunk);
-      if (extraFilters) Object.entries(extraFilters).forEach(([k, v]) => { q = q.eq(k, v); });
-      if (orderCol) q = q.order(orderCol);
-      const { data, error } = await q;
-      if (error) throw error;
-      allRows.push(...(data || []));
+      let from = 0;
+      // Paginate within each chunk — PostgREST caps a single request at 1000 rows,
+      // which would silently truncate tags / email history for busy contacts.
+      while (true) {
+        let q = (supabase.from(table as any) as any).select(select).in("client_id", chunk);
+        if (extraFilters) Object.entries(extraFilters).forEach(([k, v]) => { q = q.eq(k, v); });
+        if (orderCol) q = q.order(orderCol);
+        const { data, error } = await q.range(from, from + pageSize - 1);
+        if (error) throw error;
+        const rows = data || [];
+        allRows.push(...rows);
+        if (rows.length < pageSize) break;
+        from += pageSize;
+      }
     }
     return allRows;
   }, []);

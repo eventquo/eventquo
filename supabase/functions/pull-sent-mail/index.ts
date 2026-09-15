@@ -52,6 +52,9 @@ Deno.serve(async (req) => {
 
     if (body.account_id) {
       query = query.eq("id", body.account_id);
+    } else {
+      // Skip mailboxes already flagged as needing reconnection.
+      query = query.or("needs_reauth.is.null,needs_reauth.eq.false");
     }
 
     const { data: accounts, error: accountsErr } = await query;
