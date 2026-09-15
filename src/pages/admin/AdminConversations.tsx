@@ -972,6 +972,8 @@ const AdminConversations = () => {
   const [smsDefaultNumber, setSmsDefaultNumber] = useState("");
   const [hasTwilio, setHasTwilio] = useState<boolean | null>(null);
   const [dialerInitialView, setDialerInitialView] = useState<"calls" | "voicemails">("calls");
+  const [initialEmailId, setInitialEmailId] = useState<string | null>(null);
+
   const [newItems, setNewItems] = useState<NewItem[]>([]);
   const [newLoading, setNewLoading] = useState(true);
   const { counts: unreadCounts } = useUnreadCounts();
