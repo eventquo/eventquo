@@ -563,6 +563,18 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
     }
   };
 
+  // Auto-open an email requested from the "New" tab
+  useEffect(() => {
+    if (!initialEmailId || loading) return;
+    if (appliedInitialRef.current === initialEmailId) return;
+    const match = emails.find(e => e.id === initialEmailId);
+    if (!match) return;
+    appliedInitialRef.current = initialEmailId;
+    handleSelectEmail(match);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialEmailId, emails, loading]);
+
+
   const handleMarkSelectedAsRead = async () => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
