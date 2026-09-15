@@ -1358,9 +1358,12 @@ const AdminConversations = () => {
     }
     if (item.channel === "email") {
       setSelectedConvo(null);
+      setInitialEmailId(item.meta?.emailId || null);
+      setShowEmailActivity(false);
       setActiveChannel("email");
       return;
     }
+
     const convo: UnifiedConversation = {
       id: item.id,
       channel: item.channel,
