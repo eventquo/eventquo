@@ -71,12 +71,23 @@ interface UnifiedConversation {
   meta?: Record<string, any>;
 }
 
+interface NewItem {
+  id: string;
+  channel: "email" | "chat" | "support" | "sms" | "voicemail";
+  title: string;
+  preview: string;
+  at: string;
+  count: number;
+  meta?: Record<string, any>;
+}
+
 /* ── Channel config ── */
 const CHANNEL_CONFIG: Record<string, { icon: typeof Mail; label: string; bg: string; fg: string }> = {
   email: { icon: Mail, label: "Email", bg: "#7F91A120", fg: "#4A5A6A" },
   chat: { icon: MessageCircle, label: "Chat", bg: "#F0C87020", fg: "#8B6914" },
   support: { icon: LifeBuoy, label: "Support", bg: "#E0D5E220", fg: "#5C4866" },
   sms: { icon: Smartphone, label: "SMS", bg: "#A9C3A920", fg: "#3A6B3A" },
+  voicemail: { icon: Voicemail, label: "Voicemail", bg: "#8C70DC20", fg: "#6F4FC9" },
 };
 
 /* ── Chat Detail ── */
