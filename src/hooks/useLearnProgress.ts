@@ -2,26 +2,24 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
-const DISMISS_KEY = "eq-learn-dismissed";
-
 export function useLearnProgress() {
   const { user } = useAuth();
   const [totalLessons, setTotalLessons] = useState(0);
   const [completedCount, setCompletedCount] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [dismissed, setDismissed] = useState(() => {
-    try { return localStorage.getItem(DISMISS_KEY) === "true"; } catch { return false; }
-  });
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
     if (!user) return;
     const fetch = async () => {
-      const [{ count: total }, { data: progress }] = await Promise.all([
+      const [{ count: total }, { data: progress }, { data: profile }] = await Promise.all([
         supabase.from("learning_lessons").select("id", { count: "exact", head: true }).eq("is_published", true),
         supabase.from("learning_progress").select("lesson_id").eq("user_id", user.id),
+        supabase.from("profiles").select("learn_dismissed_at").eq("id", user.id).maybeSingle(),
       ]);
       setTotalLessons(total ?? 0);
       setCompletedCount(progress?.length ?? 0);
+      setDismissed(!!(profile as any)?.learn_dismissed_at);
       setLoading(false);
     };
     fetch();
@@ -36,10 +34,15 @@ export function useLearnProgress() {
   /** Whether Learn should appear in Settings (dismissed OR fully completed) */
   const showInSettings = !loading && totalLessons > 0 && (dismissed || isFullyCompleted);
 
-  const dismiss = useCallback(() => {
+  const dismiss = useCallback(async () => {
     setDismissed(true);
-    try { localStorage.setItem(DISMISS_KEY, "true"); } catch {}
-  }, []);
+    if (!user) return;
+    const { error } = await supabase
+      .from("profiles")
+      .update({ learn_dismissed_at: new Date().toISOString() } as any)
+      .eq("id", user.id);
+    if (error) setDismissed(false);
+  }, [user]);
 
   return { totalLessons, completedCount, progressPct, isFullyCompleted, dismissed, showInSidebar, showInSettings, dismiss, loading };
 }
