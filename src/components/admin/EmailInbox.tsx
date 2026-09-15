@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import {
   Mail, Send, Eye, MousePointerClick, Loader2, Search, ArrowLeft,
   CheckCheck, Plus, Trash2, Check, Reply, Forward,
-  UserPlus, RefreshCw,
+  UserPlus, RefreshCw, X,
 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
@@ -340,7 +340,7 @@ const InboxFilterBar = ({
 };
 
 /* ═══ Main EmailInbox ═══ */
-const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
+const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; initialEmailId?: string | null }) => {
   const { user } = useAuth();
   const { orgId } = useOrgId();
   const isMobile = useIsMobile();
@@ -355,15 +355,8 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
   const [deleting, setDeleting] = useState(false);
   const [selectMode, setSelectMode] = useState(false);
   const [replyMode, setReplyMode] = useState<"reply" | "forward" | null>(null);
-  const replyComposerRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (replyMode && replyComposerRef.current) {
-      const t = setTimeout(() => {
-        replyComposerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 50);
-      return () => clearTimeout(t);
-    }
-  }, [replyMode]);
+  const appliedInitialRef = useRef<string | null>(null);
+
   const [selectedFolder, setSelectedFolder] = useState<{ id: string; type: string } | null>(null);
   const { run: runAction } = useEmailActions();
 
@@ -569,6 +562,18 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
       markAsRead(email.id);
     }
   };
+
+  // Auto-open an email requested from the "New" tab
+  useEffect(() => {
+    if (!initialEmailId || loading) return;
+    if (appliedInitialRef.current === initialEmailId) return;
+    const match = emails.find(e => e.id === initialEmailId);
+    if (!match) return;
+    appliedInitialRef.current = initialEmailId;
+    handleSelectEmail(match);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialEmailId, emails, loading]);
+
 
   const handleMarkSelectedAsRead = async () => {
     const ids = Array.from(selectedIds);
@@ -776,22 +781,8 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
 
   return (
     <div className="h-full flex flex-col overflow-hidden bg-card">
-      {/* Compose Panel */}
-      {showComposer && (
-        <div className="border-b p-4 bg-muted/30">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-foreground">New Email</h3>
-            <Button variant="ghost" size="sm" onClick={() => setShowComposer(false)} className="h-7 text-xs">
-              Cancel
-            </Button>
-          </div>
-          <EmailComposer
-            defaultTo=""
-            onSent={() => { fetchEmails(); setShowComposer(false); }}
-          />
-        </div>
-      )}
       <div className="flex-1 flex overflow-hidden min-h-0 bg-muted/30">
+
         {!isMobile && (
           <EmailFolderRail
             selectedFolderId={selectedFolder?.id ?? null}
@@ -1130,41 +1121,6 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
                     className="prose prose-sm max-w-none text-foreground break-words"
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedEmail.body) }}
                   />
-                  {/* Reply / Forward Composer */}
-                  {replyMode && (
-                    <div ref={replyComposerRef} className="mt-6 pt-4 border-t border-border scroll-mt-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <h4 className="text-sm font-semibold text-foreground">
-                          {replyMode === "reply" ? "Reply" : "Forward"}
-                        </h4>
-                        <Button variant="ghost" size="sm" onClick={() => setReplyMode(null)} className="h-7 text-xs">
-                          Cancel
-                        </Button>
-                      </div>
-                      <EmailComposer
-                        clientId={selectedEmail.client_id || undefined}
-                        defaultTo={
-                          replyMode === "reply"
-                            ? (selectedEmail.direction === "outbound" ? selectedEmail.recipient : selectedEmail.sender)
-                            : ""
-                        }
-                        defaultSubject={
-                          replyMode === "reply"
-                            ? `Re: ${selectedEmail.subject || ""}`
-                            : `Fwd: ${selectedEmail.subject || ""}`
-                        }
-                        defaultBody={
-                          replyMode === "forward"
-                            ? `<br/><br/>---------- Forwarded message ----------<br/>From: ${selectedEmail.sender}<br/>To: ${selectedEmail.recipient}<br/>Subject: ${selectedEmail.subject || ""}<br/><br/>${selectedEmail.body || ""}`
-                            : undefined
-                        }
-                        onSent={() => {
-                          fetchEmails();
-                          setReplyMode(null);
-                        }}
-                      />
-                    </div>
-                  )}
                 </div>
               </>
             ) : (
@@ -1175,9 +1131,65 @@ const EmailInbox = ({ accentColor }: { accentColor?: string }) => {
           </div>
         )}
       </div>
+
+      {/* Gmail-style floating composer (reply / forward / new) */}
+      {(replyMode || showComposer) && (
+        <div
+          className={`fixed z-50 bg-card border border-border shadow-2xl rounded-t-xl flex flex-col overflow-hidden
+            inset-x-0 bottom-0 top-16 sm:inset-auto sm:right-6 sm:bottom-0 sm:top-auto sm:w-[540px] sm:max-h-[80vh]`}
+        >
+          <div
+            className="flex items-center justify-between px-4 py-2.5 border-b bg-muted/60"
+            style={accentColor ? { backgroundColor: accentColor } : undefined}
+          >
+            <h4 className={`text-sm font-semibold ${accentColor ? "text-white" : "text-foreground"}`}>
+              {replyMode === "reply" ? "Reply" : replyMode === "forward" ? "Forward" : "New Email"}
+            </h4>
+            <button
+              onClick={() => { setReplyMode(null); setShowComposer(false); }}
+              className={`p-1 rounded hover:bg-black/10 ${accentColor ? "text-white" : "text-muted-foreground hover:text-foreground"}`}
+              aria-label="Close composer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-4">
+            {replyMode && selectedEmail ? (
+              <EmailComposer
+                clientId={selectedEmail.client_id || undefined}
+                defaultTo={
+                  replyMode === "reply"
+                    ? (selectedEmail.direction === "outbound" ? selectedEmail.recipient : selectedEmail.sender)
+                    : ""
+                }
+                defaultSubject={
+                  replyMode === "reply"
+                    ? `Re: ${selectedEmail.subject || ""}`
+                    : `Fwd: ${selectedEmail.subject || ""}`
+                }
+                defaultBody={
+                  replyMode === "forward"
+                    ? `<br/><br/>---------- Forwarded message ----------<br/>From: ${selectedEmail.sender}<br/>To: ${selectedEmail.recipient}<br/>Subject: ${selectedEmail.subject || ""}<br/><br/>${selectedEmail.body || ""}`
+                    : undefined
+                }
+                onSent={() => {
+                  fetchEmails();
+                  setReplyMode(null);
+                }}
+              />
+            ) : (
+              <EmailComposer
+                defaultTo=""
+                onSent={() => { fetchEmails(); setShowComposer(false); }}
+              />
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
+
 
 /* BulkTagButton removed — Gmail labels managed via folder rail */
 
