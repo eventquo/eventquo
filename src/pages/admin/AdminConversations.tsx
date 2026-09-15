@@ -603,8 +603,18 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen, initialView }:
   };
   const unreadVmCount = voicemails.filter(v => !v.is_read).length;
 
-  // Demo voicemails when empty
-  const demoVoicemails = voicemails.length === 0 ? [
+  const showDemoVoicemails = !loading && !!user && !demoSeen && voicemails.length === 0;
+
+  // Remember the demo has been shown so it never appears again for this user
+  useEffect(() => {
+    if (showDemoVoicemails && user) {
+      localStorage.setItem(`eventquo-vm-demo-seen-${user.id}`, "1");
+ecent
+    }
+  }, [showDemoVoicemails, user?.id]);
+
+  // Demo voicemails when empty (first visit only)
+  const demoVoicemails = showDemoVoicemails ? [
     { id: "demo-1", from_number: "+1 (555) 123-4567", recording_duration: 32, is_read: false, created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), recording_url: null, isDemo: true },
     { id: "demo-2", from_number: "+1 (555) 987-6543", recording_duration: 18, is_read: true, created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), recording_url: null, isDemo: true },
   ] : [];
