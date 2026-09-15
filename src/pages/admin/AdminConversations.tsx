@@ -609,7 +609,6 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen, initialView }:
   useEffect(() => {
     if (showDemoVoicemails && user) {
       localStorage.setItem(`eventquo-vm-demo-seen-${user.id}`, "1");
-ecent
     }
   }, [showDemoVoicemails, user?.id]);
 
@@ -726,7 +725,7 @@ ecent
             </div>
           ) : (
             <div className="divide-y">
-              {voicemails.length === 0 && (
+              {showDemoVoicemails && (
                 <div className="px-4 py-2 bg-accent/5 border-b">
                   <p className="text-[11px] text-muted-foreground italic">
                     ✨ Demo voicemails — configure your Twilio webhook to start receiving real voicemails
