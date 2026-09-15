@@ -1199,6 +1199,163 @@ const AdminConversations = () => {
     dialer: unreadCounts.voicemail,
   }), [unreadCounts]);
 
+  /* ── "New" tab: unread items across every channel ── */
+  const fetchNewItems = useCallback(async () => {
+    if (!orgId) return;
+    const items: NewItem[] = [];
+
+    const [emailRes, smsRes, chatRes, supportRes, vmRes] = await Promise.all([
+      supabase.from("emails")
+        .select("id, subject, sender, body, created_at, thread_id, client_id")
+        .eq("direction", "inbound").eq("is_read", false)
+        .not("is_archived", "is", true).not("is_trashed", "is", true).not("is_draft", "is", true)
+        .order("created_at", { ascending: false }).limit(100),
+      (supabase.from("sms_log" as any) as any)
+        .select("id, from_number, body, created_at, client_id")
+        .eq("org_id", orgId).eq("direction", "inbound").eq("is_read", false)
+        .order("created_at", { ascending: false }).limit(100),
+      supabase.from("chat_messages")
+        .select("id, client_id, content, created_at")
+        .eq("read", false).eq("sender_role", "client")
+        .order("created_at", { ascending: false }).limit(100),
+      supabase.from("support_messages")
+        .select("id, content, created_at")
+        .eq("org_id", orgId).eq("read", false).eq("sender_role", "super_admin")
+        .order("created_at", { ascending: false }).limit(50),
+      (supabase.from("voicemails" as any) as any)
+        .select("id, from_number, created_at, recording_duration")
+        .eq("org_id", orgId).eq("is_read", false)
+        .order("created_at", { ascending: false }).limit(50),
+    ]);
+
+    // Email — grouped per thread
+    const emailThreads = new Map<string, any[]>();
+    for (const e of (emailRes.data || [])) {
+      const key = e.thread_id || e.id;
+      if (!emailThreads.has(key)) emailThreads.set(key, []);
+      emailThreads.get(key)!.push(e);
+    }
+    for (const [key, msgs] of emailThreads) {
+      const latest = msgs[0];
+      items.push({
+        id: `email-${key}`, channel: "email",
+        title: latest.sender || "Unknown sender",
+        preview: latest.subject || (latest.body ? String(latest.body).replace(/<[^>]*>/g, "").slice(0, 120) : "(no subject)"),
+        at: latest.created_at, count: msgs.length,
+        meta: { threadId: key, emailId: latest.id, clientId: latest.client_id },
+      });
+    }
+
+    // SMS — grouped per phone number
+    const smsGroups = new Map<string, any[]>();
+    for (const m of (smsRes.data || [])) {
+      const phone = m.from_number;
+      if (!phone) continue;
+      if (!smsGroups.has(phone)) smsGroups.set(phone, []);
+      smsGroups.get(phone)!.push(m);
+    }
+    // Chat — grouped per client
+    const chatGroups = new Map<string, any[]>();
+    for (const m of (chatRes.data || [])) {
+      if (!m.client_id) continue;
+      if (!chatGroups.has(m.client_id)) chatGroups.set(m.client_id, []);
+      chatGroups.get(m.client_id)!.push(m);
+    }
+
+    const normalizeP = (p: string) => p.replace(/[^\d+]/g, "").replace(/^\+?1/, "");
+    const phoneNameMap = new Map<string, { name: string; id: string }>();
+    const chatNameMap = new Map<string, { name: string; email?: string }>();
+    if (smsGroups.size > 0 || chatGroups.size > 0) {
+      const { data: clientRows } = await supabase
+        .from("clients").select("id, first_name, last_name, email, phone").limit(10000);
+      for (const c of (clientRows || [])) {
+        const name = `${c.first_name || ""} ${c.last_name || ""}`.trim() || "Client";
+        if (c.phone) phoneNameMap.set(normalizeP(c.phone), { name, id: c.id });
+        chatNameMap.set(c.id, { name, email: c.email || undefined });
+      }
+    }
+
+    for (const [phone, msgs] of smsGroups) {
+      const matched = phoneNameMap.get(normalizeP(phone));
+      items.push({
+        id: `sms-${phone}`, channel: "sms",
+        title: matched?.name || phone,
+        preview: msgs[0].body || "(no content)",
+        at: msgs[0].created_at, count: msgs.length,
+        meta: { phoneNumber: phone, clientId: matched?.id || msgs[0].client_id },
+      });
+    }
+
+    for (const [clientId, msgs] of chatGroups) {
+      const info = chatNameMap.get(clientId);
+      items.push({
+        id: `chat-${clientId}`, channel: "chat",
+        title: info?.name || "Client",
+        preview: msgs[0].content || "",
+        at: msgs[0].created_at, count: msgs.length,
+        meta: { clientId, contactEmail: info?.email },
+      });
+    }
+
+    const supportMsgs = supportRes.data || [];
+    if (supportMsgs.length > 0) {
+      items.push({
+        id: "support", channel: "support",
+        title: "Platform Support",
+        preview: supportMsgs[0].content || "",
+        at: supportMsgs[0].created_at, count: supportMsgs.length,
+        meta: { orgId },
+      });
+    }
+
+    for (const vm of (vmRes.data || [])) {
+      const matched = phoneNameMap.get(normalizeP(vm.from_number || ""));
+      items.push({
+        id: `vm-${vm.id}`, channel: "voicemail",
+        title: matched?.name || vm.from_number || "Unknown caller",
+        preview: vm.recording_duration ? `New voicemail · ${vm.recording_duration}s` : "New voicemail",
+        at: vm.created_at, count: 1,
+        meta: { voicemailId: vm.id },
+      });
+    }
+
+    items.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+    setNewItems(items);
+    setNewLoading(false);
+  }, [orgId]);
+
+  useEffect(() => {
+    if (!orgId || activeChannel !== "all") return;
+    setNewLoading(true);
+    fetchNewItems();
+  }, [orgId, activeChannel, fetchNewItems, unreadCounts.total]);
+
+  const openNewItem = (item: NewItem) => {
+    if (item.channel === "voicemail") {
+      setDialerInitialView("voicemails");
+      setSelectedConvo(null);
+      setActiveChannel("dialer");
+      return;
+    }
+    if (item.channel === "email") {
+      setSelectedConvo(null);
+      setActiveChannel("email");
+      return;
+    }
+    const convo: UnifiedConversation = {
+      id: item.id,
+      channel: item.channel,
+      contactName: item.title,
+      contactEmail: item.meta?.contactEmail,
+      lastMessage: item.preview,
+      lastAt: item.at,
+      unreadCount: item.count,
+      meta: item.meta,
+    };
+    setActiveChannel(item.channel);
+    setSelectedConvo(convo);
+  };
+
   const handleSelectConvo = (convo: UnifiedConversation) => setSelectedConvo(convo);
 
   const executeDelete = async (convo: UnifiedConversation) => {
