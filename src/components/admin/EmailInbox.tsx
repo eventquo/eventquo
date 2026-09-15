@@ -769,22 +769,8 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
 
   return (
     <div className="h-full flex flex-col overflow-hidden bg-card">
-      {/* Compose Panel */}
-      {showComposer && (
-        <div className="border-b p-4 bg-muted/30">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-foreground">New Email</h3>
-            <Button variant="ghost" size="sm" onClick={() => setShowComposer(false)} className="h-7 text-xs">
-              Cancel
-            </Button>
-          </div>
-          <EmailComposer
-            defaultTo=""
-            onSent={() => { fetchEmails(); setShowComposer(false); }}
-          />
-        </div>
-      )}
       <div className="flex-1 flex overflow-hidden min-h-0 bg-muted/30">
+
         {!isMobile && (
           <EmailFolderRail
             selectedFolderId={selectedFolder?.id ?? null}
