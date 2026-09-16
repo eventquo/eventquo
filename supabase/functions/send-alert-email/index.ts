@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { enqueueManagedEmail } from "../_shared/enqueue-managed-email.ts";
+import { AlertMeta, detailBlockHtml } from "../_shared/alert-details.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -217,9 +218,11 @@ function buildInstantEmailHtml(
   body: string,
   _orgName: string,
   actionUrl: string,
-  recipientName: string
+  recipientName: string,
+  meta?: AlertMeta | null
 ): string {
   const greeting = recipientName ? `Hi ${recipientName.split(" ")[0]},` : "Hi,";
+  const details = detailBlockHtml(meta);
   return `<!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
