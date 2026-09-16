@@ -76,14 +76,17 @@ Deno.serve(async (req) => {
 
     // Resolve folder ids if move/add_folder action
     let moveFolderProviderIds: string[] = [];
+    let targetFolderIds: string[] = [];
+    let targetIncludesInbox = false;
     if (body.action === "move" || body.action === "add_folder") {
-      const folderIds = (body.payload?.folder_ids as string[]) || [];
-      if (folderIds.length === 0) return json({ error: "folder_ids required" }, 400);
+      targetFolderIds = (body.payload?.folder_ids as string[]) || [];
+      if (targetFolderIds.length === 0) return json({ error: "folder_ids required" }, 400);
       const { data: folders } = await admin
         .from("email_folders")
-        .select("provider_folder_id")
-        .in("id", folderIds);
+        .select("id, provider_folder_id, folder_type")
+        .in("id", targetFolderIds);
       moveFolderProviderIds = (folders || []).map((f: any) => f.provider_folder_id).filter(Boolean);
+      targetIncludesInbox = (folders || []).some((f: any) => f.folder_type === "inbox");
     }
 
     const results: Array<Record<string, unknown>> = [];
