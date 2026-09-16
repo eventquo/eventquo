@@ -184,6 +184,8 @@ Deno.serve(async (req) => {
         title,
         body,
         url: url || "/admin",
+        mode: "daily",
+        meta: meta || null,
       }));
 
       const { error: insertErr } = await supabaseAdmin
@@ -193,7 +195,7 @@ Deno.serve(async (req) => {
       if (insertErr) {
         console.error("Failed to queue digest items:", insertErr);
       } else {
-        queued = dailyUserIds.length;
+        queued += dailyUserIds.length;
       }
     }
 
