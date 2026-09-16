@@ -50,6 +50,13 @@
       "when": 1789556447781,
       "tag": "0006_stop_new_email_alert_loop",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1789557531736,
+      "tag": "0007_alert_burst_aggregation_and_details",
+      "breakpoints": true
     }
   ]
 }

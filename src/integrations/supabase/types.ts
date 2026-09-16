@@ -7055,6 +7055,8 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          meta: Json | null
+          mode: string
           org_id: string
           title: string
           url: string | null
@@ -7065,6 +7067,8 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          meta?: Json | null
+          mode?: string
           org_id: string
           title: string
           url?: string | null
@@ -7075,6 +7079,8 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          meta?: Json | null
+          mode?: string
           org_id?: string
           title?: string
           url?: string | null
