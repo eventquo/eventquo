@@ -638,11 +638,19 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
       } catch { toast.error("Could not move to Inbox", { id: tid }); }
       return;
     }
-    const tid = toast.loading(`Adding "${label}" to ${ids.length} email${ids.length === 1 ? "" : "s"}…`);
+    // Dragging onto a label moves the email there (leaves the Inbox), like Gmail.
+    const movingAway = selectedFolder?.type !== folder.type || selectedFolder?.id !== folder.id;
+    if (movingAway) setEmails(prev => prev.filter(e => !ids.includes(e.id)));
+    setSelectedIds(new Set());
+    if (selectedEmail && ids.includes(selectedEmail.id)) setSelectedEmail(null);
+    const tid = toast.loading(`Moving ${ids.length} email${ids.length === 1 ? "" : "s"} to "${label}"…`);
     try {
-      await runAction(ids, "add_folder", { folder_ids: [folder.id] });
-      toast.success(`Labeled with "${label}" & synced to your mailbox.`, { id: tid });
-    } catch { toast.error(`Could not apply "${label}"`, { id: tid }); }
+      await runAction(ids, "move", { folder_ids: [folder.id] });
+      toast.success(`Moved to "${label}" & synced to your mailbox.`, { id: tid });
+    } catch {
+      toast.error(`Could not move to "${label}"`, { id: tid });
+      fetchEmails();
+    }
   };
 
 
