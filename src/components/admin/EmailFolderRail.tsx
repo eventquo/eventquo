@@ -197,8 +197,8 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentC
     return rows;
   };
 
-  const composeBg = accentColor || "hsl(var(--primary))";
-  const composeFg = accentColor ? "#fff" : "hsl(var(--primary-foreground))";
+  const composeBg = accentColor || "hsl(var(--navy))";
+  const composeFg = accentColor ? "#fff" : "hsl(var(--gold-light))";
 
   return (
     <aside className="w-64 shrink-0 bg-card flex flex-col h-full border-r border-border">
@@ -207,11 +207,12 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentC
         {onCompose ? (
           <button
             onClick={onCompose}
-            className="group w-full flex items-center justify-center gap-2 h-11 px-4 rounded-none text-sm font-semibold tracking-wide uppercase transition-colors shadow-sm hover:opacity-90"
-            style={{ backgroundColor: composeBg, color: composeFg }}
+            className="group relative w-full flex items-center justify-center gap-2.5 h-11 px-4 rounded-none text-[13px] font-semibold tracking-[0.14em] uppercase transition-all duration-200 bg-navy text-gold-light border border-navy-light hover:bg-navy-light hover:shadow-[0_4px_16px_-6px_hsl(var(--navy)/0.6)] active:translate-y-px"
+            style={accentColor ? { backgroundColor: composeBg, color: composeFg } : undefined}
           >
-            <Pencil className="w-4 h-4" />
+            <Pencil className="w-4 h-4 transition-transform duration-200 group-hover:-rotate-12" />
             <span>Compose</span>
+            <span className="pointer-events-none absolute inset-x-4 bottom-1.5 h-px bg-gold/40 scale-x-0 group-hover:scale-x-100 origin-center transition-transform duration-300" />
           </button>
         ) : null}
       </div>
