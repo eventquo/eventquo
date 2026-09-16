@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
 
   try {
-    const { action_key, org_id, title, body, url } = await req.json();
+    const { action_key, org_id, title, body, url, meta } = await req.json();
 
     if (!action_key || !org_id || !title || !body) {
       return new Response(
@@ -113,15 +113,43 @@ Deno.serve(async (req) => {
           : "https://app.eventquo.com";
         const alertUrl = url || "/admin";
 
+        const burstRows: any[] = [];
+
         for (const profile of profiles) {
           if (!profile.email) continue;
+
+          // Safety: if this person already got an instant alert in the last
+          // 5 minutes, park this one so it goes out as a single grouped email.
+          const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+          const { count: recentCount } = await supabaseAdmin
+            .from("email_send_log")
+            .select("id", { count: "exact", head: true })
+            .eq("recipient_email", profile.email)
+            .eq("template_name", "instant-alert")
+            .gte("created_at", since);
+
+          if ((recentCount || 0) >= 1) {
+            burstRows.push({
+              user_id: profile.id,
+              org_id,
+              action_key,
+              title,
+              body,
+              url: alertUrl,
+              mode: "burst",
+              meta: meta || null,
+            });
+            continue;
+          }
+
           try {
             const emailHtml = buildInstantEmailHtml(
               title,
               body,
               orgName,
               `${appUrl}${alertUrl}`,
-              profile.full_name || ""
+              profile.full_name || "",
+              meta
             );
 
             await enqueueManagedEmail(supabaseAdmin, {
@@ -135,6 +163,14 @@ Deno.serve(async (req) => {
           } catch (e) {
             console.error(`Error sending alert to ${profile.email}:`, e);
           }
+        }
+
+        if (burstRows.length > 0) {
+          const { error: burstErr } = await supabaseAdmin
+            .from("pending_alert_digests")
+            .insert(burstRows);
+          if (burstErr) console.error("Failed to queue burst alerts:", burstErr);
+          else queued += burstRows.length;
         }
       }
     }
