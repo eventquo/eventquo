@@ -163,7 +163,9 @@ const SwipeableEmailRow = ({
         <div
           className={`relative z-10 flex items-center gap-0 transition-transform ${
             swiping ? "" : "duration-200"
-          } ${isActive ? "bg-accent/10" : isUnread ? "bg-card" : "bg-muted/40"} hover:shadow-sm`}
+          } ${isActive
+            ? "bg-primary/10 shadow-[inset_3px_0_0_0_hsl(var(--primary)),inset_0_0_0_1px_hsl(var(--primary)/0.2)]"
+            : isUnread ? "bg-card" : "bg-muted/40"} hover:shadow-sm`}
           style={{ transform: isMobile ? `translateX(${swipeX}px)` : undefined }}
           onTouchStart={isMobile ? handleTouchStart : undefined}
           onTouchMove={isMobile ? handleTouchMove : undefined}
