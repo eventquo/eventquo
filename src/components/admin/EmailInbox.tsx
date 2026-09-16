@@ -632,7 +632,9 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
     const label = folder.display_name || folder.name || folder.type;
     // System-folder destinations get the matching semantic action; labels get add_folder.
     if (folder.type === "trash") {
+      advancePastRemoved(ids);
       setEmails(prev => prev.filter(e => !ids.includes(e.id)));
+
       setSelectedIds(new Set());
       const tid = toast.loading(`Moving ${ids.length} to Trash…`);
       try {
@@ -651,9 +653,12 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
     }
     // Dragging onto a label moves the email there (leaves the Inbox), like Gmail.
     const movingAway = selectedFolder?.type !== folder.type || selectedFolder?.id !== folder.id;
-    if (movingAway) setEmails(prev => prev.filter(e => !ids.includes(e.id)));
+    if (movingAway) {
+      advancePastRemoved(ids);
+      setEmails(prev => prev.filter(e => !ids.includes(e.id)));
+    }
     setSelectedIds(new Set());
-    if (selectedEmail && ids.includes(selectedEmail.id)) setSelectedEmail(null);
+
     const tid = toast.loading(`Moving ${ids.length} email${ids.length === 1 ? "" : "s"} to "${label}"…`);
     try {
       await runAction(ids, "move", { folder_ids: [folder.id] });
@@ -664,13 +669,28 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
     }
   };
 
-
+  /**
+   * When the open email is removed (deleted, trashed or moved), open the next
+   * one in the list instead of dropping back to an empty pane.
+   */
+  const advancePastRemoved = (removedIds: string[]) => {
+    if (!selectedEmail || !removedIds.includes(selectedEmail.id)) return;
+    if (isMobile) { setSelectedEmail(null); return; }
+    const remaining = filtered.filter(e => !removedIds.includes(e.id));
+    if (remaining.length === 0) { setSelectedEmail(null); return; }
+    const idx = filtered.findIndex(e => e.id === selectedEmail.id);
+    const after = filtered.slice(idx + 1).find(e => !removedIds.includes(e.id));
+    const next = after || remaining[remaining.length - 1];
+    setReplyMode(null);
+    handleSelectEmail(next);
+  };
 
   const isViewingTrash = selectedFolder?.type === "trash";
 
   const handleDeleteSingle = async (emailId: string) => {
+    advancePastRemoved([emailId]);
     setEmails(prev => prev.filter(e => e.id !== emailId));
-    if (selectedEmail?.id === emailId) setSelectedEmail(null);
+
     if (isViewingTrash) {
       // Already in Trash → permanent delete on provider + local
       await supabase.from("emails").delete().eq("id", emailId);
@@ -690,8 +710,9 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
     setDeleting(true);
     setSelectedIds(new Set());
     setSelectMode(false);
+    advancePastRemoved(ids);
     setEmails(prev => prev.filter(e => !ids.includes(e.id)));
-    if (selectedEmail && ids.includes(selectedEmail.id)) setSelectedEmail(null);
+
 
     if (isViewingTrash) {
       for (let i = 0; i < ids.length; i += 50) {
