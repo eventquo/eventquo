@@ -103,6 +103,20 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentC
 
   const [dragOverId, setDragOverId] = useState<string | null>(null);
 
+  // Never leave a folder stuck in the "drop here" state after a drag ends.
+  useEffect(() => {
+    const clear = () => setDragOverId(null);
+    window.addEventListener("dragend", clear);
+    window.addEventListener("drop", clear);
+    window.addEventListener("eventquo:email-drag-end", clear);
+    return () => {
+      window.removeEventListener("dragend", clear);
+      window.removeEventListener("drop", clear);
+      window.removeEventListener("eventquo:email-drag-end", clear);
+    };
+  }, []);
+
+
   const renderRow = (f: EmailFolder, depth = 0, overrideLabel?: string) => {
     const meta = TYPE_META[f.type];
     const Icon = meta?.icon || Tag;
