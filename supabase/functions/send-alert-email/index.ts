@@ -106,7 +106,11 @@ Deno.serve(async (req) => {
           .single();
 
         const orgName = org?.name || "EventQuo";
-        const appUrl = Deno.env.get("APP_URL") || "https://app.eventquo.com";
+        // Always link into the app host — the marketing domain has no /admin routes (404).
+        const envAppUrl = (Deno.env.get("APP_URL") || "").replace(/\/+$/, "");
+        const appUrl = /app\.eventquo\.com|lovable\.app|localhost/.test(envAppUrl)
+          ? envAppUrl
+          : "https://app.eventquo.com";
         const alertUrl = url || "/admin";
 
         for (const profile of profiles) {

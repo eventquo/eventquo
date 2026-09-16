@@ -43,6 +43,13 @@
       "when": 1789475109436,
       "tag": "0005_add_learn_dismissed_at_to_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1789556447781,
+      "tag": "0006_stop_new_email_alert_loop",
+      "breakpoints": true
     }
   ]
 }
