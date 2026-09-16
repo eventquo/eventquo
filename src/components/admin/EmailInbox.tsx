@@ -145,10 +145,12 @@ const SwipeableEmailRow = ({
     <>
       <div
         ref={rowRef}
-        className="group relative overflow-hidden border-b border-border/40"
+        className={`group relative overflow-hidden border-b border-border/40 ${!isMobile ? "select-none" : ""}`}
         draggable={!isMobile && !!onDragStart}
         onDragStart={!isMobile && onDragStart ? (e) => onDragStart(e, email.id) : undefined}
+        onDragEnd={!isMobile ? () => { try { window.dispatchEvent(new CustomEvent("eventquo:email-drag-end")); } catch {} } : undefined}
       >
+
         {/* Swipe background — delete only (mobile) */}
         {isMobile && swiping && swipeX < 0 && (
           <div className="absolute inset-y-0 right-0 w-full z-0 flex items-center justify-end pr-5 bg-destructive text-destructive-foreground">
@@ -608,6 +610,14 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
 
   // Drag-to-folder: drop an email (or selection) onto a label/folder in the rail.
   const handleEmailDragStart = (e: React.DragEvent, emailId: string) => {
+    // A half-finished column resize would otherwise swallow the drag.
+    if (resizingRef.current) {
+      resizingRef.current = false;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    }
+    // Clear any text selection — Chrome cancels drags that start on selected text.
+    try { window.getSelection()?.removeAllRanges(); } catch {}
     const ids = selectedIds.has(emailId) && selectedIds.size > 0
       ? Array.from(selectedIds)
       : [emailId];
@@ -615,6 +625,7 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
     e.dataTransfer.setData("application/x-eventquo-emails", JSON.stringify(ids));
     e.dataTransfer.setData("text/plain", ids.join(","));
   };
+
 
   const handleFolderDrop = async (folder: { id: string; type: string; display_name: string | null; name: string }, ids: string[]) => {
     if (ids.length === 0) return;
