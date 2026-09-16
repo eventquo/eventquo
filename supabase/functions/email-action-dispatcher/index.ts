@@ -76,14 +76,17 @@ Deno.serve(async (req) => {
 
     // Resolve folder ids if move/add_folder action
     let moveFolderProviderIds: string[] = [];
+    let targetFolderIds: string[] = [];
+    let targetIncludesInbox = false;
     if (body.action === "move" || body.action === "add_folder") {
-      const folderIds = (body.payload?.folder_ids as string[]) || [];
-      if (folderIds.length === 0) return json({ error: "folder_ids required" }, 400);
+      targetFolderIds = (body.payload?.folder_ids as string[]) || [];
+      if (targetFolderIds.length === 0) return json({ error: "folder_ids required" }, 400);
       const { data: folders } = await admin
         .from("email_folders")
-        .select("provider_folder_id")
-        .in("id", folderIds);
+        .select("id, provider_folder_id, type")
+        .in("id", targetFolderIds);
       moveFolderProviderIds = (folders || []).map((f: any) => f.provider_folder_id).filter(Boolean);
+      targetIncludesInbox = (folders || []).some((f: any) => f.type === "inbox");
     }
 
     const results: Array<Record<string, unknown>> = [];
@@ -109,8 +112,26 @@ Deno.serve(async (req) => {
         case "trash":       localPatch.is_trashed = true; break;
         case "untrash":     localPatch.is_trashed = false; break;
         case "delete":      localPatch.is_trashed = true; break;
+        case "move":
+          // Moving into a label takes the message out of the Inbox (Gmail drag behavior)
+          localPatch.is_archived = !targetIncludesInbox;
+          localPatch.is_trashed = false;
+          break;
       }
       await admin.from("emails").update(localPatch).eq("id", e.id);
+
+      // Keep local folder membership in step so the label view is correct right away
+      if (body.action === "move" || body.action === "add_folder") {
+        if (body.action === "move") {
+          await admin.from("email_message_folders").delete().eq("email_id", e.id);
+        }
+        await admin
+          .from("email_message_folders")
+          .upsert(
+            targetFolderIds.map((fid) => ({ email_id: e.id, folder_id: fid })),
+            { onConflict: "email_id,folder_id" },
+          );
+      }
 
       // Build provider request
       let providerOk = false;
