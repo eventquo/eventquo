@@ -15,19 +15,19 @@ export const useOrgId = () => {
       if (!cancelled) setLoading(false);
     }, 8000);
 
-    supabase
-      .rpc("get_user_org_id")
-      .then(({ data }) => {
+    (async () => {
+      try {
+        const { data } = await supabase.rpc("get_user_org_id");
         cachedOrgId = data ?? null;
         if (!cancelled) setOrgId(cachedOrgId);
-      })
-      .catch((err) => {
+      } catch (err) {
         console.warn("get_user_org_id failed:", err);
-      })
-      .finally(() => {
+      } finally {
         clearTimeout(safety);
         if (!cancelled) setLoading(false);
-      });
+      }
+    })();
+
 
     return () => {
       cancelled = true;
