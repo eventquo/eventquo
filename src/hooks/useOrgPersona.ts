@@ -168,12 +168,27 @@ export function useOrgPersona() {
       if (!orgLoading) setLoading(false);
       return;
     }
+    let cancelled = false;
+    const safety = setTimeout(() => {
+      if (!cancelled) setLoading(false);
+    }, 8000);
     const load = async () => {
-      await Promise.all([fetchPresets(), fetchOrgPersona()]);
-      setLoading(false);
+      try {
+        await Promise.all([fetchPresets(), fetchOrgPersona()]);
+      } catch (err) {
+        console.warn("persona load failed:", err);
+      } finally {
+        clearTimeout(safety);
+        if (!cancelled) setLoading(false);
+      }
     };
     load();
+    return () => {
+      cancelled = true;
+      clearTimeout(safety);
+    };
   }, [orgId, orgLoading]);
+
 
   // Resolve config whenever presets or orgPersona change
   useEffect(() => {

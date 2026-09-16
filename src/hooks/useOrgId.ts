@@ -9,12 +9,32 @@ export const useOrgId = () => {
 
   useEffect(() => {
     if (cachedOrgId) return;
-    supabase.rpc("get_user_org_id").then(({ data }) => {
-      cachedOrgId = data ?? null;
-      setOrgId(cachedOrgId);
-      setLoading(false);
-    });
+    let cancelled = false;
+    // Safety net: never leave the app stuck on the loading screen
+    const safety = setTimeout(() => {
+      if (!cancelled) setLoading(false);
+    }, 8000);
+
+    (async () => {
+      try {
+        const { data } = await supabase.rpc("get_user_org_id");
+        cachedOrgId = data ?? null;
+        if (!cancelled) setOrgId(cachedOrgId);
+      } catch (err) {
+        console.warn("get_user_org_id failed:", err);
+      } finally {
+        clearTimeout(safety);
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+
+    return () => {
+      cancelled = true;
+      clearTimeout(safety);
+    };
   }, []);
+
 
   return { orgId, loading };
 };
