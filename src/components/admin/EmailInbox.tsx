@@ -462,8 +462,8 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
     } else {
       query = (supabase as any)
         .from("emails")
-        .select("*, email_message_folders!inner(folder_id)")
-        .eq("email_message_folders.folder_id", selectedFolder.id);
+        .select(`${LIST_COLUMNS}, email_message_folders!inner(folder_id)`)
+        .eq("email_message_folders.folder_id", selectedFolder!.id);
     }
 
     const { data, error } = await query
