@@ -664,13 +664,28 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
     }
   };
 
-
+  /**
+   * When the open email is removed (deleted, trashed or moved), open the next
+   * one in the list instead of dropping back to an empty pane.
+   */
+  const advancePastRemoved = (removedIds: string[]) => {
+    if (!selectedEmail || !removedIds.includes(selectedEmail.id)) return;
+    if (isMobile) { setSelectedEmail(null); return; }
+    const remaining = filtered.filter(e => !removedIds.includes(e.id));
+    if (remaining.length === 0) { setSelectedEmail(null); return; }
+    const idx = filtered.findIndex(e => e.id === selectedEmail.id);
+    const after = filtered.slice(idx + 1).find(e => !removedIds.includes(e.id));
+    const next = after || remaining[remaining.length - 1];
+    setReplyMode(null);
+    handleSelectEmail(next);
+  };
 
   const isViewingTrash = selectedFolder?.type === "trash";
 
   const handleDeleteSingle = async (emailId: string) => {
+    advancePastRemoved([emailId]);
     setEmails(prev => prev.filter(e => e.id !== emailId));
-    if (selectedEmail?.id === emailId) setSelectedEmail(null);
+
     if (isViewingTrash) {
       // Already in Trash → permanent delete on provider + local
       await supabase.from("emails").delete().eq("id", emailId);
