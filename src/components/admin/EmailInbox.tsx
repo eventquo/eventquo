@@ -651,9 +651,12 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
     }
     // Dragging onto a label moves the email there (leaves the Inbox), like Gmail.
     const movingAway = selectedFolder?.type !== folder.type || selectedFolder?.id !== folder.id;
-    if (movingAway) setEmails(prev => prev.filter(e => !ids.includes(e.id)));
+    if (movingAway) {
+      advancePastRemoved(ids);
+      setEmails(prev => prev.filter(e => !ids.includes(e.id)));
+    }
     setSelectedIds(new Set());
-    if (selectedEmail && ids.includes(selectedEmail.id)) setSelectedEmail(null);
+
     const tid = toast.loading(`Moving ${ids.length} email${ids.length === 1 ? "" : "s"} to "${label}"…`);
     try {
       await runAction(ids, "move", { folder_ids: [folder.id] });
@@ -705,8 +708,9 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
     setDeleting(true);
     setSelectedIds(new Set());
     setSelectMode(false);
+    advancePastRemoved(ids);
     setEmails(prev => prev.filter(e => !ids.includes(e.id)));
-    if (selectedEmail && ids.includes(selectedEmail.id)) setSelectedEmail(null);
+
 
     if (isViewingTrash) {
       for (let i = 0; i < ids.length; i += 50) {
