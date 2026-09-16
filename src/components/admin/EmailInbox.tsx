@@ -403,21 +403,34 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
   // (EventQuo tag fetching removed — Gmail labels managed via folders)
 
 
-  // Show skeleton immediately when the user switches folders
+  const folderType = selectedFolder?.type ?? "inbox";
+  const SYSTEM_FOLDER_TYPES = ["inbox", "sent", "drafts", "trash", "archive", "starred", "all"];
+  // System folders all resolve to the same fast query, so swapping the synthetic
+  // Inbox for the provider's real Inbox id must NOT trigger a second load.
+  const queryKey =
+    !selectedFolder || selectedFolder.id.startsWith("synthetic:") || SYSTEM_FOLDER_TYPES.includes(folderType)
+      ? `system:${folderType}`
+      : `folder:${selectedFolder.id}`;
+
+  // Show skeleton immediately when the user switches to a genuinely different view
+  const prevQueryKey = useRef(queryKey);
   useEffect(() => {
+    if (prevQueryKey.current === queryKey) return;
+    prevQueryKey.current = queryKey;
     setLoading(true);
     setEmails([]);
-  }, [selectedFolder?.id]);
+  }, [queryKey]);
 
   const fetchEmails = useCallback(async () => {
     if (!user) return;
 
+    const LIST_COLUMNS =
+      "id, subject, body, sender, recipient, direction, opens_count, clicks_count, last_opened_at, last_clicked_at, sent_at, received_at, created_at, client_id, thread_id, is_read, is_draft, is_trashed, is_archived, is_starred";
 
     let query = supabase
       .from("emails")
-      .select("*");
+      .select(LIST_COLUMNS);
 
-    const folderType = selectedFolder?.type ?? "inbox";
     // System folders always use the fast direction/flag query — only custom labels
     // need the email_message_folders join. This avoids a slow re-fetch when the
     // rail swaps the synthetic Inbox for the provider's real Inbox folder id.
