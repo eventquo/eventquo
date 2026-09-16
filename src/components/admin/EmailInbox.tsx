@@ -632,7 +632,9 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
     const label = folder.display_name || folder.name || folder.type;
     // System-folder destinations get the matching semantic action; labels get add_folder.
     if (folder.type === "trash") {
+      advancePastRemoved(ids);
       setEmails(prev => prev.filter(e => !ids.includes(e.id)));
+
       setSelectedIds(new Set());
       const tid = toast.loading(`Moving ${ids.length} to Trash…`);
       try {
