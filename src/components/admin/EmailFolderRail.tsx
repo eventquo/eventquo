@@ -206,7 +206,6 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentC
           <button
             onClick={onCompose}
             className="group relative w-full flex items-center justify-center gap-2.5 h-11 px-4 rounded-none text-[13px] font-semibold tracking-[0.14em] uppercase transition-all duration-200 bg-navy text-gold-light border border-navy-light hover:bg-navy-light hover:shadow-[0_4px_16px_-6px_hsl(var(--navy)/0.6)] active:translate-y-px"
-            style={accentColor ? { backgroundColor: composeBg, color: composeFg } : undefined}
           >
             <Pencil className="w-4 h-4 transition-transform duration-200 group-hover:-rotate-12" />
             <span>Compose</span>
