@@ -403,26 +403,38 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
   // (EventQuo tag fetching removed — Gmail labels managed via folders)
 
 
-  // Show skeleton immediately when the user switches folders
+  const folderType = selectedFolder?.type ?? "inbox";
+  const SYSTEM_FOLDER_TYPES = ["inbox", "sent", "drafts", "trash", "archive", "starred", "all"];
+  // System folders all resolve to the same fast query, so swapping the synthetic
+  // Inbox for the provider's real Inbox id must NOT trigger a second load.
+  const queryKey =
+    !selectedFolder || selectedFolder.id.startsWith("synthetic:") || SYSTEM_FOLDER_TYPES.includes(folderType)
+      ? `system:${folderType}`
+      : `folder:${selectedFolder.id}`;
+
+  // Show skeleton immediately when the user switches to a genuinely different view
+  const prevQueryKey = useRef(queryKey);
   useEffect(() => {
+    if (prevQueryKey.current === queryKey) return;
+    prevQueryKey.current = queryKey;
     setLoading(true);
     setEmails([]);
-  }, [selectedFolder?.id]);
+  }, [queryKey]);
 
   const fetchEmails = useCallback(async () => {
     if (!user) return;
 
+    const LIST_COLUMNS =
+      "id, subject, body, sender, recipient, direction, opens_count, clicks_count, last_opened_at, last_clicked_at, sent_at, received_at, created_at, client_id, thread_id, is_read, is_draft, is_trashed, is_archived, is_starred";
 
     let query = supabase
       .from("emails")
-      .select("*");
+      .select(LIST_COLUMNS);
 
-    const folderType = selectedFolder?.type ?? "inbox";
     // System folders always use the fast direction/flag query — only custom labels
     // need the email_message_folders join. This avoids a slow re-fetch when the
     // rail swaps the synthetic Inbox for the provider's real Inbox folder id.
-    const SYSTEM_TYPES = ["inbox", "sent", "drafts", "trash", "archive", "starred", "all"];
-    const useSyntheticFallback = !selectedFolder || selectedFolder.id.startsWith("synthetic:") || SYSTEM_TYPES.includes(folderType);
+    const useSyntheticFallback = queryKey.startsWith("system:");
 
     if (useSyntheticFallback) {
       if (folderType === "inbox") {
@@ -450,8 +462,8 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
     } else {
       query = (supabase as any)
         .from("emails")
-        .select("*, email_message_folders!inner(folder_id)")
-        .eq("email_message_folders.folder_id", selectedFolder.id);
+        .select(`${LIST_COLUMNS}, email_message_folders!inner(folder_id)`)
+        .eq("email_message_folders.folder_id", selectedFolder!.id);
     }
 
     const { data, error } = await query
@@ -483,26 +495,31 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
           });
       }
     }
-  }, [user, selectedFolder]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, queryKey]);
+
+  // Keep a stable handle so realtime doesn't resubscribe on every render
+  const fetchEmailsRef = useRef(fetchEmails);
+  useEffect(() => { fetchEmailsRef.current = fetchEmails; }, [fetchEmails]);
+
+  // Load the list once per distinct view
+  useEffect(() => { fetchEmails(); }, [fetchEmails]);
 
   // Debounce realtime refetches so a burst of changes triggers a single reload
   const refetchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const scheduleRefetch = useCallback(() => {
-    if (refetchTimer.current) clearTimeout(refetchTimer.current);
-    refetchTimer.current = setTimeout(() => { fetchEmails(); }, 800);
-  }, [fetchEmails]);
-
   useEffect(() => {
-    fetchEmails();
     const channel = supabase
       .channel("inbox-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "emails" }, () => scheduleRefetch())
+      .on("postgres_changes", { event: "*", schema: "public", table: "emails" }, () => {
+        if (refetchTimer.current) clearTimeout(refetchTimer.current);
+        refetchTimer.current = setTimeout(() => { fetchEmailsRef.current(); }, 1500);
+      })
       .subscribe();
     return () => {
       if (refetchTimer.current) clearTimeout(refetchTimer.current);
       supabase.removeChannel(channel);
     };
-  }, [fetchEmails, scheduleRefetch]);
+  }, []);
 
   const stripHtml = (html: string) => {
     if (!html) return "";
