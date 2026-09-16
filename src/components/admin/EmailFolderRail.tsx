@@ -142,12 +142,17 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentC
         } : undefined}
         className={`group w-full flex items-center gap-3 pr-4 h-9 text-[13px] transition-colors border-l-2 ${
           isActive
-            ? "bg-muted text-foreground font-semibold border-l-primary"
+            ? "bg-primary/10 text-primary font-semibold border-l-primary ring-1 ring-inset ring-primary/25"
             : "text-foreground/80 hover:bg-muted/60 font-normal border-l-transparent"
         } ${isDragOver ? "ring-2 ring-inset ring-primary bg-primary/10" : ""}`}
         style={{
           paddingLeft: `${20 + depth * 16}px`,
-          ...(isActive && accentColor ? { backgroundColor: `${accentColor}14`, color: accentColor, borderLeftColor: accentColor } : {}),
+          ...(isActive && accentColor ? {
+            backgroundColor: `${accentColor}24`,
+            color: accentColor,
+            borderLeftColor: accentColor,
+            boxShadow: `inset 0 0 0 1px ${accentColor}40`,
+          } : {}),
         }}
       >
         <Icon className="w-[18px] h-[18px] shrink-0" />
