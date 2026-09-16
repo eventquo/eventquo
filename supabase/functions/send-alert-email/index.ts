@@ -251,6 +251,7 @@ function buildInstantEmailHtml(
             <h1 style="font-size:24px;font-weight:600;color:#131919;margin:0 0 16px;letter-spacing:-0.01em;">🔔 ${title}</h1>
             <p style="font-size:15px;color:#4a4f4f;line-height:1.6;margin:0 0 8px;">${greeting}</p>
             <p style="font-size:15px;color:#4a4f4f;line-height:1.6;margin:0 0 16px;">${body}</p>
+            ${details}
           </td>
         </tr>
 
