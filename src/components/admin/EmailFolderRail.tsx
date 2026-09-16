@@ -197,8 +197,6 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentC
     return rows;
   };
 
-  const composeBg = accentColor || "hsl(var(--navy))";
-  const composeFg = accentColor ? "#fff" : "hsl(var(--gold-light))";
 
   return (
     <aside className="w-64 shrink-0 bg-card flex flex-col h-full border-r border-border">
