@@ -495,26 +495,31 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
           });
       }
     }
-  }, [user, selectedFolder]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, queryKey]);
+
+  // Keep a stable handle so realtime doesn't resubscribe on every render
+  const fetchEmailsRef = useRef(fetchEmails);
+  useEffect(() => { fetchEmailsRef.current = fetchEmails; }, [fetchEmails]);
+
+  // Load the list once per distinct view
+  useEffect(() => { fetchEmails(); }, [fetchEmails]);
 
   // Debounce realtime refetches so a burst of changes triggers a single reload
   const refetchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const scheduleRefetch = useCallback(() => {
-    if (refetchTimer.current) clearTimeout(refetchTimer.current);
-    refetchTimer.current = setTimeout(() => { fetchEmails(); }, 800);
-  }, [fetchEmails]);
-
   useEffect(() => {
-    fetchEmails();
     const channel = supabase
       .channel("inbox-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "emails" }, () => scheduleRefetch())
+      .on("postgres_changes", { event: "*", schema: "public", table: "emails" }, () => {
+        if (refetchTimer.current) clearTimeout(refetchTimer.current);
+        refetchTimer.current = setTimeout(() => { fetchEmailsRef.current(); }, 1500);
+      })
       .subscribe();
     return () => {
       if (refetchTimer.current) clearTimeout(refetchTimer.current);
       supabase.removeChannel(channel);
     };
-  }, [fetchEmails, scheduleRefetch]);
+  }, []);
 
   const stripHtml = (html: string) => {
     if (!html) return "";
