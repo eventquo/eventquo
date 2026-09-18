@@ -336,6 +336,35 @@ const Auth = () => {
                   )}
                   <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your@email.com" required className={inputClass} />
 
+                  {mode === "signup" && (
+                    <div>
+                      <input
+                        type="text"
+                        value={promoCode}
+                        onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                        placeholder="Promo code (optional)"
+                        maxLength={60}
+                        autoCapitalize="characters"
+                        className={`${inputClass} tracking-wide`}
+                      />
+                      {promoState.status === "checking" && (
+                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-sans text-muted-foreground px-1">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Checking code…
+                        </p>
+                      )}
+                      {promoState.status === "valid" && (
+                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-sans text-green-700 px-1">
+                          <Check className="w-3.5 h-3.5 text-green-600" /> {promoState.label}
+                        </p>
+                      )}
+                      {promoState.status === "invalid" && (
+                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-sans text-destructive px-1">
+                          <X className="w-3.5 h-3.5" /> That code isn't valid or has expired.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   {(mode === "signup" || (mode === "login" && loginMethod === "password")) && (
                     <div className="relative">
                       <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
