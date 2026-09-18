@@ -150,14 +150,72 @@ serve(async (req) => {
       console.error("[CREATE-CHECKOUT] partner discount lookup failed:", e);
     }
 
+    // --- Promo code: typed now, or the one captured at signup ---
+    // Partner discounts win (Stripe allows a single discount per subscription).
+    let promoMeta: Record<string, string> = {};
+    if (!discounts) {
+      const typedCode = typeof body.promoCode === "string" ? body.promoCode.trim() : "";
+      const deadlinePassed =
+        !!org?.promo_claim_deadline && new Date(org.promo_claim_deadline).getTime() < Date.now();
+
+      if (!typedCode && org?.promo_code && deadlinePassed) {
+        // Saved promo has expired — drop it so it stops showing in the UI.
+        await supabaseAdmin
+          .from("organizations")
+          .update({ promo_code: null, promo_coupon_id: null, promo_percent_off: null, promo_claim_deadline: null })
+          .eq("id", org.id);
+      } else {
+        let couponId: string | undefined;
+        let couponLabel = "";
+        if (typedCode) {
+          const list = await stripe.promotionCodes.list({ code: typedCode.toUpperCase(), active: true, limit: 1 });
+          const promo = list.data[0];
+          if (promo?.coupon?.valid) {
+            couponId = promo.coupon.id;
+            couponLabel = promo.code;
+          }
+        } else if (org?.promo_coupon_id) {
+          // Redeem by coupon id so it still works after the public code expires.
+          try {
+            const coupon = await stripe.coupons.retrieve(org.promo_coupon_id);
+            if (coupon?.valid) {
+              couponId = coupon.id;
+              couponLabel = org.promo_code ?? coupon.id;
+            }
+          } catch (e) {
+            console.error("[CREATE-CHECKOUT] saved coupon lookup failed:", e);
+          }
+        }
+        if (couponId) {
+          discounts = [{ coupon: couponId }];
+          promoMeta = { promo_code: couponLabel, promo_coupon_id: couponId };
+          console.log(`[CREATE-CHECKOUT] Promo applied: ${couponId}`);
+        }
+      }
+    }
+
+    // Carry over whatever is left of the free trial instead of restarting it.
+    const trialEndsMs = org?.trial_ends_at ? new Date(org.trial_ends_at).getTime() : 0;
+    const minTrialMs = Date.now() + 48 * 60 * 60 * 1000; // Stripe requires 48h+ in the future
+    const trialEnd = trialEndsMs > minTrialMs ? Math.floor(trialEndsMs / 1000) : undefined;
+
+    const subMeta = { ...partnerMeta, ...promoMeta };
+    const subscriptionData =
+      Object.keys(subMeta).length || trialEnd
+        ? {
+            ...(Object.keys(subMeta).length ? { metadata: subMeta } : {}),
+            ...(trialEnd ? { trial_end: trialEnd } : {}),
+          }
+        : undefined;
+
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
       line_items: [{ price: priceId, quantity: 1 }],
       mode: "subscription",
       ...(discounts ? { discounts } : { allow_promotion_codes: true }),
-      metadata: partnerMeta,
-      subscription_data: Object.keys(partnerMeta).length ? { metadata: partnerMeta } : undefined,
+      metadata: subMeta,
+      subscription_data: subscriptionData,
       success_url: `${origin}/admin?subscription_success=true`,
       cancel_url: `${origin}/admin?subscription_cancelled=true`,
     });
