@@ -8,13 +8,45 @@ if (typeof window !== "undefined") {
   registerPWAIfAdmin();
   captureReferral();
 
+  const recoverOnce = async (reason: string) => {
+    // Recover at most once per session so a permanently broken asset
+    // can't put the app into an endless refresh loop.
+    if (sessionStorage.getItem("eq-recovered") === "1") return;
+    sessionStorage.setItem("eq-recovered", "1");
+    console.warn("[eventquo] recovering from stale assets:", reason);
+    try {
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ("serviceWorker" in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+    } catch {
+      // ignore — reload anyway
+    }
+    window.location.reload();
+  };
+
   window.addEventListener("vite:preloadError", (event: Event) => {
     event.preventDefault();
-    // Reload at most once per session so a permanently missing chunk
-    // can't put the app into an endless refresh loop.
-    if (sessionStorage.getItem("eq-preload-reloaded") === "1") return;
-    sessionStorage.setItem("eq-preload-reloaded", "1");
-    window.location.reload();
+    recoverOnce("chunk preload failed");
+  });
+
+  // A cached HTML shell pointing at deleted CSS renders the app unstyled.
+  // Detect that after load and self-heal by clearing caches + worker once.
+  window.addEventListener("load", () => {
+    setTimeout(() => {
+      const hasStyles = Array.from(document.styleSheets).some((s) => {
+        try {
+          return (s.cssRules?.length ?? 0) > 0;
+        } catch {
+          return true; // cross-origin sheet loaded fine
+        }
+      });
+      if (!hasStyles) recoverOnce("no stylesheet loaded");
+    }, 1500);
   });
 
 }
