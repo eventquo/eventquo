@@ -124,7 +124,7 @@ const FlowContactsDrilldown = ({ open, onOpenChange, title, contactIds }: FlowCo
                   onSelectAll={toggleAll}
                   onClearSelection={() => setSelectedIds(new Set())}
                   selectedEmails={selectedEmails}
-                  selectedIds={[...selectedIds]}
+                  selectedIds={selectedContactIds}
                   tags={tags}
                   tagConfig={{ table: "contact_tags", fkColumn: "client_id" }}
                   csvData={selectedContacts.map(c => ({

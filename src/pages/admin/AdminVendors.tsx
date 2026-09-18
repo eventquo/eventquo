@@ -742,7 +742,7 @@ const AdminVendors = () => {
         onSelectAll={() => setSelectedIds(new Set(filtered.map(v => v.id)))}
         onClearSelection={() => setSelectedIds(new Set())}
         selectedEmails={selectedEmails}
-        selectedIds={Array.from(selectedIds)}
+        selectedIds={selectedVendorIds}
         tags={allTags.map(t => ({ id: t.id, name: t.name, color: t.color || "#6b7280" }))}
         tagConfig={{ table: "vendor_tags", fkColumn: "vendor_id" }}
         csvData={selectedVendors.map(v => ({
