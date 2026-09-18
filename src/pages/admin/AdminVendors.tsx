@@ -358,7 +358,9 @@ const AdminVendors = () => {
   };
 
   const selectedVendors = filtered.filter(v => selectedIds.has(v.id));
-  const selectedEmails = selectedVendors.map(v => v.email).filter(Boolean) as string[];
+  // Index-aligned with selectedVendorIds so tokens match the right recipient
+  const selectedVendorIds = selectedVendors.map(v => v.id);
+  const selectedEmails = selectedVendors.map(v => v.email || "");
 
   const isCol = (key: string) => visibleColumns.includes(key);
 
@@ -740,7 +742,7 @@ const AdminVendors = () => {
         onSelectAll={() => setSelectedIds(new Set(filtered.map(v => v.id)))}
         onClearSelection={() => setSelectedIds(new Set())}
         selectedEmails={selectedEmails}
-        selectedIds={Array.from(selectedIds)}
+        selectedIds={selectedVendorIds}
         tags={allTags.map(t => ({ id: t.id, name: t.name, color: t.color || "#6b7280" }))}
         tagConfig={{ table: "vendor_tags", fkColumn: "vendor_id" }}
         csvData={selectedVendors.map(v => ({

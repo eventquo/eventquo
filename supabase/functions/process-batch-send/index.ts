@@ -223,11 +223,24 @@ Deno.serve(async (req) => {
           // Lookup client for token replacement + unsub check
           let clientData: Record<string, unknown> | null = null;
           if (r.client_id) {
-            const { data: cd } = await supabase
+            let { data: cd } = await supabase
               .from("clients")
               .select("first_name, last_name, email, phone, company_name, notes, email_status, is_unsubscribed")
               .eq("id", r.client_id)
               .maybeSingle();
+            // Safety: never personalize with a contact whose email doesn't
+            // match the address we're actually sending to.
+            const cdEmail = String((cd as any)?.email || "").trim().toLowerCase();
+            if (cd && cdEmail && cdEmail !== String(r.email || "").trim().toLowerCase()) {
+              console.warn(`[process-batch-send] recipient/client email mismatch on ${r.id} — re-resolving by email`);
+              const { data: byEmail } = await supabase
+                .from("clients")
+                .select("first_name, last_name, email, phone, company_name, notes, email_status, is_unsubscribed")
+                .eq("org_id", batch.org_id)
+                .ilike("email", r.email.trim())
+                .maybeSingle();
+              cd = (byEmail as any) ?? null;
+            }
             clientData = cd;
             if (cd?.email_status === "unsubscribed" || cd?.is_unsubscribed === true) {
               await supabase.from("email_batch_recipients").update({

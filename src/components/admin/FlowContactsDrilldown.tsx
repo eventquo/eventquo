@@ -93,7 +93,9 @@ const FlowContactsDrilldown = ({ open, onOpenChange, title, contactIds }: FlowCo
   };
 
   const selectedContacts = contacts.filter(c => selectedIds.has(c.id));
-  const selectedEmails = selectedContacts.map(c => c.email).filter(Boolean) as string[];
+  // Index-aligned with selectedContactIds so tokens match the right recipient
+  const selectedContactIds = selectedContacts.map(c => c.id);
+  const selectedEmails = selectedContacts.map(c => c.email || "");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -122,7 +124,7 @@ const FlowContactsDrilldown = ({ open, onOpenChange, title, contactIds }: FlowCo
                   onSelectAll={toggleAll}
                   onClearSelection={() => setSelectedIds(new Set())}
                   selectedEmails={selectedEmails}
-                  selectedIds={[...selectedIds]}
+                  selectedIds={selectedContactIds}
                   tags={tags}
                   tagConfig={{ table: "contact_tags", fkColumn: "client_id" }}
                   csvData={selectedContacts.map(c => ({

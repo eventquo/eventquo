@@ -454,7 +454,10 @@ const SuperAdminLeads = () => {
       return next;
     });
   };
-  const selectedEmails = allListItems.filter(i => selectedIds.has(i.id) && i.email).map(i => i.email!);
+  // Index-aligned with selectedLeadIds so tokens match the right recipient
+  const selectedLeadItems = allListItems.filter(i => selectedIds.has(i.id));
+  const selectedLeadIds = selectedLeadItems.map(i => i.id);
+  const selectedEmails = selectedLeadItems.map(i => i.email || "");
   const csvData = allListItems.filter(i => selectedIds.has(i.id)).map(i => ({
     "Name": i.name,
     "Email": i.email || "",
@@ -1157,7 +1160,7 @@ const SuperAdminLeads = () => {
         onSelectAll={() => setSelectedIds(new Set(allListItems.map(i => i.id)))}
         onClearSelection={() => setSelectedIds(new Set())}
         selectedEmails={selectedEmails}
-        selectedIds={Array.from(selectedIds)}
+        selectedIds={selectedLeadIds}
         tags={saTags.map(t => ({ id: t.id, name: t.name, color: t.color || "#6b7280" }))}
         tagConfig={{ table: "sa_client_tags", fkColumn: "client_id" }}
         csvData={csvData}
