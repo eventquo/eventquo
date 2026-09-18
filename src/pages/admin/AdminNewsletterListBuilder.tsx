@@ -311,7 +311,7 @@ const AdminNewsletterListBuilderInner = () => {
   };
 
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen bg-transparent">
       <AdminPageHeader
         title="Build a list from filters"
         subtitle="Filter your contacts with the same power as the CRM, then save the match as a newsletter list."
