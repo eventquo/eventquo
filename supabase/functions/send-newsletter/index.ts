@@ -44,10 +44,11 @@ Deno.serve(async (req) => {
 
     // Load contact emails (chunk IN queries at 1000 each)
     const contactMap = new Map<string, string>();
-    const CHUNK_IN = 1000;
+    const CHUNK_IN = 100;
     for (let i = 0; i < contactIds.length; i += CHUNK_IN) {
       const slice = contactIds.slice(i, i + CHUNK_IN);
-      const { data: rows } = await supabase.from("clients").select("id, email").in("id", slice);
+      const { data: rows, error: cErr } = await supabase.from("clients").select("id, email").in("id", slice);
+      if (cErr) throw new Error(`Failed to load contacts: ${cErr.message}`);
       for (const r of (rows as any[]) || []) {
         if (r.email) contactMap.set(r.id, String(r.email).trim());
       }
@@ -58,7 +59,8 @@ Deno.serve(async (req) => {
     const supSet = new Set<string>();
     for (let i = 0; i < emailsToCheck.length; i += CHUNK_IN) {
       const slice = emailsToCheck.slice(i, i + CHUNK_IN);
-      const { data: sup } = await supabase.from("suppressed_emails").select("email").in("email", slice);
+      const { data: sup, error: sErr } = await supabase.from("suppressed_emails").select("email").in("email", slice);
+      if (sErr) console.error("suppression lookup failed", sErr.message);
       for (const s of (sup as any[]) || []) supSet.add(String(s.email).toLowerCase());
     }
 
