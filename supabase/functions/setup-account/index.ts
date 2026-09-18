@@ -123,6 +123,34 @@ Deno.serve(async (req) => {
       ? betaTester.beta_ends_at
       : new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
 
+    // Resolve the promo to a Stripe coupon so it stays redeemable for 30 days
+    // even after the public promo code expires.
+    let promoFields: Record<string, unknown> = {};
+    if (promoCode) {
+      try {
+        const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
+        if (stripeKey) {
+          const res = await fetch(
+            `https://api.stripe.com/v1/promotion_codes?code=${encodeURIComponent(promoCode)}&active=true&limit=1`,
+            { headers: { Authorization: `Bearer ${stripeKey}` } }
+          );
+          const body = await res.json();
+          const promo = body?.data?.[0];
+          if (promo?.coupon?.valid) {
+            promoFields = {
+              promo_code: promo.code,
+              promo_coupon_id: promo.coupon.id,
+              promo_percent_off: promo.coupon.percent_off ?? null,
+              promo_captured_at: new Date().toISOString(),
+              promo_claim_deadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+            };
+          }
+        }
+      } catch (e) {
+        console.error("[setup-account] promo lookup failed:", e);
+      }
+    }
+
     const { data: org, error: orgError } = await supabase
       .from("organizations")
       .insert({
@@ -132,6 +160,7 @@ Deno.serve(async (req) => {
         plan: orgPlan,
         trial_ends_at: trialEndsAt,
         contact_phone: phone || null,
+        ...promoFields,
       })
       .select("id")
       .single();
