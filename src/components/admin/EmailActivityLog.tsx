@@ -414,7 +414,13 @@ const EmailActivityLog = () => {
 
       {/* Activity list */}
       <div className="flex-1 overflow-y-auto">
-        {filtered.length === 0 ? (
+        {loadError ? (
+          <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-2">
+            <Clock className="w-8 h-8 opacity-40" />
+            <p className="text-sm">{loadError}</p>
+            <Button variant="outline" size="sm" onClick={() => fetchData()}>Try again</Button>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
             <Clock className="w-8 h-8 mb-2 opacity-40" />
             <p className="text-sm">{q ? "No activity matches your search" : "No email activity yet"}</p>
