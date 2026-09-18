@@ -358,7 +358,9 @@ const AdminVendors = () => {
   };
 
   const selectedVendors = filtered.filter(v => selectedIds.has(v.id));
-  const selectedEmails = selectedVendors.map(v => v.email).filter(Boolean) as string[];
+  // Index-aligned with selectedVendorIds so tokens match the right recipient
+  const selectedVendorIds = selectedVendors.map(v => v.id);
+  const selectedEmails = selectedVendors.map(v => v.email || "");
 
   const isCol = (key: string) => visibleColumns.includes(key);
 

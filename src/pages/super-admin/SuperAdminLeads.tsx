@@ -454,7 +454,10 @@ const SuperAdminLeads = () => {
       return next;
     });
   };
-  const selectedEmails = allListItems.filter(i => selectedIds.has(i.id) && i.email).map(i => i.email!);
+  // Index-aligned with selectedLeadIds so tokens match the right recipient
+  const selectedLeadItems = allListItems.filter(i => selectedIds.has(i.id));
+  const selectedLeadIds = selectedLeadItems.map(i => i.id);
+  const selectedEmails = selectedLeadItems.map(i => i.email || "");
   const csvData = allListItems.filter(i => selectedIds.has(i.id)).map(i => ({
     "Name": i.name,
     "Email": i.email || "",

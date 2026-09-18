@@ -1601,7 +1601,7 @@ const AdminClients = () => {
         onSelectAll={() => setSelectedIds(new Set(filtered.map(c => c.id)))}
         onClearSelection={() => setSelectedIds(new Set())}
         selectedEmails={selectedEmails}
-        selectedIds={Array.from(selectedIds)}
+        selectedIds={selectedContactIds}
         selectedPhones={selectedPhones}
         tags={allTags.map(t => ({ id: t.id, name: t.name, color: (t as any).color || "#6b7280" }))}
         tagConfig={{ table: "contact_tags", fkColumn: "client_id" }}
