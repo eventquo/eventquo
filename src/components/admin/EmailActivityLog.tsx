@@ -82,10 +82,12 @@ const EmailActivityLog = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ActivityType>("all");
-  const [dateRange, setDateRange] = useState<DateRange>("all");
+  const [dateRange, setDateRange] = useState<DateRange>("7d");
   const [totalCount, setTotalCount] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchPage = useCallback(async (pageNum: number, append = false) => {
     if (!user) return;
@@ -94,26 +96,39 @@ const EmailActivityLog = () => {
     const from = pageNum * PAGE_SIZE;
     const to = from + PAGE_SIZE - 1;
 
-    const { data, error, count } = await supabase
+    let query = supabase
       .from("emails")
-      .select("id, subject, sender, recipient, direction, opens_count, clicks_count, last_opened_at, last_clicked_at, sent_at, received_at, created_at, client_id", { count: "exact" })
+      .select("id, subject, sender, recipient, direction, opens_count, clicks_count, last_opened_at, last_clicked_at, sent_at, received_at, created_at, client_id");
+
+    const cutoff = rangeCutoffIso(dateRange);
+    if (cutoff) query = query.gte("created_at", cutoff);
+
+    const { data, error } = await query
       .order("created_at", { ascending: false })
       .range(from, to);
 
     if (error) {
       console.error("Activity log fetch error:", error);
+      setLoadError(
+        error.code === "57014"
+          ? "That range is too large to load. Try a shorter time range."
+          : "Couldn't load email activity. Please try again."
+      );
       setLoading(false);
       setLoadingMore(false);
       return;
     }
 
+    setLoadError(null);
     const rows = (data || []) as EmailRow[];
     if (append) {
       setEmails(prev => [...prev, ...rows]);
+      setTotalCount(prev => prev + rows.length);
     } else {
       setEmails(rows);
+      setTotalCount(rows.length);
     }
-    if (count !== null) setTotalCount(count);
+    setHasMore(rows.length === PAGE_SIZE);
 
     const clientIds = [...new Set(rows.map(e => e.client_id).filter(Boolean))] as string[];
     if (clientIds.length > 0) {
