@@ -46,6 +46,10 @@ interface BulkActionBarProps {
   assignOwnerTable?: string;
   /** Callback after owner assignment */
   onOwnerAssigned?: () => void;
+  /** Contact type options — enables the Change Type action */
+  contactTypes?: { key: string; label: string; color?: string }[];
+  /** Callback after contact type change */
+  onTypeChanged?: () => void;
 }
 
 const BulkActionBar = ({
