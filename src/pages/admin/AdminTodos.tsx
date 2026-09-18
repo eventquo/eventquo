@@ -573,6 +573,7 @@ const AdminTodos = () => {
               })}
             </div>
           )}
+        </div>
 
         {!isMobile && (
           <TodoListsSidebar
