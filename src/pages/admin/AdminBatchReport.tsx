@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Send, Eye, MousePointerClick, AlertTriangle, UserMinus, ExternalLink, Loader2, CheckCircle2, XCircle, Clock, Mail, ChevronLeft, FileText, OctagonX } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -56,6 +56,7 @@ const fmtDate = (iso: string | null) =>
 
 const AdminBatchReport = () => {
   const { batchId } = useParams<{ batchId: string }>();
+  const navigate = useNavigate();
   const [batch, setBatch] = useState<Batch | null>(null);
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [emails, setEmails] = useState<EmailRow[]>([]);
@@ -221,13 +222,17 @@ const AdminBatchReport = () => {
   const progress = batch.total_count > 0 ? Math.round((batch.sent_count / batch.total_count) * 100) : 0;
 
   return (
-    <div className="min-h-screen bg-cream">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 space-y-4">
+    <div>
+      <div className="space-y-4">
         <div className="rounded-2xl border border-border/60 bg-card px-5 py-4 shadow-sm flex items-center gap-4 flex-wrap">
-          <Link to="/admin/settings?tab=batches" className="text-sm font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="text-sm font-medium text-muted-foreground hover:text-foreground inline-flex items-center gap-1 shrink-0"
+          >
             <ChevronLeft className="w-4 h-4" />
-            Batches
-          </Link>
+            Back
+          </button>
           <Separator orientation="vertical" className="h-8 bg-border" />
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-9 h-9 rounded-xl bg-icon-sky flex items-center justify-center shrink-0">
