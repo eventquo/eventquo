@@ -154,6 +154,12 @@ const AdminNewslettersInner = () => {
                     <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1">
                       {n.next_run_at && <span className="flex items-center gap-1"><CalendarClock className="w-3 h-3" /> Next: {format(new Date(n.next_run_at), "MMM d, yyyy p")}</span>}
                       {n.last_run_at && <span>Last sent: {format(new Date(n.last_run_at), "MMM d, yyyy p")}</span>}
+                      {n.last_batch_id && batchStats[n.last_batch_id] && (
+                        <span className={batchStats[n.last_batch_id].status === "sending" ? "text-amber-600 font-medium" : ""}>
+                          {batchStats[n.last_batch_id].sent} of {batchStats[n.last_batch_id].total} delivered
+                          {batchStats[n.last_batch_id].status === "sending" ? " — still sending" : ""}
+                        </span>
+                      )}
                       <span>Updated {format(new Date(n.updated_at), "MMM d")}</span>
                     </div>
                   </div>
