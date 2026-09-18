@@ -12,9 +12,25 @@ const SignupConfirm = () => {
   const navigate = useNavigate();
   const type = searchParams.get("type") || "trial";
   const confirmed = searchParams.get("confirmed") === "true";
+  const emailParam = searchParams.get("email");
 
   const [processing, setProcessing] = useState(false);
   const [complete, setComplete] = useState(false);
+  const [sentToEmail, setSentToEmail] = useState<string | null>(emailParam);
+
+  useEffect(() => {
+    if (sentToEmail) return;
+    let cancelled = false;
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!cancelled && data?.session?.user?.email) setSentToEmail(data.session.user.email);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [sentToEmail]);
 
   useEffect(() => {
     const hash = window.location.hash;

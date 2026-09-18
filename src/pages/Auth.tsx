@@ -136,7 +136,7 @@ const Auth = () => {
       logFormAttempt({ form_name: "Paid Signup", form_data: { email: email.trim(), org_name: orgName.trim(), phone: phone.trim(), package: selectedPackage, interval: billingInterval }, status: "error", error_message: error.message });
     } else {
       logFormAttempt({ form_name: "Paid Signup", form_data: { email: email.trim(), org_name: orgName.trim(), phone: phone.trim(), package: selectedPackage, interval: billingInterval }, status: "success" });
-      navigate("/signup-confirm");
+      navigate(`/signup-confirm?email=${encodeURIComponent(email.trim())}`);
     }
   };
 
