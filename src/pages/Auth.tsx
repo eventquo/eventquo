@@ -157,6 +157,7 @@ const Auth = () => {
           selected_package: selectedPackage,
           selected_interval: billingInterval,
           selected_country: country,
+          promo_code: promoState.status === "valid" ? promoCode.trim().toUpperCase() : undefined,
         },
       },
     });
