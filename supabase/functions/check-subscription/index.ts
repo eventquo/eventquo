@@ -264,12 +264,24 @@ serve(async (req) => {
     }
 
     if (roleData?.org_id) {
+      // If the account was previously canceled, bring it back and move the CRM
+      // contact off "Lost" before applying the regular plan update.
+      const { data: currentOrg } = await supabaseAdmin
+        .from("organizations")
+        .select("id, plan, owner_id")
+        .eq("id", roleData.org_id)
+        .maybeSingle();
+      if (currentOrg?.plan === CANCELED_PLAN) {
+        await markOrgReactivated(supabaseAdmin, currentOrg as any, resolvedPlan, { email: userEmail });
+      }
+
       await supabaseAdmin
         .from("organizations")
         .update({
           stripe_customer_id: customerId,
           stripe_subscription_id: subscription.id,
           plan: resolvedPlan,
+          is_active: true,
           mrr_cents: mrrCents,
         })
         .eq("id", roleData.org_id);
