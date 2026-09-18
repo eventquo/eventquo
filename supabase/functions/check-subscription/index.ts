@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { markOrgCanceled, markOrgReactivated, CANCELED_PLAN } from "../_shared/crm-lifecycle.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
