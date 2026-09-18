@@ -7,12 +7,11 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   MessageSquare, Mail, LifeBuoy, MessageCircle, Smartphone, Phone,
   Loader2, Search, Send, Trash2, ArrowLeft, Plus, X, Image, Paperclip,
-  Voicemail, Play, Pause, PhoneIncoming, Lock, PhoneForwarded, BarChart3, ExternalLink,
+  Voicemail, Play, Pause, PhoneIncoming, Lock, BarChart3, ExternalLink,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
 import { useUnreadCounts } from "@/hooks/useUnreadCounts";
@@ -977,9 +976,6 @@ const AdminConversations = () => {
   const [newItems, setNewItems] = useState<NewItem[]>([]);
   const [newLoading, setNewLoading] = useState(true);
   const { counts: unreadCounts } = useUnreadCounts();
-  const [forwardEnabled, setForwardEnabled] = useState(false);
-  const [forwardPhone, setForwardPhone] = useState("");
-  const [togglingForward, setTogglingForward] = useState(false);
   const navigate = useNavigate();
 
   // Handle navigation state from tel:/sms: link interception
@@ -1007,36 +1003,14 @@ const AdminConversations = () => {
   // Check if Twilio is connected (super admins bypass)
   useEffect(() => {
     if (!orgId) return;
-    // Always fetch Twilio connection status to get forwarding settings
     supabase.functions.invoke("manage-twilio-connection", {
       body: { action: "check" },
     }).then(({ data }) => {
       const connected = !!data?.connected;
       // Super admins bypass the lock gate but still need connection data
       setHasTwilio(role === "super_admin" ? true : connected);
-      if (data?.connected) {
-        setForwardEnabled(data.forward_enabled ?? false);
-        setForwardPhone(data.forward_phone || "");
-      }
     }).catch(() => setHasTwilio(role === "super_admin" ? true : false));
   }, [orgId, role]);
-
-  const toggleForwarding = async (enabled: boolean) => {
-    setTogglingForward(true);
-    setForwardEnabled(enabled);
-    try {
-      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
-        body: { action: "update_voice_settings", forward_enabled: enabled },
-      });
-      if (error || data?.error) throw new Error(data?.error || "Failed");
-      toast.success(enabled ? "Call forwarding enabled" : "Call forwarding disabled");
-    } catch {
-      setForwardEnabled(!enabled);
-      toast.error("Failed to update forwarding");
-    } finally {
-      setTogglingForward(false);
-    }
-  };
 
   const fetchConversations = useCallback(async () => {
     if (!orgId) return;
@@ -1656,23 +1630,10 @@ const AdminConversations = () => {
 
   // Dialer tab → DialerTabContent
   if (activeChannel === "dialer") {
-    const dialerHeaderExtra = (
-      <div className="flex items-center gap-2 text-xs">
-        <PhoneForwarded className={cn("w-3.5 h-3.5", forwardEnabled ? "text-green-600" : "text-muted-foreground")} />
-        <span className={cn("font-medium hidden sm:inline", forwardEnabled ? "text-foreground" : "text-muted-foreground")}>
-          {forwardEnabled && forwardPhone ? `Fwd: ${forwardPhone}` : "Forwarding"}
-        </span>
-        <Switch
-          checked={forwardEnabled}
-          onCheckedChange={toggleForwarding}
-          disabled={togglingForward}
-        />
-      </div>
-    );
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
         <div className="conversations-full-bleed h-full flex-1 min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8">
-          {renderPageHeader(dialerHeaderExtra)}
+          {renderPageHeader()}
           <TwilioLockGate>
             <DialerTabContent accentColor={activeColor} defaultNumber={dialerDefaultNumber} autoOpen={showDialerOverlay} initialView={dialerInitialView} />
           </TwilioLockGate>
