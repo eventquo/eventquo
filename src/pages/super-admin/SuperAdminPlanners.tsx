@@ -277,6 +277,7 @@ const SuperAdminPlanners = () => {
                         <option value="package_three">Business</option>
                         <option value="beta_tester">Beta Tester</option>
                         <option value="complimentary">Complimentary</option>
+                        <option value="canceled">Canceled</option>
                       </select>
                     ) : (
                       planBadge(org.plan, org.trial_ends_at)
