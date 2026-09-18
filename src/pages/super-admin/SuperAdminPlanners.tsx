@@ -83,11 +83,11 @@ const SuperAdminPlanners = () => {
     const cancelingNow = editPlan === "canceled";
     const { error } = await supabase
       .from("organizations")
-      .update({
-        name: editName.trim(),
-        plan: editPlan,
-        is_active: cancelingNow ? false : editActive,
-      })
+      .update(
+        cancelingNow
+          ? { name: editName.trim() } // plan/is_active handled by the cancel flow below
+          : { name: editName.trim(), plan: editPlan, is_active: editActive }
+      )
       .eq("id", editingId);
 
     if (error) {
