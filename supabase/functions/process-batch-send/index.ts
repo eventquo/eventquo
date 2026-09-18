@@ -223,7 +223,7 @@ Deno.serve(async (req) => {
           // Lookup client for token replacement + unsub check
           let clientData: Record<string, unknown> | null = null;
           if (r.client_id) {
-            const { data: cd } = await supabase
+            let { data: cd } = await supabase
               .from("clients")
               .select("first_name, last_name, email, phone, company_name, notes, email_status, is_unsubscribed")
               .eq("id", r.client_id)
