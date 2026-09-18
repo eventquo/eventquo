@@ -488,6 +488,7 @@ const AdminAppointments = () => {
         <AdminPageHeader
           title="Your Appointments List"
           icon={Calendar}
+          className="py-3"
           tabs={
             <TabsList className="ml-2">
               <TabsTrigger value="calendar" className="gap-1.5"><LayoutGrid className="h-3.5 w-3.5" />Calendar</TabsTrigger>
