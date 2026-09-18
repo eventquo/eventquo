@@ -152,7 +152,7 @@ export default function AppointmentsCalendarView({ appointments, pages, external
   const monthExt = entries.filter((e) => e.kind === "ext" && e.isStart && isSameMonth(e.date, cursor)).length;
 
   return (
-    <div className="calendar-full-bleed flex flex-col h-full bg-background w-full rounded-xl border border-border overflow-hidden">
+    <div className="flex flex-col h-full bg-background w-full rounded-xl border border-border overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-2 flex-wrap gap-2">
         <div className="flex items-center gap-3">
