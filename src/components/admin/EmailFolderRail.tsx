@@ -200,16 +200,15 @@ export const EmailFolderRail = ({ selectedFolderId, onSelect, onCompose, accentC
 
   return (
     <aside className="w-64 shrink-0 bg-card flex flex-col h-full border-r border-border">
-      {/* Compose — squared, on-brand */}
+      {/* Compose — rounded gradient pill, matching the channel tabs */}
       <div className="px-3 pt-3 pb-2">
         {onCompose ? (
           <button
             onClick={onCompose}
-            className="group relative w-full flex items-center justify-center gap-2.5 h-11 px-4 rounded-none text-[13px] font-semibold tracking-[0.14em] uppercase transition-all duration-200 bg-navy text-gold-light border border-navy-light hover:bg-navy-light hover:shadow-[0_4px_16px_-6px_hsl(var(--navy)/0.6)] active:translate-y-px"
+            className="group relative w-full flex items-center justify-center gap-2 h-10 px-4 rounded-full text-[13px] font-semibold tracking-wide text-gold-light border border-gold/25 bg-gradient-to-br from-[#2e4242] via-[#1d2c2c] to-navy shadow-[0_6px_18px_-8px_hsl(var(--navy)/0.8)] transition-all duration-200 hover:shadow-[0_8px_24px_-8px_hsl(var(--gold)/0.45)] hover:brightness-110 hover:scale-[1.02] active:scale-[0.99]"
           >
-            <Pencil className="w-4 h-4 transition-transform duration-200 group-hover:-rotate-12" />
+            <Pencil className="w-4 h-4 text-gold transition-transform duration-200 group-hover:-rotate-12" />
             <span>Compose</span>
-            <span className="pointer-events-none absolute inset-x-4 bottom-1.5 h-px bg-gold/40 scale-x-0 group-hover:scale-x-100 origin-center transition-transform duration-300" />
           </button>
         ) : null}
       </div>
