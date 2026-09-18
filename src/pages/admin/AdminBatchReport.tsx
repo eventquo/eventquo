@@ -217,6 +217,12 @@ const AdminBatchReport = () => {
             <FileText className="w-3.5 h-3.5" />
             Preview email
           </Button>
+          {isSending && (
+            <Button variant="destructive" size="sm" onClick={stopSend} disabled={stopping} className="shrink-0 gap-1.5">
+              {stopping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <OctagonX className="w-3.5 h-3.5" />}
+              Stop send
+            </Button>
+          )}
           <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize shrink-0 ${
             batch.status === "complete" ? "bg-icon-sage text-icon-mint" :
             isSending ? "bg-icon-sky text-primary" :
