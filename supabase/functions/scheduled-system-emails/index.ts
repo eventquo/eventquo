@@ -149,7 +149,7 @@ Deno.serve(async (req) => {
 
     for (const bl of bookings || []) {
       if (!bl.trip_id) continue;
-      const ageDays = Math.floor((today.getTime() - new Date(bl.created_at).getTime()) / 86400 * 1000);
+      const ageDays = Math.floor((today.getTime() - new Date(bl.created_at).getTime()) / 86400000);
       if (!isReminderDay(ageDays)) continue;
       const { data: trip } = await supabase
         .from("trips")
