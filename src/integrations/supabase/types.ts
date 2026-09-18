@@ -2310,6 +2310,7 @@ export type Database = {
           sent_count: number
           status: string
           subject: string
+          throttle_hours: number | null
           total_count: number
         }
         Insert: {
@@ -2324,6 +2325,7 @@ export type Database = {
           sent_count?: number
           status?: string
           subject?: string
+          throttle_hours?: number | null
           total_count?: number
         }
         Update: {
@@ -2338,6 +2340,7 @@ export type Database = {
           sent_count?: number
           status?: string
           subject?: string
+          throttle_hours?: number | null
           total_count?: number
         }
         Relationships: [
@@ -5554,6 +5557,8 @@ export type Database = {
           reply_to: string | null
           schedule_type: string
           scheduled_at: string | null
+          slow_send_enabled: boolean
+          slow_send_hours: number | null
           status: string
           subject: string
           timezone: string
@@ -5581,6 +5586,8 @@ export type Database = {
           reply_to?: string | null
           schedule_type?: string
           scheduled_at?: string | null
+          slow_send_enabled?: boolean
+          slow_send_hours?: number | null
           status?: string
           subject?: string
           timezone?: string
@@ -5608,6 +5615,8 @@ export type Database = {
           reply_to?: string | null
           schedule_type?: string
           scheduled_at?: string | null
+          slow_send_enabled?: boolean
+          slow_send_hours?: number | null
           status?: string
           subject?: string
           timezone?: string
