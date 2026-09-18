@@ -75,7 +75,11 @@ const BulkActionBar = ({
   onCreateVendor,
   assignOwnerTable,
   onOwnerAssigned,
+  contactTypes,
+  onTypeChanged,
 }: BulkActionBarProps) => {
+  const [typeOpen, setTypeOpen] = useState(false);
+  const [changingType, setChangingType] = useState(false);
   const [tagSearch, setTagSearch] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
   const [applying, setApplying] = useState(false);
