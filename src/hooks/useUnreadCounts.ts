@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -27,8 +27,14 @@ export function useUnreadCounts() {
     supabase.rpc("get_user_org_id").then(({ data }) => { if (data) setOrgId(data as string); });
   }, [user]);
 
+  const inFlightRef = useRef(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const refresh = useCallback(async () => {
     if (!orgId) return;
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    try {
 
     const safeCount = async (p: PromiseLike<{ count: number | null; error: any }>) => {
       try {

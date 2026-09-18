@@ -344,7 +344,7 @@ const InboxFilterBar = ({
 };
 
 /* ═══ Main EmailInbox ═══ */
-const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; initialEmailId?: string | null }) => {
+const EmailInbox = ({ accentColor, initialEmailId, onInitialEmailConsumed }: { accentColor?: string; initialEmailId?: string | null; onInitialEmailConsumed?: () => void }) => {
   const { user } = useAuth();
   const { orgId } = useOrgId();
   const isMobile = useIsMobile();
@@ -584,7 +584,7 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
     }
   };
 
-  // Auto-open an email requested from the "New" tab
+  // Auto-open an email requested from the "New" tab (one-shot)
   useEffect(() => {
     if (!initialEmailId || loading) return;
     if (appliedInitialRef.current === initialEmailId) return;
@@ -592,6 +592,7 @@ const EmailInbox = ({ accentColor, initialEmailId }: { accentColor?: string; ini
     if (!match) return;
     appliedInitialRef.current = initialEmailId;
     handleSelectEmail(match);
+    onInitialEmailConsumed?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialEmailId, emails, loading]);
 
