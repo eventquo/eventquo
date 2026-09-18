@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
     // Find batches to process
     const batchQuery = supabase
       .from("email_batches")
-      .select("id, subject, body, preview_text, sender_user_id, org_id, total_count, sent_count, status")
+      .select("id, subject, body, preview_text, sender_user_id, org_id, total_count, sent_count, status, throttle_hours, created_at")
       .in("status", ["queued", "sending"])
       .order("created_at", { ascending: true })
       .limit(5);
