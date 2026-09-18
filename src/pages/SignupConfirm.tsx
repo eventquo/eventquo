@@ -111,8 +111,17 @@ const SignupConfirm = () => {
                 </div>
                 <h1 className="text-3xl font-serif font-medium text-foreground mb-3">{title}</h1>
                 <p className="text-muted-foreground font-sans text-sm leading-relaxed mb-2">{subtitle}</p>
+                {sentToEmail ? (
+                  <p className="text-foreground font-sans font-medium mb-2">
+                    We just sent a confirmation email to <span className="font-semibold break-all">{sentToEmail}</span>.
+                  </p>
+                ) : (
+                  <p className="text-foreground font-sans font-medium mb-2">
+                    We just sent you a confirmation email.
+                  </p>
+                )}
                 <p className="text-foreground font-sans font-medium mb-8">
-                  Please check your email and click the confirmation link to activate your account.
+                  Please click the confirmation link to activate your account.
                 </p>
 
                 <div className="bg-muted border border-border rounded-lg p-5 text-left mb-6">
