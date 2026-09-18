@@ -24,7 +24,7 @@ const PLAN_LABELS: Record<string, string> = {
  */
 const PendingCheckoutBanner = () => {
   const { user, subscription } = useAuth();
-  const orgId = useOrgId();
+  const { orgId } = useOrgId();
   const [starting, setStarting] = useState(false);
   const [promo, setPromo] = useState<{ code: string; percent: number | null; deadline: string | null } | null>(null);
   const autoStarted = useRef(false);
