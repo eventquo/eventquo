@@ -188,6 +188,29 @@ const BulkActionBar = ({
     onOwnerAssigned?.();
   };
 
+  const handleChangeType = async (typeKey: string) => {
+    if (selectedIds.length === 0) return;
+    setChangingType(true);
+    let updated = 0;
+    let failed = false;
+    for (let i = 0; i < selectedIds.length; i += 50) {
+      const batch = selectedIds.slice(i, i + 50);
+      const { error } = await (supabase.from("clients") as any)
+        .update({ client_type: typeKey })
+        .in("id", batch);
+      if (error) failed = true;
+      else updated += batch.length;
+    }
+    setChangingType(false);
+    setTypeOpen(false);
+    if (failed && updated === 0) {
+      toast.error("Failed to change contact type");
+      return;
+    }
+    toast.success(`Changed type on ${updated} contact${updated === 1 ? "" : "s"}`);
+    onTypeChanged?.();
+  };
+
   const filteredTags = tags.filter(t =>
     t.name.toLowerCase().includes(tagSearch.toLowerCase())
   );
