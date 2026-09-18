@@ -167,7 +167,7 @@ const EmailActivityLog = () => {
 
     setLoading(false);
     setLoadingMore(false);
-  }, [user]);
+  }, [user, dateRange]);
 
   const fetchData = useCallback(() => {
     setPage(0);
@@ -516,7 +516,7 @@ const EmailActivityLog = () => {
                 </div>
               );
             })}
-            {emails.length < totalCount && (
+            {hasMore && (
               <div className="p-4 text-center">
                 <Button
                   variant="outline"
