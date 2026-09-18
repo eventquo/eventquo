@@ -305,6 +305,35 @@ const BulkActionBar = ({
             </Popover>
           )}
 
+          {contactTypes && contactTypes.length > 0 && (
+            <Popover open={typeOpen} onOpenChange={setTypeOpen}>
+              <PopoverTrigger asChild>
+                <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center">
+                  <Shuffle className="w-3.5 h-3.5" /> Change Type
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-2" align="center" side="top">
+                <p className="text-xs text-muted-foreground px-1 pb-1.5">Set contact type</p>
+                <div className="max-h-56 overflow-y-auto space-y-0.5">
+                  {contactTypes.map((t) => (
+                    <button
+                      key={t.key}
+                      onClick={() => handleChangeType(t.key)}
+                      disabled={changingType}
+                      className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors text-left hover:bg-muted text-foreground disabled:opacity-50"
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full shrink-0"
+                        style={{ backgroundColor: t.color || "#6b7280" }}
+                      />
+                      <span className="truncate flex-1">{t.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+          )}
+
           <Popover open={tagOpen} onOpenChange={setTagOpen}>
             <PopoverTrigger asChild>
               <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center">
