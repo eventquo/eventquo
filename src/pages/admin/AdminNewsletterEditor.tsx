@@ -328,6 +328,47 @@ const AdminNewsletterEditorInner = () => {
             </div>
           )}
 
+          <div className="rounded-lg border border-border p-4 space-y-3">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <Label className="text-base">Slow send (cool down)</Label>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Spread this send evenly over a period of time instead of sending everything at once. Better for deliverability on large lists.
+                </p>
+              </div>
+              <Switch
+                checked={!!nl.slow_send_enabled}
+                onCheckedChange={(v) => update({ slow_send_enabled: v, slow_send_hours: v ? (nl.slow_send_hours ?? 4) : nl.slow_send_hours })}
+              />
+            </div>
+            {nl.slow_send_enabled && (
+              <div className="space-y-1.5">
+                <Label>Send over</Label>
+                <Select
+                  value={String(nl.slow_send_hours ?? 4)}
+                  onValueChange={(v) => update({ slow_send_hours: parseFloat(v) })}
+                >
+                  <SelectTrigger className="max-w-[220px]"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0.5">30 minutes</SelectItem>
+                    <SelectItem value="1">1 hour</SelectItem>
+                    <SelectItem value="2">2 hours</SelectItem>
+                    <SelectItem value="4">4 hours</SelectItem>
+                    <SelectItem value="8">8 hours</SelectItem>
+                    <SelectItem value="12">12 hours</SelectItem>
+                    <SelectItem value="24">24 hours</SelectItem>
+                    <SelectItem value="48">2 days</SelectItem>
+                  </SelectContent>
+                </Select>
+                {recipientTotal > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Roughly {Math.max(1, Math.round(recipientTotal / Math.max(1, (nl.slow_send_hours ?? 4))))} emails per hour.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="rounded-lg border border-border p-4 space-y-2">
             <Label>Daily send limit (optional)</Label>
             <p className="text-xs text-muted-foreground">
