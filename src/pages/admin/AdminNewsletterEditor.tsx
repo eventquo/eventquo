@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Save, Send, CalendarClock, Mail, Sparkles, ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -39,6 +40,8 @@ interface Newsletter {
   timezone: string;
   recurrence: { frequency?: RecurrenceFreq; interval?: number } | null;
   daily_send_limit: number | null;
+  slow_send_enabled: boolean | null;
+  slow_send_hours: number | null;
   pending_contact_ids: string[];
   last_batch_id: string | null;
   last_run_at: string | null;
@@ -84,6 +87,8 @@ const AdminNewsletterEditorInner = () => {
       scheduled_at: nl.scheduled_at, timezone: nl.timezone,
       recurrence: nl.recurrence as any,
       daily_send_limit: nl.daily_send_limit,
+      slow_send_enabled: nl.slow_send_enabled ?? false,
+      slow_send_hours: nl.slow_send_hours,
     } as any).eq("id", id) as any);
     setSaving(false);
     if (error) { toast.error("Save failed"); return; }
