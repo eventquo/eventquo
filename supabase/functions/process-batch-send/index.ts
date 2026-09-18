@@ -388,7 +388,7 @@ Deno.serve(async (req) => {
         .select("id", { count: "exact", head: true })
         .eq("batch_id", batch.id)
         .eq("status", "pending");
-      if (!pendingLeft) {
+      if (!pendingLeft && !(await isCancelled(batch.id))) {
         await supabase.from("email_batches").update({
           status: "complete",
           completed_at: new Date().toISOString(),
