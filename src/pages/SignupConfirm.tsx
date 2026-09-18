@@ -113,7 +113,8 @@ const SignupConfirm = () => {
                 <p className="text-muted-foreground font-sans text-sm leading-relaxed mb-2">{subtitle}</p>
                 {sentToEmail ? (
                   <p className="text-foreground font-sans font-medium mb-2">
-                    We just sent a confirmation email to <span className="font-semibold break-all">{sentToEmail}</span>.
+                    We just sent a confirmation email to{" "}
+                    <span className="font-semibold whitespace-nowrap">{sentToEmail}</span>.
                   </p>
                 ) : (
                   <p className="text-foreground font-sans font-medium mb-2">
