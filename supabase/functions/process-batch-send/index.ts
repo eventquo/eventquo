@@ -211,7 +211,14 @@ Deno.serve(async (req) => {
       }
 
       // Send each one
+      let sentInBatch = 0;
       for (const r of recipients as any[]) {
+        // Honour a mid-flight stop request
+        if (sentInBatch % 5 === 0 && await isCancelled(batch.id)) {
+          console.log(`[process-batch-send] batch ${batch.id} cancelled — halting`);
+          break;
+        }
+        sentInBatch++;
         try {
           // Lookup client for token replacement + unsub check
           let clientData: Record<string, unknown> | null = null;
