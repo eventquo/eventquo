@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Send, Eye, MousePointerClick, AlertTriangle, UserMinus, ExternalLink, Loader2, CheckCircle2, XCircle, Clock, Mail, ChevronLeft, FileText } from "lucide-react";
+import { Send, Eye, MousePointerClick, AlertTriangle, UserMinus, ExternalLink, Loader2, CheckCircle2, XCircle, Clock, Mail, ChevronLeft, FileText, OctagonX } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import { toast } from "sonner";
 
 
 interface Batch {
@@ -65,7 +66,33 @@ const AdminBatchReport = () => {
   type StatusFilter = "all" | "sent" | "opened" | "clicked" | "bounced" | "unsubscribed" | "pending" | "failed";
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [stopping, setStopping] = useState(false);
   const recipientsRef = useRef<HTMLDivElement | null>(null);
+
+  const stopSend = async () => {
+    if (!batchId) return;
+    if (!confirm("Stop this send? Emails already sent can't be recalled, but nothing further will go out.")) return;
+    setStopping(true);
+    const { error: bErr } = await (supabase.from("email_batches" as any).update({
+      status: "cancelled",
+      completed_at: new Date().toISOString(),
+    } as any).eq("id", batchId) as any);
+    if (bErr) {
+      setStopping(false);
+      toast.error("Could not stop the send: " + bErr.message);
+      return;
+    }
+    await (supabase.from("email_batch_recipients" as any).update({
+      status: "skipped", error: "Send stopped by user",
+    } as any).eq("batch_id", batchId).eq("status", "pending") as any);
+    // Halt any queued continuation of the newsletter that created this batch
+    await (supabase.from("newsletters" as any).update({
+      status: "paused", next_run_at: null, pending_contact_ids: [],
+    } as any).eq("last_batch_id", batchId) as any);
+    setStopping(false);
+    toast.success("Send stopped — no further emails will go out");
+    fetchAll();
+  };
 
   const selectFilter = (f: StatusFilter) => {
     setStatusFilter((prev) => (prev === f ? "all" : f));
@@ -217,6 +244,12 @@ const AdminBatchReport = () => {
             <FileText className="w-3.5 h-3.5" />
             Preview email
           </Button>
+          {isSending && (
+            <Button variant="destructive" size="sm" onClick={stopSend} disabled={stopping} className="shrink-0 gap-1.5">
+              {stopping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <OctagonX className="w-3.5 h-3.5" />}
+              Stop send
+            </Button>
+          )}
           <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize shrink-0 ${
             batch.status === "complete" ? "bg-icon-sage text-icon-mint" :
             isSending ? "bg-icon-sky text-primary" :

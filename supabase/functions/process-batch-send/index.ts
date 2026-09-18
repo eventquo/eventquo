@@ -95,7 +95,13 @@ Deno.serve(async (req) => {
 
     let totalSent = 0;
 
+    const isCancelled = async (id: string) => {
+      const { data } = await supabase.from("email_batches").select("status").eq("id", id).maybeSingle();
+      return (data as any)?.status === "cancelled";
+    };
+
     for (const batch of batches as any[]) {
+      if (await isCancelled(batch.id)) continue;
       // Mark as sending
       if (batch.status !== "sending") {
         await supabase.from("email_batches").update({ status: "sending" }).eq("id", batch.id);
@@ -205,7 +211,14 @@ Deno.serve(async (req) => {
       }
 
       // Send each one
+      let sentInBatch = 0;
       for (const r of recipients as any[]) {
+        // Honour a mid-flight stop request
+        if (sentInBatch % 5 === 0 && await isCancelled(batch.id)) {
+          console.log(`[process-batch-send] batch ${batch.id} cancelled — halting`);
+          break;
+        }
+        sentInBatch++;
         try {
           // Lookup client for token replacement + unsub check
           let clientData: Record<string, unknown> | null = null;
@@ -375,7 +388,7 @@ Deno.serve(async (req) => {
         .select("id", { count: "exact", head: true })
         .eq("batch_id", batch.id)
         .eq("status", "pending");
-      if (!pendingLeft) {
+      if (!pendingLeft && !(await isCancelled(batch.id))) {
         await supabase.from("email_batches").update({
           status: "complete",
           completed_at: new Date().toISOString(),
