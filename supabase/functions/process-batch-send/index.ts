@@ -127,9 +127,32 @@ Deno.serve(async (req) => {
       // them to 'sending' in one statement so concurrent invocations of
       // this function (cron overlap, manual re-trigger, etc.) cannot
       // pick up the same rows and double-send.
+      // SLOW SEND (cool down): if the batch has a throttle window, only allow
+      // the share of recipients that "should" have gone out by now, so the
+      // send is spread evenly across the chosen period.
+      let claimLimit = BATCH_LIMIT;
+      const throttleHours = Number(batch.throttle_hours) || 0;
+      if (throttleHours > 0 && batch.total_count > 0) {
+        const startedMs = new Date(batch.created_at).getTime();
+        const elapsedMs = Math.max(0, Date.now() - startedMs);
+        const windowMs = throttleHours * 3600_000;
+        const allowedSoFar = Math.ceil((elapsedMs / windowMs) * batch.total_count);
+        const { count: alreadyHandled } = await supabase
+          .from("email_batch_recipients")
+          .select("id", { count: "exact", head: true })
+          .eq("batch_id", batch.id)
+          .in("status", ["sent", "sending", "failed", "skipped"]);
+        const allowance = Math.min(batch.total_count, allowedSoFar) - (alreadyHandled || 0);
+        claimLimit = Math.min(BATCH_LIMIT, Math.max(0, allowance));
+        if (claimLimit === 0) {
+          console.log(`[process-batch-send] batch ${batch.id} throttled — waiting for next window`);
+          continue;
+        }
+      }
+
       const { data: claimedIds, error: claimErr } = await supabase.rpc(
         "claim_batch_recipients",
-        { p_batch_id: batch.id, p_limit: BATCH_LIMIT }
+        { p_batch_id: batch.id, p_limit: claimLimit }
       );
 
       if (claimErr) {
