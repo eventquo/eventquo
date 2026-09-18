@@ -78,6 +78,35 @@ serve(async (req) => {
 
     const origin = req.headers.get("origin") || "https://event-flow-application.lovable.app";
 
+    // --- Org context: saved promo + remaining free-trial time ---
+    let org: {
+      id: string;
+      trial_ends_at: string | null;
+      promo_code: string | null;
+      promo_coupon_id: string | null;
+      promo_claim_deadline: string | null;
+    } | null = null;
+    try {
+      const { data: roleRow } = await supabaseAdmin
+        .from("user_roles")
+        .select("org_id")
+        .eq("user_id", user.id)
+        .eq("role", "admin")
+        .not("org_id", "is", null)
+        .limit(1)
+        .maybeSingle();
+      if (roleRow?.org_id) {
+        const { data: orgRow } = await supabaseAdmin
+          .from("organizations")
+          .select("id, trial_ends_at, promo_code, promo_coupon_id, promo_claim_deadline")
+          .eq("id", roleRow.org_id)
+          .maybeSingle();
+        org = (orgRow as typeof org) ?? null;
+      }
+    } catch (e) {
+      console.error("[CREATE-CHECKOUT] org lookup failed:", e);
+    }
+
     // --- Automatic partner-member discount (e.g. ABC members) ---
     let discounts: { coupon: string }[] | undefined;
     let partnerMeta: Record<string, string> = {};
