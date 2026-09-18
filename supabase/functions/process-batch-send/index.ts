@@ -145,8 +145,16 @@ Deno.serve(async (req) => {
         const allowance = Math.min(batch.total_count, allowedSoFar) - (alreadyHandled || 0);
         claimLimit = Math.min(BATCH_LIMIT, Math.max(0, allowance));
         if (claimLimit === 0) {
-          console.log(`[process-batch-send] batch ${batch.id} throttled — waiting for next window`);
-          continue;
+          const { count: stillPending } = await supabase
+            .from("email_batch_recipients")
+            .select("id", { count: "exact", head: true })
+            .eq("batch_id", batch.id)
+            .eq("status", "pending");
+          if (stillPending) {
+            console.log(`[process-batch-send] batch ${batch.id} throttled — waiting for next window`);
+            continue;
+          }
+          // nothing pending: fall through so the batch can be marked complete
         }
       }
 
