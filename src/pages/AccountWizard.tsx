@@ -1211,7 +1211,7 @@ const Step18 = ({ data, updateData }: StepProps) => (
 
 // ─── Final Screen ────────────────────────────────
 const FinalScreen = ({ onEnter }: { onEnter: () => void }) => (
-  <div className="min-h-screen flex items-center justify-center bg-secondary px-4">
+  <div className="min-h-screen flex items-center justify-center bg-background px-4">
     <motion.div
       initial={{ opacity: 0, scale: 0.9 }}
       animate={{ opacity: 1, scale: 1 }}
@@ -1219,14 +1219,17 @@ const FinalScreen = ({ onEnter }: { onEnter: () => void }) => (
       className="text-center max-w-lg"
     >
       <span className="text-6xl mb-6 block">🙌</span>
-      <h1 className="text-3xl font-serif font-bold text-foreground mb-3">Welcome Home!</h1>
+      <h1 className="text-4xl font-serif font-bold text-foreground mb-3">Welcome Home!</h1>
       <p className="text-muted-foreground font-sans mb-8 leading-relaxed">
         Your account is all set up and ready to go. You've just saved yourself hours of busywork.
         <br /><span className="text-sm italic">Time to do what you do best.</span>
       </p>
-      <Button size="lg" onClick={onEnter} className="gap-2 px-8">
+      <button
+        onClick={onEnter}
+        className="mx-auto px-8 py-3.5 rounded-md text-action-foreground font-sans font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-[hsl(var(--vibrant-1)/0.35)] hover:shadow-xl hover:shadow-[hsl(var(--vibrant-2)/0.45)] hover:-translate-y-0.5 bg-gradient-to-r from-[hsl(var(--vibrant-1))] via-[hsl(var(--action))] to-[hsl(var(--vibrant-2))]"
+      >
         <Sparkles className="w-5 h-5" /> Enter the Dashboard
-      </Button>
+      </button>
     </motion.div>
   </div>
 );
