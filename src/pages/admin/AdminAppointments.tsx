@@ -565,7 +565,7 @@ const AdminAppointments = () => {
           )}
         </TabsContent>
 
-        <TabsContent value="calendar" className="flex-1 min-h-0 flex flex-col mt-0">
+        <TabsContent value="calendar" className="flex-1 min-h-0 flex flex-col mt-0 px-3 sm:px-5 pb-4 pt-1">
           {loadingEvents && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
               <Loader2 className="h-3 w-3 animate-spin" /> Syncing calendar events…
