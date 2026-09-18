@@ -58,7 +58,20 @@ const FILTER_OPTIONS: { value: ActivityType; label: string; icon: React.ReactNod
   { value: "clicked", label: "Clicked", icon: <MousePointerClick className="w-3 h-3" /> },
 ];
 
-const PAGE_SIZE = 2000;
+const PAGE_SIZE = 200;
+
+const rangeCutoffIso = (range: DateRange): string | null => {
+  const now = Date.now();
+  switch (range) {
+    case "today": {
+      const d = new Date();
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate()).toISOString();
+    }
+    case "7d": return new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();
+    case "30d": return new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString();
+    default: return null;
+  }
+};
 
 const EmailActivityLog = () => {
   const { user } = useAuth();
