@@ -41,7 +41,18 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { org_name, phone } = await req.json();
+    const { org_name, phone, promo_code } = await req.json();
+
+    // Promo typed at signup (stored in auth metadata) or passed in here.
+    const rawPromo =
+      (typeof promo_code === "string" ? promo_code : "") ||
+      (typeof (user.user_metadata as any)?.promo_code === "string"
+        ? (user.user_metadata as any).promo_code
+        : "");
+    const promoCode =
+      rawPromo && /^[A-Za-z0-9._-]{1,60}$/.test(rawPromo.trim())
+        ? rawPromo.trim().toUpperCase()
+        : "";
 
     // --- Check if user already has roles (returning user) ---
     const { data: existingRoles } = await supabase
