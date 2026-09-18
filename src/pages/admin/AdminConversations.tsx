@@ -1633,7 +1633,7 @@ const AdminConversations = () => {
     return (
       <UpgradeGate minTier="package_two" featureName="Conversations">
         <div className="conversations-full-bleed h-full flex-1 min-h-0 flex flex-col overflow-hidden bg-card -mx-3 sm:-mx-6 lg:-mx-8">
-          {renderPageHeader(dialerHeaderExtra)}
+          {renderPageHeader()}
           <TwilioLockGate>
             <DialerTabContent accentColor={activeColor} defaultNumber={dialerDefaultNumber} autoOpen={showDialerOverlay} initialView={dialerInitialView} />
           </TwilioLockGate>
