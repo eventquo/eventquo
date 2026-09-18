@@ -125,9 +125,10 @@ Deno.serve(async (req) => {
       });
     }
 
-    // --- 3. Booking link reminder (active, unopened, 3-30 days old) ---
-    // Reminders stop after 30 days, and never go out for cancelled/lost/completed
-    // or deleted events.
+    // --- 3. Booking link reminder (active, unopened, tapering 3-30 days) ---
+    // Taper: daily for the first 3 days (days 3-5), then every 3 days
+    // (days 6-13), then weekly (days 14-30). Stops after 30 days, and never
+    // goes out for cancelled/lost/completed or deleted events.
     const threeDaysAgoISO = new Date(today.getTime() - 3 * 86400 * 1000).toISOString();
     const thirtyDaysAgoISO = new Date(today.getTime() - 30 * 86400 * 1000).toISOString();
     const DEAD_TRIP_STATUSES = ["cancelled", "lost", "complete", "completed"];
@@ -139,8 +140,17 @@ Deno.serve(async (req) => {
       .lte("created_at", threeDaysAgoISO)
       .gte("created_at", thirtyDaysAgoISO);
 
+    const isReminderDay = (daysOld: number): boolean => {
+      if (daysOld >= 3 && daysOld <= 5) return true; // daily
+      if (daysOld > 5 && daysOld < 14) return daysOld % 3 === 0; // every 3 days
+      if (daysOld >= 14 && daysOld <= 30) return daysOld % 7 === 0; // weekly
+      return false;
+    };
+
     for (const bl of bookings || []) {
       if (!bl.trip_id) continue;
+      const ageDays = Math.floor((today.getTime() - new Date(bl.created_at).getTime()) / 86400000);
+      if (!isReminderDay(ageDays)) continue;
       const { data: trip } = await supabase
         .from("trips")
         .select("client_id, status, clients(first_name, email)")
