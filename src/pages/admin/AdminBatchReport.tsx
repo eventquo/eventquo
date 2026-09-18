@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Send, Eye, MousePointerClick, AlertTriangle, UserMinus, ExternalLink, Loader2, CheckCircle2, XCircle, Clock, Mail, ChevronLeft, FileText, OctagonX } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -56,6 +56,7 @@ const fmtDate = (iso: string | null) =>
 
 const AdminBatchReport = () => {
   const { batchId } = useParams<{ batchId: string }>();
+  const navigate = useNavigate();
   const [batch, setBatch] = useState<Batch | null>(null);
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [emails, setEmails] = useState<EmailRow[]>([]);
