@@ -847,7 +847,7 @@ const EmailInbox = ({ accentColor, initialEmailId, onInitialEmailConsumed }: { a
           <EmailFolderRail
             selectedFolderId={selectedFolder?.id ?? null}
             onSelect={(f) => setSelectedFolder(f ? { id: f.id, type: f.type } : null)}
-            onCompose={() => {}}
+            onCompose={hasConnectedInbox ? () => { setShowComposer(true); setSelectedEmail(null); } : undefined}
             accentColor={accentColor}
             onDropEmails={(folder, ids) => handleFolderDrop(folder, ids)}
           />
