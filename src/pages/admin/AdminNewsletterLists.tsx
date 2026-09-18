@@ -132,7 +132,7 @@ const AdminNewsletterListsInner = () => {
     : allContacts.slice(0, 100);
 
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen bg-transparent">
       <AdminPageHeader
         title="Newsletter Lists"
         subtitle="Curate reusable contact lists for your newsletter broadcasts."
