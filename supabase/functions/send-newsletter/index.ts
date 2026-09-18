@@ -96,6 +96,7 @@ Deno.serve(async (req) => {
       total_count: recipients.length,
       sent_count: 0,
       status: "queued",
+      throttle_hours: nl.slow_send_enabled && nl.slow_send_hours > 0 ? nl.slow_send_hours : null,
       created_by: nl.created_by,
     }).select("id").single();
     if (batchErr || !batchRow) throw batchErr || new Error("Failed to create batch");

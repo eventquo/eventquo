@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Save, Send, CalendarClock, Mail, Sparkles, ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -39,6 +40,8 @@ interface Newsletter {
   timezone: string;
   recurrence: { frequency?: RecurrenceFreq; interval?: number } | null;
   daily_send_limit: number | null;
+  slow_send_enabled: boolean | null;
+  slow_send_hours: number | null;
   pending_contact_ids: string[];
   last_batch_id: string | null;
   last_run_at: string | null;
@@ -84,6 +87,8 @@ const AdminNewsletterEditorInner = () => {
       scheduled_at: nl.scheduled_at, timezone: nl.timezone,
       recurrence: nl.recurrence as any,
       daily_send_limit: nl.daily_send_limit,
+      slow_send_enabled: nl.slow_send_enabled ?? false,
+      slow_send_hours: nl.slow_send_hours,
     } as any).eq("id", id) as any);
     setSaving(false);
     if (error) { toast.error("Save failed"); return; }
@@ -322,6 +327,47 @@ const AdminNewsletterEditorInner = () => {
               </div>
             </div>
           )}
+
+          <div className="rounded-lg border border-border p-4 space-y-3">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <Label className="text-base">Slow send (cool down)</Label>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Spread this send evenly over a period of time instead of sending everything at once. Better for deliverability on large lists.
+                </p>
+              </div>
+              <Switch
+                checked={!!nl.slow_send_enabled}
+                onCheckedChange={(v) => update({ slow_send_enabled: v, slow_send_hours: v ? (nl.slow_send_hours ?? 4) : nl.slow_send_hours })}
+              />
+            </div>
+            {nl.slow_send_enabled && (
+              <div className="space-y-1.5">
+                <Label>Send over</Label>
+                <Select
+                  value={String(nl.slow_send_hours ?? 4)}
+                  onValueChange={(v) => update({ slow_send_hours: parseFloat(v) })}
+                >
+                  <SelectTrigger className="max-w-[220px]"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="0.5">30 minutes</SelectItem>
+                    <SelectItem value="1">1 hour</SelectItem>
+                    <SelectItem value="2">2 hours</SelectItem>
+                    <SelectItem value="4">4 hours</SelectItem>
+                    <SelectItem value="8">8 hours</SelectItem>
+                    <SelectItem value="12">12 hours</SelectItem>
+                    <SelectItem value="24">24 hours</SelectItem>
+                    <SelectItem value="48">2 days</SelectItem>
+                  </SelectContent>
+                </Select>
+                {recipientTotal > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Roughly {Math.max(1, Math.round(recipientTotal / Math.max(1, (nl.slow_send_hours ?? 4))))} emails per hour.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
 
           <div className="rounded-lg border border-border p-4 space-y-2">
             <Label>Daily send limit (optional)</Label>
