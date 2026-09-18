@@ -41,6 +41,7 @@ const AdminNewslettersInner = () => {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [tab, setTab] = useState("all");
+  const [batchStats, setBatchStats] = useState<Record<string, { sent: number; total: number; status: string }>>({});
 
   const fetchAll = async () => {
     if (!orgId) return;
@@ -49,8 +50,21 @@ const AdminNewslettersInner = () => {
       .select("id, name, subject, status, schedule_type, scheduled_at, next_run_at, last_run_at, last_batch_id, updated_at")
       .eq("org_id", orgId)
       .order("updated_at", { ascending: false }) as any);
-    setNewsletters((data as any) || []);
+    const rows = ((data as any) || []) as Newsletter[];
+    setNewsletters(rows);
     setLoading(false);
+
+    const batchIds = rows.map((r) => r.last_batch_id).filter(Boolean) as string[];
+    if (batchIds.length > 0) {
+      const { data: batches } = await (supabase.from("email_batches" as any)
+        .select("id, sent_count, total_count, status")
+        .in("id", batchIds) as any);
+      const map: Record<string, { sent: number; total: number; status: string }> = {};
+      for (const b of ((batches as any[]) || [])) {
+        map[b.id] = { sent: b.sent_count || 0, total: b.total_count || 0, status: b.status };
+      }
+      setBatchStats(map);
+    }
   };
 
   useEffect(() => { fetchAll(); }, [orgId]);
