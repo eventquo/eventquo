@@ -347,7 +347,7 @@ const AdminTodos = () => {
                 <Menu className="w-4 h-4" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 p-0">
+            <SheetContent side="right" className="w-72 p-0">
               <div className="pt-12 h-full">
                 <TodoListsSidebar
                   lists={lists}

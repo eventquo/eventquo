@@ -144,7 +144,7 @@ const TodoListsSidebar = ({
   ];
 
   return (
-    <div className="w-96 shrink-0 border-r border-border bg-background h-full overflow-y-auto flex flex-col">
+    <div className="w-96 shrink-0 border-l border-border bg-background h-full overflow-y-auto flex flex-col">
       {/* Summary cards - Reminders style */}
       <div className="p-5 grid grid-cols-2 gap-3">
         {tiles.map((tile) => {
@@ -251,7 +251,7 @@ const TodoListsSidebar = ({
                     <SelectedNewIcon className="w-3.5 h-3.5" style={{ color: newColor }} />
                   </button>
                 </PopoverTrigger>
-                <PopoverContent className="w-56 p-3" side="right" align="start">
+                <PopoverContent className="w-56 p-3" side="left" align="start">
                   <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold mb-2">Color</p>
                   <div className="flex flex-wrap gap-1.5 mb-3">
                     {COLOR_OPTIONS.map((c) => (
