@@ -222,7 +222,7 @@ const AdminBatchReport = () => {
   const progress = batch.total_count > 0 ? Math.round((batch.sent_count / batch.total_count) * 100) : 0;
 
   return (
-    <div>
+    <div className="pt-6">
       <div className="space-y-4">
         <div className="rounded-2xl border border-border/60 bg-card px-5 py-4 shadow-sm flex items-center gap-4 flex-wrap">
           <button
