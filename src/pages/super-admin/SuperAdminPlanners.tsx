@@ -122,6 +122,13 @@ const SuperAdminPlanners = () => {
   });
 
   const planBadge = (plan: string, trialEnd: string | null) => {
+    if (plan === "canceled") {
+      return (
+        <span className="text-xs px-2 py-0.5 rounded font-semibold bg-[hsl(220,10%,30%)] text-[hsl(220,10%,75%)]">
+          Canceled
+        </span>
+      );
+    }
     if (plan === "trial") {
       const expired = trialEnd && new Date(trialEnd) < new Date();
       return (
