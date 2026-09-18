@@ -89,7 +89,16 @@ export function useUnreadCounts() {
       email, sms, chat, support, voicemail,
       total: email + sms + chat + support + voicemail,
     });
+    } finally {
+      inFlightRef.current = false;
+    }
   }, [orgId]);
+
+  // Coalesce bursts of realtime events into a single refresh
+  const scheduleRefresh = useCallback(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => { refresh(); }, 4000);
+  }, [refresh]);
 
   useEffect(() => {
     if (!orgId) return;
@@ -97,12 +106,16 @@ export function useUnreadCounts() {
     const tables = ["emails", "sms_log", "chat_messages", "support_messages", "voicemails"];
     const channel = supabase.channel(`unread-counts-${orgId}`);
     tables.forEach((table) => {
-      channel.on("postgres_changes", { event: "*", schema: "public", table }, () => refresh());
+      channel.on("postgres_changes", { event: "*", schema: "public", table }, () => scheduleRefresh());
     });
     channel.subscribe();
     const tick = setInterval(refresh, 2 * 60 * 1000);
-    return () => { clearInterval(tick); supabase.removeChannel(channel); };
-  }, [orgId, refresh]);
+    return () => {
+      clearInterval(tick);
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      supabase.removeChannel(channel);
+    };
+  }, [orgId, refresh, scheduleRefresh]);
 
   return { counts, refresh, orgId };
 }
