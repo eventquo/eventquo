@@ -41,6 +41,7 @@ const AdminNewslettersInner = () => {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [tab, setTab] = useState("all");
+  const [batchStats, setBatchStats] = useState<Record<string, { sent: number; total: number; status: string }>>({});
 
   const fetchAll = async () => {
     if (!orgId) return;
@@ -49,8 +50,21 @@ const AdminNewslettersInner = () => {
       .select("id, name, subject, status, schedule_type, scheduled_at, next_run_at, last_run_at, last_batch_id, updated_at")
       .eq("org_id", orgId)
       .order("updated_at", { ascending: false }) as any);
-    setNewsletters((data as any) || []);
+    const rows = ((data as any) || []) as Newsletter[];
+    setNewsletters(rows);
     setLoading(false);
+
+    const batchIds = rows.map((r) => r.last_batch_id).filter(Boolean) as string[];
+    if (batchIds.length > 0) {
+      const { data: batches } = await (supabase.from("email_batches" as any)
+        .select("id, sent_count, total_count, status")
+        .in("id", batchIds) as any);
+      const map: Record<string, { sent: number; total: number; status: string }> = {};
+      for (const b of ((batches as any[]) || [])) {
+        map[b.id] = { sent: b.sent_count || 0, total: b.total_count || 0, status: b.status };
+      }
+      setBatchStats(map);
+    }
   };
 
   useEffect(() => { fetchAll(); }, [orgId]);
@@ -140,6 +154,12 @@ const AdminNewslettersInner = () => {
                     <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-1">
                       {n.next_run_at && <span className="flex items-center gap-1"><CalendarClock className="w-3 h-3" /> Next: {format(new Date(n.next_run_at), "MMM d, yyyy p")}</span>}
                       {n.last_run_at && <span>Last sent: {format(new Date(n.last_run_at), "MMM d, yyyy p")}</span>}
+                      {n.last_batch_id && batchStats[n.last_batch_id] && (
+                        <span className={batchStats[n.last_batch_id].status === "sending" ? "text-amber-600 font-medium" : ""}>
+                          {batchStats[n.last_batch_id].sent} of {batchStats[n.last_batch_id].total} delivered
+                          {batchStats[n.last_batch_id].status === "sending" ? " — still sending" : ""}
+                        </span>
+                      )}
                       <span>Updated {format(new Date(n.updated_at), "MMM d")}</span>
                     </div>
                   </div>

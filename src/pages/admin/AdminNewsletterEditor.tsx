@@ -120,9 +120,36 @@ const AdminNewsletterEditorInner = () => {
     if (nl.list_ids.length === 0) { toast.error("Pick at least one list"); return; }
     await save();
     setSending(true);
+    const startedAt = Date.now();
     const { data, error } = await supabase.functions.invoke("send-newsletter", { body: { newsletter_id: id } });
+    if (error) {
+      // The send may have completed server-side even though the response didn't come back.
+      let recovered: { batch_id: string; count: number } | null = null;
+      for (let i = 0; i < 6 && !recovered; i++) {
+        await new Promise((r) => setTimeout(r, 2500));
+        const { data: row } = await (supabase.from("newsletters" as any)
+          .select("last_batch_id, last_run_at").eq("id", id).maybeSingle() as any);
+        const lb = (row as any)?.last_batch_id;
+        const lr = (row as any)?.last_run_at ? new Date((row as any).last_run_at).getTime() : 0;
+        if (lb && lr >= startedAt - 60000) {
+          const { data: b } = await (supabase.from("email_batches" as any)
+            .select("total_count").eq("id", lb).maybeSingle() as any);
+          recovered = { batch_id: lb, count: (b as any)?.total_count ?? 0 };
+        }
+      }
+      setSending(false);
+      if (recovered) {
+        toast.success(`Newsletter is sending to ${recovered.count} recipients`, {
+          action: { label: "View report", onClick: () => navigate(`/admin/batches/${recovered!.batch_id}`) },
+          duration: 10000,
+        });
+        navigate("/admin/newsletters");
+        return;
+      }
+      toast.error("Send failed: " + error.message);
+      return;
+    }
     setSending(false);
-    if (error) { toast.error("Send failed: " + error.message); return; }
     const batchId = (data as any)?.batch_id;
     toast.success(`Newsletter sent to ${(data as any)?.recipient_count ?? 0} recipients`, {
       action: batchId ? { label: "View report", onClick: () => navigate(`/admin/batches/${batchId}`) } : undefined,
