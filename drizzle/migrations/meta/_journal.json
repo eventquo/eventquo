@@ -57,6 +57,13 @@
       "when": 1789557531736,
       "tag": "0007_alert_burst_aggregation_and_details",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1789735863705,
+      "tag": "0008_index_emails_unread_counts",
+      "breakpoints": true
     }
   ]
 }
