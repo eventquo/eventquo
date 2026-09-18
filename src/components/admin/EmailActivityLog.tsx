@@ -58,7 +58,20 @@ const FILTER_OPTIONS: { value: ActivityType; label: string; icon: React.ReactNod
   { value: "clicked", label: "Clicked", icon: <MousePointerClick className="w-3 h-3" /> },
 ];
 
-const PAGE_SIZE = 2000;
+const PAGE_SIZE = 200;
+
+const rangeCutoffIso = (range: DateRange): string | null => {
+  const now = Date.now();
+  switch (range) {
+    case "today": {
+      const d = new Date();
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate()).toISOString();
+    }
+    case "7d": return new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();
+    case "30d": return new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString();
+    default: return null;
+  }
+};
 
 const EmailActivityLog = () => {
   const { user } = useAuth();
@@ -69,10 +82,12 @@ const EmailActivityLog = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ActivityType>("all");
-  const [dateRange, setDateRange] = useState<DateRange>("all");
+  const [dateRange, setDateRange] = useState<DateRange>("7d");
   const [totalCount, setTotalCount] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchPage = useCallback(async (pageNum: number, append = false) => {
     if (!user) return;
@@ -81,26 +96,39 @@ const EmailActivityLog = () => {
     const from = pageNum * PAGE_SIZE;
     const to = from + PAGE_SIZE - 1;
 
-    const { data, error, count } = await supabase
+    let query = supabase
       .from("emails")
-      .select("id, subject, sender, recipient, direction, opens_count, clicks_count, last_opened_at, last_clicked_at, sent_at, received_at, created_at, client_id", { count: "exact" })
+      .select("id, subject, sender, recipient, direction, opens_count, clicks_count, last_opened_at, last_clicked_at, sent_at, received_at, created_at, client_id");
+
+    const cutoff = rangeCutoffIso(dateRange);
+    if (cutoff) query = query.gte("created_at", cutoff);
+
+    const { data, error } = await query
       .order("created_at", { ascending: false })
       .range(from, to);
 
     if (error) {
       console.error("Activity log fetch error:", error);
+      setLoadError(
+        error.code === "57014"
+          ? "That range is too large to load. Try a shorter time range."
+          : "Couldn't load email activity. Please try again."
+      );
       setLoading(false);
       setLoadingMore(false);
       return;
     }
 
+    setLoadError(null);
     const rows = (data || []) as EmailRow[];
     if (append) {
       setEmails(prev => [...prev, ...rows]);
+      setTotalCount(prev => prev + rows.length);
     } else {
       setEmails(rows);
+      setTotalCount(rows.length);
     }
-    if (count !== null) setTotalCount(count);
+    setHasMore(rows.length === PAGE_SIZE);
 
     const clientIds = [...new Set(rows.map(e => e.client_id).filter(Boolean))] as string[];
     if (clientIds.length > 0) {
@@ -139,7 +167,7 @@ const EmailActivityLog = () => {
 
     setLoading(false);
     setLoadingMore(false);
-  }, [user]);
+  }, [user, dateRange]);
 
   const fetchData = useCallback(() => {
     setPage(0);
@@ -386,7 +414,13 @@ const EmailActivityLog = () => {
 
       {/* Activity list */}
       <div className="flex-1 overflow-y-auto">
-        {filtered.length === 0 ? (
+        {loadError ? (
+          <div className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-2">
+            <Clock className="w-8 h-8 opacity-40" />
+            <p className="text-sm">{loadError}</p>
+            <Button variant="outline" size="sm" onClick={() => fetchData()}>Try again</Button>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
             <Clock className="w-8 h-8 mb-2 opacity-40" />
             <p className="text-sm">{q ? "No activity matches your search" : "No email activity yet"}</p>
@@ -488,7 +522,7 @@ const EmailActivityLog = () => {
                 </div>
               );
             })}
-            {emails.length < totalCount && (
+            {hasMore && (
               <div className="p-4 text-center">
                 <Button
                   variant="outline"

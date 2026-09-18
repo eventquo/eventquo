@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS idx_emails_created_at ON public.emails USING btree (created_at DESC);
