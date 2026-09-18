@@ -6494,6 +6494,11 @@ export type Database = {
           owner_id: string
           payment_provider: string
           plan: string
+          promo_captured_at: string | null
+          promo_claim_deadline: string | null
+          promo_code: string | null
+          promo_coupon_id: string | null
+          promo_percent_off: number | null
           slug: string
           social_facebook: string | null
           social_instagram: string | null
@@ -6532,6 +6537,11 @@ export type Database = {
           owner_id: string
           payment_provider?: string
           plan?: string
+          promo_captured_at?: string | null
+          promo_claim_deadline?: string | null
+          promo_code?: string | null
+          promo_coupon_id?: string | null
+          promo_percent_off?: number | null
           slug?: string
           social_facebook?: string | null
           social_instagram?: string | null
@@ -6570,6 +6580,11 @@ export type Database = {
           owner_id?: string
           payment_provider?: string
           plan?: string
+          promo_captured_at?: string | null
+          promo_claim_deadline?: string | null
+          promo_code?: string | null
+          promo_coupon_id?: string | null
+          promo_percent_off?: number | null
           slug?: string
           social_facebook?: string | null
           social_instagram?: string | null

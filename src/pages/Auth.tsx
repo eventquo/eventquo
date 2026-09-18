@@ -41,6 +41,36 @@ const Auth = () => {
   const [selectedPackage, setSelectedPackage] = useState<"package_one" | "package_two" | "package_three">("package_two");
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
   const [phone, setPhone] = useState("");
+  const [promoCode, setPromoCode] = useState((searchParams.get("promo") ?? "").toUpperCase());
+  const [promoState, setPromoState] = useState<{ status: "idle" | "checking" | "valid" | "invalid"; label?: string }>({ status: "idle" });
+
+  // Live-check the promo code against Stripe as it is typed
+  useEffect(() => {
+    const code = promoCode.trim();
+    if (mode !== "signup" || code.length < 3) {
+      setPromoState({ status: "idle" });
+      return;
+    }
+    setPromoState({ status: "checking" });
+    const t = setTimeout(async () => {
+      try {
+        const { data } = await supabase.functions.invoke("validate-promo-code", { body: { code } });
+        if (data?.valid) {
+          const off = data.percent_off
+            ? `${data.percent_off}% off`
+            : data.amount_off
+            ? `${(data.amount_off / 100).toFixed(2)} off`
+            : "discount applied";
+          setPromoState({ status: "valid", label: `${data.code} applied — ${off}` });
+        } else {
+          setPromoState({ status: "invalid" });
+        }
+      } catch {
+        setPromoState({ status: "invalid" });
+      }
+    }, 500);
+    return () => clearTimeout(t);
+  }, [promoCode, mode]);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -127,6 +157,7 @@ const Auth = () => {
           selected_package: selectedPackage,
           selected_interval: billingInterval,
           selected_country: country,
+          promo_code: promoState.status === "valid" ? promoCode.trim().toUpperCase() : undefined,
         },
       },
     });
@@ -305,6 +336,35 @@ const Auth = () => {
                   )}
                   <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your@email.com" required className={inputClass} />
 
+                  {mode === "signup" && (
+                    <div>
+                      <input
+                        type="text"
+                        value={promoCode}
+                        onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                        placeholder="Promo code (optional)"
+                        maxLength={60}
+                        autoCapitalize="characters"
+                        className={`${inputClass} tracking-wide`}
+                      />
+                      {promoState.status === "checking" && (
+                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-sans text-muted-foreground px-1">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" /> Checking code…
+                        </p>
+                      )}
+                      {promoState.status === "valid" && (
+                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-sans text-green-700 px-1">
+                          <Check className="w-3.5 h-3.5 text-green-600" /> {promoState.label}
+                        </p>
+                      )}
+                      {promoState.status === "invalid" && (
+                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-sans text-destructive px-1">
+                          <X className="w-3.5 h-3.5" /> That code isn't valid or has expired.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   {(mode === "signup" || (mode === "login" && loginMethod === "password")) && (
                     <div className="relative">
                       <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -379,7 +439,9 @@ const Auth = () => {
                   {mode === "signup" ? (
                     <>
                       <p className="text-center text-xs font-sans text-muted-foreground">
-                        No credit card required to start. Your 14-day free trial begins today — pick a plan any time during the trial and billing will start right away when you subscribe.
+                        {promoState.status === "valid"
+                          ? "Your 14-day free trial starts today. Add your card right after setup to lock in this discount — nothing is charged for 14 days, and the code is held for you for 30 days."
+                          : "No credit card required to start. Your 14-day free trial begins today — pick a plan any time during the trial and billing will start right away when you subscribe."}
                       </p>
                       <p className="text-center text-[11px] font-sans text-muted-foreground/80 leading-relaxed pt-1">
                         By signing up, you agree to our{" "}
