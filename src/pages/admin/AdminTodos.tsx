@@ -573,7 +573,21 @@ const AdminTodos = () => {
               })}
             </div>
           )}
-        </div>
+
+        {!isMobile && (
+          <TodoListsSidebar
+            lists={lists}
+            selectedListId={selectedListId}
+            onSelectList={(id) => { setSelectedListId(id); setSelectedIds(new Set()); }}
+            onCreateList={(name, color, icon) => createList(name, color, icon)}
+            onRenameList={(id, name) => updateList(id, { name })}
+            onDeleteList={(id) => deleteList(id)}
+            allCount={activeTodos.length}
+            eventTodoCount={eventTodoCount}
+            overdueCount={overdueTodos.length}
+            completedCount={completedTodos.length}
+          />
+        )}
       </div>
       {/* Bulk Action Bar */}
       {selectedIds.size > 0 && (
