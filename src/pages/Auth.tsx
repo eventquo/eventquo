@@ -41,6 +41,36 @@ const Auth = () => {
   const [selectedPackage, setSelectedPackage] = useState<"package_one" | "package_two" | "package_three">("package_two");
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly");
   const [phone, setPhone] = useState("");
+  const [promoCode, setPromoCode] = useState((searchParams.get("promo") ?? "").toUpperCase());
+  const [promoState, setPromoState] = useState<{ status: "idle" | "checking" | "valid" | "invalid"; label?: string }>({ status: "idle" });
+
+  // Live-check the promo code against Stripe as it is typed
+  useEffect(() => {
+    const code = promoCode.trim();
+    if (mode !== "signup" || code.length < 3) {
+      setPromoState({ status: "idle" });
+      return;
+    }
+    setPromoState({ status: "checking" });
+    const t = setTimeout(async () => {
+      try {
+        const { data } = await supabase.functions.invoke("validate-promo-code", { body: { code } });
+        if (data?.valid) {
+          const off = data.percent_off
+            ? `${data.percent_off}% off`
+            : data.amount_off
+            ? `${(data.amount_off / 100).toFixed(2)} off`
+            : "discount applied";
+          setPromoState({ status: "valid", label: `${data.code} applied — ${off}` });
+        } else {
+          setPromoState({ status: "invalid" });
+        }
+      } catch {
+        setPromoState({ status: "invalid" });
+      }
+    }, 500);
+    return () => clearTimeout(t);
+  }, [promoCode, mode]);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
