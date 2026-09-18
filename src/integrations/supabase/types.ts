@@ -6475,6 +6475,8 @@ export type Database = {
         Row: {
           automated_emails_paused: boolean
           brand_color: string | null
+          canceled_at: string | null
+          cancellation_reason: string | null
           contact_email: string | null
           contact_phone: string | null
           created_at: string
@@ -6494,6 +6496,7 @@ export type Database = {
           owner_id: string
           payment_provider: string
           plan: string
+          previous_plan: string | null
           promo_captured_at: string | null
           promo_claim_deadline: string | null
           promo_code: string | null
@@ -6518,6 +6521,8 @@ export type Database = {
         Insert: {
           automated_emails_paused?: boolean
           brand_color?: string | null
+          canceled_at?: string | null
+          cancellation_reason?: string | null
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
@@ -6537,6 +6542,7 @@ export type Database = {
           owner_id: string
           payment_provider?: string
           plan?: string
+          previous_plan?: string | null
           promo_captured_at?: string | null
           promo_claim_deadline?: string | null
           promo_code?: string | null
@@ -6561,6 +6567,8 @@ export type Database = {
         Update: {
           automated_emails_paused?: boolean
           brand_color?: string | null
+          canceled_at?: string | null
+          cancellation_reason?: string | null
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
@@ -6580,6 +6588,7 @@ export type Database = {
           owner_id?: string
           payment_provider?: string
           plan?: string
+          previous_plan?: string | null
           promo_captured_at?: string | null
           promo_claim_deadline?: string | null
           promo_code?: string | null

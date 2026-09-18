@@ -80,18 +80,34 @@ const SuperAdminPlanners = () => {
 
   const saveEdit = async () => {
     if (!editingId || !editName.trim()) return;
+    const cancelingNow = editPlan === "canceled";
     const { error } = await supabase
       .from("organizations")
-      .update({ name: editName.trim(), plan: editPlan, is_active: editActive })
+      .update(
+        cancelingNow
+          ? { name: editName.trim() } // plan/is_active handled by the cancel flow below
+          : { name: editName.trim(), plan: editPlan, is_active: editActive }
+      )
       .eq("id", editingId);
 
     if (error) {
       toast.error("Failed to update: " + error.message);
+      return;
+    }
+
+    if (cancelingNow) {
+      // Deactivate + mark the CRM contact as Lost
+      const { error: fnErr } = await supabase.functions.invoke("sync-canceled-accounts", {
+        body: { org_id: editingId, force: true },
+      });
+      if (fnErr) toast.error("Saved, but CRM update failed: " + fnErr.message);
+      else toast.success("Planner canceled and contact marked Lost");
     } else {
       toast.success("Planner updated");
-      setEditingId(null);
-      fetchData();
     }
+
+    setEditingId(null);
+    fetchData();
   };
 
   const confirmDelete = async () => {
@@ -122,6 +138,13 @@ const SuperAdminPlanners = () => {
   });
 
   const planBadge = (plan: string, trialEnd: string | null) => {
+    if (plan === "canceled") {
+      return (
+        <span className="text-xs px-2 py-0.5 rounded font-semibold bg-[hsl(220,10%,30%)] text-[hsl(220,10%,75%)]">
+          Canceled
+        </span>
+      );
+    }
     if (plan === "trial") {
       const expired = trialEnd && new Date(trialEnd) < new Date();
       return (
@@ -270,6 +293,7 @@ const SuperAdminPlanners = () => {
                         <option value="package_three">Business</option>
                         <option value="beta_tester">Beta Tester</option>
                         <option value="complimentary">Complimentary</option>
+                        <option value="canceled">Canceled</option>
                       </select>
                     ) : (
                       planBadge(org.plan, org.trial_ends_at)

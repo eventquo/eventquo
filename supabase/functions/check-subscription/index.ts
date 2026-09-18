@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { markOrgCanceled, markOrgReactivated, CANCELED_PLAN } from "../_shared/crm-lifecycle.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -137,6 +138,19 @@ serve(async (req) => {
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
     const customers = await stripe.customers.list({ email: userEmail, limit: 1 });
 
+    // Flip an org to the Canceled plan when there is nothing live in Stripe
+    const applyCancellation = async (reason: string) => {
+      if (!roleData?.org_id) return;
+      const { data: org } = await supabaseAdmin
+        .from("organizations")
+        .select("id, plan, owner_id, is_active")
+        .eq("id", roleData.org_id)
+        .maybeSingle();
+      if (!org) return;
+      if (org.plan === CANCELED_PLAN || ["beta_tester", "complimentary"].includes(org.plan)) return;
+      await markOrgCanceled(supabaseAdmin, org as any, { reason, email: userEmail });
+    };
+
     if (customers.data.length === 0) {
       logStep("No Stripe customer found, checking org trial");
 
@@ -164,10 +178,12 @@ serve(async (req) => {
               headers: { ...corsHeaders, "Content-Type": "application/json" },
             });
           }
+
+          await applyCancellation("Trial ended without payment");
         }
       }
 
-      return new Response(JSON.stringify({ subscribed: false, on_trial: false }), {
+      return new Response(JSON.stringify({ subscribed: false, on_trial: false, status: CANCELED_PLAN }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -182,7 +198,8 @@ serve(async (req) => {
 
     if (!subscription) {
       logStep("No active/trialing subscription");
-      return new Response(JSON.stringify({ subscribed: false, on_trial: false }), {
+      await applyCancellation("Subscription ended");
+      return new Response(JSON.stringify({ subscribed: false, on_trial: false, status: CANCELED_PLAN }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -247,12 +264,24 @@ serve(async (req) => {
     }
 
     if (roleData?.org_id) {
+      // If the account was previously canceled, bring it back and move the CRM
+      // contact off "Lost" before applying the regular plan update.
+      const { data: currentOrg } = await supabaseAdmin
+        .from("organizations")
+        .select("id, plan, owner_id")
+        .eq("id", roleData.org_id)
+        .maybeSingle();
+      if (currentOrg?.plan === CANCELED_PLAN) {
+        await markOrgReactivated(supabaseAdmin, currentOrg as any, resolvedPlan, { email: userEmail });
+      }
+
       await supabaseAdmin
         .from("organizations")
         .update({
           stripe_customer_id: customerId,
           stripe_subscription_id: subscription.id,
           plan: resolvedPlan,
+          is_active: true,
           mrr_cents: mrrCents,
         })
         .eq("id", roleData.org_id);
