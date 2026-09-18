@@ -73,36 +73,58 @@ const AdminNewsletterListBuilderInner = () => {
     if (!orgId) return;
     setLoading(true);
     const sb: any = supabase;
-    const [contactsRes, tagsRes, ctRes, typesRes, stagesRes, listsRes] = await Promise.all([
-      sb.from("clients")
-        .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, email_status, pipeline_stage_id, pipeline_stage_dates")
-        .eq("org_id", orgId).not("email", "is", null).order("first_name").range(0, 9999),
-      sb.from("tags").select("id, name, color").eq("org_id", orgId),
-      sb.from("contact_tags").select("client_id, tag_id"),
-      sb.from("client_types").select("key, label").eq("org_id", orgId),
-      sb.from("pipeline_stages").select("id, name, client_type_key").eq("org_id", orgId),
-      sb.from("newsletter_lists").select("id, name").eq("org_id", orgId).order("name"),
-    ]);
-    setContacts((contactsRes.data as any) || []);
-    setAllTags((tagsRes.data as any) || []);
-    const tagMap: Record<string, string[]> = {};
-    for (const row of (ctRes.data as any) || []) {
-      if (!tagMap[row.client_id]) tagMap[row.client_id] = [];
-      tagMap[row.client_id].push(row.tag_id);
+
+    // PostgREST caps each response at 1000 rows — page through until exhausted.
+    const fetchAllRows = async (build: () => any): Promise<any[]> => {
+      const PAGE = 1000;
+      let out: any[] = [];
+      let from = 0;
+      for (;;) {
+        const { data, error } = await build().range(from, from + PAGE - 1);
+        if (error) throw error;
+        const batch = (data as any[]) || [];
+        out = out.concat(batch);
+        if (batch.length < PAGE) break;
+        from += PAGE;
+      }
+      return out;
+    };
+
+    try {
+      const [allContacts, tagsRes, allContactTags, typesRes, stagesRes, listsRes] = await Promise.all([
+        fetchAllRows(() => sb.from("clients")
+          .select("id, first_name, last_name, email, phone, created_at, client_type, is_read, has_portal_access, email_status, pipeline_stage_id, pipeline_stage_dates")
+          .eq("org_id", orgId).not("email", "is", null).order("first_name").order("id")),
+        sb.from("tags").select("id, name, color").eq("org_id", orgId),
+        fetchAllRows(() => sb.from("contact_tags").select("client_id, tag_id").order("client_id")),
+        sb.from("client_types").select("key, label").eq("org_id", orgId),
+        sb.from("pipeline_stages").select("id, name, client_type_key").eq("org_id", orgId),
+        sb.from("newsletter_lists").select("id, name").eq("org_id", orgId).order("name"),
+      ]);
+      setContacts(allContacts as any);
+      setAllTags((tagsRes.data as any) || []);
+      const tagMap: Record<string, string[]> = {};
+      for (const row of allContactTags) {
+        if (!tagMap[row.client_id]) tagMap[row.client_id] = [];
+        tagMap[row.client_id].push(row.tag_id);
+      }
+      setContactTagMap(tagMap);
+      setClientTypes(((typesRes.data as any) || []).map((t: any) => ({ key: t.key, label: t.label })));
+      setPipelineStages((stagesRes.data as any) || []);
+      setLists((listsRes.data as any) || []);
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to load contacts");
     }
-    setContactTagMap(tagMap);
-    setClientTypes(((typesRes.data as any) || []).map((t: any) => ({ key: t.key, label: t.label })));
-    setPipelineStages((stagesRes.data as any) || []);
-    setLists((listsRes.data as any) || []);
 
     // last emailed via client_comments (best-effort, non-blocking)
-    (sb.from("client_comments").select("client_id, created_at")
-      .eq("org_id", orgId).eq("comm_type", "email").order("created_at", { ascending: false }).range(0, 9999) as any)
-      .then(({ data }: any) => {
+    fetchAllRows(() => sb.from("client_comments").select("client_id, created_at")
+      .eq("comm_type", "email").order("created_at", { ascending: false }))
+      .then((rows) => {
         const m: Record<string, string> = {};
-        for (const r of (data as any) || []) if (!m[r.client_id]) m[r.client_id] = r.created_at;
+        for (const r of rows) if (!m[r.client_id]) m[r.client_id] = r.created_at;
         setLastEmailMap(m);
-      });
+      })
+      .catch(() => {});
 
     setLoading(false);
   }, [orgId]);
