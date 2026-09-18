@@ -125,21 +125,31 @@ Deno.serve(async (req) => {
       });
     }
 
-    // --- 3. Booking link reminder (active, unopened, created 3+ days ago) ---
+    // --- 3. Booking link reminder (active, unopened, 3-30 days old) ---
+    // Reminders stop after 30 days, and never go out for cancelled/lost/completed
+    // or deleted events.
     const threeDaysAgoISO = new Date(today.getTime() - 3 * 86400 * 1000).toISOString();
+    const thirtyDaysAgoISO = new Date(today.getTime() - 30 * 86400 * 1000).toISOString();
+    const DEAD_TRIP_STATUSES = ["cancelled", "lost", "complete", "completed"];
     const { data: bookings } = await supabase
       .from("booking_links")
       .select("id, token, org_id, trip_id, created_at, viewed_at")
       .eq("status", "active")
       .is("viewed_at", null)
-      .lte("created_at", threeDaysAgoISO);
+      .lte("created_at", threeDaysAgoISO)
+      .gte("created_at", thirtyDaysAgoISO);
 
     for (const bl of bookings || []) {
+      if (!bl.trip_id) continue;
       const { data: trip } = await supabase
         .from("trips")
-        .select("client_id, clients(first_name, email)")
+        .select("client_id, status, clients(first_name, email)")
         .eq("id", bl.trip_id)
         .maybeSingle();
+      // Event deleted
+      if (!trip) continue;
+      // Event cancelled / lost / finished
+      if (DEAD_TRIP_STATUSES.includes(String((trip as any).status || "").toLowerCase())) continue;
       const c = (trip as any)?.clients;
       if (!c?.email) continue;
       if (await alreadySentToday(supabase, "booking_link_reminder", c.email, bl.id)) continue;
