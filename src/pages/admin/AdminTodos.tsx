@@ -397,23 +397,8 @@ const AdminTodos = () => {
         </div>
       </div>
 
-      {/* Sidebar + content below header */}
+      {/* Content + sidebar below header (sidebar on the right) */}
       <div className="flex flex-1 min-h-0">
-        {!isMobile && (
-          <TodoListsSidebar
-            lists={lists}
-            selectedListId={selectedListId}
-            onSelectList={(id) => { setSelectedListId(id); setSelectedIds(new Set()); }}
-            onCreateList={(name, color, icon) => createList(name, color, icon)}
-            onRenameList={(id, name) => updateList(id, { name })}
-            onDeleteList={(id) => deleteList(id)}
-            allCount={activeTodos.length}
-            eventTodoCount={eventTodoCount}
-            overdueCount={overdueTodos.length}
-            completedCount={completedTodos.length}
-          />
-        )}
-
         {/* Main content */}
         <div className="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
           {/* Reminders-style banner header */}
