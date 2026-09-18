@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -27,8 +27,14 @@ export function useUnreadCounts() {
     supabase.rpc("get_user_org_id").then(({ data }) => { if (data) setOrgId(data as string); });
   }, [user]);
 
+  const inFlightRef = useRef(false);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const refresh = useCallback(async () => {
     if (!orgId) return;
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    try {
 
     const safeCount = async (p: PromiseLike<{ count: number | null; error: any }>) => {
       try {
@@ -83,7 +89,16 @@ export function useUnreadCounts() {
       email, sms, chat, support, voicemail,
       total: email + sms + chat + support + voicemail,
     });
+    } finally {
+      inFlightRef.current = false;
+    }
   }, [orgId]);
+
+  // Coalesce bursts of realtime events into a single refresh
+  const scheduleRefresh = useCallback(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => { refresh(); }, 4000);
+  }, [refresh]);
 
   useEffect(() => {
     if (!orgId) return;
@@ -91,12 +106,16 @@ export function useUnreadCounts() {
     const tables = ["emails", "sms_log", "chat_messages", "support_messages", "voicemails"];
     const channel = supabase.channel(`unread-counts-${orgId}`);
     tables.forEach((table) => {
-      channel.on("postgres_changes", { event: "*", schema: "public", table }, () => refresh());
+      channel.on("postgres_changes", { event: "*", schema: "public", table }, () => scheduleRefresh());
     });
     channel.subscribe();
     const tick = setInterval(refresh, 2 * 60 * 1000);
-    return () => { clearInterval(tick); supabase.removeChannel(channel); };
-  }, [orgId, refresh]);
+    return () => {
+      clearInterval(tick);
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      supabase.removeChannel(channel);
+    };
+  }, [orgId, refresh, scheduleRefresh]);
 
   return { counts, refresh, orgId };
 }
