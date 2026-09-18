@@ -313,6 +313,7 @@ const App = () => (
                   <Route path="newsletters/lists" element={<AdminNewsletterLists />} />
                   <Route path="newsletters/lists/build" element={<AdminNewsletterListBuilder />} />
                   <Route path="newsletters/:id" element={<AdminNewsletterEditor />} />
+                  <Route path="batches/:batchId" element={<AdminBatchReport />} />
                   
                   <Route path="learn" element={<AdminLearn />} />
                   <Route path="rentals" element={<AdminRentals />} />
