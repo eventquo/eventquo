@@ -488,6 +488,7 @@ const AdminAppointments = () => {
         <AdminPageHeader
           title="Your Appointments List"
           icon={Calendar}
+          className="py-3"
           tabs={
             <TabsList className="ml-2">
               <TabsTrigger value="calendar" className="gap-1.5"><LayoutGrid className="h-3.5 w-3.5" />Calendar</TabsTrigger>
@@ -565,7 +566,7 @@ const AdminAppointments = () => {
           )}
         </TabsContent>
 
-        <TabsContent value="calendar" className="flex-1 min-h-0 flex flex-col mt-0">
+        <TabsContent value="calendar" className="flex-1 min-h-0 flex flex-col mt-0 pb-3 pt-1">
           {loadingEvents && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
               <Loader2 className="h-3 w-3 animate-spin" /> Syncing calendar events…

@@ -13,13 +13,17 @@ interface AdminPageHeaderProps {
   tabs?: ReactNode;
   /** Optional Lucide icon rendered to the left of the title. */
   icon?: ComponentType<LucideProps>;
+  className?: string;
 }
 
-const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs, icon: Icon }: AdminPageHeaderProps) => {
+const AdminPageHeader = ({ title, subtitle, children, backTo, backLabel, tabs, icon: Icon, className }: AdminPageHeaderProps) => {
 
   return (
     <div
-      className="w-[calc(100%+1.5rem)] sm:w-[calc(100%+3rem)] lg:w-[calc(100%+4rem)] bg-background border-b mb-4 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 flex items-center sticky top-0 z-20 min-h-[65px]"
+      className={cn(
+        "w-[calc(100%+1.5rem)] sm:w-[calc(100%+3rem)] lg:w-[calc(100%+4rem)] bg-background border-b mb-4 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 flex items-center sticky top-0 z-20 min-h-[65px]",
+        className
+      )}
     >
       {backTo && (
         <Link

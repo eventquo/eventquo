@@ -760,7 +760,7 @@ const AdminLayout = () => {
               </div>
             </div>
           ) : (
-          <main className="flex-1 relative flex flex-col overflow-auto px-3 sm:px-6 lg:px-8 pb-20 sm:pb-6 lg:pb-8 [&:has(.conversations-full-bleed)]:pb-0 [&:has(.conversations-full-bleed)]:overflow-hidden [&:has(.calendar-full-bleed)]:!px-0">
+          <main className="flex-1 relative flex flex-col overflow-auto px-3 sm:px-6 lg:px-8 pb-20 sm:pb-6 lg:pb-8 [&:has(.conversations-full-bleed)]:pb-0 [&:has(.conversations-full-bleed)]:overflow-hidden [&:has(.calendar-full-bleed)]:!px-4 [&:has(.calendar-full-bleed)]:!pb-4">
             <Suspense fallback={<><TopLoadingBar /><div className="flex-1 bg-background" aria-hidden="true" /></>}>
               <Outlet />
             </Suspense>
