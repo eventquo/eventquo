@@ -246,7 +246,7 @@ const AdminNewsletterEditorInner = () => {
         </TabsContent>
 
         <TabsContent value="design" className="mt-4 max-w-3xl">
-          <div className="rounded-lg border border-border bg-card p-6 text-center space-y-3">
+          <div className="rounded-lg border border-border bg-transparent p-6 text-center space-y-3">
             <Sparkles className="w-8 h-8 text-primary mx-auto" />
             <h3 className="text-base font-semibold">Branded email design</h3>
             <p className="text-sm text-muted-foreground max-w-md mx-auto">
