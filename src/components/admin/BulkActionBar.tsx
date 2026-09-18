@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Mail, MessageSquare, Tag, Download, X, CheckSquare, Trash2, Eye, GitMerge, Building2, UserCog } from "lucide-react";
+import { Mail, MessageSquare, Tag, Download, X, CheckSquare, Trash2, Eye, GitMerge, Building2, UserCog, Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
@@ -46,6 +46,10 @@ interface BulkActionBarProps {
   assignOwnerTable?: string;
   /** Callback after owner assignment */
   onOwnerAssigned?: () => void;
+  /** Contact type options — enables the Change Type action */
+  contactTypes?: { key: string; label: string; color?: string }[];
+  /** Callback after contact type change */
+  onTypeChanged?: () => void;
 }
 
 const BulkActionBar = ({
@@ -71,7 +75,11 @@ const BulkActionBar = ({
   onCreateVendor,
   assignOwnerTable,
   onOwnerAssigned,
+  contactTypes,
+  onTypeChanged,
 }: BulkActionBarProps) => {
+  const [typeOpen, setTypeOpen] = useState(false);
+  const [changingType, setChangingType] = useState(false);
   const [tagSearch, setTagSearch] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -180,6 +188,29 @@ const BulkActionBar = ({
     onOwnerAssigned?.();
   };
 
+  const handleChangeType = async (typeKey: string) => {
+    if (selectedIds.length === 0) return;
+    setChangingType(true);
+    let updated = 0;
+    let failed = false;
+    for (let i = 0; i < selectedIds.length; i += 50) {
+      const batch = selectedIds.slice(i, i + 50);
+      const { error } = await (supabase.from("clients") as any)
+        .update({ client_type: typeKey })
+        .in("id", batch);
+      if (error) failed = true;
+      else updated += batch.length;
+    }
+    setChangingType(false);
+    setTypeOpen(false);
+    if (failed && updated === 0) {
+      toast.error("Failed to change contact type");
+      return;
+    }
+    toast.success(`Changed type on ${updated} contact${updated === 1 ? "" : "s"}`);
+    onTypeChanged?.();
+  };
+
   const filteredTags = tags.filter(t =>
     t.name.toLowerCase().includes(tagSearch.toLowerCase())
   );
@@ -269,6 +300,35 @@ const BulkActionBar = ({
                   {orgMembers.length === 0 && (
                     <p className="text-xs text-muted-foreground text-center py-2">No team members found</p>
                   )}
+                </div>
+              </PopoverContent>
+            </Popover>
+          )}
+
+          {contactTypes && contactTypes.length > 0 && (
+            <Popover open={typeOpen} onOpenChange={setTypeOpen}>
+              <PopoverTrigger asChild>
+                <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center">
+                  <Shuffle className="w-3.5 h-3.5" /> Change Type
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-2" align="center" side="top">
+                <p className="text-xs text-muted-foreground px-1 pb-1.5">Set contact type</p>
+                <div className="max-h-56 overflow-y-auto space-y-0.5">
+                  {contactTypes.map((t) => (
+                    <button
+                      key={t.key}
+                      onClick={() => handleChangeType(t.key)}
+                      disabled={changingType}
+                      className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-xs transition-colors text-left hover:bg-muted text-foreground disabled:opacity-50"
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full shrink-0"
+                        style={{ backgroundColor: t.color || "#6b7280" }}
+                      />
+                      <span className="truncate flex-1">{t.label}</span>
+                    </button>
+                  ))}
                 </div>
               </PopoverContent>
             </Popover>

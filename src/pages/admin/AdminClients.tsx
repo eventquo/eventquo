@@ -1614,6 +1614,8 @@ const AdminClients = () => {
         onCreateVendor={(ids) => setVendorIds(ids)}
         assignOwnerTable="clients"
         onOwnerAssigned={() => { setSelectedIds(new Set()); fetchClients(); }}
+        contactTypes={clientTypes}
+        onTypeChanged={() => { setSelectedIds(new Set()); fetchClients(); }}
       />
 
       <DeletingContactOverlay
