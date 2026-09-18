@@ -78,6 +78,13 @@
       "when": 1789743935198,
       "tag": "0010_add_org_promo_capture",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1789744333016,
+      "tag": "0011_add_emails_created_at_index",
+      "breakpoints": true
     }
   ]
 }
