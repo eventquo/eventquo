@@ -532,7 +532,7 @@ const EmailActivityLog = () => {
                   className="gap-1.5"
                 >
                   {loadingMore ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                  Load more ({totalCount - emails.length} remaining)
+                  Load more
                 </Button>
               </div>
             )}
