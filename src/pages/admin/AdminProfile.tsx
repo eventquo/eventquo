@@ -104,6 +104,7 @@ const AdminProfile = () => {
       company_slogan: companySlogan.trim() || null,
       company_name: companyName.trim() || null,
       always_include_signature: alwaysIncludeSignature,
+      chat_idle_minutes: chatIdleMinutes,
       ...overrides,
     };
   };
