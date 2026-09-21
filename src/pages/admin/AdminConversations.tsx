@@ -238,9 +238,12 @@ const SupportDetail = ({ orgId, onBack }: { orgId: string; onBack: () => void })
       setLoading(false);
     };
     fetch();
+    clearUnreadChannel("support");
     const now = new Date().toISOString();
     supabase.from("support_messages").update({ read: true, read_at: now } as any)
-      .eq("org_id", orgId).eq("sender_role", "super_admin").eq("read", false).then();
+      .eq("org_id", orgId).eq("sender_role", "super_admin").eq("read", false)
+      .then(() => { refreshUnreadCounts(); });
+
 
     const channel = supabase
       .channel(`conv-support-${orgId}`)
