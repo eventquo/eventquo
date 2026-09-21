@@ -83,7 +83,6 @@ const EmailActivityLog = () => {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ActivityType>("all");
   const [dateRange, setDateRange] = useState<DateRange>("7d");
-  const [totalCount, setTotalCount] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -123,10 +122,8 @@ const EmailActivityLog = () => {
     const rows = (data || []) as EmailRow[];
     if (append) {
       setEmails(prev => [...prev, ...rows]);
-      setTotalCount(prev => prev + rows.length);
     } else {
       setEmails(rows);
-      setTotalCount(rows.length);
     }
     setHasMore(rows.length === PAGE_SIZE);
 
