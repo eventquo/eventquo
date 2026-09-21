@@ -144,6 +144,8 @@ const WidgetConfigurator = () => {
 
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  // Always serve the widget from the app host so the snippet works on any customer website.
+  const widgetHost = "https://app.eventquo.com";
 
   const embedCode = `<!-- EventQuo Chat Widget — paste once, updates automatically -->
 <script>
@@ -155,7 +157,7 @@ const WidgetConfigurator = () => {
   };
 
   var s = document.createElement('script');
-  s.src = '${window.location.origin}/widget.js';
+  s.src = '${widgetHost}/widget.js';
   s.async = true;
   s.onload = function() { if(window.EventQuoWidget) window.EventQuoWidget.init(cfg); };
   document.body.appendChild(s);
