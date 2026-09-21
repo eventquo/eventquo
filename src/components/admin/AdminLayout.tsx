@@ -34,6 +34,8 @@ import { useOrgModules, ModuleKey } from "@/hooks/useOrgModules";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
 import { useChatPresence } from "@/hooks/useChatPresence";
 import SupportOnlinePill from "@/components/admin/SupportOnlinePill";
+import { usePendingSupportChats } from "@/hooks/usePendingSupportChats";
+import SuperAdminSupportAlert from "@/components/super-admin/SuperAdminSupportAlert";
 
 import { prefetchAdminRoutes } from "@/lib/prefetchAdminRoutes";
 
@@ -95,6 +97,7 @@ const AdminLayout = () => {
   const { modules: orgModules } = useOrgModules();
   const { isSidebarItemEnabled, config: personaConfig, loading: personaLoading } = useOrgPersona();
   const chatPresence = useChatPresence();
+  const { pendingChats: pendingSupportChats, count: pendingSupportChatCount } = usePendingSupportChats({ enabled: role === "super_admin" });
 
   // Intercept tel: and sms: links when communication hub is active
   useEffect(() => {
@@ -482,15 +485,22 @@ const AdminLayout = () => {
                   "flex items-center gap-3 w-full rounded-xl text-sm font-sans text-primary-foreground/70 hover:bg-primary-foreground/10 hover:text-primary-foreground transition-all",
                   collapsed ? "justify-center p-2" : "px-3 py-2.5"
                 )}>
-                  <Avatar
-                    className="h-8 w-8 shrink-0 ring-2 ring-offset-1 ring-offset-primary"
-                    style={{ ringColor: personaConfig.presetColor || "hsl(var(--accent))", "--tw-ring-color": personaConfig.presetColor || "hsl(var(--accent))" } as React.CSSProperties}
-                  >
-                    {profileAvatarUrl && <AvatarImage src={profileAvatarUrl} alt={profileName || ""} />}
-                    <AvatarFallback className="bg-primary-foreground/15 text-primary-foreground text-[11px] font-semibold">
-                      {profileInitials}
-                    </AvatarFallback>
-                  </Avatar>
+                  <div className="relative shrink-0">
+                    <Avatar
+                      className="h-8 w-8 ring-2 ring-offset-1 ring-offset-primary"
+                      style={{ ringColor: personaConfig.presetColor || "hsl(var(--accent))", "--tw-ring-color": personaConfig.presetColor || "hsl(var(--accent))" } as React.CSSProperties}
+                    >
+                      {profileAvatarUrl && <AvatarImage src={profileAvatarUrl} alt={profileName || ""} />}
+                      <AvatarFallback className="bg-primary-foreground/15 text-primary-foreground text-[11px] font-semibold">
+                        {profileInitials}
+                      </AvatarFallback>
+                    </Avatar>
+                    {pendingSupportChatCount > 0 && (
+                      <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold leading-none text-destructive-foreground ring-2 ring-primary">
+                        !
+                      </span>
+                    )}
+                  </div>
                   {!collapsed && (
                     <>
                       <div className="min-w-0 flex-1 text-left">
@@ -517,8 +527,14 @@ const AdminLayout = () => {
                 )}
                 {role === "super_admin" && (
                   <DropdownMenuItem asChild>
-                    <Link to="/super-admin">
-                      <Shield className="w-4 h-4 mr-2" /> Super Admin Panel
+                    <Link to="/super-admin" className="flex w-full items-center">
+                      <Shield className="w-4 h-4 mr-2" />
+                      <span className="flex-1">Super Admin Panel</span>
+                      {pendingSupportChatCount > 0 && (
+                        <span className="ml-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-bold text-destructive-foreground">
+                          {pendingSupportChatCount > 99 ? "99+" : pendingSupportChatCount}
+                        </span>
+                      )}
                     </Link>
                   </DropdownMenuItem>
                 )}
@@ -572,15 +588,22 @@ const AdminLayout = () => {
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-primary-foreground/10 shrink-0">
               <div className="flex items-center gap-3">
-                <Avatar
-                  className="h-9 w-9 shrink-0 ring-2 ring-offset-1 ring-offset-primary"
-                  style={{ "--tw-ring-color": personaConfig.presetColor || "hsl(var(--accent))" } as React.CSSProperties}
-                >
-                  {profileAvatarUrl && <AvatarImage src={profileAvatarUrl} alt={profileName || ""} />}
-                  <AvatarFallback className="bg-primary-foreground/15 text-primary-foreground text-xs font-semibold">
-                    {profileInitials}
-                  </AvatarFallback>
-                </Avatar>
+                <div className="relative shrink-0">
+                  <Avatar
+                    className="h-9 w-9 ring-2 ring-offset-1 ring-offset-primary"
+                    style={{ "--tw-ring-color": personaConfig.presetColor || "hsl(var(--accent))" } as React.CSSProperties}
+                  >
+                    {profileAvatarUrl && <AvatarImage src={profileAvatarUrl} alt={profileName || ""} />}
+                    <AvatarFallback className="bg-primary-foreground/15 text-primary-foreground text-xs font-semibold">
+                      {profileInitials}
+                    </AvatarFallback>
+                  </Avatar>
+                  {pendingSupportChatCount > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold leading-none text-destructive-foreground ring-2 ring-primary">
+                      !
+                    </span>
+                  )}
+                </div>
                 <div className="min-w-0">
                   {profileName && <p className="text-sm font-semibold text-primary-foreground truncate">{profileName}</p>}
                   <p className="text-[11px] text-primary-foreground/50 truncate">{profileEmail}</p>
@@ -697,7 +720,12 @@ const AdminLayout = () => {
                     className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-primary-foreground/70 hover:bg-primary-foreground/5 hover:text-primary-foreground transition-colors"
                   >
                     <Shield className="w-5 h-5" />
-                    Super Admin Panel
+                    <span className="flex-1">Super Admin Panel</span>
+                    {pendingSupportChatCount > 0 && (
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-bold text-destructive-foreground">
+                        {pendingSupportChatCount > 99 ? "99+" : pendingSupportChatCount}
+                      </span>
+                    )}
                   </Link>
                 )}
                 <Link
@@ -793,6 +821,7 @@ const AdminLayout = () => {
           )}
           <BugReportButton triggerRef={bugReportTrigger} />
           <SupportOnlinePill />
+          {role === "super_admin" && <SuperAdminSupportAlert pendingChats={pendingSupportChats} />}
 
           {/* Mobile bottom navigation bar */}
           <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-primary border-t border-primary-foreground/10 flex items-center justify-around px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">

@@ -10,6 +10,8 @@ import {
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import eventquoLogoWhite from "@/assets/eventquo-logo-white.png.asset.json";
+import { usePendingSupportChats } from "@/hooks/usePendingSupportChats";
+import SuperAdminSupportAlert from "@/components/super-admin/SuperAdminSupportAlert";
 
 
 interface NavItem {
@@ -85,36 +87,25 @@ const bottomTabs: NavItem[] = [
   { to: "/super-admin/users", icon: Users, label: "Users" },
 ];
 
-const useUnreadSupportCount = () => {
+const useUnreadWebsiteChatCount = () => {
   const [count, setCount] = useState(0);
 
   const fetchCount = useCallback(async () => {
-    const [{ count: supportCount }, { count: chatCount }] = await Promise.all([
-      supabase
-        .from("support_messages")
-        .select("*", { count: "exact", head: true })
-        .eq("read", false)
-        .eq("sender_role", "admin"),
-      supabase
-        .from("chat_messages")
-        .select("*", { count: "exact", head: true })
-        .eq("read", false)
-        .eq("sender_role", "client"),
-    ]);
-    setCount((supportCount || 0) + (chatCount || 0));
+    const { count: chatCount } = await supabase
+      .from("chat_messages")
+      .select("*", { count: "exact", head: true })
+      .eq("read", false)
+      .eq("sender_role", "client");
+    setCount(chatCount || 0);
   }, []);
 
   useEffect(() => {
     fetchCount();
-    const ch1 = supabase
-      .channel("sa-unread-support")
-      .on("postgres_changes", { event: "*", schema: "public", table: "support_messages" }, () => fetchCount())
-      .subscribe();
-    const ch2 = supabase
+    const ch = supabase
       .channel("sa-unread-chat")
       .on("postgres_changes", { event: "*", schema: "public", table: "chat_messages" }, () => fetchCount())
       .subscribe();
-    return () => { supabase.removeChannel(ch1); supabase.removeChannel(ch2); };
+    return () => { supabase.removeChannel(ch); };
   }, [fetchCount]);
 
   return count;
@@ -125,7 +116,9 @@ const SuperAdminLayout = () => {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-  const unreadCount = useUnreadSupportCount();
+  const unreadWebsiteChatCount = useUnreadWebsiteChatCount();
+  const { pendingChats: pendingSupportChats, count: pendingSupportChatCount } = usePendingSupportChats({ enabled: role === "super_admin" });
+  const unreadCount = unreadWebsiteChatCount + pendingSupportChatCount;
 
   const activeGroupIndices = useMemo(() => {
     const set = new Set<number>();
@@ -373,6 +366,7 @@ const SuperAdminLayout = () => {
         <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8">
           <Outlet />
         </main>
+        <SuperAdminSupportAlert pendingChats={pendingSupportChats} />
 
         {/* ─── Mobile Bottom Tab Bar ─── */}
         <nav
