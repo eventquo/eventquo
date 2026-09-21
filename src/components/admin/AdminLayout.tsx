@@ -727,6 +727,17 @@ const AdminLayout = () => {
                     {pushNotifications.enabled ? "Disable Notifications" : "Enable Notifications"}
                   </button>
                 )}
+                {chatPresence.enabled && (
+                  <button
+                    onClick={() => chatPresence.toggle()}
+                    className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-primary-foreground/70 hover:bg-primary-foreground/5 hover:text-primary-foreground transition-colors w-full text-left"
+                  >
+                    {chatPresence.status === "available"
+                      ? <CircleDot className="w-5 h-5 text-green-500" />
+                      : <CircleSlash className="w-5 h-5" />}
+                    {chatPresence.status === "available" ? "Live Chat: Available" : "Live Chat: Away"}
+                  </button>
+                )}
                 <button
                   onClick={() => { signOut(); setSidebarOpen(false); }}
                   className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-destructive/80 hover:bg-destructive/10 hover:text-destructive transition-colors w-full text-left"
