@@ -287,7 +287,7 @@ const AdminClients = () => {
   const fetchStatsSummary = useCallback(async (requestId: number, currentOrgId: string) => {
     setStatsLoading(true);
     try {
-      const data = await fetchAllRows("clients", "client_type, has_portal_access", { org_id: currentOrgId });
+      const data = await fetchAllRows("clients", "client_type, has_portal_access", { org_id: currentOrgId, is_chat_guest: false });
       if (fetchRequestRef.current !== requestId) return;
 
       const summary = (data || []).reduce<ClientStatsSummary>((acc, row: any) => {
