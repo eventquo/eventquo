@@ -99,6 +99,13 @@
       "when": 1790008084604,
       "tag": "0013_add_newsletters_to_persona_presets",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1790013325861,
+      "tag": "0014_create_chat_presence",
+      "breakpoints": true
     }
   ]
 }
