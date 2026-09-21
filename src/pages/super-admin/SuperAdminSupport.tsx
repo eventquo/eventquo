@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useLocation } from "react-router-dom";
 import { Send, Loader2, Headphones, ArrowLeft, MessageSquareText, Trash2, Plus, Search } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
@@ -60,7 +61,7 @@ interface ChatConversation {
 }
 
 /* ── Support Chat (existing planner support) ── */
-const SupportTab = () => {
+const SupportTab = ({ initialOrgId }: { initialOrgId?: string | null }) => {
   const { user } = useAuth();
   const isMobile = useIsMobile();
   const [conversations, setConversations] = useState<OrgConversation[]>([]);
@@ -85,6 +86,7 @@ const SupportTab = () => {
   const [pickedOrgId, setPickedOrgId] = useState<string | null>(null);
   const [newMessage, setNewMessage] = useState("");
   const [sendingNew, setSendingNew] = useState(false);
+  const selectedInitialOrg = useRef<string | null>(null);
 
   const openNewConvo = async () => {
     setNewConvoOpen(true);
@@ -203,6 +205,12 @@ const SupportTab = () => {
 
     fetchConversations();
   };
+
+  useEffect(() => {
+    if (!initialOrgId || loadingConvos || selectedInitialOrg.current === initialOrgId) return;
+    selectedInitialOrg.current = initialOrgId;
+    selectConversation(initialOrgId);
+  }, [initialOrgId, loadingConvos]);
 
   useEffect(() => {
     if (!selectedOrgId) return;
@@ -730,9 +738,17 @@ const WebsiteChatTab = () => {
 
 /* ── Main Page ── */
 const SuperAdminSupport = () => {
-  const [tab, setTab] = useState<"website" | "support">("website");
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const requestedTab = searchParams.get("tab") === "support" ? "support" : "website";
+  const requestedOrgId = searchParams.get("org");
+  const [tab, setTab] = useState<"website" | "support">(requestedTab);
   const [unreadWebsite, setUnreadWebsite] = useState(0);
   const [unreadSupport, setUnreadSupport] = useState(0);
+
+  useEffect(() => {
+    setTab(requestedTab);
+  }, [requestedTab]);
 
   useEffect(() => {
     const fetchCounts = async () => {
@@ -791,7 +807,7 @@ const SuperAdminSupport = () => {
         </button>
       </div>
 
-      {tab === "website" ? <WebsiteChatTab /> : <SupportTab />}
+      {tab === "website" ? <WebsiteChatTab /> : <SupportTab initialOrgId={requestedOrgId} />}
     </div>
   );
 };
