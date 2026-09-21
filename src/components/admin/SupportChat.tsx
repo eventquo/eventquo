@@ -15,7 +15,7 @@ interface SupportMessage {
   read_at: string | null;
 }
 
-const SupportChat = () => {
+const SupportChat = ({ embedded = false }: { embedded?: boolean }) => {
   const { user } = useAuth();
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [input, setInput] = useState("");
