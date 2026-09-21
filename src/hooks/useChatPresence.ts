@@ -71,15 +71,19 @@ export const useChatPresence = () => {
       if (!user || !orgId) return;
       // Best-effort: drop the row so we stop showing as available immediately
       try {
-        const url = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/chat_presence?org_id=eq.${orgId}&user_id=eq.${user.id}`;
-        navigator.sendBeacon?.(
-          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/guest-chat`,
-          new Blob(
-            [JSON.stringify({ action: "clear_presence", org_id: orgId, user_id: user.id })],
-            { type: "application/json" }
-          )
-        );
-        void url;
+        const token = accessTokenRef.current;
+        if (!token) return;
+        fetch(
+          `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/chat_presence?org_id=eq.${orgId}&user_id=eq.${user.id}`,
+          {
+            method: "DELETE",
+            keepalive: true,
+            headers: {
+              apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        ).catch(() => {});
       } catch {
         /* ignore */
       }
