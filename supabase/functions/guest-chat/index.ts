@@ -131,12 +131,43 @@ Deno.serve(async (req) => {
     // Action: start_session — create a lead client and return client_id + session_token
     if (action === "start_session") {
       const { first_name, last_name, email, phone, org_id, custom_data } = body;
+      // Anonymous quick-start: used when a team member is available, so the
+      // visitor can start chatting immediately without filling out a form.
+      if (body.anonymous) {
+        const anonToken = generateSessionToken();
+        const { data: anonClient, error: anonError } = await supabase
+          .from("clients")
+          .insert({
+            first_name: "Website",
+            last_name: "Visitor",
+            email: null,
+            client_type: "lead",
+            org_id: org_id || null,
+          })
+          .select("id")
+          .single();
+        if (anonError) throw anonError;
+
+        const { error: anonTokenError } = await supabase.from("chat_messages").insert({
+          client_id: anonClient.id,
+          content: `__session_token__:${anonToken}`,
+          sender_role: "system",
+        });
+        if (anonTokenError) throw anonTokenError;
+
+        return new Response(
+          JSON.stringify({ client_id: anonClient.id, session_token: anonToken, anonymous: true }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
       if (!first_name || !last_name || !email) {
         return new Response(
           JSON.stringify({ error: "Name and email are required" }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
+
 
       const sessionToken = generateSessionToken();
 

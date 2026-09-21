@@ -105,8 +105,31 @@
         self.available = !!(res && res.available);
         self.people = (res && res.people) || [];
         self._render();
+        self._maybeStartAnon();
       });
     },
+
+    // Someone is online: skip the contact form and let the visitor chat right away.
+    _maybeStartAnon: function () {
+      if (!this.open || !this.available || this.clientId || this.startingAnon) return;
+      var self = this;
+      this.startingAnon = true;
+      this._call("start_session", { org_id: this.orgId, anonymous: true }).then(function (res) {
+        self.startingAnon = false;
+        if (res && res.client_id) {
+          self.clientId = res.client_id;
+          self.token = res.session_token;
+          try {
+            sessionStorage.setItem("eq_widget_client_id", res.client_id);
+            sessionStorage.setItem("eq_widget_token", res.session_token);
+          } catch (e) {}
+          self.messages = [];
+          self._render();
+          self._loadMessages();
+        }
+      });
+    },
+
 
     _loadMessages: function () {
       if (!this.clientId || !this.token || !this.open) return;
@@ -286,6 +309,8 @@
         self._render();
         if (self.open) {
           self._loadAvailability();
+          self._maybeStartAnon();
+
           self._loadMessages();
         }
       };
