@@ -126,11 +126,15 @@ const ChatDetail = ({
         .order("created_at", { ascending: true });
       setMessages(data || []);
       setLoading(false);
+      const unread = (data || []).filter((m: any) => m.sender_role === "client" && !m.read).length;
+      if (unread > 0) adjustUnread("chat", -unread);
     };
     fetch();
     const now = new Date().toISOString();
     supabase.from("chat_messages").update({ read: true, read_at: now } as any)
-      .eq("client_id", clientId).eq("sender_role", "client").eq("read", false).then();
+      .eq("client_id", clientId).eq("sender_role", "client").eq("read", false)
+      .then(() => { refreshUnreadCounts(); });
+
 
     const channel = supabase
       .channel(`conv-chat-${clientId}`)
