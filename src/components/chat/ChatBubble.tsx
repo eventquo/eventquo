@@ -43,6 +43,11 @@ const ChatBubble = () => {
     }
   }, [user]);
 
+  const { people: availablePeople, loaded: availabilityLoaded } = useChatAvailability(
+    MAIN_SITE_ORG_ID,
+    open
+  );
+
   // Don't show chat for admins, super admins, staff, or vendors
   if (role === "admin" || role === "super_admin" || role === "staff" || role === "vendor") return null;
 
