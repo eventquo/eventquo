@@ -344,9 +344,12 @@ const SmsDetail = ({
     setLoading(false);
     const unreadIds = (data || []).filter((m: any) => m.direction === "inbound" && !m.is_read).map((m: any) => m.id);
     if (unreadIds.length > 0) {
+      adjustUnread("sms", -unreadIds.length);
       await (supabase.from("sms_log" as any) as any).update({ is_read: true }).in("id", unreadIds);
+      refreshUnreadCounts();
       onRefresh?.();
     }
+
   }, [phoneNumber, onRefresh]);
 
   useEffect(() => { fetchMessages(); }, [fetchMessages]);
@@ -586,11 +589,15 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen, initialView }:
 
     // Mark as read
     if (!vm.is_read) {
+      adjustUnread("voicemail", -1);
       (supabase.from("voicemails" as any) as any).update({ is_read: true }).eq("id", vm.id).then(() => {
         setVoicemails(prev => prev.map(v => v.id === vm.id ? { ...v, is_read: true } : v));
+        refreshUnreadCounts();
       });
     }
   };
+
+
 
   const deleteCall = async (id: string) => {
     if (!window.confirm("Delete this call record?")) return;
