@@ -83,7 +83,6 @@ const EmailActivityLog = () => {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ActivityType>("all");
   const [dateRange, setDateRange] = useState<DateRange>("7d");
-  const [totalCount, setTotalCount] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -123,10 +122,8 @@ const EmailActivityLog = () => {
     const rows = (data || []) as EmailRow[];
     if (append) {
       setEmails(prev => [...prev, ...rows]);
-      setTotalCount(prev => prev + rows.length);
     } else {
       setEmails(rows);
-      setTotalCount(rows.length);
     }
     setHasMore(rows.length === PAGE_SIZE);
 
@@ -407,7 +404,7 @@ const EmailActivityLog = () => {
             />
           </div>
           <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
-            <span className="font-semibold text-foreground">{filtered.length}</span> / {dateFiltered.length.toLocaleString()}{dateRangeLabel ? ` ${dateRangeLabel}` : " total"}
+            <span className="font-semibold text-foreground">{filtered.length}</span> / {dateFiltered.length.toLocaleString()}{hasMore ? "+" : ""}{dateRangeLabel ? ` ${dateRangeLabel}` : " total"} loaded
           </span>
         </div>
       </div>
@@ -532,7 +529,7 @@ const EmailActivityLog = () => {
                   className="gap-1.5"
                 >
                   {loadingMore ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                  Load more ({totalCount - emails.length} remaining)
+                  Load more
                 </Button>
               </div>
             )}
