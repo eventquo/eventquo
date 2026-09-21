@@ -541,6 +541,28 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Action: get_widget_config — live look & feel for the embedded widget
+    if (action === "get_widget_config") {
+      const { org_id } = body;
+      if (!org_id || typeof org_id !== "string") {
+        return new Response(
+          JSON.stringify({ config: null }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: cfg } = await supabase
+        .from("widget_configs")
+        .select("primary_color, icon_type, position, welcome_message, custom_fields")
+        .eq("org_id", org_id)
+        .maybeSingle();
+
+      return new Response(
+        JSON.stringify({ config: cfg || null }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // Action: get_availability — who from the org currently has the app open
     if (action === "get_availability") {
       const { org_id } = body;
