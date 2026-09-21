@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import ChatLeadForm from "./ChatLeadForm";
 import ChatWindow from "./ChatWindow";
+import ChatAvailabilityHeader, { useChatAvailability } from "./ChatAvailability";
 // Main website chat routes to the EventQuo CRM org
 const MAIN_SITE_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
 
