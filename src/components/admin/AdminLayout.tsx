@@ -791,6 +791,7 @@ const AdminLayout = () => {
           </main>
           )}
           <BugReportButton triggerRef={bugReportTrigger} />
+          <SupportOnlinePill />
 
           {/* Mobile bottom navigation bar */}
           <div className="fixed bottom-0 left-0 right-0 z-30 lg:hidden bg-primary border-t border-primary-foreground/10 flex items-center justify-around px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
