@@ -126,7 +126,7 @@ const SupportChat = ({ embedded = false }: { embedded?: boolean }) => {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-200px)] bg-background border border-border rounded-sm overflow-hidden">
+    <div className={`flex flex-col bg-background overflow-hidden ${embedded ? "h-full" : "h-[calc(100vh-200px)] border border-border rounded-sm"}`}>
       <div className="px-4 py-3 border-b border-border flex items-center gap-3">
         <div className="w-8 h-8 rounded-sm bg-accent/10 flex items-center justify-center">
           <Headphones className="w-4 h-4 text-accent" />
