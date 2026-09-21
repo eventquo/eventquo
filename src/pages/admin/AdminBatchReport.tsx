@@ -54,6 +54,40 @@ interface TopLink {
 const fmtDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
 
+const buildComplianceFooter = (org: { name?: string | null; mailing_address?: string | null; contact_email?: string | null } | null) => {
+  const companyName = org?.name || "";
+  const infoLine = [companyName, org?.mailing_address, org?.contact_email].filter(Boolean).join(" · ");
+  return `
+<div style="margin-top:32px;padding-top:16px;border-top:1px solid #e5e5e5;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr><td style="text-align:center;padding:16px 24px;">
+      <p style="font-family:'Raleway',Arial,sans-serif;font-size:11px;color:#999999;margin:0 0 6px 0;line-height:1.5;">${infoLine}</p>
+      <p style="font-family:'Raleway',Arial,sans-serif;font-size:11px;color:#999999;margin:0;line-height:1.5;">
+        You received this email because you are a contact of ${companyName || "this organization"}.
+        <a href="#" style="color:#999999;text-decoration:underline;">Unsubscribe</a>
+      </p>
+    </td></tr>
+  </table>
+</div>`;
+};
+
+const injectFooter = (html: string, footer: string) => {
+  if (html.includes("</body>")) {
+    const bodyCloseIdx = html.lastIndexOf("</body>");
+    const beforeBody = html.substring(0, bodyCloseIdx);
+    const lastTableClose = beforeBody.lastIndexOf("</table>");
+    if (lastTableClose > 0) {
+      const secondLastTableClose = beforeBody.lastIndexOf("</table>", lastTableClose - 1);
+      if (secondLastTableClose > 0) {
+        const insertAt = secondLastTableClose + "</table>".length;
+        return html.substring(0, insertAt) + footer + html.substring(insertAt);
+      }
+    }
+    return html.replace("</body>", footer + "</body>");
+  }
+  return html + footer;
+};
+
 const AdminBatchReport = () => {
   const { batchId } = useParams<{ batchId: string }>();
   const navigate = useNavigate();
@@ -67,6 +101,7 @@ const AdminBatchReport = () => {
   type StatusFilter = "all" | "sent" | "opened" | "clicked" | "bounced" | "unsubscribed" | "pending" | "failed";
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [org, setOrg] = useState<{ name?: string | null; mailing_address?: string | null; contact_email?: string | null } | null>(null);
   const [stopping, setStopping] = useState(false);
   const recipientsRef = useRef<HTMLDivElement | null>(null);
 
@@ -123,6 +158,15 @@ const AdminBatchReport = () => {
     setRecipients((recRes.data as Recipient[]) || []);
     setEmails((emailRes.data as EmailRow[]) || []);
     setTopLinks((linkRes.data as TopLink[]) || []);
+
+    if (batchRes.data?.org_id) {
+      const { data: orgRow } = await supabase
+        .from("organizations")
+        .select("name, mailing_address, contact_email")
+        .eq("id", batchRes.data.org_id)
+        .maybeSingle();
+      setOrg((orgRow as any) || null);
+    }
 
     // Pull unsubscribes for these recipients
     const allEmails = [...((recRes.data as Recipient[]) || []).map((r) => r.email)];
@@ -275,7 +319,7 @@ const AdminBatchReport = () => {
               {batch.body ? (
                 <iframe
                   title="Email preview"
-                  srcDoc={batch.body}
+                  srcDoc={injectFooter(batch.body, buildComplianceFooter(org))}
                   className="w-full h-[75vh] bg-white"
                   sandbox=""
                 />
