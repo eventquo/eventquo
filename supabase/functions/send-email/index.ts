@@ -346,7 +346,7 @@ Deno.serve(async (req) => {
         external_message_id: sendData.data?.id || sendData.id || null,
         thread_id: thread_id || sendData.data?.thread_id || null,
         subject: resolvedSubject,
-        body: resolvedBody,
+        body: finalBody,
         sender: emailAccount.email_address || "",
         recipient: recipientStr,
         cc: cc ? (Array.isArray(cc) ? cc.join(", ") : cc) : null,
