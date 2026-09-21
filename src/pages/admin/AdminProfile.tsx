@@ -458,6 +458,38 @@ const AdminProfile = () => {
           </div>
         </div>
 
+        {/* Live Chat Availability */}
+        <div className="p-6 bg-background border border-border rounded-xl space-y-5">
+          <h3 className="text-sm font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-2">
+            <CircleDot className="w-4 h-4" /> Live Chat Availability
+          </h3>
+          <div className="space-y-1.5">
+            <Label className="text-sm font-medium text-foreground">
+              Show me as away after this much inactivity
+            </Label>
+            <Select
+              value={chatIdleMinutes === null ? "never" : String(chatIdleMinutes)}
+              onValueChange={(v) => setChatIdleMinutes(v === "never" ? null : Number(v))}
+            >
+              <SelectTrigger className="mt-1.5 max-w-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="5">5 minutes</SelectItem>
+                <SelectItem value="10">10 minutes</SelectItem>
+                <SelectItem value="15">15 minutes</SelectItem>
+                <SelectItem value="30">30 minutes</SelectItem>
+                <SelectItem value="60">60 minutes</SelectItem>
+                <SelectItem value="never">Never (stay online while the app is open)</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              If you walk away without closing the app, visitors stop seeing you as online. You come back
+              online automatically as soon as you use your computer again.
+            </p>
+          </div>
+        </div>
+
         <Button type="submit" disabled={saving} className="gap-2">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Save Changes
