@@ -14,23 +14,58 @@ const PublicForm = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     if (!formId) return;
+    let cancelled = false;
+
+    const fetchForm = async () => {
+      return await supabase
+        .from("forms")
+        .select("*")
+        .eq("id", formId)
+        .eq("is_active", true)
+        .maybeSingle();
+    };
+
     const load = async () => {
-      const { data: f } = await supabase.from("forms").select("*").eq("id", formId).eq("is_active", true).maybeSingle();
+      setLoading(true);
+      setLoadFailed(false);
+
+      let { data: f, error } = await fetchForm();
+
+      // Transient network/API hiccup — retry once before giving up
+      if (error) {
+        await new Promise((r) => setTimeout(r, 1200));
+        ({ data: f, error } = await fetchForm());
+      }
+      if (cancelled) return;
+
+      if (error) {
+        setLoadFailed(true);
+        setLoading(false);
+        return;
+      }
       if (!f) {
         setLoading(false);
         return;
       }
       setForm(f);
       if (f.org_id) {
-        const { data: o } = await supabase.from("organizations").select("name, logo_url, header_image_url, brand_color").eq("id", f.org_id).single();
-        setOrg(o);
+        const { data: o } = await supabase
+          .from("organizations")
+          .select("name, logo_url, header_image_url, brand_color")
+          .eq("id", f.org_id)
+          .maybeSingle();
+        if (!cancelled) setOrg(o);
       }
-      setLoading(false);
+      if (!cancelled) setLoading(false);
     };
     load();
+    return () => {
+      cancelled = true;
+    };
   }, [formId]);
 
   useEffect(() => {
