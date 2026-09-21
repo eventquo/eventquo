@@ -32,6 +32,7 @@ import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { useOrgModules, ModuleKey } from "@/hooks/useOrgModules";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
+import { useChatPresence } from "@/hooks/useChatPresence";
 
 import { prefetchAdminRoutes } from "@/lib/prefetchAdminRoutes";
 
