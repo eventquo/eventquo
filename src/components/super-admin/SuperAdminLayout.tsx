@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import eventquoLogoWhite from "@/assets/eventquo-logo-white.png.asset.json";
 import { usePendingSupportChats } from "@/hooks/usePendingSupportChats";
 import SuperAdminSupportAlert from "@/components/super-admin/SuperAdminSupportAlert";
+import { useDesktopChatNotifications } from "@/hooks/useDesktopChatNotifications";
 
 
 interface NavItem {
@@ -118,6 +119,7 @@ const SuperAdminLayout = () => {
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const unreadWebsiteChatCount = useUnreadWebsiteChatCount();
   const { pendingChats: pendingSupportChats, count: pendingSupportChatCount } = usePendingSupportChats({ enabled: role === "super_admin" });
+  useDesktopChatNotifications();
   const unreadCount = unreadWebsiteChatCount + pendingSupportChatCount;
 
   const activeGroupIndices = useMemo(() => {
