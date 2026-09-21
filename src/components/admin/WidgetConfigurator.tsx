@@ -145,18 +145,13 @@ const WidgetConfigurator = () => {
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
   const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-  const embedCode = `<!-- EventQuo Chat Widget -->
+  const embedCode = `<!-- EventQuo Chat Widget — paste once, updates automatically -->
 <script>
 (function() {
   var cfg = {
     orgId: "${orgId || "YOUR_ORG_ID"}",
     supabaseUrl: "${supabaseUrl}",
-    supabaseKey: "${supabaseKey}",
-    color: "${config.primary_color}",
-    icon: "${config.icon_type}",
-    position: "${config.position}",
-    welcome: ${JSON.stringify(config.welcome_message)},
-    fields: ${JSON.stringify(config.custom_fields.map(f => ({ label: f.label, type: f.type, required: f.required, options: f.options })))}
+    supabaseKey: "${supabaseKey}"
   };
 
   var s = document.createElement('script');
