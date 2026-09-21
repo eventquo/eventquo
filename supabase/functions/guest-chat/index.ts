@@ -143,10 +143,14 @@ Deno.serve(async (req) => {
             email: null,
             client_type: "lead",
             org_id: org_id || null,
+            // Placeholder only: hidden from the CRM contact list until the
+            // visitor actually shares their details.
+            is_chat_guest: true,
           })
           .select("id")
           .single();
         if (anonError) throw anonError;
+
 
         const { error: anonTokenError } = await supabase.from("chat_messages").insert({
           client_id: anonClient.id,

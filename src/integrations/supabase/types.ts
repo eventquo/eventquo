@@ -1575,6 +1575,7 @@ export type Database = {
           has_portal_access: boolean
           id: string
           instagram: string | null
+          is_chat_guest: boolean
           is_read: boolean
           is_unsubscribed: boolean
           last_name: string | null
@@ -1613,6 +1614,7 @@ export type Database = {
           has_portal_access?: boolean
           id?: string
           instagram?: string | null
+          is_chat_guest?: boolean
           is_read?: boolean
           is_unsubscribed?: boolean
           last_name?: string | null
@@ -1651,6 +1653,7 @@ export type Database = {
           has_portal_access?: boolean
           id?: string
           instagram?: string | null
+          is_chat_guest?: boolean
           is_read?: boolean
           is_unsubscribed?: boolean
           last_name?: string | null

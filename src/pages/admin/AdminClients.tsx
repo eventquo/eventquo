@@ -233,7 +233,7 @@ const AdminClients = () => {
     window.addEventListener("mouseup", onUp);
   }, [colWidthOf]);
 
-  const fetchAllRows = useCallback(async (table: string, select: string, filters?: Record<string, string>, orderCol?: string) => {
+  const fetchAllRows = useCallback(async (table: string, select: string, filters?: Record<string, string | boolean>, orderCol?: string) => {
     const pageSize = 1000;
     let offset = 0;
     let allRows: any[] = [];
@@ -287,7 +287,7 @@ const AdminClients = () => {
   const fetchStatsSummary = useCallback(async (requestId: number, currentOrgId: string) => {
     setStatsLoading(true);
     try {
-      const data = await fetchAllRows("clients", "client_type, has_portal_access", { org_id: currentOrgId });
+      const data = await fetchAllRows("clients", "client_type, has_portal_access", { org_id: currentOrgId, is_chat_guest: false });
       if (fetchRequestRef.current !== requestId) return;
 
       const summary = (data || []).reduce<ClientStatsSummary>((acc, row: any) => {
@@ -317,7 +317,9 @@ const AdminClients = () => {
         .from("clients")
         .select(CLIENT_SELECT)
         .eq("org_id", orgId)
+        .eq("is_chat_guest", false)
         .or(quickSearchClause)
+
         .order("created_at", { ascending: false })
         .range(from, from + STREAMING_CLIENT_BATCH_SIZE - 1);
 
@@ -365,7 +367,9 @@ const AdminClients = () => {
           .from("clients")
           .select(CLIENT_SELECT)
           .eq("org_id", orgId)
+          .eq("is_chat_guest", false)
           .or(quickSearchClause)
+
           .order("created_at", { ascending: false })
           .range(from, from + pageSize - 1);
 
@@ -436,8 +440,10 @@ const AdminClients = () => {
         .from("clients")
         .select(CLIENT_SELECT)
         .eq("org_id", orgId)
+        .eq("is_chat_guest", false)
         .or(quickSearchClause)
         .order("created_at", { ascending: false })
+
         .range(0, INITIAL_CLIENT_BATCH_SIZE - 1);
 
       if (error) throw error;
@@ -454,7 +460,7 @@ const AdminClients = () => {
       window.setTimeout(() => {
         void (async () => {
           try {
-            const orgClientRows = await fetchAllRows("clients", "id", { org_id: orgId });
+            const orgClientRows = await fetchAllRows("clients", "id", { org_id: orgId, is_chat_guest: false });
             const orgClientIds = (orgClientRows as any[]).map((r) => r.id);
 
             const [{ data: tags }, ct, { data: types }, { data: stages }] = await Promise.all([
