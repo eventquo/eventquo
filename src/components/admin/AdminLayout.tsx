@@ -36,6 +36,7 @@ import { useChatPresence } from "@/hooks/useChatPresence";
 import SupportOnlinePill from "@/components/admin/SupportOnlinePill";
 import { usePendingSupportChats } from "@/hooks/usePendingSupportChats";
 import SuperAdminSupportAlert from "@/components/super-admin/SuperAdminSupportAlert";
+import { useDesktopChatNotifications } from "@/hooks/useDesktopChatNotifications";
 
 import { prefetchAdminRoutes } from "@/lib/prefetchAdminRoutes";
 
@@ -98,6 +99,7 @@ const AdminLayout = () => {
   const { isSidebarItemEnabled, config: personaConfig, loading: personaLoading } = useOrgPersona();
   const chatPresence = useChatPresence();
   const { pendingChats: pendingSupportChats, count: pendingSupportChatCount } = usePendingSupportChats({ enabled: role === "super_admin" });
+  useDesktopChatNotifications();
 
   // Intercept tel: and sms: links when communication hub is active
   useEffect(() => {
