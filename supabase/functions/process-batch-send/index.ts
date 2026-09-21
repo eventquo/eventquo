@@ -350,7 +350,7 @@ Deno.serve(async (req) => {
             external_message_id: sendData.data?.id || sendData.id || null,
             thread_id: sendData.data?.thread_id || null,
             subject: resolvedSubject,
-            body: resolvedBody,
+            body: finalBody,
             sender: account.email_address || "",
             recipient: r.email,
             direction: "outbound",
