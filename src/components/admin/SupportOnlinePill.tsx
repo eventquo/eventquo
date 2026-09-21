@@ -15,10 +15,23 @@ const SUPPORT_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
  */
 const SupportOnlinePill = () => {
   const [open, setOpen] = useState(false);
+  const { user } = useAuth();
+  const [isSupportOrg, setIsSupportOrg] = useState(false);
   const { people, loaded } = useChatAvailability(SUPPORT_ORG_ID, true);
   const online = loaded && people.length > 0;
 
-  if (!online) return null;
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("user_roles")
+      .select("org_id")
+      .eq("user_id", user.id)
+      .eq("org_id", SUPPORT_ORG_ID)
+      .maybeSingle()
+      .then(({ data }) => setIsSupportOrg(!!data));
+  }, [user]);
+
+  if (!online || isSupportOrg) return null;
 
   return (
     <>
