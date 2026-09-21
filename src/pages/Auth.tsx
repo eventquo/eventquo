@@ -35,6 +35,13 @@ const Auth = () => {
       if (e) setEmail(e);
     }
   }, [abcFlow, searchParams]);
+  const tabParam = searchParams.get("tab");
+  useEffect(() => {
+    // Keep the form in sync when the URL changes while already on /auth
+    if (abcFlow) return;
+    if (tabParam === "login") setMode("login");
+    else if (tabParam === "signup") setMode("signup");
+  }, [tabParam, abcFlow]);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [orgName, setOrgName] = useState("");
