@@ -7326,6 +7326,7 @@ export type Database = {
           address: string | null
           always_include_signature: boolean
           avatar_url: string | null
+          chat_idle_minutes: number | null
           company_name: string | null
           company_slogan: string | null
           created_at: string
@@ -7351,6 +7352,7 @@ export type Database = {
           address?: string | null
           always_include_signature?: boolean
           avatar_url?: string | null
+          chat_idle_minutes?: number | null
           company_name?: string | null
           company_slogan?: string | null
           created_at?: string
@@ -7376,6 +7378,7 @@ export type Database = {
           address?: string | null
           always_include_signature?: boolean
           avatar_url?: string | null
+          chat_idle_minutes?: number | null
           company_name?: string | null
           company_slogan?: string | null
           created_at?: string
