@@ -151,26 +151,51 @@ Deno.serve(async (req) => {
       }
     }
 
-    const { data: org, error: orgError } = await supabase
+    // Idempotent: reuse an org this user already owns (double submit / retry)
+    const { data: ownedOrg } = await supabase
       .from("organizations")
-      .insert({
-        name: displayName,
-        owner_id: user.id,
-        slug: uniqueSlug,
-        plan: orgPlan,
-        trial_ends_at: trialEndsAt,
-        contact_phone: phone || null,
-        ...promoFields,
-      })
       .select("id")
-      .single();
+      .eq("owner_id", user.id)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
 
-    if (orgError) {
-      console.error("[setup-account] org insert failed:", orgError.message);
-      return new Response(JSON.stringify({ error: "Failed to create organization." }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    let org: { id: string } | null = ownedOrg ?? null;
+
+    if (!org) {
+      const { data: newOrg, error: orgError } = await supabase
+        .from("organizations")
+        .insert({
+          name: displayName,
+          owner_id: user.id,
+          slug: uniqueSlug,
+          plan: orgPlan,
+          trial_ends_at: trialEndsAt,
+          contact_phone: phone || null,
+          ...promoFields,
+        })
+        .select("id")
+        .single();
+
+      if (orgError || !newOrg) {
+        console.error("[setup-account] org insert failed:", orgError?.message, orgError);
+        // Another concurrent request may have just created it — re-check.
+        const { data: retryOrg } = await supabase
+          .from("organizations")
+          .select("id")
+          .eq("owner_id", user.id)
+          .limit(1)
+          .maybeSingle();
+        if (!retryOrg) {
+          return new Response(JSON.stringify({ error: "Failed to create organization." }), {
+            status: 500,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        org = retryOrg;
+      } else {
+        org = newOrg;
+      }
     }
 
     // Save phone to profile if provided
