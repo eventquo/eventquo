@@ -93,6 +93,7 @@ const AdminLayout = () => {
   const { addons } = useOrgAddons();
   const { modules: orgModules } = useOrgModules();
   const { isSidebarItemEnabled, config: personaConfig, loading: personaLoading } = useOrgPersona();
+  const chatPresence = useChatPresence();
 
   // Intercept tel: and sms: links when communication hub is active
   useEffect(() => {
