@@ -460,7 +460,7 @@ const AdminClients = () => {
       window.setTimeout(() => {
         void (async () => {
           try {
-            const orgClientRows = await fetchAllRows("clients", "id", { org_id: orgId });
+            const orgClientRows = await fetchAllRows("clients", "id", { org_id: orgId, is_chat_guest: false });
             const orgClientIds = (orgClientRows as any[]).map((r) => r.id);
 
             const [{ data: tags }, ct, { data: types }, { data: stages }] = await Promise.all([
