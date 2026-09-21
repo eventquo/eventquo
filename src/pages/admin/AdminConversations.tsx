@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useConnectedInbox } from "@/hooks/useConnectedInbox";
-import { useUnreadCounts } from "@/hooks/useUnreadCounts";
+import { useUnreadCounts, adjustUnread, clearUnreadChannel, refreshUnreadCounts } from "@/hooks/useUnreadCounts";
 import { useTypingIndicator } from "@/hooks/useTypingIndicator";
 import TypingIndicator from "@/components/chat/TypingIndicator";
 import ReadReceipt from "@/components/chat/ReadReceipt";
@@ -126,11 +126,15 @@ const ChatDetail = ({
         .order("created_at", { ascending: true });
       setMessages(data || []);
       setLoading(false);
+      const unread = (data || []).filter((m: any) => m.sender_role === "client" && !m.read).length;
+      if (unread > 0) adjustUnread("chat", -unread);
     };
     fetch();
     const now = new Date().toISOString();
     supabase.from("chat_messages").update({ read: true, read_at: now } as any)
-      .eq("client_id", clientId).eq("sender_role", "client").eq("read", false).then();
+      .eq("client_id", clientId).eq("sender_role", "client").eq("read", false)
+      .then(() => { refreshUnreadCounts(); });
+
 
     const channel = supabase
       .channel(`conv-chat-${clientId}`)
@@ -234,9 +238,12 @@ const SupportDetail = ({ orgId, onBack }: { orgId: string; onBack: () => void })
       setLoading(false);
     };
     fetch();
+    clearUnreadChannel("support");
     const now = new Date().toISOString();
     supabase.from("support_messages").update({ read: true, read_at: now } as any)
-      .eq("org_id", orgId).eq("sender_role", "super_admin").eq("read", false).then();
+      .eq("org_id", orgId).eq("sender_role", "super_admin").eq("read", false)
+      .then(() => { refreshUnreadCounts(); });
+
 
     const channel = supabase
       .channel(`conv-support-${orgId}`)
@@ -337,9 +344,12 @@ const SmsDetail = ({
     setLoading(false);
     const unreadIds = (data || []).filter((m: any) => m.direction === "inbound" && !m.is_read).map((m: any) => m.id);
     if (unreadIds.length > 0) {
+      adjustUnread("sms", -unreadIds.length);
       await (supabase.from("sms_log" as any) as any).update({ is_read: true }).in("id", unreadIds);
+      refreshUnreadCounts();
       onRefresh?.();
     }
+
   }, [phoneNumber, onRefresh]);
 
   useEffect(() => { fetchMessages(); }, [fetchMessages]);
@@ -579,11 +589,15 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen, initialView }:
 
     // Mark as read
     if (!vm.is_read) {
+      adjustUnread("voicemail", -1);
       (supabase.from("voicemails" as any) as any).update({ is_read: true }).eq("id", vm.id).then(() => {
         setVoicemails(prev => prev.map(v => v.id === vm.id ? { ...v, is_read: true } : v));
+        refreshUnreadCounts();
       });
     }
   };
+
+
 
   const deleteCall = async (id: string) => {
     if (!window.confirm("Delete this call record?")) return;
