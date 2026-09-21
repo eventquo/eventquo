@@ -309,6 +309,8 @@
         self._render();
         if (self.open) {
           self._loadAvailability();
+          self._maybeStartAnon();
+
           self._loadMessages();
         }
       };
