@@ -17,6 +17,7 @@ import {
 interface OrgRow {
   id: string; name: string; plan: string; is_active: boolean;
   trial_ends_at: string | null; created_at: string; stripe_subscription_id: string | null;
+  previous_plan?: string | null;
   mrr_cents: number;
 }
 interface PageViewRow { created_at: string; path: string; referrer: string | null; country: string | null; region: string | null; city: string | null; ip_address: string | null }
@@ -131,7 +132,12 @@ const SuperAdminOverview = () => {
   const PAID_PLANS = ["package_one", "starter", "package_two", "professional", "package_three", "business"];
   const activeOrgs = orgs.filter((o) => o.is_active && PAID_PLANS.includes(o.plan)).length;
   const trialOrgs = orgs.filter((o) => o.plan === "trial" && (!o.trial_ends_at || new Date(o.trial_ends_at) >= now)).length;
-  const expiredTrials = orgs.filter((o) => o.plan === "trial" && o.trial_ends_at && new Date(o.trial_ends_at) < now).length;
+  const expiredTrials = orgs.filter(
+    (o) =>
+      (o.plan === "trial" || o.previous_plan === "trial") &&
+      o.trial_ends_at &&
+      new Date(o.trial_ends_at) < now
+  ).length;
 
   const mrrEstimate = useMemo(() => {
     let mrr = 0;
