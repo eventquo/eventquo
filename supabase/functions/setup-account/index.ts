@@ -206,7 +206,7 @@ Deno.serve(async (req) => {
         .eq("id", user.id);
     }
 
-    // Assign admin role for own org
+    // Assign admin role for own org (idempotent)
     const { error: roleError } = await supabase.from("user_roles").insert({
       user_id: user.id,
       role: "admin",
@@ -214,11 +214,20 @@ Deno.serve(async (req) => {
     });
 
     if (roleError) {
-      console.error("[setup-account] role insert failed:", roleError.message);
-      return new Response(JSON.stringify({ error: "Failed to assign user role." }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      console.error("[setup-account] role insert failed:", roleError.message, roleError);
+      const { data: existingAdminRole } = await supabase
+        .from("user_roles")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("role", "admin")
+        .eq("org_id", org.id)
+        .maybeSingle();
+      if (!existingAdminRole) {
+        return new Response(JSON.stringify({ error: "Failed to assign user role." }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
     }
 
     // Link beta tester to user account
