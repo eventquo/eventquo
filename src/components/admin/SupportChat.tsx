@@ -15,7 +15,7 @@ interface SupportMessage {
   read_at: string | null;
 }
 
-const SupportChat = () => {
+const SupportChat = ({ embedded = false }: { embedded?: boolean }) => {
   const { user } = useAuth();
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [input, setInput] = useState("");
@@ -107,6 +107,9 @@ const SupportChat = () => {
       sender_role: "admin",
       content: text,
     });
+    supabase.functions
+      .invoke("support-chat-alert", { body: { org_id: orgId, message: text } })
+      .catch(() => {});
     setSending(false);
   };
 
@@ -123,16 +126,18 @@ const SupportChat = () => {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-200px)] bg-background border border-border rounded-sm overflow-hidden">
-      <div className="px-4 py-3 border-b border-border flex items-center gap-3">
-        <div className="w-8 h-8 rounded-sm bg-accent/10 flex items-center justify-center">
-          <Headphones className="w-4 h-4 text-accent" />
+    <div className={`flex flex-col bg-background overflow-hidden ${embedded ? "h-full" : "h-[calc(100vh-200px)] border border-border rounded-sm"}`}>
+      {!embedded && (
+        <div className="px-4 py-3 border-b border-border flex items-center gap-3">
+          <div className="w-8 h-8 rounded-sm bg-accent/10 flex items-center justify-center">
+            <Headphones className="w-4 h-4 text-accent" />
+          </div>
+          <div>
+            <p className="text-sm font-sans font-semibold text-foreground">Platform Support</p>
+            <p className="text-xs text-muted-foreground">Chat with the EventQuo team</p>
+          </div>
         </div>
-        <div>
-          <p className="text-sm font-sans font-semibold text-foreground">Platform Support</p>
-          <p className="text-xs text-muted-foreground">Chat with the EventQuo team</p>
-        </div>
-      </div>
+      )}
 
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {loading ? (
