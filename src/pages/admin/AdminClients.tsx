@@ -233,7 +233,7 @@ const AdminClients = () => {
     window.addEventListener("mouseup", onUp);
   }, [colWidthOf]);
 
-  const fetchAllRows = useCallback(async (table: string, select: string, filters?: Record<string, string>, orderCol?: string) => {
+  const fetchAllRows = useCallback(async (table: string, select: string, filters?: Record<string, string | boolean>, orderCol?: string) => {
     const pageSize = 1000;
     let offset = 0;
     let allRows: any[] = [];
