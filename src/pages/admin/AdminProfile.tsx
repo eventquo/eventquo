@@ -46,7 +46,7 @@ const AdminProfile = () => {
     (async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("full_name, email, phone, first_name, last_name, address, website, company_slogan, company_name, job_title, mobile_phone, phone_extension, avatar_url, always_include_signature")
+        .select("full_name, email, phone, first_name, last_name, address, website, company_slogan, company_name, job_title, mobile_phone, phone_extension, avatar_url, always_include_signature, chat_idle_minutes")
         .eq("id", user.id)
         .maybeSingle();
 
