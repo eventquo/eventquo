@@ -17,6 +17,18 @@ export const useChatPresence = () => {
   const [ready, setReady] = useState(false);
   const statusRef = useRef(status);
   statusRef.current = status;
+  const accessTokenRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      accessTokenRef.current = data.session?.access_token ?? null;
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+      accessTokenRef.current = session?.access_token ?? null;
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
 
   const active = !!user && !!orgId && (role === "admin" || role === "staff" || role === "super_admin");
 
