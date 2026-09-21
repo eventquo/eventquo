@@ -202,7 +202,10 @@ const SuperAdminOverview = () => {
     [...orgs].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 5),
   [orgs]);
 
-  const trialSignups = orgs.filter((o) => o.plan === "trial").length;
+  // Anyone who has ever started a trial — including trials that lapsed and were moved to Canceled
+  const trialSignups = orgs.filter(
+    (o) => o.plan === "trial" || o.previous_plan === "trial" || !!o.trial_ends_at
+  ).length;
   // Anyone whose access has lapsed: deactivated orgs + trials past their end date
   const expiredSubscribers = orgs.filter(
     (o) => !o.is_active || (o.plan === "trial" && o.trial_ends_at && new Date(o.trial_ends_at) < now)
