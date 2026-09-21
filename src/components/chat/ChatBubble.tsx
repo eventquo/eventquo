@@ -45,8 +45,9 @@ const ChatBubble = () => {
 
   const { people: availablePeople, loaded: availabilityLoaded } = useChatAvailability(
     MAIN_SITE_ORG_ID,
-    open
+    true
   );
+  const someoneOnline = availabilityLoaded && availablePeople.length > 0;
 
   // Don't show chat for admins, super admins, staff, or vendors
   if (role === "admin" || role === "super_admin" || role === "staff" || role === "vendor") return null;
@@ -63,8 +64,12 @@ const ChatBubble = () => {
       {/* Floating button */}
       <button
         onClick={() => setOpen(!open)}
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-primary text-primary-foreground rounded-full shadow-lg hover:bg-navy-light transition-colors flex items-center justify-center"
         aria-label="Toggle chat"
+        className={`fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full shadow-lg transition-colors flex items-center justify-center ${
+          someoneOnline
+            ? "bg-green-500 hover:bg-green-600 text-white"
+            : "bg-primary text-primary-foreground hover:bg-navy-light"
+        }`}
       >
         {open ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
       </button>
