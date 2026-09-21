@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X, Headphones } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useChatAvailability } from "@/components/chat/ChatAvailability";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import SupportChat from "./SupportChat";
 
 // EventQuo CRM org — the hello@eventquo.com / Super Admin team
