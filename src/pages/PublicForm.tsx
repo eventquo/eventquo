@@ -143,6 +143,28 @@ const PublicForm = () => {
     );
   }
 
+  if (loadFailed) {
+    return (
+      <div style={{ ...frameShellStyle, flexDirection: "column", gap: "12px", textAlign: "center" }}>
+        <p style={{ color: "#666" }}>We couldn't load this form just now.</p>
+        <button
+          onClick={() => window.location.reload()}
+          style={{
+            padding: "10px 18px",
+            borderRadius: "8px",
+            border: "1px solid #ddd",
+            background: "#fff",
+            cursor: "pointer",
+            fontFamily: "inherit",
+            fontSize: "14px",
+          }}
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   if (!form) {
     return (
       <div style={frameShellStyle}>
