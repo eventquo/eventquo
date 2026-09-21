@@ -92,6 +92,9 @@ const ChatBubble = () => {
               </button>
             </div>
 
+            {/* Availability */}
+            {availabilityLoaded && <ChatAvailabilityHeader people={availablePeople} />}
+
             {/* Body */}
             <div className="flex-1 overflow-hidden">
               {showLeadForm ? (
