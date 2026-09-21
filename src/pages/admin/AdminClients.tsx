@@ -317,7 +317,9 @@ const AdminClients = () => {
         .from("clients")
         .select(CLIENT_SELECT)
         .eq("org_id", orgId)
+        .eq("is_chat_guest", false)
         .or(quickSearchClause)
+
         .order("created_at", { ascending: false })
         .range(from, from + STREAMING_CLIENT_BATCH_SIZE - 1);
 
