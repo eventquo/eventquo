@@ -542,6 +542,17 @@ const AdminLayout = () => {
                     )}
                   </DropdownMenuItem>
                 )}
+                {chatPresence.enabled && (
+                  <DropdownMenuItem
+                    onSelect={(e) => { e.preventDefault(); chatPresence.toggle(); }}
+                  >
+                    {chatPresence.status === "available" ? (
+                      <><CircleDot className="w-4 h-4 mr-2 text-green-500" /> Live Chat: Available</>
+                    ) : (
+                      <><CircleSlash className="w-4 h-4 mr-2 text-muted-foreground" /> Live Chat: Away</>
+                    )}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={() => setTimeout(() => bugReportTrigger.current?.(), 300)}>
                   <LifeBuoy className="w-4 h-4 mr-2" /> Support
                 </DropdownMenuItem>
