@@ -68,6 +68,10 @@ const AdminProfile = () => {
         setCompanyName((data as any).company_name || "");
         setAvatarUrl((data as any).avatar_url || null);
         setAlwaysIncludeSignature(!!(data as any).always_include_signature);
+        {
+          const mins = (data as any).chat_idle_minutes;
+          setChatIdleMinutes(mins === null || mins === undefined ? null : Number(mins));
+        }
       } else {
         setProfileExists(false);
         const fullName = String(user.user_metadata?.full_name || "").trim();
