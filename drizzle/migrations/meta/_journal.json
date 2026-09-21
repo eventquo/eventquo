@@ -92,6 +92,13 @@
       "when": 1789748539715,
       "tag": "0012_add_org_cancellation_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1790008084604,
+      "tag": "0013_add_newsletters_to_persona_presets",
+      "breakpoints": true
     }
   ]
 }
