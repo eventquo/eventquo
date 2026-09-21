@@ -27,6 +27,7 @@ const AdminProfile = () => {
   const [companyName, setCompanyName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [alwaysIncludeSignature, setAlwaysIncludeSignature] = useState(false);
+  const [chatIdleMinutes, setChatIdleMinutes] = useState<number | null>(15);
   const [profileExists, setProfileExists] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
