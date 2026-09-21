@@ -17,6 +17,7 @@ import {
 interface OrgRow {
   id: string; name: string; plan: string; is_active: boolean;
   trial_ends_at: string | null; created_at: string; stripe_subscription_id: string | null;
+  previous_plan?: string | null;
   mrr_cents: number;
 }
 interface PageViewRow { created_at: string; path: string; referrer: string | null; country: string | null; region: string | null; city: string | null; ip_address: string | null }
@@ -81,7 +82,7 @@ const SuperAdminOverview = () => {
   const fetchData = async () => {
     const since = subDays(new Date(), 90).toISOString();
     const [orgsR, pvR, tripsR, clientsR, adminsR] = await Promise.all([
-      supabase.from("organizations").select("id, name, plan, is_active, trial_ends_at, created_at, stripe_subscription_id, mrr_cents"),
+      supabase.from("organizations").select("id, name, plan, is_active, trial_ends_at, created_at, stripe_subscription_id, mrr_cents, previous_plan"),
       supabase.from("page_views").select("created_at, path, referrer, country, region, city, ip_address").gte("created_at", since).order("created_at", { ascending: false }).limit(10000),
       supabase.from("trips").select("id, created_at, status, destination"),
       supabase.from("clients").select("id, created_at, client_type"),
@@ -131,7 +132,12 @@ const SuperAdminOverview = () => {
   const PAID_PLANS = ["package_one", "starter", "package_two", "professional", "package_three", "business"];
   const activeOrgs = orgs.filter((o) => o.is_active && PAID_PLANS.includes(o.plan)).length;
   const trialOrgs = orgs.filter((o) => o.plan === "trial" && (!o.trial_ends_at || new Date(o.trial_ends_at) >= now)).length;
-  const expiredTrials = orgs.filter((o) => o.plan === "trial" && o.trial_ends_at && new Date(o.trial_ends_at) < now).length;
+  const expiredTrials = orgs.filter(
+    (o) =>
+      (o.plan === "trial" || o.previous_plan === "trial") &&
+      o.trial_ends_at &&
+      new Date(o.trial_ends_at) < now
+  ).length;
 
   const mrrEstimate = useMemo(() => {
     let mrr = 0;
@@ -202,7 +208,10 @@ const SuperAdminOverview = () => {
     [...orgs].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 5),
   [orgs]);
 
-  const trialSignups = orgs.filter((o) => o.plan === "trial").length;
+  // Anyone who has ever started a trial — including trials that lapsed and were moved to Canceled
+  const trialSignups = orgs.filter(
+    (o) => o.plan === "trial" || o.previous_plan === "trial" || !!o.trial_ends_at
+  ).length;
   // Anyone whose access has lapsed: deactivated orgs + trials past their end date
   const expiredSubscribers = orgs.filter(
     (o) => !o.is_active || (o.plan === "trial" && o.trial_ends_at && new Date(o.trial_ends_at) < now)
