@@ -107,6 +107,9 @@ const SupportChat = ({ embedded = false }: { embedded?: boolean }) => {
       sender_role: "admin",
       content: text,
     });
+    supabase.functions
+      .invoke("support-chat-alert", { body: { org_id: orgId, message: text } })
+      .catch(() => {});
     setSending(false);
   };
 
