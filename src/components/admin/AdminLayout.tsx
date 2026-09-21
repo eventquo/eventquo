@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoMark from "@/assets/logo-mark-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ClipboardList, TextCursorInput, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, GraduationCap, X, Bell, BellOff, Package, Clock, Landmark, ScrollText, LifeBuoy, Megaphone, BadgeCheck,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ClipboardList, TextCursorInput, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, GraduationCap, X, Bell, BellOff, Package, Clock, Landmark, ScrollText, LifeBuoy, Megaphone, BadgeCheck, CircleDot, CircleSlash,
 } from "lucide-react";
 import { usePartnerMembership } from "@/hooks/usePartnerMembership";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
