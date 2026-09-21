@@ -572,10 +572,13 @@ const EmailInbox = ({ accentColor, initialEmailId, onInitialEmailConsumed }: { a
 
   const markAsRead = async (emailId: string) => {
     setEmails(prev => prev.map(e => e.id === emailId ? { ...e, is_read: true } : e));
+    adjustUnread("email", -1);
     await supabase.from("emails").update({ is_read: true } as any).eq("id", emailId);
+    refreshUnreadCounts();
     // Push to Gmail/Outlook so it shows as read there too
     runAction([emailId], "mark_read").catch(() => {});
   };
+
 
   const handleSelectEmail = (email: Email) => {
     setSelectedEmail(email);
@@ -600,16 +603,20 @@ const EmailInbox = ({ accentColor, initialEmailId, onInitialEmailConsumed }: { a
   const handleMarkSelectedAsRead = async () => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
+    const unreadSelected = emails.filter(e => ids.includes(e.id) && !e.is_read && e.direction === "inbound").length;
     setEmails(prev => prev.map(e => ids.includes(e.id) ? { ...e, is_read: true } : e));
     setSelectedIds(new Set());
     setSelectMode(false);
+    if (unreadSelected > 0) adjustUnread("email", -unreadSelected);
     for (let i = 0; i < ids.length; i += 50) {
       const batch = ids.slice(i, i + 50);
       await supabase.from("emails").update({ is_read: true } as any).in("id", batch);
     }
+    refreshUnreadCounts();
     // Sync to provider in the background
     runAction(ids, "mark_read").catch(() => {});
   };
+
 
   // Drag-to-folder: drop an email (or selection) onto a label/folder in the rail.
   const handleEmailDragStart = (e: React.DragEvent, emailId: string) => {
