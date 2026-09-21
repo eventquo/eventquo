@@ -319,7 +319,7 @@ const AdminBatchReport = () => {
               {batch.body ? (
                 <iframe
                   title="Email preview"
-                  srcDoc={batch.body}
+                  srcDoc={injectFooter(batch.body, buildComplianceFooter(org))}
                   className="w-full h-[75vh] bg-white"
                   sandbox=""
                 />
