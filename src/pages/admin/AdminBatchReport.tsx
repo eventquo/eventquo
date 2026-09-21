@@ -159,6 +159,15 @@ const AdminBatchReport = () => {
     setEmails((emailRes.data as EmailRow[]) || []);
     setTopLinks((linkRes.data as TopLink[]) || []);
 
+    if (batchRes.data?.org_id) {
+      const { data: orgRow } = await supabase
+        .from("organizations")
+        .select("name, mailing_address, contact_email")
+        .eq("id", batchRes.data.org_id)
+        .maybeSingle();
+      setOrg((orgRow as any) || null);
+    }
+
     // Pull unsubscribes for these recipients
     const allEmails = [...((recRes.data as Recipient[]) || []).map((r) => r.email)];
     if (allEmails.length > 0 && batchRes.data?.org_id) {
