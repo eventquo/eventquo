@@ -407,7 +407,7 @@ const EmailActivityLog = () => {
             />
           </div>
           <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
-            <span className="font-semibold text-foreground">{filtered.length}</span> / {dateFiltered.length.toLocaleString()}{dateRangeLabel ? ` ${dateRangeLabel}` : " total"}
+            <span className="font-semibold text-foreground">{filtered.length}</span> / {dateFiltered.length.toLocaleString()}{hasMore ? "+" : ""}{dateRangeLabel ? ` ${dateRangeLabel}` : " total"} loaded
           </span>
         </div>
       </div>
