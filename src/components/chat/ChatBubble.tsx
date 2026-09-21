@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import ChatLeadForm from "./ChatLeadForm";
 import ChatWindow from "./ChatWindow";
+import ChatAvailabilityHeader, { useChatAvailability } from "./ChatAvailability";
 // Main website chat routes to the EventQuo CRM org
 const MAIN_SITE_ORG_ID = "59a972be-c98e-43c2-bcb7-9f18d10e6bcc";
 
@@ -41,6 +42,11 @@ const ChatBubble = () => {
       if (savedName) setClientName(savedName);
     }
   }, [user]);
+
+  const { people: availablePeople, loaded: availabilityLoaded } = useChatAvailability(
+    MAIN_SITE_ORG_ID,
+    open
+  );
 
   // Don't show chat for admins, super admins, staff, or vendors
   if (role === "admin" || role === "super_admin" || role === "staff" || role === "vendor") return null;
@@ -85,6 +91,9 @@ const ChatBubble = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {/* Availability */}
+            {availabilityLoaded && <ChatAvailabilityHeader people={availablePeople} />}
 
             {/* Body */}
             <div className="flex-1 overflow-hidden">

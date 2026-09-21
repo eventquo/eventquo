@@ -541,6 +541,54 @@ Deno.serve(async (req) => {
       );
     }
 
+    // Action: get_availability — who from the org currently has the app open
+    if (action === "get_availability") {
+      const { org_id } = body;
+      if (!org_id || typeof org_id !== "string") {
+        return new Response(
+          JSON.stringify({ available: false, people: [] }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const cutoff = new Date(Date.now() - 90_000).toISOString();
+      const { data: rows } = await supabase
+        .from("chat_presence")
+        .select("user_id, last_seen_at")
+        .eq("org_id", org_id)
+        .eq("manual_status", "available")
+        .gt("last_seen_at", cutoff)
+        .order("last_seen_at", { ascending: false })
+        .limit(10);
+
+      const people: { name: string; avatar_url: string | null }[] = [];
+      if (rows?.length) {
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, first_name, full_name, avatar_url")
+          .in("id", rows.map((r: any) => r.user_id));
+        for (const r of rows) {
+          const p = profiles?.find((x: any) => x.id === r.user_id);
+          if (!p) continue;
+          const name = (p.first_name || p.full_name || "").split(" ")[0];
+          if (!name) continue;
+          people.push({ name, avatar_url: p.avatar_url || null });
+        }
+      }
+
+      // Opportunistic cleanup of long-stale rows
+      await supabase
+        .from("chat_presence")
+        .delete()
+        .lt("last_seen_at", new Date(Date.now() - 86_400_000).toISOString());
+
+      return new Response(
+        JSON.stringify({ available: people.length > 0, people }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+
     return new Response(
       JSON.stringify({ error: "Invalid action" }),
       { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }

@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoMark from "@/assets/logo-mark-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ClipboardList, TextCursorInput, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, GraduationCap, X, Bell, BellOff, Package, Clock, Landmark, ScrollText, LifeBuoy, Megaphone, BadgeCheck,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ClipboardList, TextCursorInput, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, GraduationCap, X, Bell, BellOff, Package, Clock, Landmark, ScrollText, LifeBuoy, Megaphone, BadgeCheck, CircleDot, CircleSlash,
 } from "lucide-react";
 import { usePartnerMembership } from "@/hooks/usePartnerMembership";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
@@ -32,6 +32,7 @@ import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useOrgAddons } from "@/hooks/useOrgAddons";
 import { useOrgModules, ModuleKey } from "@/hooks/useOrgModules";
 import { useOrgPersona } from "@/hooks/useOrgPersona";
+import { useChatPresence } from "@/hooks/useChatPresence";
 
 import { prefetchAdminRoutes } from "@/lib/prefetchAdminRoutes";
 
@@ -92,6 +93,7 @@ const AdminLayout = () => {
   const { addons } = useOrgAddons();
   const { modules: orgModules } = useOrgModules();
   const { isSidebarItemEnabled, config: personaConfig, loading: personaLoading } = useOrgPersona();
+  const chatPresence = useChatPresence();
 
   // Intercept tel: and sms: links when communication hub is active
   useEffect(() => {
@@ -540,6 +542,17 @@ const AdminLayout = () => {
                     )}
                   </DropdownMenuItem>
                 )}
+                {chatPresence.enabled && (
+                  <DropdownMenuItem
+                    onSelect={(e) => { e.preventDefault(); chatPresence.toggle(); }}
+                  >
+                    {chatPresence.status === "available" ? (
+                      <><CircleDot className="w-4 h-4 mr-2 text-green-500" /> Live Chat: Available</>
+                    ) : (
+                      <><CircleSlash className="w-4 h-4 mr-2 text-muted-foreground" /> Live Chat: Away</>
+                    )}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={() => setTimeout(() => bugReportTrigger.current?.(), 300)}>
                   <LifeBuoy className="w-4 h-4 mr-2" /> Support
                 </DropdownMenuItem>
@@ -712,6 +725,17 @@ const AdminLayout = () => {
                   >
                     {pushNotifications.enabled ? <BellOff className="w-5 h-5" /> : <Bell className="w-5 h-5" />}
                     {pushNotifications.enabled ? "Disable Notifications" : "Enable Notifications"}
+                  </button>
+                )}
+                {chatPresence.enabled && (
+                  <button
+                    onClick={() => chatPresence.toggle()}
+                    className="flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-medium text-primary-foreground/70 hover:bg-primary-foreground/5 hover:text-primary-foreground transition-colors w-full text-left"
+                  >
+                    {chatPresence.status === "available"
+                      ? <CircleDot className="w-5 h-5 text-green-500" />
+                      : <CircleSlash className="w-5 h-5" />}
+                    {chatPresence.status === "available" ? "Live Chat: Available" : "Live Chat: Away"}
                   </button>
                 )}
                 <button

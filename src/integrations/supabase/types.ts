@@ -1401,6 +1401,33 @@ export type Database = {
           },
         ]
       }
+      chat_presence: {
+        Row: {
+          id: string
+          last_seen_at: string
+          manual_status: string
+          org_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          last_seen_at?: string
+          manual_status?: string
+          org_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          last_seen_at?: string
+          manual_status?: string
+          org_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       client_comments: {
         Row: {
           client_id: string
