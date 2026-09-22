@@ -50,32 +50,35 @@ const ChatBubble = () => {
   const someoneOnline = availabilityLoaded && availablePeople.length > 0;
 
   // Someone is online: skip the contact form and let the visitor chat right away.
+  // The conversation is only created once they actually send a message.
   const startingAnon = useRef(false);
-  useEffect(() => {
-    if (!open || !isGuest || clientId || !someoneOnline || startingAnon.current) return;
+  const startAnonSession = async (): Promise<string | null> => {
+    if (clientId) return clientId;
+    if (startingAnon.current) return null;
     startingAnon.current = true;
-    fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/guest-chat`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-      },
-      body: JSON.stringify({ action: "start_session", anonymous: true, org_id: MAIN_SITE_ORG_ID }),
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        if (data?.client_id) {
-          sessionStorage.setItem("guest_chat_client_id", data.client_id);
-          sessionStorage.setItem("guest_chat_session_token", data.session_token);
-          setClientId(data.client_id);
-        } else {
-          startingAnon.current = false;
-        }
-      })
-      .catch(() => {
-        startingAnon.current = false;
+    try {
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/guest-chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        },
+        body: JSON.stringify({ action: "start_session", anonymous: true, org_id: MAIN_SITE_ORG_ID }),
       });
-  }, [open, isGuest, clientId, someoneOnline]);
+      const data = await res.json();
+      if (data?.client_id) {
+        sessionStorage.setItem("guest_chat_client_id", data.client_id);
+        sessionStorage.setItem("guest_chat_session_token", data.session_token);
+        setClientId(data.client_id);
+        return data.client_id as string;
+      }
+    } catch {
+      /* ignore */
+    } finally {
+      startingAnon.current = false;
+    }
+    return null;
+  };
 
   // Don't show chat for admins, super admins, staff, or vendors
   if (role === "admin" || role === "super_admin" || role === "staff" || role === "vendor") return null;
@@ -86,6 +89,8 @@ const ChatBubble = () => {
   };
 
   const showLeadForm = isGuest && !clientId && !someoneOnline;
+  const showInstantChat = clientId || (isGuest && someoneOnline);
+
 
 
   return (
