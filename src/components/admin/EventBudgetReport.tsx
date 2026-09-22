@@ -160,7 +160,7 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
     const { error } = await (supabase.from("event_todos" as any) as any).insert({
       trip_id: tripId,
       title: `Pay balance for ${r.vendor_name} — $${balance.toFixed(2)}`,
-      description: `Vendor balance of $${balance.toFixed(2)} due ${r.balance_due_date ? new Date(r.balance_due_date + 'T00:00:00').toLocaleDateString() : 'TBD'}`,
+      description: `Company balance of $${balance.toFixed(2)} due ${r.balance_due_date ? new Date(r.balance_due_date + 'T00:00:00').toLocaleDateString() : 'TBD'}`,
       priority: "high",
       due_date: r.balance_due_date || null,
       category: "Payments",

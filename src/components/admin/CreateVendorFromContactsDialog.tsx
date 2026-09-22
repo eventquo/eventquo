@@ -112,7 +112,7 @@ const CreateVendorFromContactsDialog = ({ open, onOpenChange, contactIds, onCrea
 
     if (vErr || !vendor) {
       setSaving(false);
-      toast.error(`Failed to create vendor: ${vErr?.message || "Unknown"}`);
+      toast.error(`Failed to create company: ${vErr?.message || "Unknown"}`);
       return;
     }
 
@@ -125,9 +125,9 @@ const CreateVendorFromContactsDialog = ({ open, onOpenChange, contactIds, onCrea
 
     setSaving(false);
     if (lErr) {
-      toast.error(`Vendor created but linking failed: ${lErr.message}`);
+      toast.error(`Company created but linking failed: ${lErr.message}`);
     } else {
-      toast.success(`Vendor "${name}" created with ${contacts.length} linked contact${contacts.length > 1 ? "s" : ""}`, {
+      toast.success(`Company "${name}" created with ${contacts.length} linked contact${contacts.length > 1 ? "s" : ""}`, {
         action: { label: "View Company", onClick: () => navigate(`/admin/companies/${vendor.id}`) },
       });
     }

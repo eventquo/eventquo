@@ -67,7 +67,7 @@ export default function EventRemindersDialog({ open, onOpenChange, tripId, orgId
     if (!open) return;
     (async () => {
       const { data: tv } = await (supabase.from("trip_vendors" as any) as any)
-        .select("companies(id, name, email, phone)")
+        .select("vendors(id, name, email, phone)")
         .eq("trip_id", tripId);
       const vs = (tv || []).map((r: any) => r.vendors).filter(Boolean) as VendorOpt[];
       setVendors(vs);

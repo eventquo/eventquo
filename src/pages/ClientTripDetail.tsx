@@ -348,7 +348,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
 
       const [{ data: p }, { data: tv }, { data: ib }, { data: be }, { data: ef }] = await Promise.all([
         supabase.from("payments").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }),
-        supabase.from("trip_vendors").select("id, vendor_id, companies(name, email, phone, category, vendor_type, website, instagram, facebook, x_handle, linkedin, tiktok)").eq("trip_id", tripId),
+        supabase.from("trip_vendors").select("id, vendor_id, vendors(name, email, phone, category, vendor_type, website, instagram, facebook, x_handle, linkedin, tiktok)").eq("trip_id", tripId),
         supabase.from("itinerary_blocks").select("*").eq("trip_id", tripId).eq("client_visible", true).order("sort_order"),
         supabase.from("block_events").select("*, itinerary_blocks!inner(trip_id, client_visible)").eq("itinerary_blocks.trip_id", tripId).eq("client_visible", true).order("sort_order"),
         (supabase.from("trip_forms" as any) as any).select("form_id, forms:form_id(id, name, description, brand_color)").eq("trip_id", tripId),
