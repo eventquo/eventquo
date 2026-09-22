@@ -377,9 +377,9 @@ const AdminVendorDetail = () => {
   return (
     <>
       <AdminPageHeader
-        title={vendor.name || "Vendor"}
-        backTo="/admin/vendors"
-        backLabel="Vendors"
+        title={vendor.name || "Company"}
+        backTo="/admin/companies"
+        backLabel="Companies"
       >
         <CardVisibilityToggle cards={VENDOR_CARDS} hiddenCards={hiddenCards} onToggle={toggleCard} />
       </AdminPageHeader>
@@ -469,10 +469,10 @@ const AdminVendorDetail = () => {
                 variant="ghost"
                 size="sm"
                 onClick={async () => {
-                  if (!window.confirm("Delete this vendor?")) return;
+                  if (!window.confirm("Delete this company?")) return;
                   await supabase.from("vendors").delete().eq("id", vendorId!);
-                  toast.success("Vendor deleted");
-                  navigate("/admin/vendors");
+                  toast.success("Company deleted");
+                  navigate("/admin/companies");
                 }}
                 className="gap-1 h-8 sm:h-9 px-2 sm:px-3 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
               >
@@ -491,8 +491,8 @@ const AdminVendorDetail = () => {
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium">Vendor Portal Access</p>
-                  <p className="text-xs text-muted-foreground">Allow this vendor to log in and view assigned events.</p>
+                  <p className="text-sm font-medium">Company Portal Access</p>
+                  <p className="text-xs text-muted-foreground">Allow this company to log in and view assigned events.</p>
                 </div>
               </div>
               <Switch
@@ -514,11 +514,11 @@ const AdminVendorDetail = () => {
             {(vendor as any).has_portal_access && (
               <div className="pt-3 border-t border-border">
                 <Link
-                  to={`/vendor-portal?preview=true&vendorId=${vendorId}`}
+                  to={`/company-portal?preview=true&vendorId=${vendorId}`}
                   className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
                 >
                   <Eye className="w-3.5 h-3.5" />
-                  Preview Portal as this Vendor
+                  Preview Portal as this Company
                 </Link>
               </div>
             )}
