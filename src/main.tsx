@@ -53,3 +53,9 @@ if (typeof window !== "undefined") {
 
 createRoot(document.getElementById("root")!).render(<App />);
 
+// Tell the boot watchdog in index.html that the app mounted successfully.
+if (typeof window !== "undefined") {
+  (window as unknown as { __eqMounted?: boolean }).__eqMounted = true;
+  try { sessionStorage.removeItem("eq-boot-recovered"); } catch {}
+}
+
