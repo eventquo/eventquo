@@ -138,8 +138,13 @@ const ChatBubble = () => {
             <div className="flex-1 overflow-hidden">
               {showLeadForm ? (
                 <ChatLeadForm onSessionStart={handleSessionStart} orgId={MAIN_SITE_ORG_ID} />
-              ) : clientId ? (
-                <ChatWindow clientId={clientId} isGuest={isGuest} clientName={clientName} />
+              ) : showInstantChat ? (
+                <ChatWindow
+                  clientId={clientId || ""}
+                  isGuest={isGuest}
+                  clientName={clientName}
+                  onStartSession={isGuest ? startAnonSession : undefined}
+                />
               ) : (
                 <div className="flex items-center justify-center h-full">
                   <p className="text-muted-foreground text-sm font-sans">
@@ -147,6 +152,7 @@ const ChatBubble = () => {
                   </p>
                 </div>
               )}
+
             </div>
           </motion.div>
         )}
