@@ -750,14 +750,14 @@ const AdminVendors = () => {
           "Phone": v.phone || "", "Address": v.address || "",
           "Rating": v.google_rating?.toString() || "", "Notes": v.notes || "",
         }))}
-        csvFilename="vendors-export.csv"
+        csvFilename="companies-export.csv"
         onTagsAdded={fetchVendors}
         userId={user?.id || ""}
         onEmailSent={fetchVendors}
         onDeleteSelected={bulkDelete}
       />
 
-      {/* Add Vendor Dialog - Full Height */}
+      {/* Add Company Dialog - Full Height */}
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
         <DialogContent>
           <DialogHeader><DialogTitle className="font-serif">Add Company</DialogTitle></DialogHeader>
@@ -819,7 +819,7 @@ const AdminVendors = () => {
           "Lead Source and Primary Contact are saved on the company record.",
         ]}
         exampleCsv={{
-          filename: "vendors-template.csv",
+          filename: "companies-template.csv",
           headers: ["Company Name","Category","Tags","Rating","Lead Source","Primary Contact","Email","Phone","Address"],
           rows: [
             ["Ace of Events","Event Planners","Corporate, Premium","5","Referral","Ani","ani@aceofevents.com","555-0123",""],
