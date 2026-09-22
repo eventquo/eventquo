@@ -134,5 +134,25 @@
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- Boot watchdog: if the app never mounts (stale cached assets / failed chunk),
+         clear caches + service workers once and reload instead of hanging on the splash. -->
+    <script>
+      (function () {
+        setTimeout(function () {
+          if (window.__eqMounted) return;
+          try {
+            if (sessionStorage.getItem('eq-boot-recovered') === '1') return;
+            sessionStorage.setItem('eq-boot-recovered', '1');
+          } catch (e) { return; }
+          var done = function () { window.location.reload(); };
+          var jobs = [];
+          try {
+            if ('caches' in window) jobs.push(caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }));
+            if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); }));
+          } catch (e) {}
+          Promise.all(jobs).then(done, done);
+        }, 12000);
+      })();
+    </script>
   </body>
 </html>
