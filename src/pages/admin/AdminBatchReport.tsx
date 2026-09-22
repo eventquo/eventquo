@@ -332,6 +332,12 @@ const AdminBatchReport = () => {
             Preview email
           </Button>
           {isSending && (
+            <Button variant="outline" size="sm" onClick={pauseSend} disabled={pausing} className="shrink-0 gap-1.5">
+              {pausing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PauseCircle className="w-3.5 h-3.5" />}
+              Pause send
+            </Button>
+          )}
+          {isSending && (
             <Button variant="destructive" size="sm" onClick={stopSend} disabled={stopping} className="shrink-0 gap-1.5">
               {stopping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <OctagonX className="w-3.5 h-3.5" />}
               Stop send
