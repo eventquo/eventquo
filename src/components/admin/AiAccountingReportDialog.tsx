@@ -39,7 +39,7 @@ const COUNTRY_META: Record<TaxCountry, { label: string; flag: string; authority:
 const SAMPLE_PROMPTS: Record<TaxCountry, string[]> = {
   US: [
     "Schedule C summary for 2024",
-    "1099-NEC vendors over $600 last year",
+    "1099-NEC companies over $600 last year",
     "Sales tax collected by state — Q1 2025",
     "Quarterly estimated tax — Q1 2025",
     "Profit & Loss for last quarter",

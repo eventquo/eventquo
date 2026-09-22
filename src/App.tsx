@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "@/hooks/useAuth";
 import { REDIRECTS } from "@/lib/routes";
@@ -43,8 +43,6 @@ const PublicWeddingWebsite = lazy(() => import("./pages/PublicWeddingWebsite"));
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout"));
 const AdminClients = lazy(() => import("./pages/admin/AdminClients"));
 const AdminClientDetail = lazy(() => import("./pages/admin/AdminClientDetail"));
-const AdminCompanies = lazy(() => import("./pages/admin/AdminCompanies"));
-const AdminCompanyDetail = lazy(() => import("./pages/admin/AdminCompanyDetail"));
 const AdminTrips = lazy(() => import("./pages/admin/AdminTrips"));
 const AdminTripDetail = lazy(() => import("./pages/admin/AdminTripDetail"));
 const AdminVendors = lazy(() => import("./pages/admin/AdminVendors"));
@@ -168,6 +166,14 @@ const queryClient = new QueryClient({
 
 const PageTracker = () => { usePageTracker(); return null; };
 
+const LegacyVendorRoute = () => {
+  const { pathname, search } = useLocation();
+  const target = pathname
+    .replace(/^\/vendor-portal/, "/company-portal")
+    .replace(/^\/admin\/vendors/, "/admin/companies");
+  return <Navigate to={`${target}${search}`} replace />;
+};
+
 const PublicChatWidget = () => {
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
@@ -248,13 +254,14 @@ const App = () => (
                 <Route path="/my-trips" element={<ClientTrips />} />
                 <Route path="/my-trips/:tripId" element={<ClientTripDetail />} />
 
-                {/* Vendor portal */}
-                <Route path="/vendor-portal" element={<VendorLayout />}>
+                {/* Company portal */}
+                <Route path="/company-portal" element={<VendorLayout />}>
                   <Route index element={<VendorEvents />} />
                   <Route path="messages" element={<VendorMessages />} />
                   <Route path="support" element={<VendorSupport />} />
                   <Route path="events/:tripId" element={<VendorEventDetail />} />
                 </Route>
+                <Route path="/vendor-portal/*" element={<LegacyVendorRoute />} />
 
                 {/* Staff portal */}
                 <Route path="/staff" element={<StaffLayout />}>
@@ -287,14 +294,13 @@ const App = () => (
                   <Route index element={<AdminDashboard />} />
                   <Route path="clients" element={<AdminClients />} />
                   <Route path="clients/:clientId" element={<AdminClientDetail />} />
-                  <Route path="companies" element={<AdminCompanies />} />
-                  <Route path="companies/:companyId" element={<AdminCompanyDetail />} />
+                  <Route path="companies" element={<AdminVendors />} />
+                  <Route path="companies/:vendorId" element={<AdminVendorDetail />} />
                   <Route path="events" element={<AdminTrips />} />
                   <Route path="events/:tripId" element={<AdminTripDetail />} />
                   <Route path="events/:tripId/preview" element={<ClientTripDetail previewMode />} />
                   <Route path="events/:tripId/staff-preview" element={<StaffEventDetail previewMode />} />
-                  <Route path="vendors" element={<AdminVendors />} />
-                  <Route path="vendors/:vendorId" element={<AdminVendorDetail />} />
+                  <Route path="vendors/*" element={<LegacyVendorRoute />} />
                   <Route path="forms" element={<AdminForms />} />
                   <Route path="forms/:formId" element={<AdminFormDetail />} />
                   <Route path="payments" element={<AdminPayments />} />

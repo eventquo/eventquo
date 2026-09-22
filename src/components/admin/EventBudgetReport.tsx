@@ -160,7 +160,7 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
     const { error } = await (supabase.from("event_todos" as any) as any).insert({
       trip_id: tripId,
       title: `Pay balance for ${r.vendor_name} — $${balance.toFixed(2)}`,
-      description: `Vendor balance of $${balance.toFixed(2)} due ${r.balance_due_date ? new Date(r.balance_due_date + 'T00:00:00').toLocaleDateString() : 'TBD'}`,
+      description: `Company balance of $${balance.toFixed(2)} due ${r.balance_due_date ? new Date(r.balance_due_date + 'T00:00:00').toLocaleDateString() : 'TBD'}`,
       priority: "high",
       due_date: r.balance_due_date || null,
       category: "Payments",
@@ -279,7 +279,7 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
         {loading ? (
           <p className="text-muted-foreground text-sm text-center py-12">Loading…</p>
         ) : rows.length === 0 ? (
-          <p className="text-muted-foreground text-sm text-center py-12">No vendors assigned to this event.</p>
+          <p className="text-muted-foreground text-sm text-center py-12">No companies assigned to this event.</p>
         ) : (
           <div ref={printRef} className="space-y-6">
             {/* Summary cards */}
@@ -307,14 +307,14 @@ const EventBudgetReport = ({ open, onOpenChange, tripId, tripName, budget, assoc
               <div className="summary-card rounded-xl border bg-card p-4">
                 <p className="summary-label text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">Overdue</p>
                 <p className={`summary-value text-xl font-bold ${overdue.length > 0 ? 'text-destructive' : 'text-accent'}`}>
-                  {overdue.length} vendor{overdue.length !== 1 ? 's' : ''}
+                  {overdue.length} company{overdue.length !== 1 ? 's' : ''}
                 </p>
               </div>
             </div>
 
             {/* Vendor breakdown */}
             <div>
-              <h3 className="section-title text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Vendor Breakdown</h3>
+              <h3 className="section-title text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Company Breakdown</h3>
               <div className="space-y-3">
                 {rows.map((r) => {
                   const total = r.contract_price + r.extras;

@@ -212,7 +212,7 @@ const VendorEventDetail = () => {
         <div className="absolute inset-0 bg-gradient-to-t from-navy-dark via-navy-dark/40 to-transparent" />
 
         <div className="relative z-10 container mx-auto px-6 pb-12 max-w-4xl">
-          <Link to="/vendor-portal" className="text-cream/70 hover:text-cream text-sm flex items-center gap-1 mb-4">
+          <Link to="/company-portal" className="text-cream/70 hover:text-cream text-sm flex items-center gap-1 mb-4">
             <ArrowLeft className="w-4 h-4" /> Back to My Events
           </Link>
           <motion.div

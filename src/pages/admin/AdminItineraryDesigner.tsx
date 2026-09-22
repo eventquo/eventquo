@@ -120,7 +120,7 @@ const PALETTE: { type: ElementType; label: string; icon: any; group: "static" | 
 
   // Flow regions — Itinerary
   { type: "itinerary_list", label: "Itinerary List", icon: List, group: "flow", kind: "itinerary", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 11, layoutStyle: "list", showEnd: true, showDetails: true, showAttachments: false, showInternalNotes: false, showTags: true, accentColor: "#131919", rowGap: 6, dividerStyle: "dashed", timeColumnWidth: 70, headerColor: "#666666", headerSize: 9, cardBg: "#f7f5f2", cardRadius: 10, timelineDotColor: "#131919", timelineLineColor: "#e2dad4", tableHeaderBg: "#131919", tableHeaderColor: "#ffffff", tableStripe: true, tableStripeColor: "#f7f5f2" }, size: { w: 480, h: 320 } },
-  { type: "contacts_vendors", label: "Vendor Contacts", icon: Building2, group: "flow", kind: "itinerary", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, columns: 2, rowGap: 6, fields: { name: true, contact: true, email: true, phone: true, social: false, address: false } }, size: { w: 480, h: 160 } },
+  { type: "contacts_vendors", label: "Company Contacts", icon: Building2, group: "flow", kind: "itinerary", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, columns: 2, rowGap: 6, fields: { name: true, contact: true, email: true, phone: true, social: false, address: false } }, size: { w: 480, h: 160 } },
   { type: "contacts_party", label: "Wedding Party", icon: Users, group: "flow", kind: "itinerary", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 10, columns: 2, rowGap: 6, fields: { name: true, role: true, email: false, phone: true } }, size: { w: 480, h: 140 } },
   { type: "floor_planner", label: "Floor Planner", icon: MapPin, group: "flow", kind: "itinerary", defaults: { ...BOX_DEFAULTS, borderColor: "#e0e0e0", borderWidth: 1 }, size: { w: 480, h: 320 } },
   { type: "planner_details", label: "Planner Details", icon: Users, group: "flow", kind: "both", defaults: { ...TEXT_DEFAULTS, ...BOX_DEFAULTS, fontSize: 11, showLogo: true, showContact: true }, size: { w: 480, h: 100 } },
@@ -207,7 +207,7 @@ export default function AdminItineraryDesigner() {
   const ITINERARY_TARGETS = [
     { id: "itinerary_admin", label: "Admin Itinerary" },
     { id: "itinerary_client", label: "Client Itinerary" },
-    { id: "itinerary_vendor", label: "Vendor Itinerary" },
+    { id: "itinerary_vendor", label: "Company Itinerary" },
   ];
   const BUDGET_TARGETS = [{ id: "budget_report", label: "Budget Report" }];
   const availableTargets = designerKind === "budget" ? BUDGET_TARGETS : ITINERARY_TARGETS;
@@ -807,7 +807,7 @@ function ElementVisual({ el }: { el: CanvasElement }) {
     case "itinerary_list":
       return wrapBox(<ItineraryListPreview p={p} textStyle={textStyle} flowBadge={flowBadge} />);
     case "contacts_vendors":
-      return wrapBox(<FlowPlaceholder badge={flowBadge} title="Vendor Contacts" lines={["Florist · Bloom Co", "Caterer · Savor", "Photographer · Lens & Light"]} style={textStyle} />);
+      return wrapBox(<FlowPlaceholder badge={flowBadge} title="Company Contacts" lines={["Florist · Bloom Co", "Caterer · Savor", "Photographer · Lens & Light"]} style={textStyle} />);
     case "contacts_party":
       return wrapBox(<FlowPlaceholder badge={flowBadge} title="Wedding Party" lines={["Maid of Honor · Sarah", "Best Man · James"]} style={textStyle} />);
     case "floor_planner":
@@ -999,7 +999,7 @@ function BudgetLineItemsPreview({ p, textStyle, flowBadge }: { p: any; textStyle
   const style = p.layoutStyle || "table";
   const cols: { key: string; label: string; show: boolean; right?: boolean }[] = [
     { key: "category", label: "Category", show: !!p.showCategory },
-    { key: "vendor", label: "Vendor", show: !!p.showVendor },
+    { key: "vendor", label: "Company", show: !!p.showVendor },
     { key: "contract", label: "Contract", show: !!p.showContract, right: true },
     { key: "paid", label: "Paid", show: !!p.showPaid, right: true },
     { key: "balance", label: "Balance", show: !!p.showBalance, right: true },
@@ -1166,7 +1166,7 @@ function BudgetPaymentsPreview({ p, textStyle, flowBadge }: { p: any; textStyle:
       <div style={{ ...textStyle, position: "relative" }}>
         {flowBadge}
         <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr 0.8fr", background: p.accentColor, color: "#fff", padding: "5px 8px", fontWeight: 600 }}>
-          <div>Vendor</div><div>Due</div><div style={{ textAlign: "right" }}>Amount</div><div style={{ textAlign: "right" }}>Status</div>
+          <div>Company</div><div>Due</div><div style={{ textAlign: "right" }}>Amount</div><div style={{ textAlign: "right" }}>Status</div>
         </div>
         {items.map((it, i) => (
           <div key={i} style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr 0.8fr", padding: "5px 8px", borderBottom: "1px solid rgba(0,0,0,0.06)" }}>
@@ -1399,7 +1399,7 @@ function Inspector({ element, onPatch, onProps, onDelete, onDuplicate, onReorder
                 </Select>
               </Field>
               <SectionTitle>Show columns</SectionTitle>
-              {[["showCategory","Category"],["showVendor","Vendor"],["showContract","Contract"],["showPaid","Paid"],["showBalance","Balance"],["showDueDate","Due date"]].map(([k,l])=>(
+              {[["showCategory","Category"],["showVendor","Company"],["showContract","Contract"],["showPaid","Paid"],["showBalance","Balance"],["showDueDate","Due date"]].map(([k,l])=>(
                 <Toggle key={k} label={l} checked={!!p[k]} onChange={(v)=>onProps({[k]:v})} />
               ))}
             </div>

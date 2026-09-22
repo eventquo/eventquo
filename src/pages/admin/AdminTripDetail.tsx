@@ -304,7 +304,7 @@ const AdminTripDetail = () => {
     // Fetch trip vendors with costs
     const { data: tripVendors } = await supabase
       .from("trip_vendors")
-      .select("cost, charge_mgmt_fee, vendors:vendor_id(name)")
+      .select("cost, charge_mgmt_fee, companies:vendor_id(name)")
       .eq("trip_id", tripId);
 
     // Fetch itinerary items with costs
@@ -327,7 +327,7 @@ const AdminTripDetail = () => {
     // Add vendor-based fees
     const chargeableVendors = (tripVendors || []).filter(v => v.charge_mgmt_fee && v.cost && v.cost > 0);
     for (const v of chargeableVendors) {
-      const vendorName = (v as any).vendors?.name || "Vendor";
+      const vendorName = (v as any).vendors?.name || "Company";
       items.push({
         id: `vendor-${vendorName}`,
         title: vendorName,
@@ -557,7 +557,7 @@ const AdminTripDetail = () => {
           body: { trip_id: tripId },
         });
       } catch (e) {
-        console.error("Failed to invite vendors:", e);
+        console.error("Failed to invite companies:", e);
       }
     }
 
@@ -1519,7 +1519,7 @@ const AdminTripDetail = () => {
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Event Stats</p>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">Vendors</span>
+                <span className="text-xs text-muted-foreground">Companies</span>
                 <span className="text-sm font-semibold text-foreground">{eventVendorCount}</span>
               </div>
               <div className="flex items-center justify-between">

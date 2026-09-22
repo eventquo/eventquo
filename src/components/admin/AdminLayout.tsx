@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import logoWhite from "@/assets/logo-eventquo-white.png";
 import logoMark from "@/assets/logo-mark-white.png";
 import {
-  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ClipboardList, TextCursorInput, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, GraduationCap, X, Bell, BellOff, Package, Clock, Landmark, ScrollText, LifeBuoy, Megaphone, BadgeCheck, CircleDot, CircleSlash,
+  Users, CalendarCheck, Building2, CreditCard, LogOut, Menu, LayoutDashboard, MessageCircle, UserPlus, Settings, FileText, ClipboardList, TextCursorInput, ChevronUp, Bug, Shield, CheckSquare, Workflow, PanelLeftClose, PanelLeft, Lock, GraduationCap, X, Bell, BellOff, Package, Clock, ScrollText, LifeBuoy, Megaphone, BadgeCheck, CircleDot, CircleSlash,
 } from "lucide-react";
 import { usePartnerMembership } from "@/hooks/usePartnerMembership";
 import { useLearnProgress } from "@/hooks/useLearnProgress";
@@ -45,8 +45,7 @@ const allNavItems = [
   { to: "/admin/todos", icon: CheckSquare, label: "To Do", moduleKey: "todos" as ModuleKey, sidebarKey: "todos" },
   { to: "/admin/conversations", icon: MessageCircle, label: "Conversations", notifyKey: "messages" as const, minTier: "package_two", sidebarKey: "conversations" },
   { to: "/admin/clients", icon: Users, label: "Contacts", notifyKey: "clients" as const, sidebarKey: "clients" },
-  { to: "/admin/companies", icon: Landmark, label: "Companies", sidebarKey: "companies" },
-  { to: "/admin/vendors", icon: Building2, label: "Vendors", moduleKey: "vendors" as ModuleKey, sidebarKey: "vendors" },
+  { to: "/admin/companies", icon: Building2, label: "Companies", moduleKey: "vendors" as ModuleKey, sidebarKey: "vendors" },
   { to: "/admin/events", icon: CalendarCheck, label: "Events", moduleKey: "events" as ModuleKey, sidebarKey: "events" },
   { to: "/admin/appointments", icon: Clock, label: "Appointments", notifyKey: "appointments" as const, moduleKey: "appointments" as ModuleKey, sidebarKey: "appointments" },
   { to: "/admin/flows", icon: Workflow, label: "Task Flows", minTier: "package_two", hideOnMobile: true, moduleKey: "task_flows" as ModuleKey, sidebarKey: "task_flows" },

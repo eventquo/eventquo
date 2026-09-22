@@ -7,7 +7,7 @@ export type ModuleKey = "events" | "vendors" | "task_flows" | "todos" | "staff" 
 
 export const MODULE_META: Record<ModuleKey, { label: string; description: string }> = {
   events: { label: "Events", description: "Event planning, calendar, budgets & seating plans" },
-  vendors: { label: "Vendors", description: "Vendor management and vendor portal" },
+  vendors: { label: "Companies", description: "Company management and company portal" },
   task_flows: { label: "Task Flows", description: "Automation flows and step sequences" },
   todos: { label: "To Do", description: "Task lists and to-do management" },
   staff: { label: "Staff", description: "Staff scheduling, roster & open shifts" },

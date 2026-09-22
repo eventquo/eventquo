@@ -134,10 +134,10 @@ const TypeSettings = () => {
     } else if (formMode === "vendor") {
       if (editing) {
         await (supabase.from("vendor_categories" as any).update({ name: form.name.trim(), color: form.color, icon: form.icon } as any).eq("id", editing.id) as any);
-        toast.success("Vendor category updated");
+        toast.success("Company category updated");
       } else {
         await (supabase.from("vendor_categories" as any).insert({ name: form.name.trim(), color: form.color, icon: form.icon, sort_order: vendorCategories.length, org_id: orgId } as any) as any);
-        toast.success("Vendor category created");
+        toast.success("Company category created");
       }
     } else if (formMode === "template") {
       if (editing) {
@@ -172,7 +172,7 @@ const TypeSettings = () => {
     const msg = mode === "event"
       ? "Delete this event type? Events using it will become uncategorized."
       : mode === "vendor"
-      ? "Delete this vendor category? Vendors using it will become uncategorized."
+      ? "Delete this company category? Companies using it will become uncategorized."
       : mode === "template"
       ? "Delete this template category? Templates using it will become uncategorized."
       : "Delete this contact status? Contacts using it will keep their current status text.";
@@ -243,7 +243,7 @@ const TypeSettings = () => {
     <div>
       <div className="mb-6">
         <h2 className="text-lg font-serif font-medium text-foreground">Types & Statuses</h2>
-        <p className="text-sm text-muted-foreground">Customize categories for your events, contacts, vendors, and email templates.</p>
+        <p className="text-sm text-muted-foreground">Customize categories for your events, contacts, companies, and email templates.</p>
       </div>
 
       {loading || orgLoading ? (
@@ -258,7 +258,7 @@ const TypeSettings = () => {
               <Calendar className="w-3.5 h-3.5" /> Event Types
             </TabsTrigger>
             <TabsTrigger value="vendor" className="gap-1.5">
-              <Package className="w-3.5 h-3.5" /> Vendor Categories
+              <Package className="w-3.5 h-3.5" /> Company Categories
             </TabsTrigger>
             <TabsTrigger value="template" className="gap-1.5">
               <Mail className="w-3.5 h-3.5" /> Template Categories
@@ -300,8 +300,8 @@ const TypeSettings = () => {
           <TabsContent value="vendor">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-sm font-medium text-foreground">Vendor Categories</h3>
-                <p className="text-xs text-muted-foreground">Categories with icons for your vendor list (e.g., Florist, Photographer, DJ).</p>
+                <h3 className="text-sm font-medium text-foreground">Company Categories</h3>
+                <p className="text-xs text-muted-foreground">Categories with icons for your company list (e.g., Florist, Photographer, DJ).</p>
               </div>
               <Button onClick={() => openAdd("vendor")} size="sm"><Plus className="w-4 h-4 mr-1.5" /> Add Category</Button>
             </div>
@@ -309,7 +309,7 @@ const TypeSettings = () => {
               vendorCategories,
               "vendor",
               <Package className="w-8 h-8 text-muted-foreground mx-auto mb-2" />,
-              "No vendor categories yet. Create one to categorize your vendors."
+              "No company categories yet. Create one to categorize your companies."
             )}
           </TabsContent>
 
@@ -336,8 +336,8 @@ const TypeSettings = () => {
           <DialogHeader>
             <DialogTitle>
               {editing
-                ? (formMode === "event" ? "Edit Event Type" : formMode === "vendor" ? "Edit Vendor Category" : formMode === "template" ? "Edit Template Category" : "Edit Contact Status")
-                : (formMode === "event" ? "New Event Type" : formMode === "vendor" ? "New Vendor Category" : formMode === "template" ? "New Template Category" : "New Contact Status")}
+                ? (formMode === "event" ? "Edit Event Type" : formMode === "vendor" ? "Edit Company Category" : formMode === "template" ? "Edit Template Category" : "Edit Contact Status")
+                : (formMode === "event" ? "New Event Type" : formMode === "vendor" ? "New Company Category" : formMode === "template" ? "New Template Category" : "New Contact Status")}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-2">

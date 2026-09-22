@@ -55,7 +55,7 @@ const PLANS: Plan[] = [
       "Email Sync (Gmail/IMAP)",
       "CAD Seating Planner & Floorplans",
       "Omnichannel Inbox (SMS & Dialer)",
-      "Vendor Portals & Ratings",
+      "Company Portals & Ratings",
       "Design Approvals",
     ],
     highlight: true,
@@ -308,7 +308,7 @@ const AbcPreferred = () => {
           </h2>
           <ul className="mt-10 grid gap-6 sm:grid-cols-3 text-left">
             {[
-              "Seamlessly manage all your clients, vendors, and timelines in one place.",
+              "Seamlessly manage all your clients, companies, and timelines in one place.",
               "Transition your existing data easily with our dedicated onboarding tools.",
               "Trusted and preferred by the Association of Bridal Consultants.",
             ].map((line, i) => (

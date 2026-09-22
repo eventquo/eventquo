@@ -855,13 +855,13 @@ const AdminClientDetail = () => {
                 <Building2 className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
-                    This Contact is Part of a Vendor Group
+                    This Contact is Part of a Company Group
                   </p>
                   <p className="text-xs text-amber-800 dark:text-amber-200 mt-0.5">
                     Linked to:{" "}
                     {vendorGroups.map((v, i) => (
                       <span key={v.id}>
-                        <Link to={`/admin/vendors/${v.id}`} className="font-medium underline hover:no-underline">
+                        <Link to={`/admin/companies/${v.id}`} className="font-medium underline hover:no-underline">
                           {v.name}
                         </Link>
                         {i < vendorGroups.length - 1 ? ", " : ""}

@@ -11,7 +11,7 @@ import { Plus, Upload, Trash2, Pencil, Users, CheckCircle2, Clock, XCircle, Link
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 
-const CATEGORIES = ["General", "Family", "VIP", "Child", "Vendor", "Friend", "Colleague", "Accessibility"];
+const CATEGORIES = ["General", "Family", "VIP", "Child", "Company", "Friend", "Colleague", "Accessibility"];
 
 const CATEGORY_COLORS: Record<string, string> = {
   VIP: "#eab308",

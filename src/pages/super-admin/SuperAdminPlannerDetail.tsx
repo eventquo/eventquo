@@ -785,7 +785,7 @@ const SuperAdminPlannerDetail = () => {
                 <span className="text-white font-semibold">{counts.trips}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[hsl(220,10%,60%)] text-sm flex items-center gap-2"><Globe className="w-3.5 h-3.5" /> Vendors</span>
+                <span className="text-[hsl(220,10%,60%)] text-sm flex items-center gap-2"><Globe className="w-3.5 h-3.5" /> Companies</span>
                 <span className="text-white font-semibold">{counts.vendors}</span>
               </div>
             </div>

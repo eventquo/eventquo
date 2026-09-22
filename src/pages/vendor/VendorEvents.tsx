@@ -150,7 +150,7 @@ const VendorEvents = () => {
               {upcoming.map((event) => {
                 const isDraft = event.status === "draft";
                 const Wrapper = isDraft ? "div" : Link;
-                const wrapperProps = isDraft ? {} : { to: `/vendor-portal/events/${event.trip_id}${previewQuery}` };
+                const wrapperProps = isDraft ? {} : { to: `/company-portal/events/${event.trip_id}${previewQuery}` };
                 return (
                   <Wrapper
                     key={event.trip_id}
@@ -199,7 +199,7 @@ const VendorEvents = () => {
                   {past.map((event) => (
                     <Link
                       key={event.trip_id}
-                      to={`/vendor-portal/events/${event.trip_id}${previewQuery}`}
+                      to={`/company-portal/events/${event.trip_id}${previewQuery}`}
                       className="bg-background border border-border rounded-sm p-6 hover:border-accent transition-colors block opacity-75"
                     >
                       <h3 className="text-lg font-serif font-medium text-foreground mb-1">{event.trip_name}</h3>

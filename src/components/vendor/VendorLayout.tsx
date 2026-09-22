@@ -15,9 +15,9 @@ import {
 import logoFallback from "@/assets/logo-eventquo-white.png";
 
 const navItems = [
-  { to: "/vendor-portal", icon: CalendarCheck, label: "My Events", end: true },
-  { to: "/vendor-portal/messages", icon: MessageCircle, label: "Messages" },
-  { to: "/vendor-portal/support", icon: LifeBuoy, label: "Support" },
+  { to: "/company-portal", icon: CalendarCheck, label: "My Events", end: true },
+  { to: "/company-portal/messages", icon: MessageCircle, label: "Messages" },
+  { to: "/company-portal/support", icon: LifeBuoy, label: "Support" },
 ];
 
 const VendorLayout = () => {
@@ -112,7 +112,7 @@ const VendorLayout = () => {
     <div className="min-h-screen bg-muted">
       {isPreview && (
         <div className="bg-accent text-accent-foreground px-4 py-2 text-center text-sm font-sans font-medium flex items-center justify-center gap-3">
-          <span>Vendor Portal Preview Mode</span>
+          <span>Company Portal Preview Mode</span>
           <Link
             to="/admin"
             className="underline text-accent-foreground/80 hover:text-accent-foreground"

@@ -74,7 +74,7 @@ const VendorsAnalytics = () => {
   }
 
   const statCards = [
-    { label: "Total Vendors", value: stats.total, icon: Building2, iconBg: "bg-icon-sky", iconColor: "text-primary" },
+    { label: "Total Companies", value: stats.total, icon: Building2, iconBg: "bg-icon-sky", iconColor: "text-primary" },
     { label: "Preferred", value: stats.preferred, icon: Star, iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
     { label: "Portal Access", value: stats.withPortal, icon: Users, iconBg: "bg-icon-lavender", iconColor: "text-icon-bpurple" },
     { label: "Avg Rating", value: stats.avgRating, icon: TrendingUp, iconBg: "bg-icon-sage", iconColor: "text-icon-mint" },
@@ -100,7 +100,7 @@ const VendorsAnalytics = () => {
         <Card className="p-6 border-border/60">
           <div className="flex items-center gap-2 mb-5">
             <div className="w-1.5 h-5 rounded-full bg-accent" />
-            <h3 className="text-sm font-semibold text-foreground">Vendors Added</h3>
+            <h3 className="text-sm font-semibold text-foreground">Companies Added</h3>
             <span className="text-[10px] text-muted-foreground tracking-widest uppercase ml-auto">Last 6 Months</span>
           </div>
           {monthlyGrowth.length > 0 ? (

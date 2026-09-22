@@ -67,7 +67,7 @@ const FeeSettings = () => {
       <div>
         <h2 className="text-lg font-serif font-medium text-foreground mb-1">Fee Configuration</h2>
         <p className="text-sm text-muted-foreground mb-6">
-          Set your tax rate and management fee percentage. These will be applied to event vendor costs.
+          Set your tax rate and management fee percentage. These will be applied to event company costs.
         </p>
       </div>
 
@@ -83,7 +83,7 @@ const FeeSettings = () => {
             value={taxRate}
             onChange={(e) => setTaxRate(e.target.value)}
           />
-          <p className="text-[10px] text-muted-foreground mt-1">Applied to vendor costs on invoices</p>
+          <p className="text-[10px] text-muted-foreground mt-1">Applied to company costs on invoices</p>
         </div>
         <div>
           <label className="text-xs font-sans font-medium text-muted-foreground mb-1.5 block">Management Fee (%)</label>
@@ -96,7 +96,7 @@ const FeeSettings = () => {
             value={mgmtRate}
             onChange={(e) => setMgmtRate(e.target.value)}
           />
-          <p className="text-[10px] text-muted-foreground mt-1">Your fee calculated on total vendor costs</p>
+          <p className="text-[10px] text-muted-foreground mt-1">Your fee calculated on total company costs</p>
         </div>
       </div>
 

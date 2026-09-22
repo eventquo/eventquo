@@ -317,7 +317,7 @@ const BillingTaxesSettings = () => {
           <h2 className="text-lg font-serif font-semibold text-foreground">Management Fee</h2>
         </div>
         <p className="text-sm text-muted-foreground mb-5 ml-[30px]">
-          Your service fee calculated on total vendor costs for each event.
+          Your service fee calculated on total company costs for each event.
         </p>
 
         <div className="flex items-end gap-3 max-w-sm">

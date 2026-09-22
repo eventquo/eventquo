@@ -11,7 +11,7 @@ import { toast } from "sonner";
 const TARGET_LABELS: Record<string, string> = {
   itinerary_admin: "Admin",
   itinerary_client: "Client",
-  itinerary_vendor: "Vendor",
+  itinerary_vendor: "Company",
 };
 
 interface Design {

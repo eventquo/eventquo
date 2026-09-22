@@ -66,7 +66,7 @@ interface EventGuest {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  VIP: "#eab308", Family: "#3b82f6", Child: "#f59e0b", Vendor: "#8b5cf6",
+  VIP: "#eab308", Family: "#3b82f6", Child: "#f59e0b", Company: "#8b5cf6",
   Friend: "#10b981", General: "#6b7280", Colleague: "#06b6d4", "Plus One": "#ec4899",
 };
 const RSVP_COLORS: Record<string, string> = { confirmed: "#10b981", pending: "#6b7280", declined: "#ef4444" };

@@ -150,7 +150,7 @@ const VendorUnifiedTimeline = ({ contactIds, contactNameMap, vendorId, vendorNam
       timeline.push({
         id: `vcomm-${c.id}`,
         type: "note",
-        contact_name: vendorName || "Vendor",
+        contact_name: vendorName || "Company",
         client_id: vendorId || "",
         title: c.subject || (commTypeLabel[c.comm_type] || "Note"),
         subtitle: c.notes?.substring(0, 120) || null,

@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { encodeDaysAfter } from "@/utils/taskDueDateEncoding";
 
 const PRIORITIES = ["low", "medium", "high", "urgent"];
-const CATEGORIES = ["General", "Planning", "Logistics", "Design", "Communication", "Budget", "Vendors"];
+const CATEGORIES = ["General", "Planning", "Logistics", "Design", "Communication", "Budget", "Companies"];
 
 const DB_FIELDS = [
   { key: "title", label: "Title", required: true },

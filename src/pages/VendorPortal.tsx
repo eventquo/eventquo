@@ -178,7 +178,7 @@ const VendorPortal = () => {
                 return (
                   <Link
                     key={event.trip_id}
-                    to={`/vendor-portal/${event.trip_id}`}
+                    to={`/company-portal/${event.trip_id}`}
                     className="bg-background border border-border rounded-sm p-6 block transition-colors relative hover:border-accent"
                   >
                     <span className="absolute top-4 right-4 text-xs font-sans font-semibold tracking-widest uppercase px-3 py-1 rounded-full bg-green-100 text-green-800">
@@ -219,7 +219,7 @@ const VendorPortal = () => {
                   {pastEvents.map((event) => (
                     <Link
                       key={event.trip_id}
-                      to={`/vendor-portal/${event.trip_id}`}
+                      to={`/company-portal/${event.trip_id}`}
                       className="bg-background border border-border rounded-sm p-6 hover:border-accent transition-colors block opacity-75"
                     >
                       <h3 className="text-lg font-serif font-medium text-foreground mb-1">{event.trip_name}</h3>

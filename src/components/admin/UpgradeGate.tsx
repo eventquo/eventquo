@@ -49,7 +49,7 @@ const UpgradeGate = ({ minTier, featureName, children, upgradeMessage }: Upgrade
   const targetTierName = TIER_NAMES[minTier] || "a higher";
   const targetPrice = minTier === "package_two" ? "$49" : minTier === "package_three" ? "$99" : "$29";
 
-  const defaultMessage = `Ready to design your space? Upgrade to the ${targetTierName} Plan to unlock our CAD Seating Planner, Vendor Portals, and automated workflows for just ${targetPrice}/month.`;
+  const defaultMessage = `Ready to design your space? Upgrade to the ${targetTierName} Plan to unlock our CAD Seating Planner, Company Portals, and automated workflows for just ${targetPrice}/month.`;
 
   return (
     <div className="flex-1 flex items-center justify-center py-24">

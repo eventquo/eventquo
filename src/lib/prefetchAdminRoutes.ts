@@ -15,7 +15,6 @@ const loaders: Array<() => Promise<unknown>> = [
   () => import("@/pages/admin/AdminTripDetail"),
   () => import("@/pages/admin/AdminVendors"),
   () => import("@/pages/admin/AdminVendorDetail"),
-  () => import("@/pages/admin/AdminCompanies"),
   () => import("@/pages/admin/AdminConversations"),
   () => import("@/pages/admin/AdminTodos"),
   () => import("@/pages/admin/AdminAppointments"),

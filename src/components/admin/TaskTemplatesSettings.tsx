@@ -39,7 +39,7 @@ interface TemplateItem {
 }
 
 const PRIORITIES = ["low", "medium", "high", "urgent"];
-const CATEGORIES = ["General", "Planning", "Logistics", "Design", "Communication", "Budget", "Vendors"];
+const CATEGORIES = ["General", "Planning", "Logistics", "Design", "Communication", "Budget", "Companies"];
 
 const TaskTemplatesSettings = () => {
   const { orgId } = useOrgId();

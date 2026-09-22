@@ -24,7 +24,7 @@ const fetchVendorActivity = async (orgId: string): Promise<ActivityItem[]> => {
         title: v.name,
         subtitle: v.category || v.vendor_type,
         timestamp: v.updated_at,
-        linkTo: `/admin/vendors/${v.id}`,
+        linkTo: `/admin/companies/${v.id}`,
       });
     }
 
@@ -34,7 +34,7 @@ const fetchVendorActivity = async (orgId: string): Promise<ActivityItem[]> => {
       title: v.name,
       subtitle: v.category || undefined,
       timestamp: v.created_at,
-      linkTo: `/admin/vendors/${v.id}`,
+      linkTo: `/admin/companies/${v.id}`,
       badge: { label: v.vendor_type === "preferred" ? "Preferred" : "Regular" },
     });
   }
@@ -47,7 +47,7 @@ const VendorsActivity = () => {
   const fetch = useCallback(fetchVendorActivity, []);
   return (
     <div className="rounded-xl border bg-card overflow-hidden">
-      <SectionActivityFeed section="Vendors" fetchFn={fetch} />
+      <SectionActivityFeed section="Companies" fetchFn={fetch} />
     </div>
   );
 };

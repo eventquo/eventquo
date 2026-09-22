@@ -39,7 +39,7 @@ const BugReportButton = ({ triggerRef }: BugReportButtonProps) => {
   const getTicketsLink = () => {
     if (role === "super_admin") return "/super-admin/tickets";
     if (role === "admin") return "/admin/support";
-    if (role === "vendor") return "/vendor-portal/support";
+    if (role === "vendor") return "/company-portal/support";
     if (role === "client") return "/portal/support";
     if (role === "staff") return "/staff/support";
     if ((role as any) === "partner_admin") return "/partner/support";

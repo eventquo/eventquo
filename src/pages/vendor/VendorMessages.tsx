@@ -28,7 +28,7 @@ const VendorMessages = () => {
   const { typingUsers, sendTyping, stopTyping } = useTypingIndicator({
     channelName: clientId ? `client-chat-${clientId}` : "",
     userId: user?.id,
-    userName: vendorName || "Vendor",
+    userName: vendorName || "Company",
   });
 
   useEffect(() => {

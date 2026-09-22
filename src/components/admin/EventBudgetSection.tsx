@@ -87,7 +87,7 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
   const [savingVendor, setSavingVendor] = useState(false);
 
   const createQuickVendor = async () => {
-    if (!quickVendor.name.trim()) { toast.error("Vendor name is required"); return; }
+    if (!quickVendor.name.trim()) { toast.error("Company name is required"); return; }
     setSavingVendor(true);
     const { data, error } = await (supabase.from("vendors") as any).insert({
       name: quickVendor.name.trim(),
@@ -101,7 +101,7 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
     setForm(f => ({ ...f, vendor_id: data.id }));
     setQuickVendor({ name: "", category: "", vendor_type: "service" });
     setShowQuickVendor(false);
-    toast.success("Vendor added");
+    toast.success("Company added");
   };
 
   const blank = {
@@ -328,7 +328,7 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
             <Wallet className="w-5 h-5 text-muted-foreground" />
           </div>
           <p className="text-muted-foreground text-sm mb-1">No budget items yet.</p>
-          <p className="text-muted-foreground text-xs mb-4">Add line items for venues, attire, vendors, and more.</p>
+          <p className="text-muted-foreground text-xs mb-4">Add line items for venues, attire, companies, and more.</p>
           <Button size="sm" variant="outline" className="gap-2" onClick={() => openAdd()}>
             <Plus className="w-4 h-4" /> Add First Item
           </Button>
@@ -517,7 +517,7 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
                 </Select>
               </div>
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Link Vendor (optional)</label>
+                <label className="text-xs text-muted-foreground mb-1 block">Link Company (optional)</label>
                 <div className="flex gap-1">
                   <Select value={form.vendor_id || "__none__"} onValueChange={(v) => setForm({ ...form, vendor_id: v === "__none__" ? "" : v })}>
                     <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
@@ -528,7 +528,7 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button type="button" size="icon" variant="outline" className="h-9 w-9 shrink-0" onClick={() => setShowQuickVendor(true)} title="Add new vendor">
+                  <Button type="button" size="icon" variant="outline" className="h-9 w-9 shrink-0" onClick={() => setShowQuickVendor(true)} title="Add new company">
                     <Plus className="w-3.5 h-3.5" />
                   </Button>
                   {form.vendor_id && (
@@ -605,7 +605,7 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
       <Dialog open={showQuickVendor} onOpenChange={setShowQuickVendor}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Add Vendor</DialogTitle>
+            <DialogTitle>Add Company</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 mt-2">
             <div>
@@ -631,7 +631,7 @@ const EventBudgetSection = ({ tripId, onVendorsChange, onTotalsChange }: Props) 
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => setShowQuickVendor(false)} disabled={savingVendor}>Cancel</Button>
               <Button onClick={createQuickVendor} disabled={savingVendor || !quickVendor.name.trim()}>
-                {savingVendor ? "Saving…" : "Add Vendor"}
+                {savingVendor ? "Saving…" : "Add Company"}
               </Button>
             </div>
           </div>

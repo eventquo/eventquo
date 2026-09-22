@@ -412,7 +412,7 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Date</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Description</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Category</th>
-                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Vendor</th>
+                <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Company</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden lg:table-cell">Event</th>
                 <th className="text-right px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground">Amount</th>
                 <th className="text-left px-4 py-3 font-sans font-semibold text-xs tracking-widest uppercase text-muted-foreground hidden md:table-cell">Receipt</th>
@@ -532,7 +532,7 @@ const ExpensesTab = ({ onAddRef }: ExpensesTabProps) => {
                 </Select>
               </div>
               <div>
-                <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Vendor / Payee</label>
+                <label className="text-xs font-sans font-semibold tracking-widest uppercase text-muted-foreground mb-2 block">Company / Payee</label>
                 <Input value={form.vendor_name} onChange={e => setForm(f => ({ ...f, vendor_name: e.target.value }))} placeholder="Company name" />
               </div>
             </div>

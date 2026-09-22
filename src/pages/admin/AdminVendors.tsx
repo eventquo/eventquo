@@ -208,14 +208,14 @@ const AdminVendors = () => {
     setShowAdd(false);
     resetForm();
     fetchVendors();
-    toast.success("Vendor added");
+    toast.success("Company added");
   };
 
   const deleteVendor = async (id: string) => {
-    if (!window.confirm("Delete this vendor?")) return;
+    if (!window.confirm("Delete this company?")) return;
     await supabase.from("vendors").delete().eq("id", id);
     fetchVendors();
-    toast.success("Vendor deleted");
+    toast.success("Company deleted");
   };
 
   const bulkDelete = async () => {
@@ -407,7 +407,7 @@ const AdminVendors = () => {
         </td>
         {isCol("name") && (
           <td className="px-4 py-3">
-            <Link to={`/admin/vendors/${v.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors">
+            <Link to={`/admin/companies/${v.id}`} className="font-sans font-medium text-foreground hover:text-accent transition-colors">
               {v.name}
             </Link>
           </td>
@@ -563,9 +563,9 @@ const AdminVendors = () => {
   return (
     <div>
       <AdminPageHeader
-        title="Your Vendors List"
+        title="Your Companies List"
         icon={Building2}
-        tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Vendors" mainIcon={Building2} />}
+        tabs={<SectionTabBar activeTab={sectionTab} onTabChange={setSectionTab} mainLabel="Companies" mainIcon={Building2} />}
       >
         {sectionTab === "main" && <>
           <Button onClick={() => setShowFilters(true)} size="sm" variant="ghost" aria-label="Filters" className="gap-2 relative text-muted-foreground hover:text-foreground hover:bg-muted/50 px-2 sm:px-3">
@@ -579,8 +579,8 @@ const AdminVendors = () => {
           <Button onClick={() => setShowImport(true)} size="sm" variant="ghost" aria-label="Import" className="hidden sm:inline-flex gap-2 text-muted-foreground hover:text-foreground hover:bg-muted/50">
             <Upload className="w-4 h-4" /> Import
           </Button>
-          <Button onClick={() => { resetForm(); setShowAdd(true); }} size="sm" aria-label="Add Vendor" className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-md hover:shadow-lg transition-all px-2 sm:px-3">
-            <Plus className="w-4 h-4" /> <span className="hidden sm:inline">Add Vendor</span>
+          <Button onClick={() => { resetForm(); setShowAdd(true); }} size="sm" aria-label="Add Company" className="gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-md hover:shadow-lg transition-all px-2 sm:px-3">
+            <Plus className="w-4 h-4" /> <span className="hidden sm:inline">Add Company</span>
           </Button>
         </>}
       </AdminPageHeader>
@@ -612,7 +612,7 @@ const AdminVendors = () => {
       {visibleSections.includes("stat_cards") && (
       <div className="grid grid-cols-3 gap-4 mb-6">
         {[
-          { label: "Total Vendors", value: vendors.length, icon: Users, filterKey: null, filterVal: null, iconBg: "bg-icon-sky", iconColor: "text-primary" },
+          { label: "Total Companies", value: vendors.length, icon: Users, filterKey: null, filterVal: null, iconBg: "bg-icon-sky", iconColor: "text-primary" },
           { label: "Categories", value: new Set(vendors.map(v => v.category).filter(Boolean)).size, icon: Package, filterKey: null, filterVal: null, iconBg: "bg-icon-rose", iconColor: "text-primary" },
           { label: "Portal Access", value: vendors.filter(v => v.has_portal_access).length, icon: Building2, filterKey: "has_portal_access", filterVal: "true", iconBg: "bg-icon-champagne", iconColor: "text-icon-taupe" },
         ].map((stat) => {
@@ -694,7 +694,7 @@ const AdminVendors = () => {
       {loading ? (
         <p className="text-muted-foreground text-sm">Loading…</p>
       ) : filtered.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No vendors found.</p>
+        <p className="text-muted-foreground text-sm">No companies found.</p>
       ) : groupedData ? (
         <div className="space-y-4">
           {groupedData.map(([groupLabel, groupVendors]) => {
@@ -750,17 +750,17 @@ const AdminVendors = () => {
           "Phone": v.phone || "", "Address": v.address || "",
           "Rating": v.google_rating?.toString() || "", "Notes": v.notes || "",
         }))}
-        csvFilename="vendors-export.csv"
+        csvFilename="companies-export.csv"
         onTagsAdded={fetchVendors}
         userId={user?.id || ""}
         onEmailSent={fetchVendors}
         onDeleteSelected={bulkDelete}
       />
 
-      {/* Add Vendor Dialog - Full Height */}
+      {/* Add Company Dialog - Full Height */}
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
         <DialogContent>
-          <DialogHeader><DialogTitle className="font-serif">Add Vendor</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="font-serif">Add Company</DialogTitle></DialogHeader>
           <form onSubmit={addVendor} className="space-y-4 flex-1">
             <Input placeholder="Name *" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <Input placeholder="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
@@ -803,7 +803,7 @@ const AdminVendors = () => {
               </div>
             </div>
             <Textarea placeholder="Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={3} />
-            <Button type="submit" disabled={saving} className="w-full">{saving ? "Saving…" : "Add Vendor"}</Button>
+            <Button type="submit" disabled={saving} className="w-full">{saving ? "Saving…" : "Add Company"}</Button>
           </form>
         </DialogContent>
       </Dialog>
@@ -813,14 +813,14 @@ const AdminVendors = () => {
         onOpenChange={setShowImport}
         onImported={fetchVendors}
         table="vendors"
-        title="Import Vendors from CSV"
+        title="Import Companies from CSV"
         instructions={[
           "Rating accepts numbers from 0 to 5 (e.g. 4.5).",
-          "Lead Source and Primary Contact are saved on the vendor record.",
+          "Lead Source and Primary Contact are saved on the company record.",
         ]}
         exampleCsv={{
-          filename: "vendors-template.csv",
-          headers: ["Vendor Name","Category","Tags","Rating","Lead Source","Primary Contact","Email","Phone","Address"],
+          filename: "companies-template.csv",
+          headers: ["Company Name","Category","Tags","Rating","Lead Source","Primary Contact","Email","Phone","Address"],
           rows: [
             ["Ace of Events","Event Planners","Corporate, Premium","5","Referral","Ani","ani@aceofevents.com","555-0123",""],
             ["Bright Event Rentals","Rentals","Furniture, Linens","5","Trade Show","John Doe","jdoe@brightrentals.com","555-1111","101 Rental Road"],
@@ -828,7 +828,7 @@ const AdminVendors = () => {
           ],
         }}
         fieldMappings={[
-          { dbColumn: "name", label: "Name", required: true, aliases: ["Vendor Name", "Company", "Business Name"] },
+          { dbColumn: "name", label: "Name", required: true, aliases: ["Company Name", "Company", "Business Name"] },
           { dbColumn: "primary_contact", label: "Primary Contact", aliases: ["Contact", "Contact Name"] },
           { dbColumn: "email", label: "Email" },
           { dbColumn: "phone", label: "Phone" },

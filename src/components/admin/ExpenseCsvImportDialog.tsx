@@ -44,7 +44,7 @@ const BANK_FIELDS = [
   { key: "amount", label: "Amount", required: false, hint: "Use this if your bank has a single amount column (negative = expense)" },
   { key: "debit", label: "Debit / Withdrawal", required: false, hint: "If your bank splits debit/credit into separate columns" },
   { key: "credit", label: "Credit / Deposit", required: false },
-  { key: "vendor", label: "Vendor / Payee", required: false },
+  { key: "vendor", label: "Company / Payee", required: false },
 ];
 
 const ExpenseCsvImportDialog = ({ open, onOpenChange, onImported, categories }: ExpenseCsvImportDialogProps) => {

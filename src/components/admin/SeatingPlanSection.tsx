@@ -75,7 +75,7 @@ const SeatingPlanSection = ({ tripId }: SeatingPlanSectionProps) => {
       .eq("trip_id", tripId) as any);
 
     if (vendorsError) {
-      console.error("Failed to load trip vendors for floor plan templates", vendorsError);
+      console.error("Failed to load trip companies for floor plan templates", vendorsError);
       return { rooms: [], venue: "" };
     }
 

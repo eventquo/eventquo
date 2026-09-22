@@ -227,7 +227,7 @@ const AdminDashboard = () => {
   const quickLinks = [
     { label: "Contacts", description: "Manage all contacts", icon: Users, to: "/admin/clients" },
     { label: "Events", description: "View & build itineraries", icon: CalendarCheck, to: "/admin/events" },
-    { label: "Vendors", description: "Vendor directory", icon: Building2, to: "/admin/vendors" },
+    { label: "Companies", description: "Company directory", icon: Building2, to: "/admin/companies" },
     { label: "Payments", description: "Track payments", icon: CreditCard, to: "/admin/payments" },
   ];
 

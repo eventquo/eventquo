@@ -88,7 +88,7 @@ const CreateVendorFromContactsDialog = ({ open, onOpenChange, contactIds, onCrea
   }, [primaryId]); // eslint-disable-line
 
   const handleCreate = async () => {
-    if (!name.trim()) { toast.error("Vendor name is required"); return; }
+    if (!name.trim()) { toast.error("Company name is required"); return; }
     if (!primary) return;
     setSaving(true);
 
@@ -112,7 +112,7 @@ const CreateVendorFromContactsDialog = ({ open, onOpenChange, contactIds, onCrea
 
     if (vErr || !vendor) {
       setSaving(false);
-      toast.error(`Failed to create vendor: ${vErr?.message || "Unknown"}`);
+      toast.error(`Failed to create company: ${vErr?.message || "Unknown"}`);
       return;
     }
 
@@ -125,10 +125,10 @@ const CreateVendorFromContactsDialog = ({ open, onOpenChange, contactIds, onCrea
 
     setSaving(false);
     if (lErr) {
-      toast.error(`Vendor created but linking failed: ${lErr.message}`);
+      toast.error(`Company created but linking failed: ${lErr.message}`);
     } else {
-      toast.success(`Vendor "${name}" created with ${contacts.length} linked contact${contacts.length > 1 ? "s" : ""}`, {
-        action: { label: "View Vendor", onClick: () => navigate(`/admin/vendors/${vendor.id}`) },
+      toast.success(`Company "${name}" created with ${contacts.length} linked contact${contacts.length > 1 ? "s" : ""}`, {
+        action: { label: "View Company", onClick: () => navigate(`/admin/companies/${vendor.id}`) },
       });
     }
     onCreated?.(vendor.id);
@@ -141,7 +141,7 @@ const CreateVendorFromContactsDialog = ({ open, onOpenChange, contactIds, onCrea
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Building2 className="w-5 h-5" />
-            Create Vendor from {contactIds.length} contacts
+            Create Company from {contactIds.length} contacts
           </DialogTitle>
         </DialogHeader>
 
@@ -172,7 +172,7 @@ const CreateVendorFromContactsDialog = ({ open, onOpenChange, contactIds, onCrea
             </div>
 
             <div>
-              <Label>Vendor Name *</Label>
+              <Label>Company Name *</Label>
               <Input value={name} onChange={(e) => setName(e.target.value)} className="mt-1" />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -204,7 +204,7 @@ const CreateVendorFromContactsDialog = ({ open, onOpenChange, contactIds, onCrea
               <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>Cancel</Button>
               <Button onClick={handleCreate} disabled={saving} className="gap-2">
                 {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-                Create Vendor
+                Create Company
               </Button>
             </div>
           </div>

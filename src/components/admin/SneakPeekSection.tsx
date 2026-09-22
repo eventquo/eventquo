@@ -90,7 +90,7 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
 
   const loadAttachedVendors = async () => {
     const { data } = await (supabase.from("sneak_peek_vendors" as any) as any)
-      .select("id, vendor_id, vendors:vendor_id(name, email, category)")
+      .select("id, vendor_id, companies:vendor_id(name, email, category)")
       .eq("trip_id", tripId);
     setAttachedVendors(
       (data || []).map((r: any) => ({
@@ -111,18 +111,18 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
       org_id: orgId,
     });
     if (error) {
-      if (error.code === "23505") toast.info("Vendor already attached");
-      else toast.error("Failed to attach vendor");
+      if (error.code === "23505") toast.info("Company already attached");
+      else toast.error("Failed to attach company");
       return;
     }
-    toast.success("Vendor attached");
+    toast.success("Company attached");
     loadAttachedVendors();
   };
 
   const removeVendor = async (id: string) => {
     await (supabase.from("sneak_peek_vendors" as any) as any).delete().eq("id", id);
     setAttachedVendors(prev => prev.filter(v => v.id !== id));
-    toast.success("Vendor removed");
+    toast.success("Company removed");
   };
 
   // Gallery setup
@@ -353,7 +353,7 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
   const handleSendToVendors = async () => {
     const vendorsWithEmail = attachedVendors.filter(v => v.email);
     if (vendorsWithEmail.length === 0) {
-      toast.error("No vendors with email addresses to send to");
+      toast.error("No companies with email addresses to send to");
       return;
     }
     if (!rootFolderId) {
@@ -410,16 +410,16 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
             <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary/10">
               <Users className="w-4 h-4 text-primary" />
             </span>
-            Event Vendors
+            Event Companies
           </h3>
           <Button size="sm" variant="outline" onClick={() => setShowVendorPicker(!showVendorPicker)} className="gap-1.5 text-xs">
-            <Plus className="w-3.5 h-3.5" /> Add Vendor
+            <Plus className="w-3.5 h-3.5" /> Add Company
           </Button>
         </div>
 
         {attachedVendors.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-4">
-            No vendors attached yet. Add vendors to send them the sneak peek.
+            No companies attached yet. Add companies to send them the sneak peek.
           </p>
         ) : (
           <div className="flex flex-wrap gap-2">
@@ -442,13 +442,13 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
               type="text"
               value={vendorSearch}
               onChange={(e) => setVendorSearch(e.target.value)}
-              placeholder="Search vendors…"
+              placeholder="Search companies…"
               className="w-full h-8 px-3 rounded-lg border border-border bg-card text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-ring"
               autoFocus
             />
             <div className="max-h-40 overflow-y-auto space-y-0.5">
               {filteredVendors.length === 0 ? (
-                <p className="text-xs text-muted-foreground text-center py-2">No vendors found</p>
+                <p className="text-xs text-muted-foreground text-center py-2">No companies found</p>
               ) : (
                 filteredVendors.map(v => (
                   <button
@@ -504,7 +504,7 @@ const SneakPeekSection = ({ tripId }: { tripId: string }) => {
             {attachedVendors.length > 0 && files.length > 0 && (
               <Button size="sm" onClick={handleSendToVendors} disabled={sending} className="gap-1.5 text-xs">
                 {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                Send to Vendors
+                Send to Companies
               </Button>
             )}
           </div>
