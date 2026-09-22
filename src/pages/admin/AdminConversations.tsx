@@ -1565,7 +1565,7 @@ const AdminConversations = () => {
                           <p className="text-xs text-muted-foreground truncate">{item.preview}</p>
                         </div>
                       </div>
-                      {item.count > 1 && (
+                      {item.count > 0 && (
                         <span className="mt-1 min-w-[18px] h-[18px] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center shrink-0">
                           {item.count > 99 ? "99+" : item.count}
                         </span>
