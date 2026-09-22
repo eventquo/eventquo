@@ -57,7 +57,9 @@ const ClientChat = () => {
     const { data: msgs } = await supabase
       .from("chat_messages")
       .select("client_id, content, created_at, read, sender_role")
+      .neq("sender_role", "system")
       .order("created_at", { ascending: false });
+
 
     if (!msgs) { setLoadingConvos(false); return; }
 
@@ -104,7 +106,9 @@ const ClientChat = () => {
       .from("chat_messages")
       .select("id, content, sender_role, created_at, read, read_at")
       .eq("client_id", clientId)
+      .neq("sender_role", "system")
       .order("created_at", { ascending: true });
+
     setMessages((data as Message[]) || []);
     setLoadingMsgs(false);
 
