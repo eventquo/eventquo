@@ -105,13 +105,14 @@
         self.available = !!(res && res.available);
         self.people = (res && res.people) || [];
         self._render();
-        self._maybeStartAnon();
       });
     },
 
-    // Someone is online: skip the contact form and let the visitor chat right away.
-    _maybeStartAnon: function () {
-      if (!this.open || !this.available || this.clientId || this.startingAnon) return;
+    // Someone is online: the visitor can type right away. The conversation is only
+    // created once they actually send their first message.
+    _startAnon: function (cb) {
+      if (this.clientId) return cb(this.clientId);
+      if (this.startingAnon) return cb(null);
       var self = this;
       this.startingAnon = true;
       this._call("start_session", { org_id: this.orgId, anonymous: true }).then(function (res) {
@@ -123,12 +124,13 @@
             sessionStorage.setItem("eq_widget_client_id", res.client_id);
             sessionStorage.setItem("eq_widget_token", res.session_token);
           } catch (e) {}
-          self.messages = [];
-          self._render();
-          self._loadMessages();
+          cb(res.client_id);
+        } else {
+          cb(null);
         }
       });
     },
+
 
 
     _loadMessages: function () {
