@@ -348,7 +348,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
 
       const [{ data: p }, { data: tv }, { data: ib }, { data: be }, { data: ef }] = await Promise.all([
         supabase.from("payments").select("*").eq("trip_id", tripId).order("created_at", { ascending: false }),
-        supabase.from("trip_vendors").select("id, vendor_id, vendors(name, email, phone, category, vendor_type, website, instagram, facebook, x_handle, linkedin, tiktok)").eq("trip_id", tripId),
+        supabase.from("trip_vendors").select("id, vendor_id, companies(name, email, phone, category, vendor_type, website, instagram, facebook, x_handle, linkedin, tiktok)").eq("trip_id", tripId),
         supabase.from("itinerary_blocks").select("*").eq("trip_id", tripId).eq("client_visible", true).order("sort_order"),
         supabase.from("block_events").select("*, itinerary_blocks!inner(trip_id, client_visible)").eq("itinerary_blocks.trip_id", tripId).eq("client_visible", true).order("sort_order"),
         (supabase.from("trip_forms" as any) as any).select("form_id, forms:form_id(id, name, description, brand_color)").eq("trip_id", tripId),
@@ -697,12 +697,12 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
 
             {/* Right sidebar — Vendors + Add-ons */}
             <div className="lg:w-80 xl:w-96 shrink-0 space-y-4">
-              <h2 className="text-lg font-serif font-semibold text-foreground mb-0 h-7 flex items-end hidden lg:flex">Your Vendors</h2>
+              <h2 className="text-lg font-serif font-semibold text-foreground mb-0 h-7 flex items-end hidden lg:flex">Your Companies</h2>
               {tripVendors.length > 0 && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-card rounded-lg border border-border overflow-hidden sticky top-4">
                   <div className="px-4 py-2.5 border-b border-border bg-primary/[0.03]">
                     <h3 className="text-[10px] font-sans font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-1.5">
-                      <Users className="w-3 h-3 text-accent" /> Your Vendors
+                      <Users className="w-3 h-3 text-accent" /> Your Companies
                     </h3>
                   </div>
                   <div className="divide-y divide-border/50">
@@ -761,7 +761,7 @@ const ClientTripDetail = ({ previewMode = false }: { previewMode?: boolean }) =>
                           </div>
                           {(trip?.status === "complete" || (trip?.start_date && new Date(trip.start_date + "T00:00:00") < new Date())) && (
                             <div className="mt-2 pl-8">
-                              <p className="text-[10px] text-muted-foreground mb-1">Rate this vendor</p>
+                              <p className="text-[10px] text-muted-foreground mb-1">Rate this company</p>
                               <div className="flex items-center gap-0.5">
                                 {[1, 2, 3, 4, 5].map((star) => {
                                   const current = vendorRatings[tv.id] || 0;

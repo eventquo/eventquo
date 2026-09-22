@@ -278,7 +278,7 @@ const WebinarRegistration = () => {
                       "Day Planner — drag & drop timeline for your event day",
                       "Client Portal — what your clients see & interact with",
                       "Automated workflows & email sequences",
-                      "Vendor management, invoicing & payments",
+                      "Company management, invoicing & payments",
                       "Live Q&A — ask anything about your workflow",
                       "🎁 Special offer for attendees only",
                     ].map((item) => (
@@ -425,7 +425,7 @@ const WebinarRegistration = () => {
                 <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">Event Management</p>
                 <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">Build Beautiful Itineraries</h2>
                 <p className="text-muted-foreground font-sans leading-relaxed mb-4">
-                  Create detailed day-of timelines with time blocks, assign vendors, manage budgets, upload files, and send agreements — all from one event page.
+                  Create detailed day-of timelines with time blocks, assign companies, manage budgets, upload files, and send agreements — all from one event page.
                 </p>
                 <p className="text-muted-foreground font-sans leading-relaxed">
                   Toggle events live so your clients see their polished itinerary in real-time on their branded portal.
@@ -486,7 +486,7 @@ const WebinarRegistration = () => {
                 <p className="brand-eyebrow font-sans text-xs tracking-[0.3em] uppercase mb-3 ">Client Experience</p>
                 <h2 className="text-3xl md:text-4xl font-serif font-light text-foreground mb-6">A Portal Your Clients Will Love</h2>
                 <p className="text-muted-foreground font-sans leading-relaxed mb-4">
-                  Your clients get their own branded portal where they can view their itinerary, see vendor contacts, download documents, sign agreements, and complete forms.
+                  Your clients get their own branded portal where they can view their itinerary, see company contacts, download documents, sign agreements, and complete forms.
                 </p>
                 <p className="text-muted-foreground font-sans leading-relaxed">
                   No more back-and-forth emails. Everything they need is in one beautiful, easy-to-navigate place.

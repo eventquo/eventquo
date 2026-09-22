@@ -48,7 +48,7 @@ const Navbar = () => {
 
   const getDashboardLink = () => {
     if (role === "admin") return "/admin";
-    if (role === "vendor") return "/vendor-portal";
+    if (role === "vendor") return "/company-portal";
     if (role === "client") return "/portal";
     if (role === "staff") return "/staff";
     if (role === "referrer") return "/referrer";
@@ -58,14 +58,14 @@ const Navbar = () => {
   const getProfileLink = () => {
     if (role === "admin") return "/admin/profile";
     if (role === "client") return "/portal";
-    if (role === "vendor") return "/vendor-portal";
+    if (role === "vendor") return "/company-portal";
     return null;
   };
 
   const displayName = profile.full_name || user?.email || "Account";
   const roleLabel =
     role === "admin" ? "Admin" :
-    role === "vendor" ? "Vendor" :
+    role === "vendor" ? "Company" :
     role === "client" ? "Client" :
     role === "staff" ? "Staff" :
     role === "referrer" ? "Referrer" : "Member";
@@ -95,7 +95,7 @@ const Navbar = () => {
     )
   );
 
-  const homeLink = role === "client" ? "/portal" : role === "vendor" ? "/vendor-portal" : "/";
+  const homeLink = role === "client" ? "/portal" : role === "vendor" ? "/company-portal" : "/";
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border">

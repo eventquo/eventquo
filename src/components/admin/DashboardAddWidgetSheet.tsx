@@ -20,7 +20,7 @@ import type { DashboardCardLayout } from "@/hooks/useDashboardLayout";
 export const WIDGET_ICON_OPTIONS = [
   { value: "users", label: "Contacts", Icon: Users },
   { value: "events", label: "Events", Icon: CalendarCheck },
-  { value: "vendors", label: "Vendors", Icon: Building2 },
+  { value: "vendors", label: "Companies", Icon: Building2 },
   { value: "payments", label: "Payments", Icon: CreditCard },
   { value: "star", label: "Star", Icon: Star },
   { value: "heart", label: "Heart", Icon: Heart },
@@ -303,7 +303,7 @@ const DashboardAddWidgetSheet = ({ open, onOpenChange, onAddCustomWidget, editin
                     <SelectContent>
                       <SelectItem value="clients">Contacts</SelectItem>
                       <SelectItem value="trips">Events</SelectItem>
-                      <SelectItem value="vendors">Vendors</SelectItem>
+                      <SelectItem value="vendors">Companies</SelectItem>
                       <SelectItem value="payments">Payments</SelectItem>
                     </SelectContent>
                   </Select>

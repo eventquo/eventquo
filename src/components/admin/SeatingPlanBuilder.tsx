@@ -3098,7 +3098,7 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Save as Venue Template</DialogTitle>
-            <DialogDescription>Save this layout as a reusable room template for a location vendor.</DialogDescription>
+            <DialogDescription>Save this layout as a reusable room template for a location company.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div>
@@ -3110,9 +3110,9 @@ const SeatingPlanBuilder = ({ plan, onClose, onSave }: SeatingPlanBuilderProps) 
               />
             </div>
             <div>
-              <label className="text-sm font-medium mb-1.5 block">Location Vendor</label>
+              <label className="text-sm font-medium mb-1.5 block">Location Company</label>
               {locationVendors.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No location vendors found. Add a vendor with type "Location" first.</p>
+                <p className="text-sm text-muted-foreground">No location companies found. Add a company with type "Location" first.</p>
               ) : (
                 <Select value={selectedVendorId} onValueChange={setSelectedVendorId}>
                   <SelectTrigger>

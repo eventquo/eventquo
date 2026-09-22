@@ -435,7 +435,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   };
 
   const createAndSelectLocationVendor = async () => {
-    if (!newLocationVendor.name.trim()) { toast.error("Vendor name is required"); return; }
+    if (!newLocationVendor.name.trim()) { toast.error("Company name is required"); return; }
     setSavingNewVendor(true);
     const { data, error } = await supabase.from("vendors").insert({
       name: newLocationVendor.name.trim(),
@@ -444,7 +444,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       org_id: orgId,
     } as any).select("id, name, category, vendor_type").single();
     setSavingNewVendor(false);
-    if (error || !data) { toast.error("Failed to create vendor"); return; }
+    if (error || !data) { toast.error("Failed to create company"); return; }
     const created = data as unknown as Vendor;
     setVendors(prev => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
     setBlockForm(prev => ({ ...prev, location_vendor_id: created.id, location_name: created.name }));
@@ -454,7 +454,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
   };
 
   const createAndSelectServiceVendor = async () => {
-    if (!newServiceVendor.name.trim()) { toast.error("Vendor name is required"); return; }
+    if (!newServiceVendor.name.trim()) { toast.error("Company name is required"); return; }
     setSavingNewVendor(true);
     const { data, error } = await supabase.from("vendors").insert({
       name: newServiceVendor.name.trim(),
@@ -463,7 +463,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       org_id: orgId,
     } as any).select("id, name, category, vendor_type").single();
     setSavingNewVendor(false);
-    if (error || !data) { toast.error("Failed to create vendor"); return; }
+    if (error || !data) { toast.error("Failed to create company"); return; }
     const created = data as unknown as Vendor;
     setVendors(prev => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
     setEventForm(prev => ({ ...prev, vendor_ids: [...prev.vendor_ids, created.id], title: prev.title || created.name }));
@@ -769,14 +769,14 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
         </div>
         {/* Vendors — checkbox list of event-associated vendors */}
         <div>
-          <label className="text-[10px] text-muted-foreground mb-1.5 block flex items-center gap-1"><User className="w-2.5 h-2.5" /> Vendors</label>
+          <label className="text-[10px] text-muted-foreground mb-1.5 block flex items-center gap-1"><User className="w-2.5 h-2.5" /> Companies</label>
           {(() => {
             const tripVendorIds = tripVendorRecords.map(tv => tv.vendor_id);
             const availableVendors = allVendors.filter(v => tripVendorIds.includes(v.id));
             const allSelected = availableVendors.length > 0 && availableVendors.every(v => eventForm.vendor_ids.includes(v.id));
             
             if (availableVendors.length === 0) {
-              return <p className="text-[10px] text-muted-foreground italic">No vendors assigned to this event yet.</p>;
+              return <p className="text-[10px] text-muted-foreground italic">No companies assigned to this event yet.</p>;
             }
             
             return (
@@ -1490,7 +1490,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
     { key: "notes", label: "Notes" },
     { key: "cost", label: "Cost" },
     { key: "confirmation_number", label: "Confirmation #" },
-    { key: "vendor", label: "Vendor Name" },
+    { key: "vendor", label: "Company Name" },
     { key: "tags", label: "Tags" },
   ];
 
@@ -1800,8 +1800,8 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
               <label className="flex items-center gap-3 cursor-pointer p-2 rounded-md hover:bg-muted/50 transition-colors">
                 <Checkbox checked={pdfIncludeVendorList} onCheckedChange={(c) => setPdfIncludeVendorList(!!c)} />
                 <div>
-                  <p className="text-sm font-medium">Vendor List</p>
-                  <p className="text-[11px] text-muted-foreground">Summary of all assigned vendors with contact info</p>
+                  <p className="text-sm font-medium">Company List</p>
+                  <p className="text-[11px] text-muted-foreground">Summary of all assigned companies with contact info</p>
                 </div>
               </label>
               <div className="border-t border-border pt-3 mt-1">
@@ -1834,13 +1834,13 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
               </div>
             </div>
             <div className="border-t border-border pt-3">
-              <p className="text-xs font-medium text-foreground mb-2">Filter by vendor</p>
+              <p className="text-xs font-medium text-foreground mb-2">Filter by company</p>
               <Select value={pdfFilterVendorId} onValueChange={setPdfFilterVendorId}>
                 <SelectTrigger className="h-9 text-xs">
-                  <SelectValue placeholder="All vendors" />
+                  <SelectValue placeholder="All companies" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All vendors (full itinerary)</SelectItem>
+                  <SelectItem value="all">All companies (full itinerary)</SelectItem>
                   {usedVendors.map(v => (
                     <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>
                   ))}
@@ -1848,7 +1848,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
               </Select>
               <p className="text-[10px] text-muted-foreground mt-1">
                 {pdfFilterVendorId !== "all"
-                  ? "Only events assigned to this vendor will appear in the PDF."
+                  ? "Only events assigned to this company will appear in the PDF."
                   : "PDF will include every event in the itinerary."}
               </p>
             </div>
@@ -1904,7 +1904,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
               </Button>
               {usedVendors.length > 0 && (
                 <Button size="sm" variant="ghost" onClick={() => setShowVendorPdf(true)} className="gap-1.5 text-xs">
-                  <Download className="w-3.5 h-3.5" /> Vendor PDF
+                  <Download className="w-3.5 h-3.5" /> Company PDF
                 </Button>
               )}
             </>
@@ -2453,7 +2453,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
               );
             })()}
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Vendors</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Companies</label>
               {/* Assigned vendor pills */}
               {eventForm.vendor_ids.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mb-2">
@@ -2487,12 +2487,12 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                   }
                 }}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Add vendor (optional)" />
+                    <SelectValue placeholder="Add company (optional)" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">—</SelectItem>
                     <SelectItem value="__create_new__" className="text-accent font-medium">
-                      <span className="flex items-center gap-1.5"><PlusCircle className="w-3.5 h-3.5" /> Create New Vendor</span>
+                      <span className="flex items-center gap-1.5"><PlusCircle className="w-3.5 h-3.5" /> Create New Company</span>
                     </SelectItem>
                     {allVendors.filter(v => !eventForm.vendor_ids.includes(v.id)).map(v => (
                       <SelectItem key={v.id} value={v.id}>{v.name}{v.category ? ` (${v.category})` : ""}</SelectItem>
@@ -2502,9 +2502,9 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
               ) : (
                 <div className="space-y-2 p-3 border border-accent/30 rounded-lg bg-accent/5">
                   <p className="text-xs font-medium text-accent flex items-center gap-1.5 mb-2">
-                    <PlusCircle className="w-3.5 h-3.5" /> New Service Vendor
+                    <PlusCircle className="w-3.5 h-3.5" /> New Service Company
                   </p>
-                  <Input placeholder="Vendor name *" value={newServiceVendor.name} onChange={(e) => setNewServiceVendor({ ...newServiceVendor, name: e.target.value })} />
+                  <Input placeholder="Company name *" value={newServiceVendor.name} onChange={(e) => setNewServiceVendor({ ...newServiceVendor, name: e.target.value })} />
                   <Input placeholder="Category (optional)" value={newServiceVendor.category} onChange={(e) => setNewServiceVendor({ ...newServiceVendor, category: e.target.value })} />
                   <div className="flex gap-2">
                     <Button type="button" size="sm" onClick={createAndSelectServiceVendor} disabled={savingNewVendor} className="gap-1">
@@ -2791,10 +2791,10 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
       <Dialog open={showVendorPdf} onOpenChange={setShowVendorPdf}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="font-serif">Vendor-Specific Itinerary</DialogTitle>
+            <DialogTitle className="font-serif">Company-Specific Itinerary</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <p className="text-xs text-muted-foreground">Generate a filtered itinerary showing only events relevant to a specific vendor.</p>
+            <p className="text-xs text-muted-foreground">Generate a filtered itinerary showing only events relevant to a specific company.</p>
             <Select value={pdfVendorId} onValueChange={setPdfVendorId}>
               <SelectTrigger>
                 <SelectValue placeholder="Select vendor" />
@@ -2848,7 +2848,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
           <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
             {csvStep === "upload" && (
               <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">Upload a CSV file or paste your CSV/spreadsheet data below. Supported columns: Title, Start Time, End Time, Description, Notes, Cost, Confirmation #, Vendor Name.</p>
+                <p className="text-sm text-muted-foreground">Upload a CSV file or paste your CSV/spreadsheet data below. Supported columns: Title, Start Time, End Time, Description, Notes, Cost, Confirmation #, Company Name.</p>
                 <div className="border-2 border-dashed border-border rounded-xl p-6 text-center">
                   <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
                   <Button variant="outline" onClick={() => csvFileRef.current?.click()} className="gap-2">
@@ -2880,7 +2880,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                   className="w-full gap-2"
                   onClick={() => {
                     const sample = [
-                      "Title,Date,Start Time,End Time,Description,Notes,Cost,Confirmation #,Vendor Name,Tags",
+                      "Title,Date,Start Time,End Time,Description,Notes,Cost,Confirmation #,Company Name,Tags",
                       "Ceremony,2025-06-14,14:00,14:30,Main ceremony in the garden,Arrive 30 min early,0,,Garden Venue,ceremony;outdoor",
                       "Cocktail Hour,2025-06-14,14:30,15:30,Drinks and appetizers on the terrace,,1500,CONF-1234,Bartending Co,reception",
                       "Reception,2025-06-14,18:00,23:00,Dinner and dancing,Cake cut at 9pm,5000,DJ-9876,DJ Company,reception;dancing",
@@ -2900,7 +2900,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                 </Button>
                 <div className="rounded-lg bg-muted/50 p-3">
                   <p className="text-xs font-medium text-muted-foreground mb-1">Example CSV format:</p>
-                  <pre className="text-[11px] text-muted-foreground overflow-x-auto">Title,Start Time,End Time,Description,Vendor Name{"\n"}Ceremony,14:00,14:30,Main ceremony,Venue Name{"\n"}Cocktail Hour,14:30,15:30,Drinks and appetizers,{"\n"}Reception,18:00,23:00,Dinner and dancing,DJ Company</pre>
+                  <pre className="text-[11px] text-muted-foreground overflow-x-auto">Title,Start Time,End Time,Description,Company Name{"\n"}Ceremony,14:00,14:30,Main ceremony,Venue Name{"\n"}Cocktail Hour,14:30,15:30,Drinks and appetizers,{"\n"}Reception,18:00,23:00,Dinner and dancing,DJ Company</pre>
                 </div>
               </div>
             )}
@@ -2923,7 +2923,7 @@ const ItineraryBlocksSection = ({ tripId, tripName, tripStartDate, tripEndDate, 
                     </div>
                   ))}
                 </div>
-                <p className="text-xs text-muted-foreground">Vendor names will be matched to your existing vendors. Unmatched vendors will be skipped.</p>
+                <p className="text-xs text-muted-foreground">Company names will be matched to your existing companies. Unmatched companies will be skipped.</p>
                 <div className="sticky bottom-0 -mx-6 px-6 py-3 bg-background border-t border-border">
                   <Button className="w-full" onClick={handleCsvImport} disabled={!csvMappings.title}>
                     Import {csvRows.length} Events

@@ -169,7 +169,7 @@ const PageTracker = () => { usePageTracker(); return null; };
 const LegacyVendorRoute = () => {
   const { pathname, search } = useLocation();
   const target = pathname
-    .replace(/^\/vendor-portal/, "/company-portal")
+    .replace(/^\/company-portal/, "/company-portal")
     .replace(/^\/admin\/vendors/, "/admin/companies");
   return <Navigate to={`${target}${search}`} replace />;
 };
@@ -261,7 +261,7 @@ const App = () => (
                   <Route path="support" element={<VendorSupport />} />
                   <Route path="events/:tripId" element={<VendorEventDetail />} />
                 </Route>
-                <Route path="/vendor-portal/*" element={<LegacyVendorRoute />} />
+                <Route path="/company-portal/*" element={<LegacyVendorRoute />} />
 
                 {/* Staff portal */}
                 <Route path="/staff" element={<StaffLayout />}>

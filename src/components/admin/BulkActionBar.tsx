@@ -379,7 +379,7 @@ const BulkActionBar = ({
 
           {onCreateVendor && (
             <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={() => onCreateVendor(selectedIds)}>
-              <Building2 className="w-3.5 h-3.5" /> Create Vendor
+              <Building2 className="w-3.5 h-3.5" /> Create Company
             </Button>
           )}
 

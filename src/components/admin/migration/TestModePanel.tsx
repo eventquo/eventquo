@@ -118,7 +118,7 @@ function generate(entity: EntityType, count: number): Record<string, any>[] {
       }
       case "task_template": {
         const items = Array.from({ length: randInt(5, 10) }, (_, t) => ({
-          title: `[TEST] ${rand(["Confirm vendor", "Send invites", "Final headcount", "Review playlist", "Order signage", "Tasting", "Walkthrough", "Send timeline"])}`,
+          title: `[TEST] ${rand(["Confirm company", "Send invites", "Final headcount", "Review playlist", "Order signage", "Tasting", "Walkthrough", "Send timeline"])}`,
           description: "Auto-generated checklist item",
           assignee_label: rand(["Planner", "Coordinator", "Client"]),
           days_before_event: randInt(7, 180),

@@ -34,14 +34,14 @@ const COLOR_THEMES: Record<string, { iconBg: string; iconColor: string }> = {
 const TABLE_LINK_MAP: Record<string, string> = {
   clients: "/admin/clients",
   trips: "/admin/events",
-  vendors: "/admin/vendors",
+  vendors: "/admin/companies",
   payments: "/admin/payments",
 };
 
 const SECTION_LINK_MAP: Record<string, string> = {
   contacts: "/admin/clients",
   events: "/admin/events",
-  vendors: "/admin/vendors",
+  vendors: "/admin/companies",
 };
 
 interface CustomWidgetCardProps {

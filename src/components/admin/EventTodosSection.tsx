@@ -61,7 +61,7 @@ export const PRIORITIES = [
 ];
 const PRIORITY_ORDER: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
 
-const DEFAULT_CATEGORIES = ["General", "Planning", "Logistics", "Design", "Communication", "Budget", "Vendors"];
+const DEFAULT_CATEGORIES = ["General", "Planning", "Logistics", "Design", "Communication", "Budget", "Companies"];
 
 const DEFAULT_CONTACT_COLORS = [
   "bg-sky-500", "bg-violet-500", "bg-rose-500", "bg-emerald-500",
@@ -313,7 +313,7 @@ const EventTodosSection = ({ tripId, clientId, primaryContact, associatedContact
     }
     if (todo.assigned_type === "vendor" && todo.assigned_vendor_id) {
       const vendor = eventVendors.find(v => v.id === todo.assigned_vendor_id);
-      const name = vendor?.name || "Vendor";
+      const name = vendor?.name || "Company";
       return { name, initials: getInitials(name), colorClass: VENDOR_COLOR };
     }
     if (todo.assigned_client_id) {

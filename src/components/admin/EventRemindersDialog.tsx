@@ -67,7 +67,7 @@ export default function EventRemindersDialog({ open, onOpenChange, tripId, orgId
     if (!open) return;
     (async () => {
       const { data: tv } = await (supabase.from("trip_vendors" as any) as any)
-        .select("vendors(id, name, email, phone)")
+        .select("companies(id, name, email, phone)")
         .eq("trip_id", tripId);
       const vs = (tv || []).map((r: any) => r.vendors).filter(Boolean) as VendorOpt[];
       setVendors(vs);
@@ -189,7 +189,7 @@ export default function EventRemindersDialog({ open, onOpenChange, tripId, orgId
             <div className="grid grid-cols-3 gap-1">
               {([
                 { id: "myself", label: "Alert Myself", icon: User },
-                { id: "vendors", label: "Alert Vendors", icon: Users },
+                { id: "vendors", label: "Alert Companies", icon: Users },
                 { id: "custom", label: "Custom", icon: Phone },
               ] as { id: RecipientMode; label: string; icon: any }[]).map(opt => {
                 const Icon = opt.icon;
@@ -213,7 +213,7 @@ export default function EventRemindersDialog({ open, onOpenChange, tripId, orgId
             )}
             {mode === "vendors" && (
               vendors.length === 0 ? (
-                <p className="text-[11px] text-muted-foreground px-1">No vendors linked to this event.</p>
+                <p className="text-[11px] text-muted-foreground px-1">No companies linked to this event.</p>
               ) : (
                 <div className="max-h-40 overflow-y-auto border border-border rounded-md p-2 space-y-1.5">
                   {vendors.map(v => {

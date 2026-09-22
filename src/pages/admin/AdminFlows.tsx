@@ -61,7 +61,7 @@ const TRIGGER_LABELS: Record<string, string> = {
 
 const ENTITY_CONFIG: Record<string, { icon: React.ElementType; label: string; color: string; bg: string }> = {
   contact: { icon: Users, label: "Contacts", color: "text-blue-500", bg: "bg-blue-500/10" },
-  vendor: { icon: Building2, label: "Vendors", color: "text-purple-500", bg: "bg-purple-500/10" },
+  vendor: { icon: Building2, label: "Companies", color: "text-purple-500", bg: "bg-purple-500/10" },
   event: { icon: Calendar, label: "Events", color: "text-green-500", bg: "bg-green-500/10" },
   staff: { icon: UserPlus, label: "Staff", color: "text-orange-500", bg: "bg-orange-500/10" },
   payment: { icon: CreditCard, label: "Payments", color: "text-emerald-500", bg: "bg-emerald-500/10" },

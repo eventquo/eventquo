@@ -44,7 +44,7 @@ const FIELD_TYPES = [
 
 const ENTITY_TABS = [
   { value: "contact", label: "Contacts", icon: Users },
-  { value: "vendor", label: "Vendors", icon: ShoppingBag },
+  { value: "vendor", label: "Companies", icon: ShoppingBag },
   { value: "event", label: "Events", icon: Calendar },
 ];
 
@@ -232,13 +232,13 @@ const CustomFieldsSettings = () => {
     return "No types selected";
   };
 
-  const entityTypeLabel = activeTab === "contact" ? "contact type" : activeTab === "vendor" ? "vendor category" : "event type";
+  const entityTypeLabel = activeTab === "contact" ? "contact type" : activeTab === "vendor" ? "company category" : "event type";
 
   return (
     <div>
       <h2 className="text-xl font-semibold mb-1">Custom Fields</h2>
       <p className="text-sm text-muted-foreground mb-6">
-        Define custom data fields that appear on Contact, Vendor, and Event detail pages.
+        Define custom data fields that appear on Contact, Company, and Event detail pages.
       </p>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>

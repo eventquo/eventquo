@@ -489,7 +489,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
                 <li>Required fields are marked with <span className="text-destructive">*</span> on the next step.</li>
                 {tagConfig && <li>Multiple tags in one column? Separate them with commas (e.g. <code className="px-1 rounded bg-background">Premium, Referral</code>).</li>}
                 <li>Existing records are matched by email — you can choose to skip or update duplicates.</li>
-                <li>Common header names like <code className="px-1 rounded bg-background">Vendor Name</code>, <code className="px-1 rounded bg-background">Primary Contact</code>, <code className="px-1 rounded bg-background">Rating</code> auto-map to the correct field.</li>
+                <li>Common header names like <code className="px-1 rounded bg-background">Company Name</code>, <code className="px-1 rounded bg-background">Primary Contact</code>, <code className="px-1 rounded bg-background">Rating</code> auto-map to the correct field.</li>
                 {instructions?.map((line, i) => <li key={i}>{line}</li>)}
               </ul>
             </div>
@@ -692,7 +692,7 @@ const CsvImportDialog = ({ open, onOpenChange, onImported, table, title, fieldMa
               </span>
             </div>
             <p className="text-sm text-muted-foreground">
-              Pick an icon and color for each new category, or skip it (vendors with that category will be imported uncategorized).
+              Pick an icon and color for each new category, or skip it (companies with that category will be imported uncategorized).
             </p>
             <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
               {unknownCategories.map((cat, idx) => {

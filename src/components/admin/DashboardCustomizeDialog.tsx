@@ -248,7 +248,7 @@ const DashboardCustomizeDialog = ({
                     <SelectContent>
                       <SelectItem value="users">Contacts</SelectItem>
                       <SelectItem value="events">Events</SelectItem>
-                      <SelectItem value="vendors">Vendors</SelectItem>
+                      <SelectItem value="vendors">Companies</SelectItem>
                       <SelectItem value="payments">Payments</SelectItem>
                       <SelectItem value="default">Generic</SelectItem>
                     </SelectContent>
@@ -263,7 +263,7 @@ const DashboardCustomizeDialog = ({
                       <SelectContent>
                         <SelectItem value="clients">Contacts</SelectItem>
                         <SelectItem value="trips">Events</SelectItem>
-                        <SelectItem value="vendors">Vendors</SelectItem>
+                        <SelectItem value="vendors">Companies</SelectItem>
                         <SelectItem value="payments">Payments</SelectItem>
                       </SelectContent>
                     </Select>

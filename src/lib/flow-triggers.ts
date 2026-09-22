@@ -48,7 +48,7 @@ export type DynamicParamType =
 
 export const TRIGGER_CATEGORIES: { key: TriggerCategory; label: string }[] = [
   { key: "contacts", label: "Contacts & Leads" },
-  { key: "vendors", label: "Vendors" },
+  { key: "vendors", label: "Companies" },
   { key: "events", label: "Events & Projects" },
   { key: "tasks", label: "Tasks & To-Dos" },
   { key: "client_portal", label: "Client Portal & Engagement" },
@@ -80,7 +80,7 @@ export const FLOW_TRIGGERS: TriggerDef[] = [
   { value: "event_date_changed", label: "Event Date is Changed", category: "events", entity: "event", dbEvent: "date_changed" },
   { value: "event_status_changed", label: "Event Status Changed", category: "events", entity: "event", dbEvent: "status_changed", dynamicParam: "event_status", dynamicLabel: "Select status" },
   { value: "event_contact_added", label: "New Contact is Added to Event", category: "events", entity: "event", dbEvent: "contact_added" },
-  { value: "event_vendor_added", label: "New Vendor is Added to Event", category: "events", entity: "event", dbEvent: "vendor_added" },
+  { value: "event_vendor_added", label: "New Company is Added to Event", category: "events", entity: "event", dbEvent: "vendor_added" },
 
   // ── Tasks & To-Dos ──
   { value: "todo_due_date", label: "Event To-Do Due Date", category: "tasks", entity: "task", dbEvent: "todo_due", dynamicParam: "todo_due", dynamicLabel: "Condition" },

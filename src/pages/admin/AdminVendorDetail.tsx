@@ -31,7 +31,7 @@ import AiVendorLookupDialog from "@/components/admin/AiVendorLookupDialog";
 import { Sparkles, Zap } from "lucide-react";
 
 const VENDOR_CARDS = [
-  { key: "vendor_header", label: "Vendor Header" },
+  { key: "vendor_header", label: "Company Header" },
   { key: "portal_access", label: "Portal Access" },
   { key: "linked_contacts", label: "Linked Contacts" },
   { key: "contact", label: "Contact" },
@@ -204,7 +204,7 @@ const AdminVendorDetail = () => {
     setSaving(false);
     setShowEdit(false);
     fetchVendor();
-    toast.success("Vendor updated");
+    toast.success("Company updated");
   };
 
   const addComm = async (e: React.FormEvent) => {
@@ -663,7 +663,7 @@ const AdminVendorDetail = () => {
         {/* Right Sidebar — Stats (sticky) */}
         <div className="w-64 shrink-0 hidden lg:block sticky top-0 self-start">
           <div className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">Vendor Stats</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground px-1">Company Stats</p>
 
             <div className="rounded-xl border bg-card p-4 space-y-4">
               <div className="flex items-center justify-between">
@@ -710,7 +710,7 @@ const AdminVendorDetail = () => {
       {/* Edit Vendor Dialog */}
       <Dialog open={showEdit} onOpenChange={setShowEdit}>
         <DialogContent>
-          <DialogHeader><DialogTitle className="font-serif">Edit Vendor</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="font-serif">Edit Company</DialogTitle></DialogHeader>
           <form onSubmit={handleSave} className="space-y-3 pb-20">
             <Input placeholder="Name *" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <Input placeholder="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
@@ -780,7 +780,7 @@ const AdminVendorDetail = () => {
               <Input placeholder="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
             )}
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Vendor Type</label>
+              <label className="text-xs text-muted-foreground mb-1 block">Company Type</label>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setForm({ ...form, vendor_type: "service" })} className={`flex-1 px-3 py-2 text-sm rounded-md border transition-colors ${form.vendor_type === "service" ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border"}`}>
                   <HandHeart className="w-3.5 h-3.5 inline mr-1.5" />Service
@@ -973,14 +973,14 @@ const AdminVendorDetail = () => {
                     <>
                       <MessageSquare className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                       <div className="text-xs text-muted-foreground leading-relaxed">
-                        <span className="font-medium text-foreground">Direct SMS:</span> This message will be sent directly via your connected Twilio number. It will appear in the vendor's communication log.
+                        <span className="font-medium text-foreground">Direct SMS:</span> This message will be sent directly via your connected Twilio number. It will appear in the company's communication log.
                       </div>
                     </>
                   ) : (
                     <>
                       <Mail className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                       <div className="text-xs text-muted-foreground leading-relaxed">
-                        <span className="font-medium text-foreground">Heads up:</span> This will open your default {composeMode === "email" ? "email client" : "messaging app"} with the message pre-filled. A copy will also be saved to the vendor's communication log.
+                        <span className="font-medium text-foreground">Heads up:</span> This will open your default {composeMode === "email" ? "email client" : "messaging app"} with the message pre-filled. A copy will also be saved to the company's communication log.
                       </div>
                     </>
                   )}

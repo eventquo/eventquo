@@ -66,8 +66,8 @@ const sections: SettingsSection[] = [
 
   // Workflow Architect
   { id: "types", label: "Types & Statuses", description: "Contact stages, event categories & pipeline config", icon: Layers, component: TypeSettings, pillar: "workflow" },
-  { id: "tags", label: "Tags", description: "Organize contacts and vendors with color-coded labels", icon: Tag, component: TagSettings, pillar: "workflow" },
-  { id: "custom_fields", label: "Custom Fields", description: "Add custom data points to contacts, vendors & events", icon: SlidersHorizontal, component: CustomFieldsSettings, pillar: "workflow" },
+  { id: "tags", label: "Tags", description: "Organize contacts and companies with color-coded labels", icon: Tag, component: TagSettings, pillar: "workflow" },
+  { id: "custom_fields", label: "Custom Fields", description: "Add custom data points to contacts, companies & events", icon: SlidersHorizontal, component: CustomFieldsSettings, pillar: "workflow" },
   { id: "agreements", label: "Agreement Templates", description: "Reusable contract templates for booking flows", icon: ScrollText, component: AgreementTemplatesSettings, pillar: "workflow" },
   { id: "task_templates", label: "Task Templates", description: "Reusable event task checklists with role-based assignments", icon: ClipboardList, component: TaskTemplatesSettings, pillar: "workflow" },
   { id: "itinerary_designs", label: "Itinerary PDF Designs", description: "Drag-and-drop layouts for downloadable itinerary PDFs", icon: FileText, component: ItineraryDesignsSettings, pillar: "workflow" },
@@ -76,7 +76,7 @@ const sections: SettingsSection[] = [
 
   // Communications
   { id: "email_templates", label: "Message Templates", description: "Design reusable email, SMS & Social templates.", icon: Mail, component: EmailTemplatesSettings, pillar: "communications" },
-  { id: "system_emails", label: "System Emails", description: "Customize automated emails sent to clients, vendors & team", icon: Mails, component: SystemEmailSettings, pillar: "communications" },
+  { id: "system_emails", label: "System Emails", description: "Customize automated emails sent to clients, companies & team", icon: Mails, component: SystemEmailSettings, pillar: "communications" },
   { id: "batches", label: "Email Batches", description: "Track mass email sends and engagement analytics", icon: Mails, component: BatchesSettings, pillar: "communications" },
   { id: "chat_widget", label: "Chat Widget", description: "Configure and embed live chat on your website", icon: MessageCircle, component: WidgetConfigurator, minTier: "package_three", pillar: "communications" },
   { id: "connections", label: "Integrations", description: "Stripe, Twilio, Email Sync, Google Drive & webhooks", icon: Plug, component: ConnectionsApiSettings, pillar: "communications" },

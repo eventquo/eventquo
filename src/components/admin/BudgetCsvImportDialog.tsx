@@ -30,7 +30,7 @@ const FIELDS = [
   { key: "negotiated", label: "Negotiated / Quoted", required: false, hint: "Used as Cost if > 0, else falls back to Actual" },
   { key: "actual", label: "Actual / Final", required: false },
   { key: "deposit_amount", label: "Paid To Date", required: false },
-  { key: "vendor", label: "Vendor", required: false, hint: "Matched by name to existing vendors" },
+  { key: "vendor", label: "Company", required: false, hint: "Matched by name to existing companies" },
   { key: "confirmation_number", label: "Confirmation #", required: false },
   { key: "notes", label: "Notes", required: false },
 ];

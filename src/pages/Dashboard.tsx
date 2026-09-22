@@ -139,7 +139,7 @@ const Dashboard = () => {
 
   // Note: wizard redirect for new orgs is handled in AdminDashboard
   if (role === "vendor") {
-    return <Navigate to="/vendor-portal" replace />;
+    return <Navigate to="/company-portal" replace />;
   }
   if (role === "referrer") {
     return <Navigate to="/referrer" replace />;

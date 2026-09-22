@@ -327,7 +327,7 @@ const ClientLayoutInner = () => {
   if (!user) return <Navigate to="/auth" replace />;
   if (role === "admin" && !isPreview) return <Navigate to="/admin" replace />;
   if (role === "super_admin" && !isPreview) return <Navigate to="/super-admin" replace />;
-  if (role === "vendor") return <Navigate to="/vendor-portal" replace />;
+  if (role === "vendor") return <Navigate to="/company-portal" replace />;
 
   const initials = (profileName || profileEmail || "?").charAt(0).toUpperCase();
 

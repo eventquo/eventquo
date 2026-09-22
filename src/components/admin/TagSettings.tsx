@@ -74,7 +74,7 @@ const CONFIGS: Record<Scope, EditorConfig> = {
     scope: "vendor",
     tagsTable: "tags",
     groupsTable: "tag_groups",
-    emptyHint: "Tags for organizing your vendors.",
+    emptyHint: "Tags for organizing your companies.",
     deleteWarning: (n) => `Delete "${n}"? It will be removed from all vendors.`,
   },
   event: {
@@ -469,7 +469,7 @@ const TagSettings = () => {
       <Tabs defaultValue="contact" className="w-full">
         <TabsList className="grid grid-cols-3 w-full sm:w-auto sm:inline-grid mb-6">
           <TabsTrigger value="contact" className="gap-2"><Users className="w-3.5 h-3.5" /> Contact Tags</TabsTrigger>
-          <TabsTrigger value="vendor" className="gap-2"><Briefcase className="w-3.5 h-3.5" /> Vendor Tags</TabsTrigger>
+          <TabsTrigger value="vendor" className="gap-2"><Briefcase className="w-3.5 h-3.5" /> Company Tags</TabsTrigger>
           <TabsTrigger value="event" className="gap-2"><CalendarDays className="w-3.5 h-3.5" /> Event Tags</TabsTrigger>
         </TabsList>
         <TabsContent value="contact"><TagListEditor config={CONFIGS.contact} /></TabsContent>

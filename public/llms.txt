@@ -1,8 +1,8 @@
 # EventQuo
 
-> All-in-one CRM for event planners, wedding vendors, photographers, DJs, and photo booth companies. Manage clients, build itineraries, collect payments, and deliver a branded client portal.
+> All-in-one CRM for event planners, wedding companies, photographers, DJs, and photo booth companies. Manage clients, build itineraries, collect payments, and deliver a branded client portal.
 
-EventQuo helps event professionals run their entire business from one platform: contacts and leads, vendors, events, invoicing, agreements, forms, task automation, guest lists and seating, AI tools, and a branded client portal.
+EventQuo helps event professionals run their entire business from one platform: contacts and leads, companies, events, invoicing, agreements, forms, task automation, guest lists and seating, AI tools, and a branded client portal.
 
 ## Pages
 
@@ -20,7 +20,7 @@ EventQuo helps event professionals run their entire business from one platform: 
 ## Features
 
 - [Contact Management](/features/contact-management-for-event-planners): Leads, clients, tags, communications history.
-- [Vendor Management](/features/vendor-management-for-events): Vendor contacts, costs, and event assignments.
+- [Company Management](/features/company-management-for-events): Company contacts, costs, and event assignments.
 - [Event Budgeting](/features/event-budget-management-software): Budgets, line items, payments, and reports.
 - [Task Automation](/features/task-automation-for-event-planners): Trigger-based flows and follow-ups.
 - [Guest List & Seating](/features/guest-list-floor-planner-for-events): RSVP, guest list, and floor planner.

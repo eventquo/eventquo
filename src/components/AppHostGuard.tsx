@@ -23,7 +23,7 @@ const APP_PATH_PREFIXES = [
   "/super-admin",
   "/portal",
   "/staff",
-  "/vendor-portal",
+  "/company-portal",
   "/partner",
   "/referrer",
   "/dashboard",

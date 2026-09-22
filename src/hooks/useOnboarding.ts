@@ -104,10 +104,10 @@ export function useOnboarding() {
         },
         {
           key: "vendor",
-          label: "Add First Vendor",
-          description: "Add a vendor to your directory",
+          label: "Add First Company",
+          description: "Add a company to your directory",
           completed: (vendors?.length ?? 0) > 0,
-          link: "/admin/vendors",
+          link: "/admin/companies",
         },
         {
           key: "agreement",

@@ -40,7 +40,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   bookings: "Bookings",
   forms: "Forms",
   itinerary: "Itinerary",
-  vendors: "Vendors",
+  vendors: "Companies",
   team: "Team",
   chat: "Chat",
 };
@@ -174,7 +174,7 @@ export default function SystemEmailSettings() {
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">System Emails</h2>
           <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-            Customize the automated emails your clients, vendors, and team
+            Customize the automated emails your clients, companies, and team
             members receive. Toggle individual emails off, or click <strong>Edit</strong>
             {" "}to override the subject and body. Unedited emails use the default content.
           </p>
@@ -190,7 +190,7 @@ export default function SystemEmailSettings() {
             Pause all automated emails
           </p>
           <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed max-w-2xl">
-            Use this while migrating data into EventQuo so contacts, clients, vendors,
+            Use this while migrating data into EventQuo so contacts, clients, companies,
             and team members don't receive any "you've been added" or other automated
             notifications. Planners can still send individual emails and links manually.
             {pauseAll && (

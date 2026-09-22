@@ -305,7 +305,7 @@ const CreateItineraryDialog = ({ open, onOpenChange, tripId, orgId, onCreated }:
                 </div>
                 {vendors.length > 0 && (
                   <div>
-                    <Label className="text-xs mb-2 block">Vendors to include</Label>
+                    <Label className="text-xs mb-2 block">Companies to include</Label>
                     <div className="flex flex-wrap gap-1.5">
                       {vendors.map((v) => {
                         const sel = selectedVendors.has(v.id);

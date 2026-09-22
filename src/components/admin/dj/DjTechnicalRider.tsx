@@ -137,7 +137,7 @@ const DjTechnicalRider = ({ tripId }: { tripId: string }) => {
         </label>
         {editing ? (
           <Textarea
-            placeholder="Freight elevator, stairs, vendor parking, dock access…"
+            placeholder="Freight elevator, stairs, company parking, dock access…"
             value={rider.load_in_access}
             onChange={(e) => setRider({ ...rider, load_in_access: e.target.value })}
             rows={3}

@@ -87,7 +87,7 @@ const AiVendorLookupDialog = ({ open, onOpenChange, vendorId, vendorName, hasAdd
         throw new Error(data?.error || "Unknown error");
       }
     } catch (e: any) {
-      console.error("AI Vendor Lookup failed:", e);
+      console.error("AI Company Lookup failed:", e);
       toast.error("AI lookup failed: " + (e.message || "Unknown error"));
     } finally {
       setSearching(false);
@@ -118,7 +118,7 @@ const AiVendorLookupDialog = ({ open, onOpenChange, vendorId, vendorName, hasAdd
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-purple-500" />
-              AI Vendor Lookup
+              AI Company Lookup
               <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-yellow-500/20 text-yellow-700 dark:text-yellow-400 border border-yellow-500/30 text-[10px] font-bold">
                 <Zap className="w-3 h-3" />1
               </span>
