@@ -229,7 +229,7 @@
       var panel = "";
       if (this.open) {
         var inner;
-        if (this.clientId && this.token) {
+        if ((this.clientId && this.token) || this.available) {
           var msgs = this.messages
             .map(function (m) {
               var mine = m.sender_role === "client";
@@ -311,10 +311,9 @@
         self._render();
         if (self.open) {
           self._loadAvailability();
-          self._maybeStartAnon();
-
           self._loadMessages();
         }
+
       };
       if (q("close")) q("close").onclick = function () {
         self.open = false;
@@ -379,14 +378,20 @@
       this.messages = this.messages.concat([{ id: "tmp" + Date.now(), content: text, sender_role: "client" }]);
       this._render();
       var self = this;
-      this._call("send_message", {
-        client_id: this.clientId,
-        session_token: this.token,
-        content: text
-      }).then(function () {
-        self._loadMessages();
-      });
+      var deliver = function (clientId) {
+        if (!clientId) return;
+        self._call("send_message", {
+          client_id: clientId,
+          session_token: self.token,
+          content: text
+        }).then(function () {
+          self._loadMessages();
+        });
+      };
+      if (this.clientId && this.token) deliver(this.clientId);
+      else this._startAnon(deliver);
     }
+
   };
 
   window.EventQuoWidget = W;
