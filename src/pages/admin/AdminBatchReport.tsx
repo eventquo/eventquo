@@ -103,7 +103,45 @@ const AdminBatchReport = () => {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [org, setOrg] = useState<{ name?: string | null; mailing_address?: string | null; contact_email?: string | null } | null>(null);
   const [stopping, setStopping] = useState(false);
+  const [pausing, setPausing] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editSubject, setEditSubject] = useState("");
+  const [editBody, setEditBody] = useState("");
+  const [resending, setResending] = useState(false);
   const recipientsRef = useRef<HTMLDivElement | null>(null);
+
+  const pauseSend = async () => {
+    if (!batchId) return;
+    setPausing(true);
+    const { error } = await (supabase.from("email_batches" as any).update({ status: "paused" } as any).eq("id", batchId) as any);
+    setPausing(false);
+    if (error) { toast.error("Could not pause: " + error.message); return; }
+    toast.success("Send paused — edit the email, then resend to everyone left");
+    fetchAll();
+  };
+
+  const openEditor = () => {
+    setEditSubject(batch?.subject || "");
+    setEditBody(batch?.body || "");
+    setEditOpen(true);
+  };
+
+  const resendRemaining = async () => {
+    if (!batchId) return;
+    setResending(true);
+    const { data, error } = await supabase.functions.invoke("restart-batch", {
+      body: { batch_id: batchId, subject: editSubject, body: editBody },
+    });
+    setResending(false);
+    const errMsg = (error as any)?.message || (data as any)?.error;
+    if (errMsg || !(data as any)?.batch_id) {
+      toast.error((data as any)?.error || "Could not start the new send");
+      return;
+    }
+    setEditOpen(false);
+    toast.success(`New send started for ${(data as any).recipient_count} remaining contacts`);
+    navigate(`/admin/batches/${(data as any).batch_id}`);
+  };
 
   const stopSend = async () => {
     if (!batchId) return;
