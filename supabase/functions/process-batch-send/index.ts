@@ -97,7 +97,8 @@ Deno.serve(async (req) => {
 
     const isCancelled = async (id: string) => {
       const { data } = await supabase.from("email_batches").select("status").eq("id", id).maybeSingle();
-      return (data as any)?.status === "cancelled";
+      const st = (data as any)?.status;
+      return st === "cancelled" || st === "paused";
     };
 
     for (const batch of batches as any[]) {

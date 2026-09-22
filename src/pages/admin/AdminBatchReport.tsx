@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Send, Eye, MousePointerClick, AlertTriangle, UserMinus, ExternalLink, Loader2, CheckCircle2, XCircle, Clock, Mail, ChevronLeft, FileText, OctagonX } from "lucide-react";
+import { Send, Eye, MousePointerClick, AlertTriangle, UserMinus, ExternalLink, Loader2, CheckCircle2, XCircle, Clock, Mail, ChevronLeft, FileText, OctagonX, PauseCircle, Pencil } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { toast } from "sonner";
@@ -103,7 +104,45 @@ const AdminBatchReport = () => {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [org, setOrg] = useState<{ name?: string | null; mailing_address?: string | null; contact_email?: string | null } | null>(null);
   const [stopping, setStopping] = useState(false);
+  const [pausing, setPausing] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editSubject, setEditSubject] = useState("");
+  const [editBody, setEditBody] = useState("");
+  const [resending, setResending] = useState(false);
   const recipientsRef = useRef<HTMLDivElement | null>(null);
+
+  const pauseSend = async () => {
+    if (!batchId) return;
+    setPausing(true);
+    const { error } = await (supabase.from("email_batches" as any).update({ status: "paused" } as any).eq("id", batchId) as any);
+    setPausing(false);
+    if (error) { toast.error("Could not pause: " + error.message); return; }
+    toast.success("Send paused — edit the email, then resend to everyone left");
+    fetchAll();
+  };
+
+  const openEditor = () => {
+    setEditSubject(batch?.subject || "");
+    setEditBody(batch?.body || "");
+    setEditOpen(true);
+  };
+
+  const resendRemaining = async () => {
+    if (!batchId) return;
+    setResending(true);
+    const { data, error } = await supabase.functions.invoke("restart-batch", {
+      body: { batch_id: batchId, subject: editSubject, body: editBody },
+    });
+    setResending(false);
+    const errMsg = (error as any)?.message || (data as any)?.error;
+    if (errMsg || !(data as any)?.batch_id) {
+      toast.error((data as any)?.error || "Could not start the new send");
+      return;
+    }
+    setEditOpen(false);
+    toast.success(`New send started for ${(data as any).recipient_count} remaining contacts`);
+    navigate(`/admin/batches/${(data as any).batch_id}`);
+  };
 
   const stopSend = async () => {
     if (!batchId) return;
@@ -294,6 +333,12 @@ const AdminBatchReport = () => {
             Preview email
           </Button>
           {isSending && (
+            <Button variant="outline" size="sm" onClick={pauseSend} disabled={pausing} className="shrink-0 gap-1.5">
+              {pausing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <PauseCircle className="w-3.5 h-3.5" />}
+              Pause send
+            </Button>
+          )}
+          {isSending && (
             <Button variant="destructive" size="sm" onClick={stopSend} disabled={stopping} className="shrink-0 gap-1.5">
               {stopping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <OctagonX className="w-3.5 h-3.5" />}
               Stop send
@@ -306,6 +351,57 @@ const AdminBatchReport = () => {
             "bg-muted text-muted-foreground"
           }`}>{batch.status}</span>
         </div>
+
+        {(batch.status === "paused" || batch.status === "cancelled") && (stats.pending + stats.skipped) > 0 && (
+          <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm flex items-center gap-3 flex-wrap">
+            <div className="w-9 h-9 rounded-xl bg-icon-blush flex items-center justify-center shrink-0">
+              <PauseCircle className="w-4 h-4 text-icon-bpurple" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-foreground">
+                {batch.status === "paused" ? "Send paused" : "Send stopped"} — {stats.pending + stats.skipped} contact{stats.pending + stats.skipped === 1 ? "" : "s"} haven't received this email
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Edit the email, then start a fresh send that only goes to the people still waiting. Nobody gets a duplicate.
+              </p>
+            </div>
+            <Button size="sm" onClick={openEditor} className="shrink-0 gap-1.5">
+              <Pencil className="w-3.5 h-3.5" /> Edit &amp; resend to remaining
+            </Button>
+          </div>
+        )}
+
+        <Dialog open={editOpen} onOpenChange={setEditOpen}>
+          <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
+            <DialogHeader>
+              <DialogTitle>Edit email and resend to remaining contacts</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3 overflow-y-auto">
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Subject</label>
+                <Input value={editSubject} onChange={(e) => setEditSubject(e.target.value)} placeholder="Subject" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Email content</label>
+                <Textarea
+                  value={editBody}
+                  onChange={(e) => setEditBody(e.target.value)}
+                  className="font-mono text-xs h-64"
+                />
+              </div>
+              <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                This cancels the current send and starts a new one for the {stats.pending + stats.skipped} contact{stats.pending + stats.skipped === 1 ? "" : "s"} who haven't been emailed yet.
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setEditOpen(false)} disabled={resending}>Cancel</Button>
+              <Button onClick={resendRemaining} disabled={resending || !editSubject.trim() || !editBody.trim()}>
+                {resending ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Send className="w-4 h-4 mr-1.5" />}
+                Start new send
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
           <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
