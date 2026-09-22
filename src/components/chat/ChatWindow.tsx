@@ -19,24 +19,33 @@ interface ChatWindowProps {
   clientId: string;
   isGuest: boolean;
   clientName?: string;
+  /** Called the first time a visitor actually sends something, so no conversation
+   *  is created just by opening the chat. Returns the new client id. */
+  onStartSession?: () => Promise<string | null>;
 }
 
-const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
+const ChatWindow = ({ clientId, isGuest, clientName, onStartSession }: ChatWindowProps) => {
   const { user } = useAuth();
+  const [activeId, setActiveId] = useState(clientId);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!!clientId);
   const bottomRef = useRef<HTMLDivElement>(null);
   const pollRef = useRef<ReturnType<typeof setInterval>>();
 
+  useEffect(() => {
+    if (clientId) setActiveId(clientId);
+  }, [clientId]);
+
   const { typingUsers, sendTyping, stopTyping } = useTypingIndicator({
-    channelName: clientId ? `client-chat-${clientId}` : "",
-    userId: isGuest ? `guest-${clientId}` : user?.id,
+    channelName: activeId ? `client-chat-${activeId}` : "",
+    userId: isGuest ? `guest-${activeId}` : user?.id,
     userName: clientName || "Guest",
   });
 
   const fetchMessages = useCallback(async () => {
+    if (!activeId) return;
     if (isGuest) {
       try {
         const sessionToken = sessionStorage.getItem("guest_chat_session_token") || "";
@@ -45,7 +54,7 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
           {
             method: "POST",
             headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-            body: JSON.stringify({ action: "get_messages", client_id: clientId, session_token: sessionToken }),
+            body: JSON.stringify({ action: "get_messages", client_id: activeId, session_token: sessionToken }),
           }
         );
         const data = await res.json();
@@ -57,14 +66,19 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
       const { data } = await supabase
         .from("chat_messages")
         .select("id, content, sender_role, created_at, read, read_at")
-        .eq("client_id", clientId)
+        .eq("client_id", activeId)
+        .neq("sender_role", "system")
         .order("created_at", { ascending: true });
       if (data) setMessages(data as Message[]);
     }
     setLoading(false);
-  }, [clientId, isGuest]);
+  }, [activeId, isGuest]);
 
   useEffect(() => {
+    if (!activeId) {
+      setLoading(false);
+      return;
+    }
     fetchMessages();
 
     if (isGuest) {
@@ -72,17 +86,18 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
       return () => clearInterval(pollRef.current);
     } else {
       const channel = supabase
-        .channel(`chat-${clientId}`)
+        .channel(`chat-${activeId}`)
         .on(
           "postgres_changes",
           {
             event: "*",
             schema: "public",
             table: "chat_messages",
-            filter: `client_id=eq.${clientId}`,
+            filter: `client_id=eq.${activeId}`,
           },
           (payload) => {
             if (payload.eventType === "INSERT") {
+              if ((payload.new as Message).sender_role === "system") return;
               setMessages((prev) => [...prev, payload.new as Message]);
             } else if (payload.eventType === "UPDATE") {
               setMessages((prev) =>
@@ -94,7 +109,7 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
         .subscribe();
       return () => { supabase.removeChannel(channel); };
     }
-  }, [clientId, isGuest, fetchMessages]);
+  }, [activeId, isGuest, fetchMessages]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -107,6 +122,23 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
     setInput("");
     stopTyping();
 
+    let targetId = activeId;
+    if (!targetId && onStartSession) {
+      const newId = await onStartSession();
+      if (!newId) {
+        setSending(false);
+        setInput(text);
+        return;
+      }
+      targetId = newId;
+      setActiveId(newId);
+    }
+
+    if (!targetId) {
+      setSending(false);
+      return;
+    }
+
     if (isGuest) {
       try {
         const sessionToken = sessionStorage.getItem("guest_chat_session_token") || "";
@@ -115,7 +147,7 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
           {
             method: "POST",
             headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-            body: JSON.stringify({ action: "send_message", client_id: clientId, content: text, session_token: sessionToken }),
+            body: JSON.stringify({ action: "send_message", client_id: targetId, content: text, session_token: sessionToken }),
           }
         );
         if (!res.ok) {
@@ -128,7 +160,7 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
       }
     } else {
       await supabase.from("chat_messages").insert({
-        client_id: clientId,
+        client_id: targetId,
         content: text,
         sender_role: "client",
       });
@@ -137,7 +169,7 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
         {
           method: "POST",
           headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-          body: JSON.stringify({ action: "notify_admin", client_id: clientId, content: text }),
+          body: JSON.stringify({ action: "notify_admin", client_id: targetId, content: text }),
         }
       ).catch(() => {});
     }
@@ -170,7 +202,9 @@ const ChatWindow = ({ clientId, isGuest, clientName }: ChatWindowProps) => {
                 Hello{clientName ? ` ${clientName}` : ""}! 👋 How can we help you today?
               </div>
             </div>
-            {messages.map((msg) => (
+            {messages
+              .filter((msg) => msg.sender_role !== "system")
+              .map((msg) => (
               <div
                 key={msg.id}
                 className={`flex ${msg.sender_role === "client" ? "justify-end" : "justify-start"}`}
