@@ -105,13 +105,14 @@
         self.available = !!(res && res.available);
         self.people = (res && res.people) || [];
         self._render();
-        self._maybeStartAnon();
       });
     },
 
-    // Someone is online: skip the contact form and let the visitor chat right away.
-    _maybeStartAnon: function () {
-      if (!this.open || !this.available || this.clientId || this.startingAnon) return;
+    // Someone is online: the visitor can type right away. The conversation is only
+    // created once they actually send their first message.
+    _startAnon: function (cb) {
+      if (this.clientId) return cb(this.clientId);
+      if (this.startingAnon) return cb(null);
       var self = this;
       this.startingAnon = true;
       this._call("start_session", { org_id: this.orgId, anonymous: true }).then(function (res) {
@@ -123,12 +124,13 @@
             sessionStorage.setItem("eq_widget_client_id", res.client_id);
             sessionStorage.setItem("eq_widget_token", res.session_token);
           } catch (e) {}
-          self.messages = [];
-          self._render();
-          self._loadMessages();
+          cb(res.client_id);
+        } else {
+          cb(null);
         }
       });
     },
+
 
 
     _loadMessages: function () {
@@ -227,7 +229,7 @@
       var panel = "";
       if (this.open) {
         var inner;
-        if (this.clientId && this.token) {
+        if ((this.clientId && this.token) || this.available) {
           var msgs = this.messages
             .map(function (m) {
               var mine = m.sender_role === "client";
@@ -309,10 +311,9 @@
         self._render();
         if (self.open) {
           self._loadAvailability();
-          self._maybeStartAnon();
-
           self._loadMessages();
         }
+
       };
       if (q("close")) q("close").onclick = function () {
         self.open = false;
@@ -377,14 +378,20 @@
       this.messages = this.messages.concat([{ id: "tmp" + Date.now(), content: text, sender_role: "client" }]);
       this._render();
       var self = this;
-      this._call("send_message", {
-        client_id: this.clientId,
-        session_token: this.token,
-        content: text
-      }).then(function () {
-        self._loadMessages();
-      });
+      var deliver = function (clientId) {
+        if (!clientId) return;
+        self._call("send_message", {
+          client_id: clientId,
+          session_token: self.token,
+          content: text
+        }).then(function () {
+          self._loadMessages();
+        });
+      };
+      if (this.clientId && this.token) deliver(this.clientId);
+      else this._startAnon(deliver);
     }
+
   };
 
   window.EventQuoWidget = W;
