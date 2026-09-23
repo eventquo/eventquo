@@ -136,7 +136,7 @@ const BulkSmsDialog = ({
       <ResponsiveDialogContent className="sm:max-w-xl">
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle className="flex items-center gap-2 font-serif text-xl">
-            <MessageSquare className="w-5 h-5" /> Bulk SMS
+            <MessageSquare className="w-5 h-5" /> Bulk Messages
           </ResponsiveDialogTitle>
           <ResponsiveDialogDescription className="sr-only">Send messages to selected contacts</ResponsiveDialogDescription>
         </ResponsiveDialogHeader>

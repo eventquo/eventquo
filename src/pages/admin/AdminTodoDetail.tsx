@@ -591,7 +591,7 @@ const AdminTodoDetail = () => {
                     }}
                   >
                     <MessageCircle className="w-4 h-4" />
-                    {addons.communication_hub ? "Send Message" : "Copy & Open Messages"}
+                    {addons.communication_hub ? "Send Message" : "Copy & Open Message"}
                   </Button>
                 )}
                 {todo.action_type === "phone" && (
