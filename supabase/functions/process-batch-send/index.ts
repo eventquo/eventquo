@@ -41,10 +41,29 @@ function extractLinkTags(html: string): { mappings: Array<{ url: string; tagId: 
   return { mappings, cleanedHtml: cleaned };
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+/** Fire-and-forget re-invocation so the remaining recipients keep draining. */
+async function reinvoke(targetBatchId: string | null, depth: number) {
+  if (depth >= MAX_CHAIN_DEPTH) {
+    console.warn("[process-batch-send] chain depth cap reached — leaving rest to cron");
+    return;
   }
+  try {
+    await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/process-batch-send`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+      },
+      body: JSON.stringify({ batch_id: targetBatchId, depth: depth + 1 }),
+    });
+  } catch (err) {
+    console.error("[process-batch-send] re-invoke failed:", err);
+  }
+}
+
+async function runQueue(targetBatchId: string | null, depth: number) {
+  const startedAt = Date.now();
+  const outOfTime = () => Date.now() - startedAt > MAX_RUN_MS;
 
   try {
     const supabase = createClient(
@@ -52,51 +71,45 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // Optional: caller may target a specific batch
-    let targetBatchId: string | null = null;
-    try {
-      const body = await req.json();
-      targetBatchId = body?.batch_id ?? null;
-    } catch {
-      // no body — process whatever's queued
-    }
-
-    // Find batches to process
+    // Find batches to process — keep the per-run set small so a run always finishes.
     const batchQuery = supabase
       .from("email_batches")
       .select("id, subject, body, preview_text, sender_user_id, org_id, total_count, sent_count, status, throttle_hours, created_at")
       .in("status", ["queued", "sending"])
       .order("created_at", { ascending: true })
-      .limit(5);
+      .limit(2);
 
     if (targetBatchId) batchQuery.eq("id", targetBatchId);
 
     const { data: batches, error: batchErr } = await batchQuery;
     if (batchErr) {
       console.error("[process-batch-send] batch query failed:", batchErr.message);
-      return new Response(JSON.stringify({ ok: false }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return;
     }
 
-    if (!batches || batches.length === 0) {
-      return new Response(JSON.stringify({ ok: true, processed: 0 }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    if (!batches || batches.length === 0) return;
+
+    // Reclaim recipients abandoned by a crashed/timed-out run so a batch can
+    // never stay stuck in "sending" with nothing pending.
+    const staleBefore = new Date(Date.now() - STUCK_SENDING_MS).toISOString();
+    for (const b of batches as any[]) {
+      await supabase
+        .from("email_batch_recipients")
+        .update({ status: "pending" })
+        .eq("batch_id", b.id)
+        .eq("status", "sending")
+        .lt("updated_at", staleBefore);
     }
 
     const APP_URL = Deno.env.get("APP_URL") || "https://app.eventquo.com";
     const NYLAS_API_KEY = Deno.env.get("NYLAS_API_KEY");
     if (!NYLAS_API_KEY) {
       console.error("[process-batch-send] NYLAS_API_KEY missing");
-      return new Response(JSON.stringify({ ok: false }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return;
     }
 
     let totalSent = 0;
+    let workRemains = false;
 
     const isCancelled = async (id: string) => {
       const { data } = await supabase.from("email_batches").select("status").eq("id", id).maybeSingle();
