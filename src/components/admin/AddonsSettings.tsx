@@ -22,14 +22,14 @@ const FEATURES: FeatureDef[] = [
   {
     key: "communication_hub",
     name: "Unified Omnichannel Inbox",
-    description: "Integrated calling, SMS messaging, and automated marketing flows — all powered by your own Twilio account and phone numbers.",
+    description: "Integrated calling, messaging, and automated marketing flows — all powered by your own Twilio account and phone numbers.",
     icon: Phone,
     minTier: "package_two",
     minTierName: "Professional",
     highlights: [
-      "Send SMS directly from contact & event pages",
+      "Send messages directly from contact & event pages",
       "Click-to-call dialer with activity logging",
-      "Automated SMS flows with merge tags",
+      "Automated message flows with merge tags",
       "Full communication activity log",
     ],
   },

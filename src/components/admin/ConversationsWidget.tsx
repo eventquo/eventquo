@@ -21,13 +21,13 @@ interface ConversationEntry {
 const FILTERS: { value: FilterType; label: string }[] = [
   { value: "all", label: "All" },
   { value: "email", label: "Email" },
-  { value: "sms", label: "SMS" },
+  { value: "sms", label: "Messages" },
   { value: "chat", label: "Chat" },
 ];
 
 const channelMeta: Record<Channel, { Icon: typeof Mail; bg: string; color: string; label: string }> = {
   email: { Icon: Mail, bg: "bg-icon-sky", color: "text-primary", label: "Email" },
-  sms: { Icon: MessageSquare, bg: "bg-icon-sage", color: "text-icon-mint", label: "SMS" },
+  sms: { Icon: MessageSquare, bg: "bg-icon-sage", color: "text-icon-mint", label: "Messages" },
   chat: { Icon: MessagesSquare, bg: "bg-icon-lavender", color: "text-primary", label: "Chat" },
 };
 

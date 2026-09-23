@@ -176,7 +176,7 @@ export default function EventRemindersDialog({ open, onOpenChange, tripId, orgId
                 <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="email">Email</SelectItem>
-                  <SelectItem value="sms">SMS</SelectItem>
+                  <SelectItem value="sms">Message</SelectItem>
                 </SelectContent>
               </Select>
               <Select value={String(form.offset_minutes)} onValueChange={(v) => setForm({ ...form, offset_minutes: Number(v) })}>

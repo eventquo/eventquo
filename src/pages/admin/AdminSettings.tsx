@@ -75,7 +75,7 @@ const sections: SettingsSection[] = [
   { id: "tv_dashboard", label: "TV Dashboard", description: "Display goal progress on a TV using your saved filters", icon: Tv, component: TVDashboardSettings, pillar: "workflow" },
 
   // Communications
-  { id: "email_templates", label: "Message Templates", description: "Design reusable email, SMS & Social templates.", icon: Mail, component: EmailTemplatesSettings, pillar: "communications" },
+  { id: "email_templates", label: "Message Templates", description: "Design reusable email, message & social templates.", icon: Mail, component: EmailTemplatesSettings, pillar: "communications" },
   { id: "system_emails", label: "System Emails", description: "Customize automated emails sent to clients, companies & team", icon: Mails, component: SystemEmailSettings, pillar: "communications" },
   { id: "batches", label: "Email Batches", description: "Track mass email sends and engagement analytics", icon: Mails, component: BatchesSettings, pillar: "communications" },
   { id: "chat_widget", label: "Chat Widget", description: "Configure and embed live chat on your website", icon: MessageCircle, component: WidgetConfigurator, minTier: "package_three", pillar: "communications" },

@@ -19,7 +19,7 @@ const EXAMPLE_PROMPTS = [
   "Welcome sequence for new leads with 3 follow-up emails over 2 weeks",
   "Re-engagement flow for contacts who haven't responded in 30 days",
   "Post-event thank you sequence with feedback request",
-  "New inquiry nurture flow: email, wait 3 days, SMS, wait 2 days, phone call reminder",
+  "New inquiry nurture flow: email, wait 3 days, message, wait 2 days, phone call reminder",
   "Onboarding flow after a contract is signed with task assignments",
 ];
 

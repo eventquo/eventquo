@@ -248,7 +248,7 @@ const BulkActionBar = ({
 
           {hasSms && selectedPhones.length > 0 && (
             <Button size="sm" variant="outline" className="gap-1.5 text-xs w-full sm:w-auto justify-center" onClick={() => setSmsOpen(true)}>
-              <MessageSquare className="w-3.5 h-3.5" /> SMS All
+              <MessageSquare className="w-3.5 h-3.5" /> Message All
             </Button>
           )}
 

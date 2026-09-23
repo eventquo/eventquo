@@ -311,9 +311,9 @@ const AdminVendorDetail = () => {
           });
           if (error) throw error;
           if (data?.error) throw new Error(data.error);
-          toast.success("SMS sent via Twilio!");
+          toast.success("Message sent via Twilio!");
         } catch (e: any) {
-          toast.error(e.message || "Failed to send SMS");
+          toast.error(e.message || "Failed to send message");
           setComposeSending(false);
           return;
         }
@@ -341,7 +341,7 @@ const AdminVendorDetail = () => {
 
     setComposeSending(false);
     setComposeMode(null);
-    toast.success(`${composeMode === "email" ? "Email" : "SMS"} opened & logged`);
+    toast.success(`${composeMode === "email" ? "Email" : "Message"} opened & logged`);
   };
 
   const applyTemplate = (tpl: MsgTemplate) => {
@@ -973,7 +973,7 @@ const AdminVendorDetail = () => {
                     <>
                       <MessageSquare className="w-4 h-4 text-primary shrink-0 mt-0.5" />
                       <div className="text-xs text-muted-foreground leading-relaxed">
-                        <span className="font-medium text-foreground">Direct SMS:</span> This message will be sent directly via your connected Twilio number. It will appear in the company's communication log.
+                        <span className="font-medium text-foreground">Direct message:</span> This message will be sent directly via your connected Twilio number. It will appear in the company's communication log.
                       </div>
                     </>
                   ) : (
@@ -994,7 +994,7 @@ const AdminVendorDetail = () => {
                     className="gap-1.5"
                   >
                     {composeSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                    {composeMode === "sms" && addons.communication_hub ? "Send SMS" : `Open in ${composeMode === "email" ? "Email" : "Messages"} & Log`}
+                    {composeMode === "sms" && addons.communication_hub ? "Send Message" : `Open in ${composeMode === "email" ? "Email" : "Messages"} & Log`}
                   </Button>
                 </div>
               </div>

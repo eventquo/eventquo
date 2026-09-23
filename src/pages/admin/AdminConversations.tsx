@@ -51,7 +51,7 @@ function TwilioMediaImage({ url }: { url: string }) {
   if (!src) return <div className="w-[200px] h-[120px] rounded-lg bg-muted animate-pulse" />;
   return (
     <a href={src} target="_blank" rel="noopener noreferrer">
-      <img src={src} alt="MMS" className="max-w-[200px] max-h-[200px] rounded-lg object-cover" />
+      <img src={src} alt="Message attachment" className="max-w-[200px] max-h-[200px] rounded-lg object-cover" />
     </a>
   );
 }
@@ -85,7 +85,7 @@ const CHANNEL_CONFIG: Record<string, { icon: typeof Mail; label: string; bg: str
   email: { icon: Mail, label: "Email", bg: "#7F91A120", fg: "#4A5A6A" },
   chat: { icon: MessageCircle, label: "Chat", bg: "#F0C87020", fg: "#8B6914" },
   support: { icon: LifeBuoy, label: "Support", bg: "#E0D5E220", fg: "#5C4866" },
-  sms: { icon: Smartphone, label: "SMS", bg: "#A9C3A920", fg: "#3A6B3A" },
+  sms: { icon: Smartphone, label: "Messages", bg: "#A9C3A920", fg: "#3A6B3A" },
   voicemail: { icon: Voicemail, label: "Voicemail", bg: "#8C70DC20", fg: "#6F4FC9" },
 };
 
@@ -426,11 +426,11 @@ const SmsDetail = ({
       if (data?.error) throw new Error(data.error);
       setBody("");
       setMediaUrls([]);
-      toast.success(mediaUrls.length > 0 ? "MMS sent!" : "SMS sent!");
+      toast.success(mediaUrls.length > 0 ? "Picture message sent!" : "Message sent!");
       fetchMessages();
       onRefresh?.();
     } catch (e: any) {
-      toast.error(e.message || "Failed to send SMS");
+      toast.error(e.message || "Failed to send message");
     } finally {
       setSending(false);
     }
@@ -445,7 +445,7 @@ const SmsDetail = ({
           <p className="text-xs text-muted-foreground">{messages.length} messages</p>
         </div>
         <ContactLink clientId={clientId} />
-        <Badge variant="outline" className="text-amber-600 border-amber-200 bg-amber-50 text-[10px]"><Smartphone className="w-3 h-3 mr-1" /> SMS</Badge>
+        <Badge variant="outline" className="text-amber-600 border-amber-200 bg-amber-50 text-[10px]"><Smartphone className="w-3 h-3 mr-1" /> Messages</Badge>
       </div>
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {loading ? (
@@ -453,7 +453,7 @@ const SmsDetail = ({
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center">
             <Smartphone className="w-10 h-10 text-muted-foreground/40 mb-3" />
-            <p className="text-sm text-muted-foreground">No messages yet. Send an SMS to start.</p>
+            <p className="text-sm text-muted-foreground">No messages yet. Send a message to start.</p>
           </div>
         ) : (
           messages.map((msg: any) => {
@@ -519,7 +519,7 @@ const SmsDetail = ({
           <input type="text" value={body}
             onChange={e => setBody(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-            placeholder={mediaUrls.length > 0 ? "Add a caption…" : "Type an SMS…"}
+            placeholder={mediaUrls.length > 0 ? "Add a caption…" : "Type a message…"}
             className="flex-1 px-3 py-2 border rounded-lg text-sm bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <button onClick={handleSend} disabled={sending || (!body.trim() && mediaUrls.length === 0)} className="px-3 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50">
@@ -894,10 +894,10 @@ const SmsComposeView = ({ onClose, onSent }: { onClose: () => void; onSent: () =
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      toast.success("SMS sent!");
+      toast.success("Message sent!");
       onSent();
     } catch (e: any) {
-      toast.error(e.message || "Failed to send SMS");
+      toast.error(e.message || "Failed to send message");
     } finally {
       setSending(false);
     }
@@ -909,7 +909,7 @@ const SmsComposeView = ({ onClose, onSent }: { onClose: () => void; onSent: () =
   return (
     <div className="flex flex-col bg-card border border-border rounded-xl">
       <div className="px-4 py-3 border-b flex items-center justify-between">
-        <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">New SMS</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">New Message</h3>
         <button onClick={onClose} className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors">
           <X className="w-4 h-4" />
         </button>
@@ -1427,7 +1427,7 @@ const AdminConversations = () => {
     { key: "all", label: "New", icon: MessageSquare },
     { key: "email", label: "Email", icon: Mail, gradient: "linear-gradient(135deg, #94a8bb 0%, #5d7388 100%)", activeColor: "#7F91A1" },
     { key: "dialer", label: "Dialer", icon: Phone, gradient: "linear-gradient(135deg, #a98bee 0%, #6f4fc9 100%)", activeColor: "#8C70DC" },
-    { key: "sms", label: "SMS", icon: Smartphone, gradient: "linear-gradient(135deg, #bcd6bc 0%, #7ea87e 100%)", activeColor: "#A9C3A9" },
+    { key: "sms", label: "Messages", icon: Smartphone, gradient: "linear-gradient(135deg, #bcd6bc 0%, #7ea87e 100%)", activeColor: "#A9C3A9" },
     { key: "chat", label: "Web Chat", icon: MessageCircle, gradient: "linear-gradient(135deg, #f0e2e6 0%, #c9a8b1 100%)", activeColor: "#E2D5D8" },
     { key: "support", label: "Support", icon: LifeBuoy, gradient: "linear-gradient(135deg, #efe2f1 0%, #b896bd 100%)", activeColor: "#E0D5E2" },
   ];
@@ -1562,7 +1562,7 @@ const AdminConversations = () => {
               <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
                 <MessageSquare className="w-10 h-10 mb-3 opacity-30" />
                 <p className="text-sm font-medium text-foreground">You're all caught up</p>
-                <p className="text-xs mt-1">New email, SMS, chat, support and voicemail will appear here.</p>
+                <p className="text-xs mt-1">New email, messages, chat, support and voicemail will appear here.</p>
               </div>
             ) : (
               <div className="max-w-3xl mx-auto w-full px-2 sm:px-4 py-3">
@@ -1654,7 +1654,7 @@ const AdminConversations = () => {
             <div className="space-y-1.5">
               <h3 className="text-lg font-semibold text-foreground">Twilio Not Connected</h3>
               <p className="text-sm text-muted-foreground">
-                You need to connect your Twilio account before you can use calling and SMS features.
+                You need to connect your Twilio account before you can use calling and messaging features.
               </p>
             </div>
             <Button
@@ -1715,7 +1715,7 @@ const AdminConversations = () => {
                     <Button size="sm" variant="outline" className="h-8 shrink-0 gap-1.5 text-xs"
                       style={activeColor ? { borderColor: activeColor, color: activeColor } : undefined}
                       onClick={() => setShowSmsCompose(true)}>
-                      <Plus className="w-3.5 h-3.5" /> SMS
+                      <Plus className="w-3.5 h-3.5" /> Message
                     </Button>
                   )}
                 </div>

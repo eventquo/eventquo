@@ -38,7 +38,7 @@ const tiers: { key: PlanTier; name: string; price: number; tagline: string; feat
     ],
     excluded: [
       "CAD seating planner & floorplans",
-      "Unified omnichannel inbox (SMS & dialer)",
+      "Unified omnichannel inbox (messages & dialer)",
       "Company portals & ratings",
       "Task flow automations",
       "Time-stamped design approvals",
@@ -59,7 +59,7 @@ const tiers: { key: PlanTier; name: string; price: number; tagline: string; feat
       "Up to 3 user seats",
       "Everything in Starter, plus:",
       "CAD seating planner & floorplans",
-      "Unified omnichannel inbox (Twilio SMS & dialer)",
+      "Unified omnichannel inbox (Twilio messaging & dialer)",
       "Dedicated company portals & ratings",
       "Automated management fee processing",
       "Time-stamped design approvals",

@@ -43,7 +43,7 @@ serve(async (req) => {
       .single();
 
     if (!addon?.is_active) {
-      throw new Error("Communication Hub add-on is not active. Please subscribe to use SMS.");
+      throw new Error("Communication Hub add-on is not active. Please subscribe to use messaging.");
     }
 
     // Get Twilio credentials

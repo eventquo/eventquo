@@ -52,8 +52,8 @@ const ACTION_LABELS: Record<string, string> = {
   delay: "Delay / Wait",
   auto_email: "Send Email",
   email: "Send Email",
-  sms: "Send SMS",
-  auto_sms: "Send SMS",
+  sms: "Send Message",
+  auto_sms: "Send Message",
   phone: "Phone Call",
   todo: "To Do",
   webhook: "Webhook",
@@ -80,7 +80,7 @@ const TODO_TASK_TYPES = [
   { value: "phone_call", label: "Phone Call" },
   { value: "email", label: "Email" },
   { value: "todo", label: "To Do" },
-  { value: "sms", label: "SMS" },
+  { value: "sms", label: "Message" },
 ];
 
 const PUSH_TITLE_LIMIT = 65;

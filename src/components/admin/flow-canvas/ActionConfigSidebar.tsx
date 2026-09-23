@@ -26,8 +26,8 @@ const ACTION_META: Record<string, { label: string; icon: any; color: string; bg:
   delay: { label: "Delay / Wait", icon: Timer, color: "text-rose-600", bg: "bg-rose-500/10" },
   auto_email: { label: "Send Email", icon: Mail, color: "text-amber-600", bg: "bg-amber-500/10" },
   email: { label: "Send Email", icon: Mail, color: "text-amber-600", bg: "bg-amber-500/10" },
-  auto_sms: { label: "Send SMS", icon: Send, color: "text-fuchsia-600", bg: "bg-fuchsia-500/10" },
-  sms: { label: "Send SMS", icon: Send, color: "text-fuchsia-600", bg: "bg-fuchsia-500/10" },
+  auto_sms: { label: "Send Message", icon: Send, color: "text-fuchsia-600", bg: "bg-fuchsia-500/10" },
+  sms: { label: "Send Message", icon: Send, color: "text-fuchsia-600", bg: "bg-fuchsia-500/10" },
   phone: { label: "Phone Call", icon: Phone, color: "text-green-600", bg: "bg-green-500/10" },
   todo: { label: "To Do", icon: CheckSquare, color: "text-orange-600", bg: "bg-orange-500/10" },
   webhook: { label: "Webhook", icon: Webhook, color: "text-cyan-600", bg: "bg-cyan-500/10" },
@@ -301,7 +301,7 @@ export default function ActionConfigSidebar({ action, onUpdate, onDelete, onClos
               value={cfg.message || ""}
               onChange={(e) => setCfg({ message: e.target.value })}
               rows={4}
-              placeholder="SMS message…"
+              placeholder="Write a message…"
             />
             <div>
               <p className="text-[10px] font-medium text-muted-foreground mb-1">Insert Token</p>

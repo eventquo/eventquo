@@ -274,8 +274,8 @@ const ACTION_ICONS: Record<string, React.ComponentType<{ className?: string }>> 
 const ACTION_LABELS: Record<string, string> = {
   auto_email: "Automated Email",
   email: "Email Task",
-  sms: "SMS Task",
-  auto_sms: "Automated SMS",
+  sms: "Message Task",
+  auto_sms: "Automated Message",
   phone: "Phone Call",
   todo: "To Do",
   webhook: "Webhook",

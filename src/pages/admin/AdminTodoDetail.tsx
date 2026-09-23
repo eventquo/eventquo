@@ -258,7 +258,7 @@ const AdminTodoDetail = () => {
 
         await (supabase.from("todos" as any) as any).insert({
           title: todo.action_type && todo.action_type !== "todo"
-            ? `${todo.action_type === "email" ? "Email" : todo.action_type === "sms" ? "SMS" : todo.action_type === "phone" ? "Call" : "Task"}: ${childTitle}`
+            ? `${todo.action_type === "email" ? "Email" : todo.action_type === "sms" ? "Message" : todo.action_type === "phone" ? "Call" : "Task"}: ${childTitle}`
             : childTitle,
           description: childBody,
           org_id: orgId,
@@ -575,14 +575,14 @@ const AdminTodoDetail = () => {
                           });
                           if (error) throw error;
                           if (data?.error) throw new Error(data.error);
-                          toast.success("SMS sent via Twilio!");
+                          toast.success("Message sent via Twilio!");
                         } catch (e: any) {
-                          toast.error(e.message || "Failed to send SMS");
+                          toast.error(e.message || "Failed to send message");
                         }
                       } else {
                         try {
                           await navigator.clipboard.writeText(todo.action_body || "");
-                          toast.success("SMS text copied to clipboard");
+                          toast.success("Message copied to clipboard");
                         } catch { toast.error("Failed to copy"); }
                         if (todo.action_recipient) {
                           window.open(`sms:${todo.action_recipient}`, "_blank");
@@ -591,7 +591,7 @@ const AdminTodoDetail = () => {
                     }}
                   >
                     <MessageCircle className="w-4 h-4" />
-                    {addons.communication_hub ? "Send SMS" : "Copy & Open SMS"}
+                    {addons.communication_hub ? "Send Message" : "Copy & Open Message"}
                   </Button>
                 )}
                 {todo.action_type === "phone" && (

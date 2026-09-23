@@ -118,7 +118,7 @@ serve(async (req) => {
         body: JSON.stringify({
           action_key: "new_sms",
           org_id: twilioConn.org_id,
-          title: `New ${mediaUrls.length > 0 ? "MMS" : "SMS"} from ${clientName || fromNumber}`,
+          title: `New ${mediaUrls.length > 0 ? "picture message" : "message"} from ${clientName || fromNumber}`,
           body: (mediaUrls.length > 0 ? `📷 ${mediaUrls.length} image(s) ` : "") + (body.substring(0, 200) || "New message received."),
           url: "/admin/conversations",
         }),

@@ -59,12 +59,12 @@ const SmsComposerPanel = ({ defaultTo = "", clientId, tripId, onClose, onSent }:
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      toast.success(mediaUrls.length > 0 ? "MMS sent!" : "Message sent!");
+      toast.success(mediaUrls.length > 0 ? "Picture message sent!" : "Message sent!");
       setBody("");
       setMediaUrls([]);
       onSent?.();
     } catch (e: any) {
-      toast.error(e.message || "Failed to send SMS");
+      toast.error(e.message || "Failed to send message");
     } finally {
       setSending(false);
     }
@@ -79,7 +79,7 @@ const SmsComposerPanel = ({ defaultTo = "", clientId, tripId, onClose, onSent }:
       className="bg-card border border-border rounded-lg p-5 space-y-4"
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-foreground">Send SMS</h3>
+        <h3 className="text-sm font-semibold text-foreground">Send Message</h3>
         {onClose && (
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
             <X className="w-4 h-4" />
@@ -138,12 +138,12 @@ const SmsComposerPanel = ({ defaultTo = "", clientId, tripId, onClose, onSent }:
           {uploading ? "Uploading…" : "Attach Image"}
         </Button>
         {mediaUrls.length > 0 && (
-          <p className="text-[11px] text-muted-foreground mt-1">Messages with images are sent as MMS</p>
+          <p className="text-[11px] text-muted-foreground mt-1">Picture messages may use carrier media messaging</p>
         )}
       </div>
 
       <Button onClick={handleSend} disabled={!to.trim() || (!body.trim() && mediaUrls.length === 0) || sending} className="w-full">
-        {sending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Sending…</> : <><Send className="w-4 h-4 mr-2" /> {mediaUrls.length > 0 ? "Send MMS" : "Send Message"}</>}
+        {sending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Sending…</> : <><Send className="w-4 h-4 mr-2" /> {mediaUrls.length > 0 ? "Send Picture Message" : "Send Message"}</>}
       </Button>
     </motion.div>
   );
