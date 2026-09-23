@@ -51,7 +51,7 @@ function TwilioMediaImage({ url }: { url: string }) {
   if (!src) return <div className="w-[200px] h-[120px] rounded-lg bg-muted animate-pulse" />;
   return (
     <a href={src} target="_blank" rel="noopener noreferrer">
-      <img src={src} alt="MMS" className="max-w-[200px] max-h-[200px] rounded-lg object-cover" />
+      <img src={src} alt="Message attachment" className="max-w-[200px] max-h-[200px] rounded-lg object-cover" />
     </a>
   );
 }

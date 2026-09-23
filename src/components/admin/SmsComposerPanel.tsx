@@ -59,7 +59,7 @@ const SmsComposerPanel = ({ defaultTo = "", clientId, tripId, onClose, onSent }:
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      toast.success(mediaUrls.length > 0 ? "MMS sent!" : "Message sent!");
+      toast.success(mediaUrls.length > 0 ? "Picture message sent!" : "Message sent!");
       setBody("");
       setMediaUrls([]);
       onSent?.();
@@ -138,12 +138,12 @@ const SmsComposerPanel = ({ defaultTo = "", clientId, tripId, onClose, onSent }:
           {uploading ? "Uploading…" : "Attach Image"}
         </Button>
         {mediaUrls.length > 0 && (
-          <p className="text-[11px] text-muted-foreground mt-1">Messages with images are sent as MMS</p>
+          <p className="text-[11px] text-muted-foreground mt-1">Picture messages may use carrier media messaging</p>
         )}
       </div>
 
       <Button onClick={handleSend} disabled={!to.trim() || (!body.trim() && mediaUrls.length === 0) || sending} className="w-full">
-        {sending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Sending…</> : <><Send className="w-4 h-4 mr-2" /> {mediaUrls.length > 0 ? "Send MMS" : "Send Message"}</>}
+        {sending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Sending…</> : <><Send className="w-4 h-4 mr-2" /> {mediaUrls.length > 0 ? "Send Picture Message" : "Send Message"}</>}
       </Button>
     </motion.div>
   );
