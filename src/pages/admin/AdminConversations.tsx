@@ -980,7 +980,6 @@ const AdminConversations = () => {
   const [search, setSearch] = useState("");
   const [selectedConvo, setSelectedConvo] = useState<UnifiedConversation | null>(null);
   const [orgId, setOrgId] = useState<string | null>(null);
-  const [directionFilter, setDirectionFilter] = useState<"received" | "sent">("received");
   const [showSmsCompose, setShowSmsCompose] = useState(false);
   const [showDialerOverlay, setShowDialerOverlay] = useState(false);
   const [showEmailActivity, setShowEmailActivity] = useState(false);
@@ -1177,19 +1176,6 @@ const AdminConversations = () => {
       list = list.filter(c => c.channel === activeChannel);
     }
 
-    if (directionFilter === "received") {
-      list = list.filter(c => {
-        if (c.channel === "email") return c.meta?.hasInbound || c.meta?.direction === "inbound";
-        if (c.channel === "sms") return true; // show all SMS threads in received
-        return true;
-      });
-    } else if (directionFilter === "sent") {
-      list = list.filter(c => {
-        if (c.channel === "email") return c.meta?.direction === "outbound" && !c.meta?.hasInbound;
-        if (c.channel === "sms") return true; // show all SMS threads in sent
-        return false;
-      });
-    }
     if (q) {
       list = list.filter(c =>
         c.contactName.toLowerCase().includes(q) ||
@@ -1198,7 +1184,7 @@ const AdminConversations = () => {
       );
     }
     return list;
-  }, [conversations, activeChannel, q, directionFilter]);
+  }, [conversations, activeChannel, q]);
 
   const counts = useMemo(() => ({
     all: unreadCounts.total,
@@ -1692,23 +1678,6 @@ const AdminConversations = () => {
                       <Plus className="w-3.5 h-3.5" /> SMS
                     </Button>
                   )}
-                  <span className="text-[11px] text-muted-foreground whitespace-nowrap">
-                    <span className="font-semibold text-foreground">{filtered.length}</span> of {conversations.length}
-                  </span>
-                </div>
-                <div className="inline-flex items-center rounded-full border border-border bg-muted p-0.5">
-                  {(["received", "sent"] as const).map(dir => {
-                    const isActiveDir = directionFilter === dir;
-                    return (
-                      <button key={dir} onClick={() => setDirectionFilter(dir)}
-                        style={isActiveDir && activeColor ? { backgroundColor: activeColor, color: "#fff" } : undefined}
-                        className={cn("px-3 py-1 rounded-full text-[11px] font-medium transition-colors",
-                          isActiveDir && !activeColor ? "bg-background text-foreground shadow-sm" : "",
-                          isActiveDir && activeColor ? "shadow-sm" : "",
-                          !isActiveDir ? "text-muted-foreground hover:text-foreground" : ""
-                        )}>{dir === "received" ? "Received" : "Sent"}</button>
-                    );
-                  })}
                 </div>
               </div>
               <div className="flex-1 overflow-y-auto">
