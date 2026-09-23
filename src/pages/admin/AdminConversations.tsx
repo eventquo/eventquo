@@ -89,6 +89,38 @@ const CHANNEL_CONFIG: Record<string, { icon: typeof Mail; label: string; bg: str
   voicemail: { icon: Voicemail, label: "Voicemail", bg: "#8C70DC20", fg: "#6F4FC9" },
 };
 
+/* ── Contact avatar (photo → initials → channel icon) ── */
+const AVATAR_COLORS = ["#7F91A1", "#8B6914", "#5C4866", "#3A6B3A", "#6F4FC9", "#B4654A", "#2F6E7E", "#8A4F6D"];
+const ConvoAvatar = ({
+  name, avatarUrl, channel, size = "md",
+}: { name?: string; avatarUrl?: string | null; channel: string; size?: "md" | "sm" }) => {
+  const cfg = CHANNEL_CONFIG[channel] || CHANNEL_CONFIG.chat;
+  const Icon = cfg.icon;
+  const box = size === "sm" ? "w-9 h-9" : "w-10 h-10 sm:w-8 sm:h-8";
+  const clean = (name || "").trim();
+  const isPhone = /^[\d+\s()-]+$/.test(clean);
+  const initials = !clean || isPhone ? "" : clean.split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || "").join("");
+
+  if (avatarUrl) {
+    return <img src={avatarUrl} alt={clean} className={cn(box, "rounded-full object-cover shrink-0 mt-0.5")} />;
+  }
+  if (initials) {
+    let h = 0;
+    for (let i = 0; i < clean.length; i++) h = (h * 31 + clean.charCodeAt(i)) >>> 0;
+    const bg = AVATAR_COLORS[h % AVATAR_COLORS.length];
+    return (
+      <div className={cn(box, "mt-0.5 flex items-center justify-center rounded-full shrink-0 text-white text-xs font-semibold")} style={{ backgroundColor: bg }}>
+        {initials}
+      </div>
+    );
+  }
+  return (
+    <div className={cn(box, "mt-0.5 flex items-center justify-center rounded-full shrink-0")} style={{ backgroundColor: cfg.bg }}>
+      <Icon className="w-4 h-4" style={{ color: cfg.fg }} />
+    </div>
+  );
+};
+
 /* ── Chat Detail ── */
 const ContactLink = ({ clientId }: { clientId?: string }) => {
   const navigate = useNavigate();
@@ -1053,7 +1085,7 @@ const AdminConversations = () => {
           contactEmail: client.email || undefined,
           lastMessage: msgs[0]?.content || "", lastAt: msgs[0]?.created_at || "",
           unreadCount: msgs.filter(m => !m.read && m.sender_role === "client").length,
-          meta: { clientId: cid },
+          meta: { clientId: cid, avatarUrl: undefined },
         });
       }
     }
@@ -1109,10 +1141,10 @@ const AdminConversations = () => {
       // Build phone→name map for SMS contacts
       const allPhones = [...phoneMap.keys()];
       const { data: smsClients } = await supabase.from("clients").select("id, first_name, last_name, phone").not("phone", "is", null).limit(10000);
-      const smsPhoneMap = new Map<string, { name: string; id: string }>();
+      const smsPhoneMap = new Map<string, { name: string; id: string; avatarUrl?: string }>();
       const normalizeP = (p: string) => p.replace(/[^\d+]/g, "").replace(/^\+?1/, "");
       for (const c of (smsClients || [])) {
-        if (c.phone) smsPhoneMap.set(normalizeP(c.phone), { name: `${c.first_name} ${c.last_name || ""}`.trim(), id: c.id });
+        if (c.phone) smsPhoneMap.set(normalizeP(c.phone), { name: `${c.first_name} ${c.last_name || ""}`.trim(), id: c.id, avatarUrl: undefined });
       }
 
       for (const [phone, msgs] of phoneMap) {
@@ -1125,7 +1157,7 @@ const AdminConversations = () => {
           lastMessage: latest.body || "(no content)",
           lastAt: latest.created_at,
           unreadCount: unread,
-          meta: { phoneNumber: phone, clientId: matched?.id },
+          meta: { phoneNumber: phone, clientId: matched?.id, avatarUrl: matched?.avatarUrl },
         });
       }
     }
@@ -1259,15 +1291,15 @@ const AdminConversations = () => {
     }
 
     const normalizeP = (p: string) => p.replace(/[^\d+]/g, "").replace(/^\+?1/, "");
-    const phoneNameMap = new Map<string, { name: string; id: string }>();
-    const chatNameMap = new Map<string, { name: string; email?: string }>();
+    const phoneNameMap = new Map<string, { name: string; id: string; avatarUrl?: string }>();
+    const chatNameMap = new Map<string, { name: string; email?: string; avatarUrl?: string }>();
     if (smsGroups.size > 0 || chatGroups.size > 0) {
       const { data: clientRows } = await supabase
         .from("clients").select("id, first_name, last_name, email, phone").limit(10000);
       for (const c of (clientRows || [])) {
         const name = `${c.first_name || ""} ${c.last_name || ""}`.trim() || "Client";
-        if (c.phone) phoneNameMap.set(normalizeP(c.phone), { name, id: c.id });
-        chatNameMap.set(c.id, { name, email: c.email || undefined });
+        if (c.phone) phoneNameMap.set(normalizeP(c.phone), { name, id: c.id, avatarUrl: undefined });
+        chatNameMap.set(c.id, { name, email: c.email || undefined, avatarUrl: undefined });
       }
     }
 
@@ -1278,7 +1310,7 @@ const AdminConversations = () => {
         title: matched?.name || phone,
         preview: msgs[0].body || "(no content)",
         at: msgs[0].created_at, count: msgs.length,
-        meta: { phoneNumber: phone, clientId: matched?.id || msgs[0].client_id },
+        meta: { phoneNumber: phone, clientId: matched?.id || msgs[0].client_id, avatarUrl: matched?.avatarUrl },
       });
     }
 
@@ -1289,7 +1321,7 @@ const AdminConversations = () => {
         title: info?.name || "Client",
         preview: msgs[0].content || "",
         at: msgs[0].created_at, count: msgs.length,
-        meta: { clientId, contactEmail: info?.email },
+        meta: { clientId, contactEmail: info?.email, avatarUrl: info?.avatarUrl },
       });
     }
 
@@ -1541,9 +1573,13 @@ const AdminConversations = () => {
                       onClick={() => openNewItem(item)}
                       className="w-full text-left flex items-start gap-3 px-3 py-3 rounded-xl hover:bg-muted/60 transition-colors"
                     >
-                      <div className="mt-0.5 flex items-center justify-center w-9 h-9 rounded-full shrink-0" style={{ backgroundColor: cfg.bg }}>
-                        <Icon className="w-4 h-4" style={{ color: cfg.fg }} />
-                      </div>
+                      {(item.channel === "sms" || item.channel === "chat") ? (
+                        <ConvoAvatar name={item.title} avatarUrl={item.meta?.avatarUrl} channel={item.channel} size="sm" />
+                      ) : (
+                        <div className="mt-0.5 flex items-center justify-center w-9 h-9 rounded-full shrink-0" style={{ backgroundColor: cfg.bg }}>
+                          <Icon className="w-4 h-4" style={{ color: cfg.fg }} />
+                        </div>
+                      )}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-sm font-semibold text-foreground truncate">{item.title}</p>
@@ -1699,9 +1735,13 @@ const AdminConversations = () => {
                         className={cn("relative group w-full text-left px-4 py-4 sm:px-3 sm:py-3 border-b hover:bg-muted/50 transition-colors cursor-pointer", isActive && "bg-muted")}
                         onClick={() => handleSelectConvo(convo)}>
                         <div className="flex items-start gap-3 sm:gap-2.5">
-                          <div className="mt-0.5 flex items-center justify-center w-10 h-10 sm:w-8 sm:h-8 rounded-full shrink-0" style={{ backgroundColor: cfg.bg }}>
-                            <Icon className="w-4 h-4" style={{ color: cfg.fg }} />
-                          </div>
+                          {(convo.channel === "sms" || convo.channel === "chat") ? (
+                            <ConvoAvatar name={convo.contactName} avatarUrl={convo.meta?.avatarUrl} channel={convo.channel} />
+                          ) : (
+                            <div className="mt-0.5 flex items-center justify-center w-10 h-10 sm:w-8 sm:h-8 rounded-full shrink-0" style={{ backgroundColor: cfg.bg }}>
+                              <Icon className="w-4 h-4" style={{ color: cfg.fg }} />
+                            </div>
+                          )}
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
                               <p className={cn("text-sm truncate", convo.unreadCount > 0 ? "font-semibold text-foreground" : "font-medium text-foreground")}>{convo.contactName}</p>
