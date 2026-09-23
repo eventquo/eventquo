@@ -155,6 +155,7 @@ const ChatDetail = ({
         .from("chat_messages")
         .select("id, content, sender_role, created_at, read, read_at")
         .eq("client_id", clientId)
+        .neq("sender_role", "system")
         .order("created_at", { ascending: true });
       setMessages(data || []);
       setLoading(false);
