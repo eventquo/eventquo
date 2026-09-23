@@ -11,8 +11,11 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const BATCH_LIMIT = 50; // emails sent per invocation
-const SEND_DELAY_MS = 200; // small delay between sends to avoid Nylas rate limits
+const BATCH_LIMIT = 20; // emails sent per invocation (kept small so a run always finishes)
+const SEND_DELAY_MS = 100; // small delay between sends to avoid Nylas rate limits
+const MAX_RUN_MS = 60_000; // hard wall-clock budget for the sending loop
+const MAX_CHAIN_DEPTH = 40; // safety cap on self re-invocation chains
+const STUCK_SENDING_MS = 10 * 60_000; // reclaim rows left 'sending' by a crashed run
 
 function replaceTokens(text: string, client: Record<string, unknown> | null): string {
   if (!client || !text) return text;
