@@ -12110,6 +12110,14 @@ export type Database = {
         }[]
       }
       get_client_id_for_user: { Args: never; Returns: string }
+      get_flow_step_run_counts: {
+        Args: { _flow_id: string }
+        Returns: {
+          cnt: number
+          status: Database["public"]["Enums"]["flow_step_run_status"]
+          step_id: string
+        }[]
+      }
       get_org_branding: {
         Args: { _org_id: string }
         Returns: {

@@ -155,6 +155,7 @@ const ChatDetail = ({
         .from("chat_messages")
         .select("id, content, sender_role, created_at, read, read_at")
         .eq("client_id", clientId)
+        .neq("sender_role", "system")
         .order("created_at", { ascending: true });
       setMessages(data || []);
       setLoading(false);
@@ -1068,6 +1069,7 @@ const AdminConversations = () => {
     const { data: chatMsgs, error: chatErr } = await supabase
       .from("chat_messages")
       .select("client_id, content, created_at, read, sender_role")
+      .neq("sender_role", "system")
       .order("created_at", { ascending: false });
 
     if (chatErr) console.error("[fetchConversations] chat error:", chatErr);
