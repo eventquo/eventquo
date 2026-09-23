@@ -366,8 +366,11 @@ const SmsDetail = ({
         const path = `mms/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
         const { error } = await supabase.storage.from("comm-attachments").upload(path, file);
         if (error) throw error;
-        const { data: urlData } = supabase.storage.from("comm-attachments").getPublicUrl(path);
-        newUrls.push(urlData.publicUrl);
+        const { data: urlData, error: signErr } = await supabase.storage
+          .from("comm-attachments")
+          .createSignedUrl(path, 60 * 60 * 24 * 365);
+        if (signErr || !urlData?.signedUrl) throw signErr || new Error("Could not create image link");
+        newUrls.push(urlData.signedUrl);
       }
       setMediaUrls(prev => [...prev, ...newUrls]);
     } catch (err: any) {
