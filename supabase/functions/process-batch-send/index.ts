@@ -11,8 +11,11 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const BATCH_LIMIT = 50; // emails sent per invocation
-const SEND_DELAY_MS = 200; // small delay between sends to avoid Nylas rate limits
+const BATCH_LIMIT = 20; // emails sent per invocation (kept small so a run always finishes)
+const SEND_DELAY_MS = 100; // small delay between sends to avoid Nylas rate limits
+const MAX_RUN_MS = 60_000; // hard wall-clock budget for the sending loop
+const MAX_CHAIN_DEPTH = 40; // safety cap on self re-invocation chains
+const STUCK_SENDING_MS = 10 * 60_000; // reclaim rows left 'sending' by a crashed run
 
 function replaceTokens(text: string, client: Record<string, unknown> | null): string {
   if (!client || !text) return text;
@@ -38,10 +41,29 @@ function extractLinkTags(html: string): { mappings: Array<{ url: string; tagId: 
   return { mappings, cleanedHtml: cleaned };
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+/** Fire-and-forget re-invocation so the remaining recipients keep draining. */
+async function reinvoke(targetBatchId: string | null, depth: number) {
+  if (depth >= MAX_CHAIN_DEPTH) {
+    console.warn("[process-batch-send] chain depth cap reached — leaving rest to cron");
+    return;
   }
+  try {
+    await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/process-batch-send`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+      },
+      body: JSON.stringify({ batch_id: targetBatchId, depth: depth + 1 }),
+    });
+  } catch (err) {
+    console.error("[process-batch-send] re-invoke failed:", err);
+  }
+}
+
+async function runQueue(targetBatchId: string | null, depth: number) {
+  const startedAt = Date.now();
+  const outOfTime = () => Date.now() - startedAt > MAX_RUN_MS;
 
   try {
     const supabase = createClient(
@@ -49,51 +71,45 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // Optional: caller may target a specific batch
-    let targetBatchId: string | null = null;
-    try {
-      const body = await req.json();
-      targetBatchId = body?.batch_id ?? null;
-    } catch {
-      // no body — process whatever's queued
-    }
-
-    // Find batches to process
+    // Find batches to process — keep the per-run set small so a run always finishes.
     const batchQuery = supabase
       .from("email_batches")
       .select("id, subject, body, preview_text, sender_user_id, org_id, total_count, sent_count, status, throttle_hours, created_at")
       .in("status", ["queued", "sending"])
       .order("created_at", { ascending: true })
-      .limit(5);
+      .limit(2);
 
     if (targetBatchId) batchQuery.eq("id", targetBatchId);
 
     const { data: batches, error: batchErr } = await batchQuery;
     if (batchErr) {
       console.error("[process-batch-send] batch query failed:", batchErr.message);
-      return new Response(JSON.stringify({ ok: false }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return;
     }
 
-    if (!batches || batches.length === 0) {
-      return new Response(JSON.stringify({ ok: true, processed: 0 }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    if (!batches || batches.length === 0) return;
+
+    // Reclaim recipients abandoned by a crashed/timed-out run so a batch can
+    // never stay stuck in "sending" with nothing pending.
+    const staleBefore = new Date(Date.now() - STUCK_SENDING_MS).toISOString();
+    for (const b of batches as any[]) {
+      await supabase
+        .from("email_batch_recipients")
+        .update({ status: "pending" })
+        .eq("batch_id", b.id)
+        .eq("status", "sending")
+        .lt("updated_at", staleBefore);
     }
 
     const APP_URL = Deno.env.get("APP_URL") || "https://app.eventquo.com";
     const NYLAS_API_KEY = Deno.env.get("NYLAS_API_KEY");
     if (!NYLAS_API_KEY) {
       console.error("[process-batch-send] NYLAS_API_KEY missing");
-      return new Response(JSON.stringify({ ok: false }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return;
     }
 
     let totalSent = 0;
+    let workRemains = false;
 
     const isCancelled = async (id: string) => {
       const { data } = await supabase.from("email_batches").select("status").eq("id", id).maybeSingle();
@@ -217,6 +233,17 @@ Deno.serve(async (req) => {
         // Honour a mid-flight stop request
         if (sentInBatch % 5 === 0 && await isCancelled(batch.id)) {
           console.log(`[process-batch-send] batch ${batch.id} cancelled — halting`);
+          break;
+        }
+        // Stay inside the wall-clock budget; anything untouched is released
+        // back to 'pending' below and picked up by the next run.
+        if (outOfTime()) {
+          console.log(`[process-batch-send] batch ${batch.id} out of time — yielding`);
+          await supabase
+            .from("email_batch_recipients")
+            .update({ status: "pending" })
+            .in("id", (recipients as any[]).slice(sentInBatch).map((x) => x.id));
+          workRemains = true;
           break;
         }
         sentInBatch++;
@@ -407,17 +434,47 @@ Deno.serve(async (req) => {
           status: "complete",
           completed_at: new Date().toISOString(),
         }).eq("id", batch.id);
+      } else if (pendingLeft && !(await isCancelled(batch.id))) {
+        workRemains = true;
       }
     }
 
-    return new Response(JSON.stringify({ ok: true, sent: totalSent }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    console.log(`[process-batch-send] run complete — sent ${totalSent}, more work: ${workRemains}`);
+
+    // Explicitly hand the remainder to a fresh invocation instead of waiting
+    // for the next cron pass (and instead of running past the time limit).
+    if (workRemains) await reinvoke(targetBatchId, depth);
   } catch (err) {
     console.error("[process-batch-send] fatal:", err);
-    return new Response(JSON.stringify({ ok: false }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
   }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  let targetBatchId: string | null = null;
+  let depth = 0;
+  try {
+    const body = await req.json();
+    targetBatchId = body?.batch_id ?? null;
+    depth = Number(body?.depth) || 0;
+  } catch {
+    // no body — process whatever's queued
+  }
+
+  // Do the sending in a background task and answer the caller immediately, so
+  // the request can never be killed mid-send (previously surfaced as a 520).
+  const work = runQueue(targetBatchId, depth);
+  try {
+    (globalThis as any).EdgeRuntime?.waitUntil?.(work);
+  } catch {
+    // fall through — work still runs
+  }
+
+  return new Response(JSON.stringify({ ok: true, accepted: true }), {
+    status: 202,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
 });
