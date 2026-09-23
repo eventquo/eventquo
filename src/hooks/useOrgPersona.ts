@@ -170,7 +170,7 @@ export function useOrgPersona() {
     let cancelled = false;
     const safety = setTimeout(() => {
       if (!cancelled) setLoading(false);
-    }, 8000);
+    }, 5000);
     const load = async () => {
       try {
         await Promise.all([fetchPresets(), fetchOrgPersona()]);
