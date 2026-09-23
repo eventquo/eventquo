@@ -394,31 +394,26 @@ const AdminFlowDetail = () => {
     const counts: Record<string, { completed: number; scheduled: number; failed: number; skipped: number }> = {};
     const lastErrors: Record<string, string | null> = {};
     if (stepsData && stepsData.length > 0) {
-      const statuses = ["completed", "scheduled", "failed", "skipped"] as const;
-      await Promise.all((stepsData as any[]).map(async (step: any) => {
-        const countResults = await Promise.all(statuses.map(status =>
-          (supabase.from("flow_step_runs") as any)
-            .select("id", { count: "exact", head: true })
-            .eq("step_id", step.id)
-            .eq("status", status)
-        ));
-        counts[step.id] = {
-          completed: countResults[0].count || 0,
-          scheduled: countResults[1].count || 0,
-          failed: countResults[2].count || 0,
-          skipped: countResults[3].count || 0,
-        };
-        // Fetch last error message for this step (if any failures)
-        if ((countResults[2].count || 0) > 0) {
-          const { data: errRow } = await (supabase.from("flow_step_runs") as any)
-            .select("error_message")
-            .eq("step_id", step.id)
-            .eq("status", "failed")
-            .order("completed_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-          lastErrors[step.id] = errRow?.error_message || null;
-        }
+      for (const step of stepsData as any[]) {
+        counts[step.id] = { completed: 0, scheduled: 0, failed: 0, skipped: 0 };
+      }
+      // Single grouped aggregate instead of steps x 4 exact COUNT queries (caused DB timeouts)
+      const { data: countRows } = await (supabase.rpc as any)("get_flow_step_run_counts", { _flow_id: id });
+      for (const row of (countRows as any[]) || []) {
+        const bucket = counts[row.step_id];
+        if (bucket && row.status in bucket) bucket[row.status as keyof typeof bucket] = Number(row.cnt) || 0;
+      }
+      // Fetch last error message for steps that have failures
+      const failedStepIds = Object.keys(counts).filter(sid => counts[sid].failed > 0);
+      await Promise.all(failedStepIds.map(async (sid) => {
+        const { data: errRow } = await (supabase.from("flow_step_runs") as any)
+          .select("error_message")
+          .eq("step_id", sid)
+          .eq("status", "failed")
+          .order("completed_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        lastErrors[sid] = errRow?.error_message || null;
       }));
     }
     setStepCounts(counts);
