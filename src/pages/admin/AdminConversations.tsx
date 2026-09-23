@@ -1184,7 +1184,7 @@ const AdminConversations = () => {
       );
     }
     return list;
-  }, [conversations, activeChannel, q, directionFilter]);
+  }, [conversations, activeChannel, q]);
 
   const counts = useMemo(() => ({
     all: unreadCounts.total,
