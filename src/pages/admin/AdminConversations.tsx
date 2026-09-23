@@ -89,6 +89,38 @@ const CHANNEL_CONFIG: Record<string, { icon: typeof Mail; label: string; bg: str
   voicemail: { icon: Voicemail, label: "Voicemail", bg: "#8C70DC20", fg: "#6F4FC9" },
 };
 
+/* ── Contact avatar (photo → initials → channel icon) ── */
+const AVATAR_COLORS = ["#7F91A1", "#8B6914", "#5C4866", "#3A6B3A", "#6F4FC9", "#B4654A", "#2F6E7E", "#8A4F6D"];
+const ConvoAvatar = ({
+  name, avatarUrl, channel, size = "md",
+}: { name?: string; avatarUrl?: string | null; channel: string; size?: "md" | "sm" }) => {
+  const cfg = CHANNEL_CONFIG[channel] || CHANNEL_CONFIG.chat;
+  const Icon = cfg.icon;
+  const box = size === "sm" ? "w-9 h-9" : "w-10 h-10 sm:w-8 sm:h-8";
+  const clean = (name || "").trim();
+  const isPhone = /^[\d+\s()-]+$/.test(clean);
+  const initials = !clean || isPhone ? "" : clean.split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || "").join("");
+
+  if (avatarUrl) {
+    return <img src={avatarUrl} alt={clean} className={cn(box, "rounded-full object-cover shrink-0 mt-0.5")} />;
+  }
+  if (initials) {
+    let h = 0;
+    for (let i = 0; i < clean.length; i++) h = (h * 31 + clean.charCodeAt(i)) >>> 0;
+    const bg = AVATAR_COLORS[h % AVATAR_COLORS.length];
+    return (
+      <div className={cn(box, "mt-0.5 flex items-center justify-center rounded-full shrink-0 text-white text-xs font-semibold")} style={{ backgroundColor: bg }}>
+        {initials}
+      </div>
+    );
+  }
+  return (
+    <div className={cn(box, "mt-0.5 flex items-center justify-center rounded-full shrink-0")} style={{ backgroundColor: cfg.bg }}>
+      <Icon className="w-4 h-4" style={{ color: cfg.fg }} />
+    </div>
+  );
+};
+
 /* ── Chat Detail ── */
 const ContactLink = ({ clientId }: { clientId?: string }) => {
   const navigate = useNavigate();
