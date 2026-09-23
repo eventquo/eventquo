@@ -81,7 +81,7 @@ const integrations: IntegrationDef[] = [
   {
     id: "twilio",
     name: "Twilio",
-    description: "SMS messaging, voice calls & browser calling",
+    description: "Messaging, voice calls & browser calling",
     logo: twilioLogo,
     category: "communication",
     component: TwilioConnectionCard,

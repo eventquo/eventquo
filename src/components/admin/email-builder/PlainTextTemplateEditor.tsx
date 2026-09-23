@@ -103,7 +103,7 @@ const PlainTextTemplateEditor = ({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="email">Email</SelectItem>
-            <SelectItem value="sms">SMS</SelectItem>
+            <SelectItem value="sms">Message</SelectItem>
             <SelectItem value="social">Social DM</SelectItem>
           </SelectContent>
         </Select>

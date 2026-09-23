@@ -612,7 +612,7 @@ const AdminClients = () => {
       { label: "Removing emails…", run: () => (supabase.from("emails" as any) as any).delete().eq("client_id", id) },
       { label: "Removing form submissions…", run: () => (supabase.from("form_submissions" as any) as any).delete().eq("client_id", id) },
       { label: "Removing payments…", run: () => (supabase.from("payments" as any) as any).delete().eq("client_id", id) },
-      { label: "Removing SMS history…", run: () => (supabase.from("sms_log" as any) as any).delete().eq("client_id", id) },
+      { label: "Removing message history…", run: () => (supabase.from("sms_log" as any) as any).delete().eq("client_id", id) },
       { label: "Removing call history…", run: () => (supabase.from("call_log" as any) as any).delete().eq("client_id", id) },
       { label: "Removing to-dos…", run: () => (supabase.from("todos" as any) as any).delete().eq("client_id", id) },
       { label: "Unlinking from events…", run: () => (supabase.from("trip_clients" as any) as any).delete().eq("client_id", id) },

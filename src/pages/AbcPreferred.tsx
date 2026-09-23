@@ -54,7 +54,7 @@ const PLANS: Plan[] = [
       "Stripe Payment Processing",
       "Email Sync (Gmail/IMAP)",
       "CAD Seating Planner & Floorplans",
-      "Omnichannel Inbox (SMS & Dialer)",
+      "Omnichannel Inbox (Messages & Dialer)",
       "Company Portals & Ratings",
       "Design Approvals",
     ],

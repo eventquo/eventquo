@@ -194,7 +194,7 @@ Available action types: ${AVAILABLE_ACTION_TYPES.join(", ")}
 Action type descriptions:
 - delay: Wait a number of days before the next action. Set delay_days.
 - auto_email: Send an automated email. Set subject and body (HTML).
-- auto_sms: Send an SMS. Set body (plain text, max 160 chars).
+- auto_sms: Send a message. Set body (plain text, max 160 chars).
 - phone: Reminder to make a phone call. Set name/body for call notes.
 - todo: Create a to-do task. Set name for the task title, body for description.
 - webhook: Fire a webhook. Set body for the URL.
@@ -213,7 +213,7 @@ You MUST respond with ONLY valid JSON using this tool call format. Generate prac
 
 For emails, write professional event-industry email content with merge tokens like {{first_name}}, {{event_name}}, {{event_date}}, {{company_name}}.
 For delays, use realistic intervals (1-7 days typically).
-For SMS, keep under 160 characters.`;
+For messages, keep under 160 characters.`;
 
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -264,7 +264,7 @@ For SMS, keep under 160 characters.`;
                         },
                         body: {
                           type: "string",
-                          description: "Content body - HTML for emails, plain text for SMS/notes",
+                          description: "Content body - HTML for emails, plain text for messages/notes",
                         },
                       },
                       required: ["action_type", "name"],

@@ -208,14 +208,14 @@ const TwilioConnectionCard = () => {
             </div>
             <div>
               <h2 className="text-lg font-sans font-semibold text-foreground">Phone & Voice</h2>
-              <p className="text-xs text-muted-foreground">Powered by Twilio. SMS, calling, voicemail & automations.</p>
+              <p className="text-xs text-muted-foreground">Powered by Twilio. Messaging, calling, voicemail & automations.</p>
             </div>
           </div>
         </div>
 
         <div className="p-6 space-y-4">
           <div className="px-3 py-2.5 rounded-sm bg-muted/50 text-sm text-muted-foreground border border-dashed border-border">
-            Not connected yet. Add your Twilio credentials to start sending SMS and taking calls.
+            Not connected yet. Add your Twilio credentials to start sending messages and taking calls.
           </div>
           <div>
             <Label htmlFor="twilio-sid" className="text-sm font-medium">Account SID</Label>
@@ -247,7 +247,7 @@ const TwilioConnectionCard = () => {
               <p><span className="font-semibold text-foreground">2.</span> Buy a number in the <a href="https://console.twilio.com/us1/develop/phone-numbers/manage/incoming" target="_blank" rel="noopener noreferrer" className="text-accent underline">Twilio Console <ExternalLink className="w-3 h-3 inline" /></a>.</p>
               <p><span className="font-semibold text-foreground">3.</span> Find your Account SID & Auth Token in the Twilio Console dashboard.</p>
               <p><span className="font-semibold text-foreground">4.</span> Paste them above — webhooks will be configured automatically.</p>
-              <p><span className="font-semibold text-foreground">5.</span> For US/Canada SMS: register A2P 10DLC in the <a href="https://console.twilio.com/us1/develop/sms/regulatory-compliance/10dlc" target="_blank" rel="noopener noreferrer" className="text-accent underline">Trust Center <ExternalLink className="w-3 h-3 inline" /></a>.</p>
+              <p><span className="font-semibold text-foreground">5.</span> For US/Canada text messaging (SMS): register A2P 10DLC in the <a href="https://console.twilio.com/us1/develop/sms/regulatory-compliance/10dlc" target="_blank" rel="noopener noreferrer" className="text-accent underline">Trust Center <ExternalLink className="w-3 h-3 inline" /></a>.</p>
             </div>
           </details>
         </div>
@@ -309,7 +309,7 @@ const TwilioConnectionCard = () => {
         {balanceNum != null && balanceNum <= 0 && (
           <div className="mt-3 p-3 rounded-md bg-destructive/5 border border-destructive/20">
             <p className="text-xs text-destructive font-medium">
-              <strong>Out of credits.</strong> Add funds to your Twilio account to resume calls and SMS.
+              <strong>Out of credits.</strong> Add funds to your Twilio account to resume calls and messages.
             </p>
           </div>
         )}
@@ -475,14 +475,14 @@ const TwilioConnectionCard = () => {
         <TabsContent value="webhooks" className="p-5 space-y-4 mt-0">
           <div className="p-3 rounded-md bg-muted/30 border border-border">
             <p className="text-xs text-muted-foreground">
-              Webhooks tell Twilio to send call & SMS events to this app. They were auto-configured when you connected.
+              Webhooks tell Twilio to send call and message events to this app. They were auto-configured when you connected.
               Use "Reconfigure" if anything changes on Twilio's side.
             </p>
           </div>
 
           {[
             { label: "Voice Webhook", value: status?.webhook_url || "", key: "voice" },
-            { label: "SMS Webhook", value: status?.sms_webhook_url || "", key: "sms" },
+            { label: "Message Webhook", value: status?.sms_webhook_url || "", key: "sms" },
           ].map((w) => (
             <div key={w.key} className="p-3 rounded-md border border-border bg-muted/20">
               <p className="text-xs font-semibold mb-1">{w.label}</p>
@@ -528,7 +528,7 @@ const TwilioConnectionCard = () => {
               <Info className="w-3.5 h-3.5 text-accent" /> Compliance & A2P 10DLC
             </summary>
             <div className="px-3 pb-3 pt-1 space-y-2 leading-relaxed">
-              <p>For US/Canada SMS, register your Brand and Campaign in the <a href="https://console.twilio.com/us1/develop/sms/regulatory-compliance/10dlc" target="_blank" rel="noopener noreferrer" className="text-accent underline">Twilio Trust Center <ExternalLink className="w-3 h-3 inline" /></a>. Approval takes 10–15 days.</p>
+              <p>For US/Canada text messaging (SMS), register your Brand and Campaign in the <a href="https://console.twilio.com/us1/develop/sms/regulatory-compliance/10dlc" target="_blank" rel="noopener noreferrer" className="text-accent underline">Twilio Trust Center <ExternalLink className="w-3 h-3 inline" /></a>. Approval takes 10–15 days.</p>
               <p>Your privacy policy must state: <em>"No mobile information will be shared with third parties/affiliates for marketing/promotional purposes."</em></p>
             </div>
           </details>

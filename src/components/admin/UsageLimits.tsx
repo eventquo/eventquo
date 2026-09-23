@@ -133,7 +133,7 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
             {twilioEmpty && (
               <div className="mt-3 p-3 rounded-lg bg-destructive/5 border border-destructive/20">
                 <p className="text-xs text-destructive font-medium">
-                  <strong>Out of Credits!</strong> Your Twilio balance is currently empty. Please add funds directly to your connected Twilio account to resume sending SMS messages and making calls at wholesale rates.
+                  <strong>Out of Credits!</strong> Your Twilio balance is currently empty. Please add funds directly to your connected Twilio account to resume sending messages and making calls at wholesale rates.
                 </p>
                 <a
                   href="https://console.twilio.com/us1/billing/manage-billing/billing-overview"

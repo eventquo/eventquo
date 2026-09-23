@@ -878,7 +878,7 @@ const Step10 = ({ data, updateData }: StepProps) => {
 
   return (
     <div>
-      <StepHeader emoji="📱" title="Do you want to text clients from the app?" subtitle="Centralize all communication in one place. Send SMS reminders, confirmations, and follow-ups without touching your personal phone." />
+      <StepHeader emoji="📱" title="Do you want to text clients from the app?" subtitle="Centralize all communication in one place. Send message reminders, confirmations, and follow-ups without touching your personal phone." />
       <div className="bg-background border border-border rounded-sm p-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -886,7 +886,7 @@ const Step10 = ({ data, updateData }: StepProps) => {
               <MessageSquare className="w-5 h-5 text-accent-foreground" />
             </div>
             <div>
-              <p className="text-sm font-medium text-foreground">Enable SMS & Voice</p>
+              <p className="text-sm font-medium text-foreground">Enable Messages & Voice</p>
               <p className="text-xs text-muted-foreground">Powered by Twilio — pay only for what you use</p>
             </div>
           </div>
@@ -954,7 +954,7 @@ const Step10 = ({ data, updateData }: StepProps) => {
                       <li>Copy both values and paste them above</li>
                       <li>Twilio will auto-detect your phone number — or you can <a href="https://console.twilio.com/us1/develop/phone-numbers/manage/incoming" target="_blank" rel="noopener noreferrer" className="text-accent underline hover:no-underline">buy one here</a> (~$1/mo)</li>
                     </ol>
-                    <p className="text-muted-foreground mt-2">You only pay for what you send — SMS costs ~$0.0079/message.</p>
+                    <p className="text-muted-foreground mt-2">You only pay for what you send — text messages cost about $0.0079 each.</p>
                   </div>
                 </details>
 
@@ -967,7 +967,7 @@ const Step10 = ({ data, updateData }: StepProps) => {
         </motion.div>
       )}
 
-      <ExamplePreview title="SMS conversation view">
+      <ExamplePreview title="Message conversation view">
         <div className="bg-background rounded-sm border border-border p-4 space-y-2">
           <div className="flex justify-end"><span className="text-xs bg-primary text-primary-foreground px-3 py-1.5 rounded-lg">Hey Sarah! Your event is confirmed for March 20th 🎉</span></div>
           <div className="flex justify-start"><span className="text-xs bg-muted text-foreground px-3 py-1.5 rounded-lg">Awesome, thank you so much!</span></div>

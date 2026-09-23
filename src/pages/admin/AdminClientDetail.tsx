@@ -666,9 +666,9 @@ const AdminClientDetail = () => {
           });
           if (error) throw error;
           if (data?.error) throw new Error(data.error);
-          toast.success("SMS sent via Twilio!");
+          toast.success("Message sent via Twilio!");
         } catch (e: any) {
-          toast.error(e.message || "Failed to send SMS");
+          toast.error(e.message || "Failed to send message");
           setComposeSending(false);
           return;
         }
@@ -707,7 +707,7 @@ const AdminClientDetail = () => {
     setComposeSending(false);
     setComposeMode(null);
     const action = hasConnectedInbox && composeMode === "email" ? "sent" : "opened & logged as note";
-    toast.success(`${composeMode === "email" ? "Email" : "SMS"} ${action}${composeTagId ? " + tag applied" : ""}`);
+    toast.success(`${composeMode === "email" ? "Email" : "Message"} ${action}${composeTagId ? " + tag applied" : ""}`);
   };
 
   const applyTemplate = (tpl: MsgTemplate) => {
@@ -1194,7 +1194,7 @@ const AdminClientDetail = () => {
                     { label: "Removing emails…", run: () => (supabase.from("emails" as any) as any).delete().eq("client_id", clientId!) },
                     { label: "Removing form submissions…", run: () => (supabase.from("form_submissions" as any) as any).delete().eq("client_id", clientId!) },
                     { label: "Removing payments…", run: () => (supabase.from("payments" as any) as any).delete().eq("client_id", clientId!) },
-                    { label: "Removing SMS history…", run: () => (supabase.from("sms_log" as any) as any).delete().eq("client_id", clientId!) },
+                    { label: "Removing message history…", run: () => (supabase.from("sms_log" as any) as any).delete().eq("client_id", clientId!) },
                     { label: "Removing call history…", run: () => (supabase.from("call_log" as any) as any).delete().eq("client_id", clientId!) },
                     { label: "Removing to-dos…", run: () => (supabase.from("todos" as any) as any).delete().eq("client_id", clientId!) },
                     { label: "Unlinking from events…", run: () => (supabase.from("trip_clients" as any) as any).delete().eq("client_id", clientId!) },
@@ -1976,7 +1976,7 @@ const AdminClientDetail = () => {
                     <div className="text-xs text-muted-foreground leading-relaxed">
                       {addons.communication_hub ? (
                         <>
-                          <span className="font-medium text-foreground">Direct SMS:</span> This message will be sent directly via your connected Twilio number. It will appear in this contact's timeline.
+                          <span className="font-medium text-foreground">Direct message:</span> This message will be sent directly via your connected Twilio number. It will appear in this contact's timeline.
                         </>
                       ) : (
                         <>
@@ -2005,7 +2005,7 @@ const AdminClientDetail = () => {
                     className="gap-1.5"
                   >
                     {composeSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                    {hasConnectedInbox && composeMode === "email" ? "Send Email" : composeMode === "sms" && addons.communication_hub ? "Send SMS" : `Open in ${composeMode === "email" ? "Email" : "Messages"} & Log Note`}
+                    {hasConnectedInbox && composeMode === "email" ? "Send Email" : composeMode === "sms" && addons.communication_hub ? "Send Message" : `Open in ${composeMode === "email" ? "Email" : "Messages"} & Log Note`}
                   </Button>
                 </div>
               </div>

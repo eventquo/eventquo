@@ -1984,8 +1984,8 @@ async function executeCreateSmsTodo(
   const { data: todo, error } = await supabase
     .from("todos")
     .insert({
-      title: `SMS: ${step.subject || step.name || "Send SMS"}`,
-      description: `Send SMS to ${client?.first_name || ""} ${client?.last_name || ""}`,
+      title: `Message: ${step.subject || step.name || "Send Message"}`,
+      description: `Send message to ${client?.first_name || ""} ${client?.last_name || ""}`,
       org_id: flow.org_id,
       created_by: createdBy,
       client_id: enrollment.entity_id,
@@ -2593,7 +2593,7 @@ async function executeOrAppendBatchTodo(
     .single();
   const createdBy = orgData?.owner_id || flow.org_id;
 
-  const actionLabel = step.action_type === "email" ? "Email" : step.action_type === "sms" ? "SMS" : step.action_type === "phone" ? "Call" : "Task";
+  const actionLabel = step.action_type === "email" ? "Email" : step.action_type === "sms" ? "Message" : step.action_type === "phone" ? "Call" : "Task";
   const title = `${actionLabel}: ${step.subject || step.name || "Flow Task"}`;
 
   const insertPayload: any = {

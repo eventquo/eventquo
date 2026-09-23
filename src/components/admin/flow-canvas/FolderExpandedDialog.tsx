@@ -23,7 +23,7 @@ export interface FolderAction {
 const ACTION_OPTIONS = [
   { value: "delay", label: "Delay / Wait", icon: Timer, color: "text-rose-600 bg-rose-500/10" },
   { value: "auto_email", label: "Send Email", icon: Mail, color: "text-amber-600 bg-amber-500/10" },
-  { value: "auto_sms", label: "Send SMS", icon: Send, color: "text-fuchsia-600 bg-fuchsia-500/10" },
+  { value: "auto_sms", label: "Send Message", icon: Send, color: "text-fuchsia-600 bg-fuchsia-500/10" },
   { value: "phone", label: "Phone Call", icon: Phone, color: "text-green-600 bg-green-500/10" },
   { value: "todo", label: "To Do", icon: CheckSquare, color: "text-orange-600 bg-orange-500/10" },
   { value: "webhook", label: "Webhook", icon: Webhook, color: "text-cyan-600 bg-cyan-500/10" },

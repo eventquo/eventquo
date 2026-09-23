@@ -34,7 +34,7 @@ import ActionConfigSidebarV2 from "./ActionConfigSidebar";
 const ACTION_OPTIONS = [
   { value: "delay", label: "Delay / Wait", icon: Timer, color: "text-rose-600", bg: "bg-rose-500/10", border: "border-rose-400/40" },
   { value: "auto_email", label: "Send Email", icon: Mail, color: "text-amber-600", bg: "bg-amber-500/10", border: "border-amber-400/40" },
-  { value: "auto_sms", label: "Send SMS", icon: Send, color: "text-fuchsia-600", bg: "bg-fuchsia-500/10", border: "border-fuchsia-400/40" },
+  { value: "auto_sms", label: "Send Message", icon: Send, color: "text-fuchsia-600", bg: "bg-fuchsia-500/10", border: "border-fuchsia-400/40" },
   { value: "phone", label: "Phone Call", icon: Phone, color: "text-green-600", bg: "bg-green-500/10", border: "border-green-400/40" },
   { value: "todo", label: "To Do", icon: CheckSquare, color: "text-orange-600", bg: "bg-orange-500/10", border: "border-orange-400/40" },
   { value: "webhook", label: "Webhook", icon: Webhook, color: "text-cyan-600", bg: "bg-cyan-500/10", border: "border-cyan-400/40" },
@@ -360,7 +360,7 @@ function ActionConfigSidebar({ action, onUpdate, onDelete, onClose, orgId }: {
               onChange={(e) => onUpdate(action.id, { config: { ...action.config, message: e.target.value } })}
               rows={4}
               className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none"
-              placeholder="SMS message…"
+              placeholder="Write a message…"
             />
             <div>
               <p className="text-[10px] font-medium text-muted-foreground mb-1">Insert Token</p>

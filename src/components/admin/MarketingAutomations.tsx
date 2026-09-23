@@ -155,7 +155,7 @@ const MarketingAutomations = () => {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="text-lg font-semibold text-foreground">Marketing Automations</h2>
-          <p className="text-sm text-muted-foreground">Trigger automated SMS messages based on events and actions.</p>
+          <p className="text-sm text-muted-foreground">Trigger automated messages based on events and actions.</p>
         </div>
         <Button onClick={openCreate} size="sm">
           <Plus className="w-4 h-4 mr-1.5" /> New Automation
@@ -169,7 +169,7 @@ const MarketingAutomations = () => {
       ) : automations.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground">
           <Zap className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">No automations yet. Create your first automated SMS flow.</p>
+          <p className="text-sm">No automations yet. Create your first automated message flow.</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -220,7 +220,7 @@ const MarketingAutomations = () => {
             <div>
               <Label className="text-sm font-medium">Automation Name</Label>
               <Input
-                placeholder="e.g. Welcome SMS"
+                placeholder="e.g. Welcome Message"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="mt-1"

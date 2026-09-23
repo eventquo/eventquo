@@ -424,7 +424,7 @@ const SuperAdminLeads = () => {
 
     setComposeSending(false);
     setComposeMode(null);
-    toast.success(`${composeMode === "email" ? "Email" : "SMS"} opened & logged as note`);
+    toast.success(`${composeMode === "email" ? "Email" : "Message"} opened & logged as note`);
   };
 
 

@@ -64,7 +64,7 @@ const SmsComposerPanel = ({ defaultTo = "", clientId, tripId, onClose, onSent }:
       setMediaUrls([]);
       onSent?.();
     } catch (e: any) {
-      toast.error(e.message || "Failed to send SMS");
+      toast.error(e.message || "Failed to send message");
     } finally {
       setSending(false);
     }
@@ -79,7 +79,7 @@ const SmsComposerPanel = ({ defaultTo = "", clientId, tripId, onClose, onSent }:
       className="bg-card border border-border rounded-lg p-5 space-y-4"
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-foreground">Send SMS</h3>
+        <h3 className="text-sm font-semibold text-foreground">Send Message</h3>
         {onClose && (
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
             <X className="w-4 h-4" />
