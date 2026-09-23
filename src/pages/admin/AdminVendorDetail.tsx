@@ -265,8 +265,8 @@ const AdminVendorDetail = () => {
       const path = `vendor-${vendorId}/${Date.now()}.${ext}`;
       const { error: uploadErr } = await supabase.storage.from("comm-attachments").upload(path, composeFile);
       if (uploadErr) { toast.error("File upload failed"); setUploadingFile(false); setComposeSending(false); return; }
-      const { data: urlData } = supabase.storage.from("comm-attachments").getPublicUrl(path);
-      fileUrl = urlData.publicUrl;
+      const { data: urlData } = await supabase.storage.from("comm-attachments").createSignedUrl(path, 60 * 60 * 24 * 365);
+      fileUrl = urlData?.signedUrl || null;
       fileName = composeFile.name;
       setUploadingFile(false);
     }
