@@ -9,6 +9,7 @@ The code work is moderate; the gating factor is approval, not engineering.
 - Each business must be registered with Google as a verified sender and approved by carriers. That is a document-and-wait process (commonly 2-6 weeks per brand, per region) handled outside the app. Until a business is approved, everything keeps working exactly as it does today.
 - RCS reaches Android users on supporting carriers. iPhones and older Android devices fall back to plain text permanently, so the existing texting path can never be removed.
 - Group messaging is not available in business RCS today — it is one-to-one only. Sending the same message to many people stays as individual conversations. This plan keeps bulk sending as it is and does not promise group threads.
+- Everything still runs on each customer's own Twilio account — the same credentials and phone number they connect today. The rich sender is registered inside their Twilio account, and their Twilio account is billed for the messages. Nothing moves to a shared or EventQuo-owned account.
 
 ## What users will see
 
