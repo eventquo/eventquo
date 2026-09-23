@@ -554,7 +554,7 @@ const DialerTabContent = ({ accentColor, defaultNumber, autoOpen, initialView }:
 
   // Build contact phone→name map
   useEffect(() => {
-    supabase.from("clients").select("id, first_name, last_name, phone, avatar_url").not("phone", "is", null).limit(10000).then(({ data }) => {
+    supabase.from("clients").select("id, first_name, last_name, phone").not("phone", "is", null).limit(10000).then(({ data }) => {
       const map = new Map<string, string>();
       for (const c of (data || [])) {
         if (c.phone) {
@@ -1073,7 +1073,7 @@ const AdminConversations = () => {
     if (chatErr) console.error("[fetchConversations] chat error:", chatErr);
     if (chatMsgs && chatMsgs.length > 0) {
       const clientIds = [...new Set(chatMsgs.map(m => m.client_id))];
-      const { data: clients } = await supabase.from("clients").select("id, first_name, last_name, email, avatar_url").in("id", clientIds);
+      const { data: clients } = await supabase.from("clients").select("id, first_name, last_name, email").in("id", clientIds);
       const clientMap = new Map((clients || []).map(c => [c.id, c]));
       for (const cid of clientIds) {
         const msgs = chatMsgs.filter(m => m.client_id === cid);
@@ -1085,7 +1085,7 @@ const AdminConversations = () => {
           contactEmail: client.email || undefined,
           lastMessage: msgs[0]?.content || "", lastAt: msgs[0]?.created_at || "",
           unreadCount: msgs.filter(m => !m.read && m.sender_role === "client").length,
-          meta: { clientId: cid, avatarUrl: (client as any).avatar_url || undefined },
+          meta: { clientId: cid, avatarUrl: undefined },
         });
       }
     }
@@ -1140,11 +1140,11 @@ const AdminConversations = () => {
       }
       // Build phone→name map for SMS contacts
       const allPhones = [...phoneMap.keys()];
-      const { data: smsClients } = await supabase.from("clients").select("id, first_name, last_name, phone, avatar_url").not("phone", "is", null).limit(10000);
+      const { data: smsClients } = await supabase.from("clients").select("id, first_name, last_name, phone").not("phone", "is", null).limit(10000);
       const smsPhoneMap = new Map<string, { name: string; id: string; avatarUrl?: string }>();
       const normalizeP = (p: string) => p.replace(/[^\d+]/g, "").replace(/^\+?1/, "");
       for (const c of (smsClients || [])) {
-        if (c.phone) smsPhoneMap.set(normalizeP(c.phone), { name: `${c.first_name} ${c.last_name || ""}`.trim(), id: c.id, avatarUrl: (c as any).avatar_url || undefined });
+        if (c.phone) smsPhoneMap.set(normalizeP(c.phone), { name: `${c.first_name} ${c.last_name || ""}`.trim(), id: c.id, avatarUrl: undefined });
       }
 
       for (const [phone, msgs] of phoneMap) {
@@ -1295,11 +1295,11 @@ const AdminConversations = () => {
     const chatNameMap = new Map<string, { name: string; email?: string; avatarUrl?: string }>();
     if (smsGroups.size > 0 || chatGroups.size > 0) {
       const { data: clientRows } = await supabase
-        .from("clients").select("id, first_name, last_name, email, phone, avatar_url").limit(10000);
+        .from("clients").select("id, first_name, last_name, email, phone").limit(10000);
       for (const c of (clientRows || [])) {
         const name = `${c.first_name || ""} ${c.last_name || ""}`.trim() || "Client";
-        if (c.phone) phoneNameMap.set(normalizeP(c.phone), { name, id: c.id, avatarUrl: (c as any).avatar_url || undefined });
-        chatNameMap.set(c.id, { name, email: c.email || undefined, avatarUrl: (c as any).avatar_url || undefined });
+        if (c.phone) phoneNameMap.set(normalizeP(c.phone), { name, id: c.id, avatarUrl: undefined });
+        chatNameMap.set(c.id, { name, email: c.email || undefined, avatarUrl: undefined });
       }
     }
 
