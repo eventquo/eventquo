@@ -13,7 +13,7 @@ export const useOrgId = () => {
     // Safety net: never leave the app stuck on the loading screen
     const safety = setTimeout(() => {
       if (!cancelled) setLoading(false);
-    }, 8000);
+    }, 5000);
 
     (async () => {
       try {

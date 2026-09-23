@@ -279,7 +279,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
         return prev;
       });
-    }, hashHasAuthTokens ? 5000 : 8000);
+    }, hashHasAuthTokens ? 5000 : 6000);
 
     return () => {
       authSub.unsubscribe();
