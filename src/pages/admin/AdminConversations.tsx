@@ -1069,6 +1069,7 @@ const AdminConversations = () => {
     const { data: chatMsgs, error: chatErr } = await supabase
       .from("chat_messages")
       .select("client_id, content, created_at, read, sender_role")
+      .neq("sender_role", "system")
       .order("created_at", { ascending: false });
 
     if (chatErr) console.error("[fetchConversations] chat error:", chatErr);
