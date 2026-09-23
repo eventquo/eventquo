@@ -235,6 +235,17 @@ async function runQueue(targetBatchId: string | null, depth: number) {
           console.log(`[process-batch-send] batch ${batch.id} cancelled — halting`);
           break;
         }
+        // Stay inside the wall-clock budget; anything untouched is released
+        // back to 'pending' below and picked up by the next run.
+        if (outOfTime()) {
+          console.log(`[process-batch-send] batch ${batch.id} out of time — yielding`);
+          await supabase
+            .from("email_batch_recipients")
+            .update({ status: "pending" })
+            .in("id", (recipients as any[]).slice(sentInBatch).map((x) => x.id));
+          workRemains = true;
+          break;
+        }
         sentInBatch++;
         try {
           // Lookup client for token replacement + unsub check
