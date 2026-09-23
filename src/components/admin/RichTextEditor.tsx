@@ -259,10 +259,10 @@ const RichTextEditor = ({ content, onChange, placeholder, tokens, onInsertToken,
         .from("comm-attachments")
         .upload(path, file, { contentType: file.type });
       if (uploadError) throw uploadError;
-      const { data: urlData } = supabase.storage
+      const { data: urlData } = await supabase.storage
         .from("comm-attachments")
-        .getPublicUrl(path);
-      editor.chain().focus().setImage({ src: urlData.publicUrl }).run();
+        .createSignedUrl(path, 60 * 60 * 24 * 365);
+      if (urlData?.signedUrl) editor.chain().focus().setImage({ src: urlData.signedUrl }).run();
     } catch (err) {
       console.error("Image upload error:", err);
       toast.error("Failed to upload image");
