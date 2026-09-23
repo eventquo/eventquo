@@ -434,17 +434,47 @@ async function runQueue(targetBatchId: string | null, depth: number) {
           status: "complete",
           completed_at: new Date().toISOString(),
         }).eq("id", batch.id);
+      } else if (pendingLeft && !(await isCancelled(batch.id))) {
+        workRemains = true;
       }
     }
 
-    return new Response(JSON.stringify({ ok: true, sent: totalSent }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    console.log(`[process-batch-send] run complete — sent ${totalSent}, more work: ${workRemains}`);
+
+    // Explicitly hand the remainder to a fresh invocation instead of waiting
+    // for the next cron pass (and instead of running past the time limit).
+    if (workRemains) await reinvoke(targetBatchId, depth);
   } catch (err) {
     console.error("[process-batch-send] fatal:", err);
-    return new Response(JSON.stringify({ ok: false }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
   }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  let targetBatchId: string | null = null;
+  let depth = 0;
+  try {
+    const body = await req.json();
+    targetBatchId = body?.batch_id ?? null;
+    depth = Number(body?.depth) || 0;
+  } catch {
+    // no body — process whatever's queued
+  }
+
+  // Do the sending in a background task and answer the caller immediately, so
+  // the request can never be killed mid-send (previously surfaced as a 520).
+  const work = runQueue(targetBatchId, depth);
+  try {
+    (globalThis as any).EdgeRuntime?.waitUntil?.(work);
+  } catch {
+    // fall through — work still runs
+  }
+
+  return new Response(JSON.stringify({ ok: true, accepted: true }), {
+    status: 202,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
 });
