@@ -398,7 +398,7 @@ const AdminFlowDetail = () => {
         counts[step.id] = { completed: 0, scheduled: 0, failed: 0, skipped: 0 };
       }
       // Single grouped aggregate instead of steps x 4 exact COUNT queries (caused DB timeouts)
-      const { data: countRows } = await (supabase.rpc as any)("get_flow_step_run_counts", { _flow_id: id });
+      const { data: countRows } = await (supabase.rpc as any)("get_flow_step_run_counts", { _flow_id: flowId });
       for (const row of (countRows as any[]) || []) {
         const bucket = counts[row.step_id];
         if (bucket && row.status in bucket) bucket[row.status as keyof typeof bucket] = Number(row.cnt) || 0;
