@@ -36,7 +36,6 @@ const EmailComposer = ({
   const [to, setTo] = useState(defaultTo);
   const [cc, setCc] = useState("");
   const [subject, setSubject] = useState(defaultSubject);
-  const [previewText, setPreviewText] = useState("");
   const [body, setBody] = useState(defaultBody);
   const [sending, setSending] = useState(false);
   const [showCc, setShowCc] = useState(false);
