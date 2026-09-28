@@ -36,7 +36,6 @@ const EmailComposer = ({
   const [to, setTo] = useState(defaultTo);
   const [cc, setCc] = useState("");
   const [subject, setSubject] = useState(defaultSubject);
-  const [previewText, setPreviewText] = useState("");
   const [body, setBody] = useState(defaultBody);
   const [sending, setSending] = useState(false);
   const [showCc, setShowCc] = useState(false);
@@ -57,7 +56,6 @@ const EmailComposer = ({
           to: to.split(",").map((e) => e.trim()).filter(Boolean),
           cc: cc ? cc.split(",").map((e) => e.trim()).filter(Boolean) : undefined,
           subject,
-          preview_text: previewText || undefined,
           body,
           client_id: clientId || undefined,
           trip_id: tripId || undefined,
@@ -85,7 +83,6 @@ const EmailComposer = ({
       setTo(defaultTo);
       setCc("");
       setSubject("");
-      setPreviewText("");
       setBody("");
       setApplyTagId(null);
       onSent?.();
@@ -140,16 +137,6 @@ const EmailComposer = ({
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="Email subject"
-            className="h-8 text-sm"
-          />
-        </div>
-
-        <div>
-          <Label className="text-xs text-muted-foreground">Preview Text</Label>
-          <Input
-            value={previewText}
-            onChange={(e) => setPreviewText(e.target.value)}
-            placeholder="Text shown in inbox before opening…"
             className="h-8 text-sm"
           />
         </div>
