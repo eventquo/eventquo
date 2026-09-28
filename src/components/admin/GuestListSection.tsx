@@ -232,7 +232,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     const firstLower = first.toLowerCase();
     const hasHeader = !isIndented && firstLower.includes("name") && (firstLower.includes("email") || firstLower.includes("category") || firstLower.includes("rsvp"));
 
-    const colIdx: Record<string, number> = { name: 0, email: 1, category: 2, rsvp: -1, notes: 3, mailing_address: 4 };
+    const colIdx: Record<string, number> = { name: 0, email: 1, category: 2, rsvp: -1, notes: 3, mailing_address: 4, phone: -1 };
     const customColMap: Record<number, string> = {}; // colIndex -> existing field_name
     const unknown: Array<{ header: string; index: number }> = [];
 
@@ -245,6 +245,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
         if (!rawH) return;
         if (h === "name" || h === "full name" || h === "guest" || h === "guest name") colIdx.name = i;
         else if (h === "email" || h === "email address") colIdx.email = i;
+        else if (h === "phone" || h === "phone number" || h === "mobile" || h === "cell") colIdx.phone = i;
         else if (h === "category" || h === "type" || h === "group") colIdx.category = i;
         else if (h === "rsvp" || h === "status" || h === "rsvp status") colIdx.rsvp = i;
         else if (h === "notes" || h === "note" || h === "comments") colIdx.notes = i;
@@ -256,7 +257,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     }
     const lines = hasHeader ? rawLines.slice(1) : rawLines;
 
-    type Row = { event_id: string; name: string; email: string | null; category: string; status: "pending" | "confirmed" | "declined"; notes: string | null; mailing_address: string | null; custom_fields: any; party_members: PartyMember[]; party_size: number; _parts: string[] };
+    type Row = { event_id: string; name: string; email: string | null; phone: string | null; category: string; status: "pending" | "confirmed" | "declined"; notes: string | null; mailing_address: string | null; custom_fields: any; party_members: PartyMember[]; party_size: number; _parts: string[] };
     const rows: Row[] = [];
     let orphanWarn = false;
     const get = (parts: string[], idx: number) => idx >= 0 && idx < parts.length ? parts[idx] : "";
@@ -283,6 +284,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
           status: normalizeStatus(get(parts, colIdx.rsvp)),
           notes: get(parts, colIdx.notes) || null,
           mailing_address: get(parts, colIdx.mailing_address) || null,
+          phone: get(parts, colIdx.phone) || null,
           custom_fields: {},
           party_members: [],
           party_size: 1,
