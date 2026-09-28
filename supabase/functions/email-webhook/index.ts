@@ -723,6 +723,7 @@ Deno.serve(async (req) => {
 
 function extractEmail(input: unknown): string {
   if (!input) return "";
+  if (Array.isArray(input)) return extractEmail(input[0]);
   if (typeof input === "string") {
     const match = input.match(/<([^>]+)>/);
     return match ? match[1] : input;

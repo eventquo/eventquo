@@ -44,8 +44,9 @@ const EmailComposer = ({
   const [showAiWriter, setShowAiWriter] = useState(false);
 
   const handleSend = async () => {
-    if (!to.trim() || !subject.trim() || !body.trim()) {
-      toast.error("Please fill in To, Subject, and Body");
+    const missing = [!to.trim() && "To", !subject.trim() && "Subject", !body.replace(/<[^>]*>/g, "").trim() && "Body"].filter(Boolean);
+    if (missing.length) {
+      toast.error(`Please fill in: ${missing.join(", ")}`);
       return;
     }
 
