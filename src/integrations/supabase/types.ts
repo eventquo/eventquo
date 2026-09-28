@@ -2978,6 +2978,7 @@ export type Database = {
           org_id: string | null
           party_members: Json
           party_size: number
+          phone: string | null
           plus_one_allowed: boolean
           plus_one_id: string | null
           plus_one_name: string | null
@@ -3001,6 +3002,7 @@ export type Database = {
           org_id?: string | null
           party_members?: Json
           party_size?: number
+          phone?: string | null
           plus_one_allowed?: boolean
           plus_one_id?: string | null
           plus_one_name?: string | null
@@ -3024,6 +3026,7 @@ export type Database = {
           org_id?: string | null
           party_members?: Json
           party_size?: number
+          phone?: string | null
           plus_one_allowed?: boolean
           plus_one_id?: string | null
           plus_one_name?: string | null
