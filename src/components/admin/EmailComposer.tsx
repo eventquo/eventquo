@@ -83,7 +83,6 @@ const EmailComposer = ({
       setTo(defaultTo);
       setCc("");
       setSubject("");
-      setPreviewText("");
       setBody("");
       setApplyTagId(null);
       onSent?.();
