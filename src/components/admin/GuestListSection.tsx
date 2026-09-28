@@ -7,9 +7,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
-import { Plus, Upload, Trash2, Pencil, Users, CheckCircle2, Clock, XCircle, Link as LinkIcon, Copy, Settings2, X, UserPlus, Download, CheckSquare, Check } from "lucide-react";
+import { Plus, Upload, Trash2, Pencil, Users, CheckCircle2, Clock, XCircle, Link as LinkIcon, Copy, Settings2, X, UserPlus, Download, CheckSquare, Check, Mail, MessageSquare } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
+import GuestBulkMessageDialog from "@/components/admin/GuestBulkMessageDialog";
 
 const CATEGORIES = ["General", "Family", "VIP", "Child", "Company", "Friend", "Colleague", "Accessibility"];
 
@@ -32,6 +33,7 @@ interface Guest {
   event_id: string;
   name: string;
   email: string | null;
+  phone?: string | null;
   category: string;
   status: "confirmed" | "pending" | "declined";
   notes: string | null;
@@ -97,7 +99,8 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
   const [showCsv, setShowCsv] = useState(false);
   const [showFieldManager, setShowFieldManager] = useState(false);
   const [editGuest, setEditGuest] = useState<Guest | null>(null);
-  const [form, setForm] = useState({ name: "", email: "", category: "General", notes: "", mailing_address: "", status: "pending" as string, custom_fields: {} as Record<string, string>, party_members: [] as PartyMember[], max_party_size: null as number | null });
+  const [form, setForm] = useState({ name: "", email: "", phone: "", category: "General", notes: "", mailing_address: "", status: "pending" as string, custom_fields: {} as Record<string, string>, party_members: [] as PartyMember[], max_party_size: null as number | null });
+  const [bulkMode, setBulkMode] = useState<"email" | "message" | null>(null);
   const [saving, setSaving] = useState(false);
   const [csvText, setCsvText] = useState("");
   const [newFieldName, setNewFieldName] = useState("");
@@ -131,13 +134,14 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     return () => { supabase.removeChannel(channel); };
   }, [tripId, fetchGuests]);
 
-  const resetForm = () => setForm({ name: "", email: "", category: "General", notes: "", mailing_address: "", status: "pending", custom_fields: {}, party_members: [], max_party_size: null });
+  const resetForm = () => setForm({ name: "", email: "", phone: "", category: "General", notes: "", mailing_address: "", status: "pending", custom_fields: {}, party_members: [], max_party_size: null });
 
   const openEdit = (g: Guest) => {
     setEditGuest(g);
     setForm({
       name: g.name,
       email: g.email || "",
+      phone: g.phone || "",
       category: g.category,
       notes: g.notes || "",
       mailing_address: (g as any).mailing_address || "",
@@ -157,6 +161,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
       event_id: tripId,
       name: form.name.trim(),
       email: form.email.trim() || null,
+      phone: form.phone.trim() || null,
       category: form.category,
       notes: form.notes.trim() || null,
       mailing_address: form.mailing_address.trim() || null,
@@ -227,7 +232,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     const firstLower = first.toLowerCase();
     const hasHeader = !isIndented && firstLower.includes("name") && (firstLower.includes("email") || firstLower.includes("category") || firstLower.includes("rsvp"));
 
-    const colIdx: Record<string, number> = { name: 0, email: 1, category: 2, rsvp: -1, notes: 3, mailing_address: 4 };
+    const colIdx: Record<string, number> = { name: 0, email: 1, category: 2, rsvp: -1, notes: 3, mailing_address: 4, phone: -1 };
     const customColMap: Record<number, string> = {}; // colIndex -> existing field_name
     const unknown: Array<{ header: string; index: number }> = [];
 
@@ -240,6 +245,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
         if (!rawH) return;
         if (h === "name" || h === "full name" || h === "guest" || h === "guest name") colIdx.name = i;
         else if (h === "email" || h === "email address") colIdx.email = i;
+        else if (h === "phone" || h === "phone number" || h === "mobile" || h === "cell") colIdx.phone = i;
         else if (h === "category" || h === "type" || h === "group") colIdx.category = i;
         else if (h === "rsvp" || h === "status" || h === "rsvp status") colIdx.rsvp = i;
         else if (h === "notes" || h === "note" || h === "comments") colIdx.notes = i;
@@ -251,7 +257,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
     }
     const lines = hasHeader ? rawLines.slice(1) : rawLines;
 
-    type Row = { event_id: string; name: string; email: string | null; category: string; status: "pending" | "confirmed" | "declined"; notes: string | null; mailing_address: string | null; custom_fields: any; party_members: PartyMember[]; party_size: number; _parts: string[] };
+    type Row = { event_id: string; name: string; email: string | null; phone: string | null; category: string; status: "pending" | "confirmed" | "declined"; notes: string | null; mailing_address: string | null; custom_fields: any; party_members: PartyMember[]; party_size: number; _parts: string[] };
     const rows: Row[] = [];
     let orphanWarn = false;
     const get = (parts: string[], idx: number) => idx >= 0 && idx < parts.length ? parts[idx] : "";
@@ -278,6 +284,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
           status: normalizeStatus(get(parts, colIdx.rsvp)),
           notes: get(parts, colIdx.notes) || null,
           mailing_address: get(parts, colIdx.mailing_address) || null,
+          phone: get(parts, colIdx.phone) || null,
           custom_fields: {},
           party_members: [],
           party_size: 1,
@@ -542,11 +549,23 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
               {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
             </SelectContent>
           </Select>
+          <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setBulkMode("email")}>
+            <Mail className="w-3.5 h-3.5" /> Email All
+          </Button>
+          <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setBulkMode("message")}>
+            <MessageSquare className="w-3.5 h-3.5" /> Message All
+          </Button>
           <Button size="sm" variant="outline" className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5" onClick={bulkDelete}>
             <Trash2 className="w-3.5 h-3.5" /> Delete
           </Button>
         </div>
       )}
+      <GuestBulkMessageDialog
+        open={bulkMode !== null}
+        onOpenChange={(o) => { if (!o) setBulkMode(null); }}
+        mode={bulkMode || "email"}
+        recipients={guests.filter(g => selectedIds.has(g.id)).map(g => ({ name: g.name, email: g.email, phone: g.phone || null }))}
+      />
       {guests.length === 0 ? (
         <div className="rounded-xl border bg-card p-12 text-center">
           <Users className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
@@ -566,6 +585,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
                 </TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
+                <TableHead>Phone</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead>RSVP</TableHead>
                 {fields.map(f => <TableHead key={f.id}>{f.field_name}</TableHead>)}
@@ -593,6 +613,7 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
                     )}
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{g.email || "—"}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{g.phone || "—"}</TableCell>
                   <TableCell>
                     <Badge variant="outline" className="text-[11px] capitalize gap-1.5">
                       <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: CATEGORY_COLORS[g.category] || "#6b7280" }} />
@@ -638,6 +659,10 @@ const GuestListSection = ({ tripId, orgSlug }: Props) => {
             <div>
               <label className="text-sm font-medium text-foreground">Email</label>
               <Input value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} placeholder="email@example.com" type="email" />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground">Phone</label>
+              <Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="(555) 123-4567" type="tel" />
             </div>
             <div>
               <label className="text-sm font-medium text-foreground">Mailing Address</label>
