@@ -1767,6 +1767,7 @@ export type Database = {
           needs_reauth: boolean
           provider_name: string
           refresh_token: string | null
+          share_with_org: boolean
           sync_error: string | null
           sync_error_at: string | null
           updated_at: string
@@ -1788,6 +1789,7 @@ export type Database = {
           needs_reauth?: boolean
           provider_name: string
           refresh_token?: string | null
+          share_with_org?: boolean
           sync_error?: string | null
           sync_error_at?: string | null
           updated_at?: string
@@ -1809,6 +1811,7 @@ export type Database = {
           needs_reauth?: boolean
           provider_name?: string
           refresh_token?: string | null
+          share_with_org?: boolean
           sync_error?: string | null
           sync_error_at?: string | null
           updated_at?: string
@@ -12060,6 +12063,10 @@ export type Database = {
         Returns: boolean
       }
       admin_owns_trip: { Args: { _trip_id: string }; Returns: boolean }
+      can_access_shared_email_account: {
+        Args: { _account_id: string }
+        Returns: boolean
+      }
       can_manage_profile: { Args: { _profile_id: string }; Returns: boolean }
       can_view_profile: { Args: { _profile_id: string }; Returns: boolean }
       claim_batch_recipients: {

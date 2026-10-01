@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Team views shared email accounts" ON public.connected_email_accounts;

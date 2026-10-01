@@ -91,9 +91,17 @@ Deno.serve(async (req) => {
 
     const results: Array<Record<string, unknown>> = [];
 
+    // Accounts the caller may act on: their own, or ones shared with their org.
+    const allowedAccounts = new Set<string>();
+    for (const a of accounts || []) {
+      if (a.user_id === userId) { allowedAccounts.add(a.id); continue; }
+      const { data: ok } = await userClient.rpc("can_access_shared_email_account", { _account_id: a.id });
+      if (ok) allowedAccounts.add(a.id);
+    }
+
     for (const e of emails) {
       const acct = accountMap.get(e.account_id || "");
-      if (!acct || acct.user_id !== userId) {
+      if (!acct || !allowedAccounts.has(acct.id)) {
         results.push({ email_id: e.id, status: "forbidden" });
         continue;
       }
