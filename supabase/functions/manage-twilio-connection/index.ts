@@ -28,7 +28,9 @@ serve(async (req) => {
     const userId = userData.user.id;
 
     const body = await req.json();
-    const { action, account_sid, auth_token, phone_number, forward_phone, forward_phones, forward_enabled, voicemail_greeting } = body;
+    const { action, account_sid: rawSid, auth_token: rawToken, phone_number, forward_phone, forward_phones, forward_enabled, voicemail_greeting } = body;
+    const account_sid = typeof rawSid === "string" ? rawSid.trim() : rawSid;
+    const auth_token = typeof rawToken === "string" ? rawToken.trim() : rawToken;
 
     // Get org_id — allow admin or staff (staff can toggle their own DND / view org members)
     const { data: roleRow } = await supabaseAdmin
@@ -310,7 +312,18 @@ serve(async (req) => {
       const twilioRes = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${account_sid}.json`, {
         headers: { Authorization: twilioAuth },
       });
-      if (!twilioRes.ok) throw new Error("Invalid Twilio credentials. Please check your Account SID and Auth Token.");
+      if (!/^AC[0-9a-fA-F]{32}$/.test(account_sid)) {
+        throw new Error(account_sid.startsWith("SK")
+          ? "That looks like an API Key SID (starts with SK). Please use your Account SID — it starts with AC and is on your Twilio Console home page."
+          : "Account SID should start with AC and be 34 characters long. Copy it from your Twilio Console home page.");
+      }
+      if (!twilioRes.ok) {
+        const detail = await twilioRes.text().catch(() => "");
+        console.error("Twilio credential check failed", twilioRes.status, detail);
+        throw new Error(twilioRes.status === 401
+          ? "Twilio rejected the Account SID / Auth Token. Copy the Auth Token again from your Twilio Console (click 'Show'), and make sure the account isn't suspended."
+          : `Twilio returned an error (${twilioRes.status}). Please try again.`);
+      }
       const twilioAccount = await twilioRes.json();
 
       let finalPhone = phone_number || null;
