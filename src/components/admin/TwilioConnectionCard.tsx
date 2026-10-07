@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import {
   Phone, CheckCircle2, Loader2, Eye, EyeOff, Trash2, Info, ExternalLink,
   PhoneForwarded, Voicemail, Copy, Check, MonitorSmartphone, Plus, X, Settings2,
-  KeyRound, Webhook, ChevronRight,
+  KeyRound, Webhook, ChevronRight, Pencil,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -133,6 +133,22 @@ const TwilioConnectionCard = () => {
       toast.success("Twilio disconnected");
       setStatus({ connected: false });
     } catch (e: any) { toast.error(e.message || "Failed"); }
+  };
+
+  const handleSavePhone = async () => {
+    setSavingPhone(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+        body: { action: "update_phone", phone_number: editPhoneValue.trim() },
+      });
+      if (error) throw await readFnError(error);
+      if (data?.error) throw new Error(data.error);
+      toast.success("Phone number updated");
+      setEditingPhone(false);
+      checkConnection();
+    } catch (e: any) {
+      toast.error(e.message || "Failed to update phone number");
+    } finally { setSavingPhone(false); }
   };
 
   const handleSetupBrowserCalling = useCallback(async () => {
