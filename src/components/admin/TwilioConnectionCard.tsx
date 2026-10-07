@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import {
   Phone, CheckCircle2, Loader2, Eye, EyeOff, Trash2, Info, ExternalLink,
   PhoneForwarded, Voicemail, Copy, Check, MonitorSmartphone, Plus, X, Settings2,
-  KeyRound, Webhook, ChevronRight,
+  KeyRound, Webhook, ChevronRight, Pencil,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -70,6 +70,9 @@ const TwilioConnectionCard = () => {
   const [configuringWebhooks, setConfiguringWebhooks] = useState(false);
   const [enablingBrowserCalling, setEnablingBrowserCalling] = useState(false);
   const [orgMembers, setOrgMembers] = useState<OrgMember[]>([]);
+  const [editingPhone, setEditingPhone] = useState(false);
+  const [editPhoneValue, setEditPhoneValue] = useState("");
+  const [savingPhone, setSavingPhone] = useState(false);
 
   useEffect(() => {
     supabase.functions.invoke("manage-twilio-connection", { body: { action: "list_org_members" } })
@@ -130,6 +133,22 @@ const TwilioConnectionCard = () => {
       toast.success("Twilio disconnected");
       setStatus({ connected: false });
     } catch (e: any) { toast.error(e.message || "Failed"); }
+  };
+
+  const handleSavePhone = async () => {
+    setSavingPhone(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+        body: { action: "update_phone", phone_number: editPhoneValue.trim() },
+      });
+      if (error) throw await readFnError(error);
+      if (data?.error) throw new Error(data.error);
+      toast.success("Phone number updated");
+      setEditingPhone(false);
+      checkConnection();
+    } catch (e: any) {
+      toast.error(e.message || "Failed to update phone number");
+    } finally { setSavingPhone(false); }
   };
 
   const handleSetupBrowserCalling = useCallback(async () => {
@@ -518,8 +537,38 @@ const TwilioConnectionCard = () => {
               <p className="text-sm font-medium mt-0.5">{status?.account_name || "—"}</p>
             </div>
             <div className="p-3 rounded-md border border-border bg-muted/20">
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Phone Number</p>
-              <p className="text-sm font-mono font-medium mt-0.5">{status?.phone_number || "—"}</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Phone Number</p>
+                {!editingPhone && (
+                  <button
+                    type="button"
+                    onClick={() => { setEditPhoneValue(status?.phone_number || ""); setEditingPhone(true); }}
+                    className="text-muted-foreground hover:text-foreground"
+                    aria-label="Edit phone number"
+                  >
+                    <Pencil className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+              {editingPhone ? (
+                <div className="flex items-center gap-1.5 mt-1">
+                  <Input
+                    value={editPhoneValue}
+                    onChange={(e) => setEditPhoneValue(e.target.value)}
+                    placeholder="+15551234567"
+                    className="font-mono text-sm h-8"
+                    autoFocus
+                  />
+                  <Button size="icon" className="h-8 w-8 shrink-0" onClick={handleSavePhone} disabled={savingPhone || !editPhoneValue.trim()}>
+                    {savingPhone ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                  </Button>
+                  <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => setEditingPhone(false)} disabled={savingPhone}>
+                    <X className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-sm font-mono font-medium mt-0.5">{status?.phone_number || "—"}</p>
+              )}
             </div>
             <div className="p-3 rounded-md border border-border bg-muted/20">
               <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Browser Calling</p>
