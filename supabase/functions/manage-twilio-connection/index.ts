@@ -47,7 +47,7 @@ serve(async (req) => {
     // Restrict mutating actions to admins only
     const adminOnlyActions = new Set([
       "save", "remove", "setup_browser_calling", "disable_browser_calling",
-      "configure_webhooks", "update_voice_settings",
+      "configure_webhooks", "update_voice_settings", "update_phone",
       "save_schedule", "delete_schedule", "upload_schedule_audio",
     ]);
     if (adminOnlyActions.has(action) && !isAdmin) {
