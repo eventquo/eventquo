@@ -47,7 +47,7 @@ serve(async (req) => {
     // Restrict mutating actions to admins only
     const adminOnlyActions = new Set([
       "save", "remove", "setup_browser_calling", "disable_browser_calling",
-      "configure_webhooks", "update_voice_settings",
+      "configure_webhooks", "update_voice_settings", "update_phone",
       "save_schedule", "delete_schedule", "upload_schedule_audio",
     ]);
     if (adminOnlyActions.has(action) && !isAdmin) {
@@ -248,6 +248,22 @@ serve(async (req) => {
 
       return new Response(
         JSON.stringify({ success: true }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (action === "update_phone") {
+      const cleaned = typeof phone_number === "string" ? phone_number.replace(/[\s()-]/g, "") : "";
+      if (!cleaned || !/^\+[1-9]\d{6,14}$/.test(cleaned)) {
+        throw new Error("Enter a valid phone number in E.164 format (e.g. +15551234567)");
+      }
+      const { error } = await supabaseAdmin
+        .from("org_twilio_connections")
+        .update({ phone_number: cleaned, updated_at: new Date().toISOString() })
+        .eq("org_id", orgId);
+      if (error) throw error;
+      return new Response(
+        JSON.stringify({ success: true, phone_number: cleaned }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
