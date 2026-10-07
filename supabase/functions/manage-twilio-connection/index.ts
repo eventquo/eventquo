@@ -252,6 +252,22 @@ serve(async (req) => {
       );
     }
 
+    if (action === "update_phone") {
+      const cleaned = typeof phone_number === "string" ? phone_number.replace(/[\s()-]/g, "") : "";
+      if (!cleaned || !/^\+[1-9]\d{6,14}$/.test(cleaned)) {
+        throw new Error("Enter a valid phone number in E.164 format (e.g. +15551234567)");
+      }
+      const { error } = await supabaseAdmin
+        .from("org_twilio_connections")
+        .update({ phone_number: cleaned, updated_at: new Date().toISOString() })
+        .eq("org_id", orgId);
+      if (error) throw error;
+      return new Response(
+        JSON.stringify({ success: true, phone_number: cleaned }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     if (action === "configure_webhooks") {
       const { data: conn } = await supabaseAdmin
         .from("org_twilio_connections")
