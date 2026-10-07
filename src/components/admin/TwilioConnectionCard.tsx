@@ -537,8 +537,38 @@ const TwilioConnectionCard = () => {
               <p className="text-sm font-medium mt-0.5">{status?.account_name || "—"}</p>
             </div>
             <div className="p-3 rounded-md border border-border bg-muted/20">
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Phone Number</p>
-              <p className="text-sm font-mono font-medium mt-0.5">{status?.phone_number || "—"}</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Phone Number</p>
+                {!editingPhone && (
+                  <button
+                    type="button"
+                    onClick={() => { setEditPhoneValue(status?.phone_number || ""); setEditingPhone(true); }}
+                    className="text-muted-foreground hover:text-foreground"
+                    aria-label="Edit phone number"
+                  >
+                    <Pencil className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+              {editingPhone ? (
+                <div className="flex items-center gap-1.5 mt-1">
+                  <Input
+                    value={editPhoneValue}
+                    onChange={(e) => setEditPhoneValue(e.target.value)}
+                    placeholder="+15551234567"
+                    className="font-mono text-sm h-8"
+                    autoFocus
+                  />
+                  <Button size="icon" className="h-8 w-8 shrink-0" onClick={handleSavePhone} disabled={savingPhone || !editPhoneValue.trim()}>
+                    {savingPhone ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                  </Button>
+                  <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => setEditingPhone(false)} disabled={savingPhone}>
+                    <X className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-sm font-mono font-medium mt-0.5">{status?.phone_number || "—"}</p>
+              )}
             </div>
             <div className="p-3 rounded-md border border-border bg-muted/20">
               <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Browser Calling</p>
