@@ -24,7 +24,7 @@ serve(async (req) => {
     if (!authHeader) throw new Error("Unauthorized");
     const token = authHeader.replace("Bearer ", "");
     const { data: userData, error: userError } = await supabaseAdmin.auth.getUser(token);
-    if (userError || !userData.user) throw new Error("Unauthorized");
+    if (userError || !userData.user) throw new Error("Your sign-in has expired. Please sign out of EventQuo and sign back in, then try again.");
     const userId = userData.user.id;
 
     const body = await req.json();
