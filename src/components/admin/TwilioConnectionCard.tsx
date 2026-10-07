@@ -70,6 +70,9 @@ const TwilioConnectionCard = () => {
   const [configuringWebhooks, setConfiguringWebhooks] = useState(false);
   const [enablingBrowserCalling, setEnablingBrowserCalling] = useState(false);
   const [orgMembers, setOrgMembers] = useState<OrgMember[]>([]);
+  const [editingPhone, setEditingPhone] = useState(false);
+  const [editPhoneValue, setEditPhoneValue] = useState("");
+  const [savingPhone, setSavingPhone] = useState(false);
 
   useEffect(() => {
     supabase.functions.invoke("manage-twilio-connection", { body: { action: "list_org_members" } })
