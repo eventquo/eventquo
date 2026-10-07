@@ -16,6 +16,14 @@ import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
 import VoicemailSchedulesManager from "./VoicemailSchedulesManager";
 
+
+async function readFnError(error: any): Promise<Error> {
+  try {
+    const body = await error?.context?.json?.();
+    if (body?.error) return new Error(body.error);
+  } catch { /* ignore */ }
+  return error instanceof Error ? error : new Error("Request failed");
+}
 interface ForwardPhone {
   number: string;
   label?: string;
@@ -75,7 +83,7 @@ const TwilioConnectionCard = () => {
       const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
         body: { action: "check" },
       });
-      if (error) throw error;
+      if (error) throw await readFnError(error);
       setStatus(data);
       if (data?.connected) {
         setForwardEnabled(data.forward_enabled ?? false);
@@ -104,7 +112,7 @@ const TwilioConnectionCard = () => {
       const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
         body: { action: "save", account_sid: accountSid.trim(), auth_token: authToken.trim(), phone_number: phoneNumber.trim() || null },
       });
-      if (error) throw error;
+      if (error) throw await readFnError(error);
       if (data.error) throw new Error(data.error);
       toast.success("Twilio account connected!");
       setAccountSid(""); setAuthToken(""); setPhoneNumber("");
@@ -118,7 +126,7 @@ const TwilioConnectionCard = () => {
     if (!confirm("Disconnect Twilio? Your phone integration will stop working.")) return;
     try {
       const { error } = await supabase.functions.invoke("manage-twilio-connection", { body: { action: "remove" } });
-      if (error) throw error;
+      if (error) throw await readFnError(error);
       toast.success("Twilio disconnected");
       setStatus({ connected: false });
     } catch (e: any) { toast.error(e.message || "Failed"); }
@@ -128,7 +136,7 @@ const TwilioConnectionCard = () => {
     setEnablingBrowserCalling(true);
     try {
       const { data, error } = await supabase.functions.invoke("manage-twilio-connection", { body: { action: "setup_browser_calling" } });
-      if (error) throw error;
+      if (error) throw await readFnError(error);
       if (data?.error) throw new Error(data.error);
       toast.success("Browser calling enabled!");
       checkConnection();
@@ -139,7 +147,7 @@ const TwilioConnectionCard = () => {
   const handleDisableBrowserCalling = useCallback(async () => {
     try {
       const { data, error } = await supabase.functions.invoke("manage-twilio-connection", { body: { action: "disable_browser_calling" } });
-      if (error) throw error;
+      if (error) throw await readFnError(error);
       if (data?.error) throw new Error(data.error);
       toast.success("Browser calling disabled");
       checkConnection();
@@ -166,7 +174,7 @@ const TwilioConnectionCard = () => {
           voicemail_greeting: voicemailGreeting.trim() || "Please leave a message after the beep.",
         },
       });
-      if (error) throw error;
+      if (error) throw await readFnError(error);
       if (data?.error) throw new Error(data.error);
       toast.success("Saved");
       await checkConnection();
@@ -190,7 +198,7 @@ const TwilioConnectionCard = () => {
     setConfiguringWebhooks(true);
     try {
       const { data, error } = await supabase.functions.invoke("manage-twilio-connection", { body: { action: "configure_webhooks" } });
-      if (error) throw error;
+      if (error) throw await readFnError(error);
       if (data?.error) throw new Error(data.error);
       toast.success("Webhooks configured on Twilio!");
     } catch (e: any) { toast.error(e.message || "Failed"); }
