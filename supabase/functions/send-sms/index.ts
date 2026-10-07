@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { hasMessagingAccess } from "../_shared/messagingAccess.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
@@ -30,20 +31,13 @@ serve(async (req) => {
       .select("org_id")
       .eq("user_id", userData.user.id)
       .eq("role", "admin")
-      .single();
+      .limit(1)
+      .maybeSingle();
     if (!roleData?.org_id) throw new Error("No organization found");
     const orgId = roleData.org_id;
 
-    // Check communication_hub addon is active
-    const { data: addon } = await supabaseAdmin
-      .from("org_addons")
-      .select("is_active")
-      .eq("org_id", orgId)
-      .eq("addon_key", "communication_hub")
-      .single();
-
-    if (!addon?.is_active) {
-      throw new Error("Communication Hub add-on is not active. Please subscribe to use messaging.");
+    if (!(await hasMessagingAccess(supabaseAdmin, orgId))) {
+      throw new Error("Messaging requires the Professional plan or higher.");
     }
 
     // Get Twilio credentials
