@@ -222,10 +222,10 @@ const SuperAdminPlannerDetail = () => {
   };
 
   const openEdit = () => {
-    if (!org || !owner) return;
+    if (!org) return;
     setEditName(org.name || "");
-    setEditEmail(owner?.email || "");
-    setEditPhone(owner?.phone || "");
+    setEditEmail(owner?.email || org.contact_email || "");
+    setEditPhone(owner?.phone || org.contact_phone || "");
     setShowEdit(true);
   };
 
@@ -233,19 +233,20 @@ const SuperAdminPlannerDetail = () => {
     if (!orgId || !org) return;
     setEditSaving(true);
     try {
-      // Update org name
-      if (editName.trim() !== org.name) {
-        const { error } = await supabase.from("organizations").update({ name: editName.trim() }).eq("id", orgId);
-        if (error) throw error;
-      }
-      // Update owner profile
-      if (owner) {
-        const profileUpdates: any = {};
-        if (editEmail.trim() !== (owner.email || "")) profileUpdates.email = editEmail.trim() || null;
-        if (editPhone.trim() !== (owner.phone || "")) profileUpdates.phone = editPhone.trim() || null;
-        if (Object.keys(profileUpdates).length > 0) {
-          const { error } = await supabase.from("profiles").update(profileUpdates).eq("id", org.owner_id);
-          if (error) throw error;
+      const email = editEmail.trim() || null;
+      const phone = editPhone.trim() || null;
+      const { error } = await supabase
+        .from("organizations")
+        .update({ name: editName.trim() || org.name, contact_email: email, contact_phone: phone })
+        .eq("id", orgId);
+      if (error) throw error;
+      if (org.owner_id) {
+        if (owner) {
+          const { error: pErr } = await supabase.from("profiles").update({ email, phone }).eq("id", org.owner_id);
+          if (pErr) throw pErr;
+        } else {
+          const { error: pErr } = await supabase.from("profiles").upsert({ id: org.owner_id, email, phone, full_name: "" });
+          if (pErr) throw pErr;
         }
       }
       toast.success("Organization updated");
@@ -342,7 +343,7 @@ const SuperAdminPlannerDetail = () => {
             <Button
               onClick={async () => {
                 // Find this subscriber as a contact in the super admin's own CRM
-                const ownerEmail = owner?.email;
+                const ownerEmail = owner?.email || org?.contact_email;
                 if (!ownerEmail) {
                   toast.error("No email found for this subscriber");
                   return;
