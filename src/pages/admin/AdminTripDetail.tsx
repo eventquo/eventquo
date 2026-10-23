@@ -779,7 +779,7 @@ const AdminTripDetail = () => {
       <div className="flex justify-center mb-4 sm:mb-6 -mx-3 sm:mx-0 overflow-x-auto scrollbar-hide">
         <div className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/50 p-1 shadow-sm backdrop-blur-sm">
           {(() => {
-            const bc = trip.status === "booked" || trip.status === "complete";
+            const bc = true;
             const allTabs = [
               ...(isEventTabEnabled("details") ? [{ key: "details" as const, label: "Event Details", icon: Calendar }] : []),
               ...(bc && isCardVisible("event_budget") && effectivePresetName !== "PhotoQuo" ? [{ key: "budget" as const, label: "Budget", icon: DollarSign }] : []),
@@ -868,7 +868,7 @@ const AdminTripDetail = () => {
 
       {activeTab === "guests" ? (
         <GuestListSection tripId={tripId!} />
-      ) : activeTab === "todos" && (trip.status === "booked" || trip.status === "complete") && orgAddons.event_todos ? (
+      ) : activeTab === "todos" && orgAddons.event_todos ? (
         <div className="rounded-xl border bg-card p-6">
           <EventTodosSection
             tripId={tripId!}
@@ -880,11 +880,11 @@ const AdminTripDetail = () => {
             eventStartDate={trip.start_date || null}
           />
         </div>
-      ) : activeTab === "floorplans" && (trip.status === "booked" || trip.status === "complete") && orgAddons.event_seating ? (
+      ) : activeTab === "floorplans" && orgAddons.event_seating ? (
         <div className="rounded-xl border bg-card p-6">
           <SeatingPlanSection tripId={tripId!} />
         </div>
-      ) : activeTab === "itinerary" && (trip.status === "booked" || trip.status === "complete") ? (
+      ) : activeTab === "itinerary" ? (
         <div className="rounded-xl border bg-card p-6">
           <ItineraryBlocksSection
             tripId={tripId!}
@@ -893,37 +893,37 @@ const AdminTripDetail = () => {
             tripEndDate={trip.end_date}
           />
         </div>
-      ) : activeTab === "approvals" && (trip.status === "booked" || trip.status === "complete") && orgAddons.design_review ? (
+      ) : activeTab === "approvals" && orgAddons.design_review ? (
         <div className="rounded-xl border bg-card p-6">
           <DesignReviewSection tripId={tripId!} />
         </div>
-      ) : activeTab === "shot_list" && (trip.status === "booked" || trip.status === "complete") ? (
+      ) : activeTab === "shot_list" ? (
         <div className="rounded-xl border bg-card p-6">
           <ShotListSection tripId={tripId!} />
         </div>
-      ) : activeTab === "gallery" && (trip.status === "booked" || trip.status === "complete") ? (
+      ) : activeTab === "gallery" ? (
         <div className="rounded-xl border bg-card p-6">
           <GallerySection tripId={tripId!} />
         </div>
-      ) : activeTab === "sneak_peek" && (trip.status === "booked" || trip.status === "complete") ? (
+      ) : activeTab === "sneak_peek" ? (
         <SneakPeekSection tripId={tripId!} />
-      ) : activeTab === "sessions" && (trip.status === "booked" || trip.status === "complete") ? (
+      ) : activeTab === "sessions" ? (
         <div className="rounded-xl border bg-card p-6">
           <SessionsSection tripId={tripId!} />
         </div>
-      ) : activeTab === "tech_rider" && (trip.status === "booked" || trip.status === "complete") ? (
+      ) : activeTab === "tech_rider" ? (
         <div className="rounded-xl border bg-card p-6">
           <DjTechnicalRider tripId={tripId!} />
         </div>
-      ) : activeTab === "music" && (trip.status === "booked" || trip.status === "complete") ? (
+      ) : activeTab === "music" ? (
         <div className="rounded-xl border bg-card p-6">
           <DjMusicCuration tripId={tripId!} />
         </div>
-      ) : activeTab === "emcee" && (trip.status === "booked" || trip.status === "complete") ? (
+      ) : activeTab === "emcee" ? (
         <div className="rounded-xl border bg-card p-6">
           <DjEmceeScript tripId={tripId!} />
         </div>
-      ) : activeTab === "cues" && (trip.status === "booked" || trip.status === "complete") ? (
+      ) : activeTab === "cues" ? (
         <div className="rounded-xl border bg-card p-6">
           <DjPerformanceCues tripId={tripId!} />
         </div>
@@ -941,11 +941,11 @@ const AdminTripDetail = () => {
         <div className="rounded-xl border bg-card p-6"><RehearsalBlockingSection tripId={tripId!} /></div>
       ) : activeTab === "script_approval" ? (
         <div className="rounded-xl border bg-card p-6"><ScriptApprovalSection tripId={tripId!} /></div>
-      ) : activeTab === "cloud_files" && (trip.status === "booked" || trip.status === "complete") ? (
+      ) : activeTab === "cloud_files" ? (
         <div className="rounded-xl border bg-card p-6">
           <EventFilesStorage tripId={tripId!} tripName={trip.name} />
         </div>
-      ) : activeTab === "budget" && (trip.status === "booked" || trip.status === "complete") ? (
+      ) : activeTab === "budget" ? (
         <div className="space-y-4">
           <EventBudgetBar
             budget={trip.budget || 0}
@@ -979,7 +979,7 @@ const AdminTripDetail = () => {
       <>
 
       {/* Cover Photo + Profile Photo — Facebook-style header */}
-      {(trip.status === "booked" || trip.status === "complete") && isCardVisible("cover_photo") && (
+      {isCardVisible("cover_photo") && (
       <CoverPhotoHeader
         trip={trip}
         uploadingCover={uploadingCover}
@@ -1349,7 +1349,7 @@ const AdminTripDetail = () => {
         )}
 
         {/* Event Files — hidden when a cloud storage provider (Google Drive/Dropbox) is connected */}
-        {(trip.status === "booked" || trip.status === "complete") && isCardVisible("event_files") && !hasStorageConnection && (
+        {isCardVisible("event_files") && !hasStorageConnection && (
         <div className="rounded-xl border bg-card p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
