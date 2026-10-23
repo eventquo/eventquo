@@ -343,7 +343,7 @@ const SuperAdminPlannerDetail = () => {
             <Button
               onClick={async () => {
                 // Find this subscriber as a contact in the super admin's own CRM
-                const ownerEmail = owner?.email;
+                const ownerEmail = owner?.email || org?.contact_email;
                 if (!ownerEmail) {
                   toast.error("No email found for this subscriber");
                   return;
