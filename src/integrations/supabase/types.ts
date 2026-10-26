@@ -10492,6 +10492,27 @@ export type Database = {
           },
         ]
       }
+      trial_login_alerts: {
+        Row: {
+          created_at: string
+          id: string
+          org_id: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          org_id: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          org_id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       trip_category_targets: {
         Row: {
           category: string

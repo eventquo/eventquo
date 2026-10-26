@@ -155,6 +155,13 @@
       "when": 1792777658072,
       "tag": "0021_restore_profile_creation_on_signup",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1793014030558,
+      "tag": "0022_trial_login_alerts",
+      "breakpoints": true
     }
   ]
 }
