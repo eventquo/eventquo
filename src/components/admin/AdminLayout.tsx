@@ -94,6 +94,16 @@ const AdminLayout = () => {
   const { hasConnectedInbox } = useConnectedInbox();
   const pushNotifications = usePushNotifications();
   const { addons } = useOrgAddons();
+
+  // Notify the EventQuo team when a trial user logs in (server throttles to 1 email / 12h per account).
+  useEffect(() => {
+    if (!user || role !== "admin" || subscription.loading || !subscription.onTrial) return;
+    try {
+      if (sessionStorage.getItem("trial_login_alerted")) return;
+      sessionStorage.setItem("trial_login_alerted", "1");
+    } catch { /* ignore */ }
+    supabase.functions.invoke("trial-login-alert").catch(() => { /* non-blocking */ });
+  }, [user, role, subscription.loading, subscription.onTrial]);
   const { modules: orgModules } = useOrgModules();
   const { isSidebarItemEnabled, config: personaConfig, loading: personaLoading } = useOrgPersona();
   const chatPresence = useChatPresence();
