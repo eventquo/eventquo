@@ -3,7 +3,7 @@
 // Throttled to at most one alert per org per 12 hours.
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
-import { corsHeaders } from "npm:@supabase/supabase-js@2.49.1/cors";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { enqueueManagedEmail } from "../_shared/enqueue-managed-email.ts";
 
 const ALERT_TO = "hello@eventquo.com";
