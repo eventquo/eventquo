@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import WhiteGloveUpgradeInline from "@/components/admin/WhiteGloveUpgradeInline";
+import WhiteGlovePlanPicker from "@/components/admin/WhiteGlovePlanPicker";
 import { cn } from "@/lib/utils";
 import { isPaidSubscriber } from "@/lib/whiteGloveEligibility";
 
@@ -117,8 +117,6 @@ const AdminWhiteGlove = () => {
   if (!enabled) return (
     <div className="max-w-xl mx-auto p-8 text-center text-muted-foreground">White Glove Onboarding isn't available on this account.</div>
   );
-
-  if (!paid && !existing) return <WhiteGloveUpgradeInline onPaid={() => setPaid(true)} />;
 
   if (existing) return (
     <div className="max-w-xl mx-auto p-6 md:p-10">
