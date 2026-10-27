@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { useAuth, PLAN_TIERS, PlanTier, detectUserCountry } from "@/hooks/useAuth";
+import { PLAN_TIERS, PlanTier, detectUserCountry } from "@/hooks/useAuth";
 import { useOrgId } from "@/hooks/useOrgId";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Sparkles, Loader2, RefreshCw } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { isPaidSubscriber } from "@/lib/whiteGloveEligibility";
@@ -15,20 +15,17 @@ const PLANS: { key: PlanTier; name: string; price: number; blurb: string; popula
 ];
 
 /**
- * Inline upgrade shown inside the White Glove step-by-step guide when the
- * subscriber is still on a trial — picks a plan and starts Stripe checkout
- * without leaving the page.
+ * Step-1 plan picker for the White Glove wizard (trial subscribers).
+ * Starts Stripe checkout; calls onPaid once the account is on a paid plan.
  */
-const WhiteGloveUpgradeInline = ({ onPaid }: { onPaid: () => void }) => {
+const WhiteGlovePlanPicker = ({ onPaid }: { onPaid: () => void }) => {
   const { orgId } = useOrgId();
   const [interval, setInterval] = useState<"monthly" | "yearly">("monthly");
   const [checkingOut, setCheckingOut] = useState<string | null>(null);
-  const [rechecking, setRechecking] = useState(false);
   const country = useMemo(() => detectUserCountry(), []);
 
   const recheckPaid = async () => {
     if (!orgId) return;
-    setRechecking(true);
     try {
       const { data: org } = await supabase
         .from("organizations")
@@ -38,8 +35,6 @@ const WhiteGloveUpgradeInline = ({ onPaid }: { onPaid: () => void }) => {
       if (isPaidSubscriber(org as any)) onPaid();
     } catch {
       // ignore — the listener retries on next focus
-    } finally {
-      setRechecking(false);
     }
   };
 
@@ -62,7 +57,7 @@ const WhiteGloveUpgradeInline = ({ onPaid }: { onPaid: () => void }) => {
       const { data, error } = await supabase.functions.invoke("create-checkout", { body: { priceId } });
       if (error) throw error;
       if (data?.url) window.open(data.url, "_blank");
-      toast.success("Finish checkout in the new tab — this page updates when you're back.");
+      toast.success("Finish checkout in the new tab — this page continues when you're back.");
     } catch (e: any) {
       toast.error(e?.message || "Failed to start checkout");
     } finally {
@@ -71,13 +66,7 @@ const WhiteGloveUpgradeInline = ({ onPaid }: { onPaid: () => void }) => {
   };
 
   return (
-    <div className="max-w-xl mx-auto p-6 md:p-10 space-y-6">
-      <div className="rounded-2xl border bg-card p-8 text-center space-y-3">
-        <Sparkles className="w-12 h-12 mx-auto text-accent" />
-        <h1 className="text-2xl font-semibold">Subscribe to unlock White Glove Onboarding</h1>
-        <p className="text-muted-foreground">Free White Glove Onboarding is included with any paid plan. Pick your package below — no need to leave this page.</p>
-      </div>
-
+    <div className="space-y-4">
       <div className="flex items-center justify-center gap-2 text-sm">
         {(["monthly", "yearly"] as const).map((opt) => (
           <button key={opt} type="button" onClick={() => setInterval(opt)}
@@ -90,7 +79,7 @@ const WhiteGloveUpgradeInline = ({ onPaid }: { onPaid: () => void }) => {
 
       <div className="space-y-3">
         {PLANS.map((p) => (
-          <div key={p.key} className={cn("rounded-2xl border bg-card p-5 flex items-center justify-between gap-4",
+          <div key={p.key} className={cn("rounded-2xl border bg-card p-4 md:p-5 flex items-center justify-between gap-4",
             p.popular && "border-primary ring-2 ring-primary/30")}>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -108,14 +97,9 @@ const WhiteGloveUpgradeInline = ({ onPaid }: { onPaid: () => void }) => {
         ))}
       </div>
 
-      <div className="text-center space-y-2">
-        <Button variant="ghost" size="sm" onClick={recheckPaid} disabled={rechecking}>
-          <RefreshCw className={cn("w-4 h-4 mr-2", rechecking && "animate-spin")} /> I've subscribed — continue
-        </Button>
-        <p className="text-xs text-muted-foreground">After checkout this page unlocks automatically once you come back to this tab.</p>
-      </div>
+      <p className="text-xs text-muted-foreground text-center">After checkout, come back to this tab and the next step unlocks automatically.</p>
     </div>
   );
 };
 
-export default WhiteGloveUpgradeInline;
+export default WhiteGlovePlanPicker;

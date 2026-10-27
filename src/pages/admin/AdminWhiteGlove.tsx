@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import WhiteGloveUpgradeInline from "@/components/admin/WhiteGloveUpgradeInline";
+import WhiteGlovePlanPicker from "@/components/admin/WhiteGlovePlanPicker";
 import { cn } from "@/lib/utils";
 import { isPaidSubscriber } from "@/lib/whiteGloveEligibility";
 
@@ -118,8 +118,6 @@ const AdminWhiteGlove = () => {
     <div className="max-w-xl mx-auto p-8 text-center text-muted-foreground">White Glove Onboarding isn't available on this account.</div>
   );
 
-  if (!paid && !existing) return <WhiteGloveUpgradeInline onPaid={() => setPaid(true)} />;
-
   if (existing) return (
     <div className="max-w-xl mx-auto p-6 md:p-10">
       <div className="rounded-2xl border bg-card p-8 text-center space-y-4">
@@ -136,11 +134,20 @@ const AdminWhiteGlove = () => {
     </div>
   );
 
+  // Trial subscribers start on a "Subscribe to a plan" step; paid users skip it.
+  const trial = !paid;
+  const base = trial ? 1 : 0;
+  const effStep = step - base; // 0 = subscribe (trial only), 1 = data, 2 = export, 3 = upload
+  const dotStep = trial ? effStep : effStep - 1;
+  const stepLabels = trial
+    ? ["Subscribe", "Where's your data?", "Export it", "Upload"]
+    : ["Where's your data?", "Export it", "Upload"];
+
   const StepDot = ({ n, label }: { n: number; label: string }) => (
     <div className="flex items-center gap-2">
       <div className={cn("w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold border",
-        step >= n ? "bg-primary text-primary-foreground border-primary" : "bg-muted text-muted-foreground")}>{n}</div>
-      <span className={cn("text-sm hidden sm:inline", step === n ? "font-semibold" : "text-muted-foreground")}>{label}</span>
+        dotStep >= n ? "bg-primary text-primary-foreground border-primary" : "bg-muted text-muted-foreground")}>{n + 1}</div>
+      <span className={cn("text-sm hidden sm:inline", dotStep === n ? "font-semibold" : "text-muted-foreground")}>{label}</span>
     </div>
   );
 
@@ -149,19 +156,30 @@ const AdminWhiteGlove = () => {
       <div className="space-y-2">
         <div className="inline-flex items-center gap-2 rounded-full bg-accent/40 px-3 py-1 text-xs font-semibold"><Sparkles className="w-3.5 h-3.5" /> Free White Glove Onboarding</div>
         <h1 className="text-2xl md:text-3xl font-semibold">Let's move your data into EventQuo</h1>
-        <p className="text-muted-foreground">Three quick steps. Send us what you have — we'll do the rest.</p>
+        <p className="text-muted-foreground">{stepLabels.length} quick steps. Send us what you have — we'll do the rest.</p>
       </div>
 
       <div className="flex items-center gap-3 md:gap-6">
-        <StepDot n={1} label="Where's your data?" /><div className="flex-1 h-px bg-border" />
-        <StepDot n={2} label="Export it" /><div className="flex-1 h-px bg-border" />
-        <StepDot n={3} label="Upload" />
+        {stepLabels.map((label, i) => (
+          <div key={label} className="contents">
+            {i > 0 && <div className="flex-1 h-px bg-border" />}
+            <StepDot n={i} label={label} />
+          </div>
+        ))}
       </div>
 
       <div className="rounded-2xl border bg-card p-5 md:p-7 space-y-5">
-        {step === 1 && (
+        {effStep === 0 && (
           <>
-            <h2 className="font-semibold text-lg">Step 1 — Where is your data right now?</h2>
+            <h2 className="font-semibold text-lg">Step 1 — Subscribe to a plan</h2>
+            <p className="text-sm text-muted-foreground -mt-3">White Glove Onboarding is free once you're on a paid plan. Pick your package to end the trial and continue.</p>
+            <WhiteGlovePlanPicker onPaid={() => setPaid(true)} />
+          </>
+        )}
+
+        {effStep === 1 && (
+          <>
+            <h2 className="font-semibold text-lg">Step {dotStep + 1} — Where is your data right now?</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {SOURCES.map((s) => (
                 <button key={s.id} type="button" onClick={() => setSource(s.id)}
@@ -185,13 +203,13 @@ const AdminWhiteGlove = () => {
                 })}
               </div>
             </div>
-            <div className="flex justify-end"><Button disabled={!source} onClick={() => setStep(2)}>Next <ArrowRight className="w-4 h-4 ml-1" /></Button></div>
+            <div className="flex justify-end"><Button disabled={!source} onClick={() => setStep(effStep + 1)}>Next <ArrowRight className="w-4 h-4 ml-1" /></Button></div>
           </>
         )}
 
-        {step === 2 && src && (
+        {effStep === 2 && src && (
           <>
-            <h2 className="font-semibold text-lg">Step 2 — Export from {src.label}</h2>
+            <h2 className="font-semibold text-lg">Step {dotStep + 1} — Export from {src.label}</h2>
             <ol className="space-y-3">
               {src.steps.map((s, i) => (
                 <li key={i} className="flex gap-3">
@@ -208,15 +226,15 @@ const AdminWhiteGlove = () => {
               <Switch checked={doItForMe} onCheckedChange={setDoItForMe} />
             </div>
             <div className="flex justify-between">
-              <Button variant="ghost" onClick={() => setStep(1)}><ArrowLeft className="w-4 h-4 mr-1" /> Back</Button>
-              <Button onClick={() => setStep(3)}>Next <ArrowRight className="w-4 h-4 ml-1" /></Button>
+              <Button variant="ghost" onClick={() => setStep(effStep - 1)}><ArrowLeft className="w-4 h-4 mr-1" /> Back</Button>
+              <Button onClick={() => setStep(effStep + 1)}>Next <ArrowRight className="w-4 h-4 ml-1" /></Button>
             </div>
           </>
         )}
 
-        {step === 3 && (
+        {effStep === 3 && (
           <>
-            <h2 className="font-semibold text-lg">Step 3 — Upload your files</h2>
+            <h2 className="font-semibold text-lg">Step {dotStep + 1} — Upload your files</h2>
             <div
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}
@@ -245,7 +263,7 @@ const AdminWhiteGlove = () => {
                 placeholder="e.g. Only bring over 2026+ events, or login details if you want us to export for you" />
             </div>
             <div className="flex justify-between">
-              <Button variant="ghost" onClick={() => setStep(2)}><ArrowLeft className="w-4 h-4 mr-1" /> Back</Button>
+              <Button variant="ghost" onClick={() => setStep(effStep - 1)}><ArrowLeft className="w-4 h-4 mr-1" /> Back</Button>
               <Button onClick={submit} disabled={submitting}>
                 {submitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Sparkles className="w-4 h-4 mr-2" />}Send to EventQuo
               </Button>
