@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { isPaidSubscriber } from "@/lib/whiteGloveEligibility";
 
 const SOURCES: { id: string; label: string; steps: string[] }[] = [
   { id: "honeybook", label: "HoneyBook", steps: [
@@ -61,16 +62,18 @@ const AdminWhiteGlove = () => {
   const [submitting, setSubmitting] = useState(false);
   const [existing, setExisting] = useState<Req | null>(null);
   const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [paid, setPaid] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!orgId) return;
     (async () => {
       const [{ data: org }, { data: reqs }] = await Promise.all([
-        supabase.from("organizations").select("white_glove_enabled").eq("id", orgId).maybeSingle(),
+        supabase.from("organizations").select("white_glove_enabled, plan, is_active, trial_ends_at").eq("id", orgId).maybeSingle(),
         supabase.from("white_glove_requests").select("id,status,source_system,created_at,files").eq("org_id", orgId).order("created_at", { ascending: false }).limit(1),
       ]);
       setEnabled(!!org?.white_glove_enabled);
+      setPaid(isPaidSubscriber(org as any));
       setExisting((reqs?.[0] as Req) || null);
     })();
   }, [orgId]);
@@ -112,6 +115,17 @@ const AdminWhiteGlove = () => {
 
   if (!enabled) return (
     <div className="max-w-xl mx-auto p-8 text-center text-muted-foreground">White Glove Onboarding isn't available on this account.</div>
+  );
+
+  if (!paid && !existing) return (
+    <div className="max-w-xl mx-auto p-6 md:p-10">
+      <div className="rounded-2xl border bg-card p-8 text-center space-y-4">
+        <Sparkles className="w-12 h-12 mx-auto text-accent" />
+        <h1 className="text-2xl font-semibold">Subscribe to unlock White Glove Onboarding</h1>
+        <p className="text-muted-foreground">Free White Glove Onboarding is included once you're on a paid plan. Choose a package to end your trial, then come back here to send us your data.</p>
+        <Button asChild><Link to="/admin/billing">Choose a plan</Link></Button>
+      </div>
+    </div>
   );
 
   if (existing) return (
