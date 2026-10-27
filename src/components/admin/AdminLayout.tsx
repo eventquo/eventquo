@@ -67,7 +67,7 @@ const TIER_LEVEL: Record<string, number> = {
 };
 
 const AdminLayout = () => {
-  const { role, loading, signOut, user, subscription } = useAuth();
+  const { role, loading, signOut, user, subscription, refreshSubscription } = useAuth();
   const { membership: partnerMembership } = usePartnerMembership();
   const location = useLocation();
   const navigate = useNavigate();
@@ -114,7 +114,7 @@ const AdminLayout = () => {
       if (!error && data?.success) {
         try { localStorage.removeItem("appsumo_pending_token"); } catch { /* ignore */ }
         toast.success("Your AppSumo license is active!");
-        subscription.refresh?.();
+        refreshSubscription?.();
       }
     }).catch(() => { /* retry next load */ });
     // eslint-disable-next-line react-hooks/exhaustive-deps
