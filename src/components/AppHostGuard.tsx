@@ -34,6 +34,7 @@ const APP_PATH_PREFIXES = [
   "/setup",
   "/my-trips",
   "/signup-confirm",
+  "/appsumo",
 ];
 
 function startsWithAny(pathname: string, prefixes: string[]) {
