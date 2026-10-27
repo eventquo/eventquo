@@ -20,7 +20,6 @@ const PLANS: { key: PlanTier; name: string; price: number; blurb: string; popula
  * without leaving the page.
  */
 const WhiteGloveUpgradeInline = ({ onPaid }: { onPaid: () => void }) => {
-  const { user } = useAuth();
   const { orgId } = useOrgId();
   const [interval, setInterval] = useState<"monthly" | "yearly">("monthly");
   const [checkingOut, setCheckingOut] = useState<string | null>(null);
