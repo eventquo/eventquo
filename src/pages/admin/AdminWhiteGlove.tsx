@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import WhiteGloveUpgradeInline from "@/components/admin/WhiteGloveUpgradeInline";
 import { cn } from "@/lib/utils";
 import { isPaidSubscriber } from "@/lib/whiteGloveEligibility";
 
