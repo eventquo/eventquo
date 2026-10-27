@@ -400,6 +400,68 @@ export type Database = {
           },
         ]
       }
+      appsumo_licenses: {
+        Row: {
+          appsumo_created_at: string | null
+          created_at: string
+          extra: Json
+          last_event: string | null
+          license_key: string
+          org_id: string | null
+          parent_license_key: string | null
+          partner_plan_name: string | null
+          prev_license_key: string | null
+          redeemed_at: string | null
+          redeemed_by: string | null
+          status: string
+          tier: number
+          unit_quantity: number | null
+          updated_at: string
+        }
+        Insert: {
+          appsumo_created_at?: string | null
+          created_at?: string
+          extra?: Json
+          last_event?: string | null
+          license_key: string
+          org_id?: string | null
+          parent_license_key?: string | null
+          partner_plan_name?: string | null
+          prev_license_key?: string | null
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          status?: string
+          tier?: number
+          unit_quantity?: number | null
+          updated_at?: string
+        }
+        Update: {
+          appsumo_created_at?: string | null
+          created_at?: string
+          extra?: Json
+          last_event?: string | null
+          license_key?: string
+          org_id?: string | null
+          parent_license_key?: string | null
+          partner_plan_name?: string | null
+          prev_license_key?: string | null
+          redeemed_at?: string | null
+          redeemed_by?: string | null
+          status?: string
+          tier?: number
+          unit_quantity?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appsumo_licenses_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       availability_schedules: {
         Row: {
           booking_page_id: string

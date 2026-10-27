@@ -162,6 +162,13 @@
       "when": 1793014030558,
       "tag": "0022_trial_login_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1793115029765,
+      "tag": "0023_appsumo_licenses",
+      "breakpoints": true
     }
   ]
 }
