@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Helmet } from "react-helmet-async";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
 import { useAuth } from "@/hooks/useAuth";
@@ -9,7 +10,6 @@ import { Mail, Loader2, Lock, Eye, EyeOff, Check, X, Quote } from "lucide-react"
 import { logFormAttempt } from "@/lib/logFormAttempt";
 import kelseyImg from "@/assets/testimonial-kelsey.webp";
 import logoDark from "@/assets/logo-dark-long.png";
-import logoWhite from "@/assets/logo-eventquo-white.png";
 
 const PASSWORD_RULES = [
   { label: "One uppercase letter", test: (p: string) => /[A-Z]/.test(p) },
@@ -21,6 +21,7 @@ const PASSWORD_RULES = [
 
 const Auth = () => {
   const { user, loading } = useAuth();
+  const reduceMotion = useReducedMotion();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   // Default to signup; only switch to login if explicitly requested via ?tab=login
@@ -180,7 +181,7 @@ const Auth = () => {
 
   const handleLoginSubmit = loginMethod === "password" ? handlePasswordLogin : handleMagicLink;
 
-  const inputClass = "w-full px-4 py-3 border border-border rounded-md font-sans text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-action bg-background text-foreground";
+  const inputClass = "w-full px-4 py-3 border border-border rounded-md font-sans text-base focus:outline-none focus:ring-2 focus:ring-action/40 bg-card text-foreground";
 
   return (
     <>
@@ -189,74 +190,19 @@ const Auth = () => {
         <meta name="robots" content="noindex" />
       </Helmet>
 
-      <main className="min-h-screen bg-background light grid grid-cols-1 lg:grid-cols-2">
-        {/* LEFT — Social proof (renders BELOW form on mobile via order-2) */}
-        <aside
-          className="order-2 lg:order-1 relative overflow-hidden flex items-center justify-center p-8 sm:p-12 lg:p-16"
-          style={{ background: "var(--gradient-testimonial), linear-gradient(135deg, hsl(var(--vibrant-1)) 0%, hsl(var(--vibrant-2)) 100%)" }}
-        >
-          <div className="absolute inset-0 pointer-events-none" aria-hidden>
-            <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[hsl(var(--vibrant-4)/0.55)] blur-3xl" />
-            <div className="absolute top-1/3 -right-20 w-[26rem] h-[26rem] rounded-full bg-[hsl(var(--vibrant-3)/0.45)] blur-3xl" />
-            <div className="absolute -bottom-32 left-1/4 w-[28rem] h-[28rem] rounded-full bg-[hsl(var(--vibrant-2)/0.55)] blur-3xl" />
-          </div>
-
-          <div className="relative max-w-lg w-full text-white">
-            <Link to="/" className="inline-flex items-center mb-12 hover:opacity-80 transition-opacity">
-              <img src={logoWhite} alt="EventQuo" className="h-8" />
-            </Link>
-
-            <Quote className="w-10 h-10 text-white/80 mb-6" aria-hidden />
-
-            <blockquote className="font-serif text-xl sm:text-2xl leading-relaxed text-white mb-8 drop-shadow-sm">
-              "I almost didn't try this. I was convinced it was just another CRM… I was <em className="not-italic bg-gradient-to-r from-[hsl(var(--vibrant-3))] to-[hsl(var(--vibrant-2))] bg-clip-text text-transparent font-semibold">very wrong</em>. EventQuo is hands down the easiest CRM I have ever used — and somehow the most intuitive too. It has honestly helped me feel more in control of my business, my time, and my sanity 🤪"
-            </blockquote>
-
-            <div className="flex items-center gap-4">
-              <img
-                src={kelseyImg}
-                alt="Kelsey Wilson, owner of Captured by Kelsey"
-                width={64}
-                height={64}
-                loading="lazy"
-                className="w-16 h-16 rounded-full object-cover ring-2 ring-white/80 shadow-lg"
-              />
-              <div>
-                <div className="font-serif text-base font-semibold text-white">Kelsey Wilson</div>
-                <div className="font-sans text-xs text-white/75 tracking-wide uppercase">Captured by Kelsey · Verified User</div>
-              </div>
-            </div>
-
-            <div className="mt-10 pt-6 border-t border-white/20 grid grid-cols-3 gap-4 text-center">
-              <div>
-                <div className="font-serif text-2xl text-white">30min</div>
-                <div className="font-sans text-[10px] uppercase tracking-wider text-white/70 mt-1">Demo to set up</div>
-              </div>
-              <div>
-                <div className="font-serif text-2xl text-white">All‑in‑1</div>
-                <div className="font-sans text-[10px] uppercase tracking-wider text-white/70 mt-1">No add‑ons</div>
-              </div>
-              <div>
-                <div className="font-serif text-2xl text-white">100%</div>
-                <div className="font-sans text-[10px] uppercase tracking-wider text-white/70 mt-1">Less chaos</div>
-              </div>
-            </div>
-          </div>
-        </aside>
-
-        {/* RIGHT — Form */}
-        <section className="order-1 lg:order-2 flex items-center justify-center p-6 sm:p-10 lg:p-16 bg-background">
+      <main className="auth-theme min-h-screen bg-background text-foreground px-4 py-10 sm:px-8 sm:py-12">
+        <div className="mx-auto flex w-full max-w-md flex-col items-center">
+          <Link to="/" className="inline-flex mb-8 hover:opacity-80 transition-opacity" aria-label="EventQuo home">
+            <img src={logoDark} alt="EventQuo" className="h-8 sm:h-9 w-auto" />
+          </Link>
+        </div>
+        <section className="mx-auto w-full max-w-lg">
           <motion.div
-            className="w-full max-w-md"
-            initial={{ opacity: 0, y: 12 }}
+            className="auth-panel w-full rounded-xl border border-accent bg-card p-6 sm:p-10"
+            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
           >
-            {/* Mobile-only logo (since left column moves below on mobile) */}
-            <Link to="/" className="lg:hidden inline-flex items-center mb-8 hover:opacity-80 transition-opacity">
-              <img src={logoDark} alt="EventQuo" className="h-7" />
-            </Link>
-
             {sent ? (
               <div className="text-center">
                 <Mail className="w-12 h-12 text-action mx-auto mb-4" />
@@ -278,12 +224,12 @@ const Auth = () => {
                     <p className="text-muted-foreground font-sans text-sm">
                       We've sent a password reset link to <strong>{email}</strong>.
                     </p>
-                    <button
+                    <Button variant="ghost"
                       onClick={() => { setForgotMode(false); setForgotSent(false); }}
                       className="mt-6 text-sm font-sans text-action hover:underline"
                     >
                       ← Back to Sign In
-                    </button>
+                    </Button>
                   </div>
                 ) : (
                   <>
@@ -293,34 +239,34 @@ const Auth = () => {
                     <form onSubmit={handleForgotPassword} className="space-y-4">
                       <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your@email.com" required className={inputClass} />
                       {error && <p className="text-destructive text-sm font-sans">{error}</p>}
-                      <button
+                      <Button variant="auth"
                         type="submit"
                         disabled={submitting}
-                        className="w-full py-3 bg-action text-action-foreground font-sans font-semibold text-sm rounded-md hover:bg-action-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                        className="w-full h-12"
                       >
                         {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                         Send Reset Link
-                      </button>
+                      </Button>
                     </form>
-                    <button
+                    <Button variant="ghost"
                       onClick={() => { setForgotMode(false); setError(""); }}
                       className="mt-4 text-sm font-sans text-action hover:underline w-full text-center block"
                     >
                       ← Back to Sign In
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
             ) : (
               <>
-                <h1 className="text-3xl sm:text-4xl font-serif font-semibold text-foreground mb-3 leading-tight">
+                <h1 className="text-3xl sm:text-4xl font-serif font-light text-foreground mb-3 leading-tight">
                   {mode === "signup"
-                    ? "Start building your first itinerary in 60 seconds."
-                    : "Welcome back."}
+                    ? <>Start your free <em className="text-action">trial.</em></>
+                    : <>Welcome <em className="text-action">back.</em></>}
                 </h1>
                 <p className="text-muted-foreground font-sans text-base mb-8 leading-relaxed">
                   {mode === "signup"
-                    ? "Join the community of event planners using the new Visual Task Flow editor to automate their business."
+                    ? "One place for your clients, events, and business."
                     : "Sign in to pick up right where you left off."}
                 </p>
 
@@ -360,8 +306,8 @@ const Auth = () => {
                         </p>
                       )}
                       {promoState.status === "valid" && (
-                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-sans text-green-700 px-1">
-                          <Check className="w-3.5 h-3.5 text-green-600" /> {promoState.label}
+                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-sans text-secondary px-1">
+                          <Check className="w-3.5 h-3.5 text-secondary" /> {promoState.label}
                         </p>
                       )}
                       {promoState.status === "invalid" && (
@@ -383,9 +329,9 @@ const Auth = () => {
                         required
                         className={`${inputClass} pl-10 pr-10`}
                       />
-                      <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" tabIndex={-1}>
+                      <Button variant="ghost" type="button" onClick={() => setShowPassword(!showPassword)} size="icon" aria-label={showPassword ? "Hide password" : "Show password"} className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
+                      </Button>
                     </div>
                   )}
 
@@ -395,8 +341,8 @@ const Auth = () => {
                         const passes = rule.test(password);
                         return (
                           <div key={rule.label} className="flex items-center gap-2 text-xs font-sans">
-                            {passes ? <Check className="w-3.5 h-3.5 text-green-600 shrink-0" /> : <X className="w-3.5 h-3.5 text-destructive shrink-0" />}
-                            <span className={passes ? "text-green-700" : "text-muted-foreground"}>{rule.label}</span>
+                            {passes ? <Check className="w-3.5 h-3.5 text-secondary shrink-0" /> : <X className="w-3.5 h-3.5 text-destructive shrink-0" />}
+                            <span className={passes ? "text-secondary" : "text-muted-foreground"}>{rule.label}</span>
                           </div>
                         );
                       })}
@@ -414,16 +360,16 @@ const Auth = () => {
                         required
                         className={`${inputClass} pl-10 pr-10`}
                       />
-                      <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" tabIndex={-1}>
+                      <Button variant="ghost" type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} size="icon" aria-label={showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"} className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                         {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
+                      </Button>
                     </div>
                   )}
 
                   {showConfirmField && confirmPassword.length > 0 && (
                     <div className="flex items-center gap-2 text-xs font-sans px-1">
                       {passwordsMatch ? (
-                        <><Check className="w-3.5 h-3.5 text-green-600" /><span className="text-green-700">Passwords match</span></>
+                        <><Check className="w-3.5 h-3.5 text-secondary" /><span className="text-secondary">Passwords match</span></>
                       ) : (
                         <><X className="w-3.5 h-3.5 text-destructive" /><span className="text-destructive">Passwords do not match</span></>
                       )}
@@ -432,16 +378,16 @@ const Auth = () => {
 
                   {error && <p className="text-destructive text-sm font-sans">{error}</p>}
 
-                  <button
+                  <Button variant="auth"
                     type="submit"
                     disabled={submitting || (mode === "signup" && (!passwordValid || !passwordsMatch))}
-                    className="w-full py-3.5 text-action-foreground font-sans font-semibold text-sm rounded-md transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-[hsl(var(--vibrant-1)/0.35)] hover:shadow-xl hover:shadow-[hsl(var(--vibrant-2)/0.45)] hover:-translate-y-0.5 bg-gradient-to-r from-[hsl(var(--vibrant-1))] via-[hsl(var(--action))] to-[hsl(var(--vibrant-2))]"
+                    className="w-full h-12"
                   >
                     {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                     {mode === "login"
                       ? loginMethod === "password" ? "Sign In" : "Send Sign-In Link"
                       : "Create Account"}
-                  </button>
+                  </Button>
 
                   {mode === "signup" ? (
                     <>
@@ -462,34 +408,47 @@ const Auth = () => {
                 {mode === "login" && (
                   <div className="mt-4 flex flex-col items-center gap-2">
                     {loginMethod === "password" && (
-                      <button onClick={() => { setForgotMode(true); setError(""); }} className="text-xs font-sans text-muted-foreground hover:text-foreground hover:underline">
+                      <Button variant="ghost" onClick={() => { setForgotMode(true); setError(""); }} className="text-xs font-sans text-muted-foreground hover:text-foreground hover:underline">
                         Forgot your password?
-                      </button>
+                      </Button>
                     )}
-                    <button
+                    <Button variant="ghost"
                       onClick={() => { setLoginMethod(loginMethod === "password" ? "magic" : "password"); setError(""); setPassword(""); }}
                       className="text-xs font-sans text-muted-foreground hover:text-foreground flex items-center gap-1.5"
                     >
                       {loginMethod === "password" ? (<><Mail className="w-3.5 h-3.5" /> Use Magic Link instead</>) : (<><Lock className="w-3.5 h-3.5" /> Use Password instead</>)}
-                    </button>
+                    </Button>
                   </div>
                 )}
 
                 <div className="mt-8 text-center">
                   <p className="text-sm font-sans text-muted-foreground">
                     {mode === "signup" ? "Already have an account? " : "Don't have an account? "}
-                    <button
+                    <Button variant="ghost"
                       onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setError(""); setPassword(""); setConfirmPassword(""); }}
-                      className="text-foreground font-semibold hover:underline"
+                      className="h-auto p-0 text-action font-semibold hover:underline hover:bg-transparent"
                     >
                       {mode === "signup" ? "Sign In" : "Start free trial"}
-                    </button>
+                    </Button>
                   </p>
                 </div>
               </>
             )}
           </motion.div>
         </section>
+        <aside className="mx-auto mt-10 w-full max-w-lg text-center">
+          <Quote className="mx-auto mb-3 h-5 w-5 text-action" aria-hidden />
+          <blockquote className="font-serif text-sm leading-relaxed text-muted-foreground">
+            “EventQuo is hands down the easiest CRM I have ever used — and somehow the most intuitive too.”
+          </blockquote>
+          <div className="mt-4 flex items-center justify-center gap-3">
+            <img src={kelseyImg} alt="Kelsey Wilson" width={40} height={40} loading="lazy" className="h-10 w-10 rounded-full object-cover" />
+            <div className="text-left">
+              <p className="text-sm font-semibold">Kelsey Wilson</p>
+              <p className="text-xs text-muted-foreground">Captured by Kelsey · Verified User</p>
+            </div>
+          </div>
+        </aside>
       </main>
     </>
   );
