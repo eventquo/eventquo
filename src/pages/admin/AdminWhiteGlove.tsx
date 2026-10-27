@@ -203,13 +203,13 @@ const AdminWhiteGlove = () => {
                 })}
               </div>
             </div>
-            <div className="flex justify-end"><Button disabled={!source} onClick={() => setStep(2)}>Next <ArrowRight className="w-4 h-4 ml-1" /></Button></div>
+            <div className="flex justify-end"><Button disabled={!source} onClick={() => setStep(effStep + 1)}>Next <ArrowRight className="w-4 h-4 ml-1" /></Button></div>
           </>
         )}
 
-        {step === 2 && src && (
+        {effStep === 2 && src && (
           <>
-            <h2 className="font-semibold text-lg">Step 2 — Export from {src.label}</h2>
+            <h2 className="font-semibold text-lg">Step {dotStep + 1} — Export from {src.label}</h2>
             <ol className="space-y-3">
               {src.steps.map((s, i) => (
                 <li key={i} className="flex gap-3">
@@ -226,15 +226,15 @@ const AdminWhiteGlove = () => {
               <Switch checked={doItForMe} onCheckedChange={setDoItForMe} />
             </div>
             <div className="flex justify-between">
-              <Button variant="ghost" onClick={() => setStep(1)}><ArrowLeft className="w-4 h-4 mr-1" /> Back</Button>
-              <Button onClick={() => setStep(3)}>Next <ArrowRight className="w-4 h-4 ml-1" /></Button>
+              <Button variant="ghost" onClick={() => setStep(effStep - 1)}><ArrowLeft className="w-4 h-4 mr-1" /> Back</Button>
+              <Button onClick={() => setStep(effStep + 1)}>Next <ArrowRight className="w-4 h-4 ml-1" /></Button>
             </div>
           </>
         )}
 
-        {step === 3 && (
+        {effStep === 3 && (
           <>
-            <h2 className="font-semibold text-lg">Step 3 — Upload your files</h2>
+            <h2 className="font-semibold text-lg">Step {dotStep + 1} — Upload your files</h2>
             <div
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}
@@ -263,7 +263,7 @@ const AdminWhiteGlove = () => {
                 placeholder="e.g. Only bring over 2026+ events, or login details if you want us to export for you" />
             </div>
             <div className="flex justify-between">
-              <Button variant="ghost" onClick={() => setStep(2)}><ArrowLeft className="w-4 h-4 mr-1" /> Back</Button>
+              <Button variant="ghost" onClick={() => setStep(effStep - 1)}><ArrowLeft className="w-4 h-4 mr-1" /> Back</Button>
               <Button onClick={submit} disabled={submitting}>
                 {submitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Sparkles className="w-4 h-4 mr-2" />}Send to EventQuo
               </Button>
