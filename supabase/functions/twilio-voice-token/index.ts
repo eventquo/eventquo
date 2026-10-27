@@ -72,9 +72,19 @@ serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error: any) {
-    console.error("Token generation error:", error.message);
+    const msg = String(error?.message || "Failed");
+    // "Not set up" states are expected for many accounts — reply 200 so the app quietly skips browser calling.
+    const notConfigured = /not configured|not connected|requires the Professional plan/i.test(msg);
+    if (notConfigured) {
+      console.log("Browser calling unavailable:", msg);
+      return new Response(
+        JSON.stringify({ error: msg, configured: false }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    console.error("Token generation error:", msg);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: msg }),
       { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
