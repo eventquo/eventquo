@@ -21,21 +21,22 @@ const PLANS: { key: PlanTier; name: string; price: number; blurb: string; popula
  */
 const WhiteGloveUpgradeInline = ({ onPaid }: { onPaid: () => void }) => {
   const { user } = useAuth();
+  const { orgId } = useOrgId();
   const [interval, setInterval] = useState<"monthly" | "yearly">("monthly");
   const [checkingOut, setCheckingOut] = useState<string | null>(null);
   const [rechecking, setRechecking] = useState(false);
   const country = useMemo(() => detectUserCountry(), []);
 
   const recheckPaid = async () => {
-    if (!user) return;
+    if (!orgId) return;
     setRechecking(true);
     try {
-      const { data: orgs } = await supabase.from("user_org_memberships").select("org_id").eq("user_id", user.id);
-      const ids = (orgs || []).map((o: any) => o.org_id);
-      if (!ids.length) return;
-      const { data: orgsData } = await supabase.from("organizations").select("id, plan, is_active, trial_ends_at").in("id", ids);
-      const paid = (orgsData || []).some((o: any) => o.plan && o.plan !== "trial" && o.is_active !== false);
-      if (paid) onPaid();
+      const { data: org } = await supabase
+        .from("organizations")
+        .select("white_glove_enabled, plan, is_active, trial_ends_at")
+        .eq("id", orgId)
+        .maybeSingle();
+      if (isPaidSubscriber(org as any)) onPaid();
     } catch {
       // ignore — the listener retries on next focus
     } finally {
@@ -49,7 +50,7 @@ const WhiteGloveUpgradeInline = ({ onPaid }: { onPaid: () => void }) => {
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [orgId]);
 
   const startCheckout = async (tierKey: PlanTier) => {
     setCheckingOut(tierKey);
