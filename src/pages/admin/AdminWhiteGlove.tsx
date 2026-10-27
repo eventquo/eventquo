@@ -134,11 +134,20 @@ const AdminWhiteGlove = () => {
     </div>
   );
 
+  // Trial subscribers start on a "Subscribe to a plan" step; paid users skip it.
+  const trial = !paid;
+  const base = trial ? 1 : 0;
+  const effStep = step - base; // 0 = subscribe (trial only), 1 = data, 2 = export, 3 = upload
+  const dotStep = trial ? effStep : effStep - 1;
+  const stepLabels = trial
+    ? ["Subscribe", "Where's your data?", "Export it", "Upload"]
+    : ["Where's your data?", "Export it", "Upload"];
+
   const StepDot = ({ n, label }: { n: number; label: string }) => (
     <div className="flex items-center gap-2">
       <div className={cn("w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold border",
-        step >= n ? "bg-primary text-primary-foreground border-primary" : "bg-muted text-muted-foreground")}>{n}</div>
-      <span className={cn("text-sm hidden sm:inline", step === n ? "font-semibold" : "text-muted-foreground")}>{label}</span>
+        dotStep >= n ? "bg-primary text-primary-foreground border-primary" : "bg-muted text-muted-foreground")}>{n + 1}</div>
+      <span className={cn("text-sm hidden sm:inline", dotStep === n ? "font-semibold" : "text-muted-foreground")}>{label}</span>
     </div>
   );
 
@@ -147,19 +156,30 @@ const AdminWhiteGlove = () => {
       <div className="space-y-2">
         <div className="inline-flex items-center gap-2 rounded-full bg-accent/40 px-3 py-1 text-xs font-semibold"><Sparkles className="w-3.5 h-3.5" /> Free White Glove Onboarding</div>
         <h1 className="text-2xl md:text-3xl font-semibold">Let's move your data into EventQuo</h1>
-        <p className="text-muted-foreground">Three quick steps. Send us what you have — we'll do the rest.</p>
+        <p className="text-muted-foreground">{stepLabels.length} quick steps. Send us what you have — we'll do the rest.</p>
       </div>
 
       <div className="flex items-center gap-3 md:gap-6">
-        <StepDot n={1} label="Where's your data?" /><div className="flex-1 h-px bg-border" />
-        <StepDot n={2} label="Export it" /><div className="flex-1 h-px bg-border" />
-        <StepDot n={3} label="Upload" />
+        {stepLabels.map((label, i) => (
+          <div key={label} className="contents">
+            {i > 0 && <div className="flex-1 h-px bg-border" />}
+            <StepDot n={i} label={label} />
+          </div>
+        ))}
       </div>
 
       <div className="rounded-2xl border bg-card p-5 md:p-7 space-y-5">
-        {step === 1 && (
+        {effStep === 0 && (
           <>
-            <h2 className="font-semibold text-lg">Step 1 — Where is your data right now?</h2>
+            <h2 className="font-semibold text-lg">Step 1 — Subscribe to a plan</h2>
+            <p className="text-sm text-muted-foreground -mt-3">White Glove Onboarding is free once you're on a paid plan. Pick your package to end the trial and continue.</p>
+            <WhiteGlovePlanPicker onPaid={() => setPaid(true)} />
+          </>
+        )}
+
+        {effStep === 1 && (
+          <>
+            <h2 className="font-semibold text-lg">Step {dotStep + 1} — Where is your data right now?</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {SOURCES.map((s) => (
                 <button key={s.id} type="button" onClick={() => setSource(s.id)}
