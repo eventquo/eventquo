@@ -4,6 +4,32 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Website branding is isolated from organization and application themes. */
+.auth-theme {
+  --background: 36 33% 97%;
+  --foreground: 200 10% 10%;
+  --card: 0 0% 100%;
+  --card-foreground: 200 10% 10%;
+  --primary: 28 28% 36%;
+  --primary-foreground: 36 33% 98%;
+  --action: 28 28% 36%;
+  --action-hover: 28 30% 28%;
+  --action-foreground: 36 33% 98%;
+  --secondary: 105 12% 52%;
+  --accent: 34 32% 91%;
+  --accent-foreground: 200 10% 10%;
+  --muted: 34 32% 91%;
+  --muted-foreground: 200 8% 35%;
+  --border: 220 13% 88%;
+  --input: 220 13% 88%;
+  --ring: 28 28% 36%;
+  --auth-shadow: 0 25px 50px -12px hsl(var(--foreground) / 0.12);
+  font-family: 'Raleway', system-ui, sans-serif;
+  letter-spacing: 0;
+}
+.auth-theme .auth-panel { box-shadow: var(--auth-shadow); }
+.auth-theme h1 { font-family: 'Poppins', system-ui, sans-serif; }
+
 @layer base {
   :root {
     --background: 0 0% 100%;
