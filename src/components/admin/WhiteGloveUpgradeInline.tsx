@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth, PLAN_TIERS, PlanTier, detectUserCountry } from "@/hooks/useAuth";
+import { useOrgId } from "@/hooks/useOrgId";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Sparkles, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { isPaidSubscriber } from "@/lib/whiteGloveEligibility";
 
 const PLANS: { key: PlanTier; name: string; price: number; blurb: string; popular?: boolean }[] = [
   { key: "package_one", name: "Starter", price: 29, blurb: "Up to 3 projects, 1 seat" },
