@@ -35,7 +35,7 @@ const WhiteGloveBanner = () => {
           <>
             <Sparkles className="w-4 h-4 text-accent" />
             <span><strong>Free White Glove Onboarding</strong> — choose a plan to unlock it and we'll move your old data in for you.</span>
-            <Link to="/admin/billing" className="rounded-full bg-accent text-accent-foreground px-3 py-1 font-semibold hover:opacity-90">
+            <Link to="/admin/white-glove-onboarding" className="rounded-full bg-accent text-accent-foreground px-3 py-1 font-semibold hover:opacity-90">
               Choose a plan →
             </Link>
           </>
