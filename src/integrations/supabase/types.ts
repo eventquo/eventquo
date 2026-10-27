@@ -6614,6 +6614,7 @@ export type Database = {
           timezone: string | null
           trial_ends_at: string | null
           updated_at: string
+          white_glove_enabled: boolean
           wizard_completed_at: string | null
         }
         Insert: {
@@ -6660,6 +6661,7 @@ export type Database = {
           timezone?: string | null
           trial_ends_at?: string | null
           updated_at?: string
+          white_glove_enabled?: boolean
           wizard_completed_at?: string | null
         }
         Update: {
@@ -6706,6 +6708,7 @@ export type Database = {
           timezone?: string | null
           trial_ends_at?: string | null
           updated_at?: string
+          white_glove_enabled?: boolean
           wizard_completed_at?: string | null
         }
         Relationships: []
@@ -11923,6 +11926,62 @@ export type Database = {
             columns: ["trip_id"]
             isOneToOne: false
             referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      white_glove_requests: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          data_types: string[]
+          files: Json
+          id: string
+          import_summary: Json | null
+          notes: string | null
+          org_id: string
+          source_system: string
+          status: string
+          submitted_by: string | null
+          updated_at: string
+          wants_us_to_export: boolean
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          data_types?: string[]
+          files?: Json
+          id?: string
+          import_summary?: Json | null
+          notes?: string | null
+          org_id: string
+          source_system?: string
+          status?: string
+          submitted_by?: string | null
+          updated_at?: string
+          wants_us_to_export?: boolean
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          data_types?: string[]
+          files?: Json
+          id?: string
+          import_summary?: Json | null
+          notes?: string | null
+          org_id?: string
+          source_system?: string
+          status?: string
+          submitted_by?: string | null
+          updated_at?: string
+          wants_us_to_export?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "white_glove_requests_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]

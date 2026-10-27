@@ -169,6 +169,13 @@
       "when": 1793115029765,
       "tag": "0023_appsumo_licenses",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1793116458286,
+      "tag": "0024_white_glove_onboarding",
+      "breakpoints": true
     }
   ]
 }
