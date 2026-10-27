@@ -41,7 +41,7 @@ const SuperAdminWhiteGlove = () => {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader title="White Glove Queue" description="Subscriber data uploads waiting to be imported." />
+      <AdminPageHeader title="White Glove Queue" />
       {loading ? <Loader2 className="w-6 h-6 animate-spin mx-auto text-muted-foreground" /> : reqs.length === 0 ? (
         <div className="rounded-xl border bg-card p-10 text-center text-muted-foreground">No submissions yet. Turn on White Glove for a subscriber from their Subscription page.</div>
       ) : (
