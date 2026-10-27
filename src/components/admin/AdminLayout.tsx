@@ -20,6 +20,7 @@ import {
 import { Suspense, useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import TrialBanner from "@/components/admin/TrialBanner";
+import WhiteGloveBanner from "@/components/admin/WhiteGloveBanner";
 import PendingCheckoutBanner from "@/components/admin/PendingCheckoutBanner";
 import BugReportButton from "@/components/admin/BugReportButton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -809,6 +810,7 @@ const AdminLayout = () => {
         <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
           <PendingCheckoutBanner />
           <TrialBanner />
+          <WhiteGloveBanner />
           {/* Trial Expired Lockout */}
           {!subscription.loading && !subscription.subscribed && !subscription.onTrial && role === "admin" && !location.pathname.startsWith("/admin/billing") ? (
             <div className="flex-1 flex items-center justify-center bg-background/95 backdrop-blur-sm">

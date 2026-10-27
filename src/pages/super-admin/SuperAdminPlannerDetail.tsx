@@ -7,6 +7,7 @@ import {
   Mail, Phone, MessageSquare, FileText, Plus, Send, Trash2, Pencil, Search, Globe, ListChecks, Zap, Gift
 } from "lucide-react";
 import OrgOverridesCard from "@/components/super-admin/OrgOverridesCard";
+import WhiteGloveToggleCard from "@/components/super-admin/WhiteGloveToggleCard";
 import OrgModulesCard from "@/components/super-admin/OrgModulesCard";
 import OrgPartnersCard from "@/components/super-admin/OrgPartnersCard";
 import { format } from "date-fns";
@@ -732,6 +733,7 @@ const SuperAdminPlannerDetail = () => {
               <OrgOverridesCard orgId={orgId} />
               <OrgModulesCard orgId={orgId} />
               <OrgPartnersCard orgId={orgId} />
+              <WhiteGloveToggleCard orgId={orgId} />
             </div>
           )}
         </div>

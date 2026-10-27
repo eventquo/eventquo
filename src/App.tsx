@@ -151,6 +151,8 @@ const SuperAdminPartnerDetail = lazy(() => import("./pages/super-admin/SuperAdmi
 const SuperAdminTickets = lazy(() => import("./pages/super-admin/SuperAdminTickets"));
 const SuperAdminTicketSettings = lazy(() => import("./pages/super-admin/SuperAdminTicketSettings"));
 const SuperAdminBlog = lazy(() => import("./pages/super-admin/SuperAdminBlog"));
+const SuperAdminWhiteGlove = lazy(() => import("./pages/super-admin/SuperAdminWhiteGlove"));
+const AdminWhiteGlove = lazy(() => import("./pages/admin/AdminWhiteGlove"));
 const SuperAdminBlogEditor = lazy(() => import("./pages/super-admin/SuperAdminBlogEditor"));
 
 const queryClient = new QueryClient({
@@ -331,6 +333,7 @@ const App = () => (
                   <Route path="migration-dashboard" element={<AdminMigrationDashboard />} />
                   <Route path="agreements" element={<AdminAgreements />} />
                   <Route path="support" element={<AdminSupport />} />
+                  <Route path="white-glove-onboarding" element={<AdminWhiteGlove />} />
                 </Route>
 
 
@@ -358,6 +361,7 @@ const App = () => (
                   <Route path="blog" element={<SuperAdminBlog />} />
                   <Route path="tickets" element={<SuperAdminTickets />} />
                   <Route path="tickets/settings" element={<SuperAdminTicketSettings />} />
+                  <Route path="white-glove" element={<SuperAdminWhiteGlove />} />
                 </Route>
 
 

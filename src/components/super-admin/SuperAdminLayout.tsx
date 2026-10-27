@@ -34,6 +34,7 @@ const navGroups: NavGroup[] = [
       { to: "/super-admin", icon: BarChart3, label: "Overview", end: true },
       { to: "/super-admin/subscriptions", icon: CreditCard, label: "Subscriptions" },
       { to: "/super-admin/billing", icon: Receipt, label: "Payments & Refunds" },
+      { to: "/super-admin/white-glove", icon: Sparkles, label: "White Glove" },
       { to: "/super-admin/team", icon: ShieldCheck, label: "Super Admins" },
     ],
   },
