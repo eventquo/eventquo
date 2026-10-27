@@ -104,6 +104,21 @@ const AdminLayout = () => {
     } catch { /* ignore */ }
     supabase.functions.invoke("trial-login-alert").catch(() => { /* non-blocking */ });
   }, [user, role, subscription.loading, subscription.onTrial]);
+  // Finish a pending AppSumo license activation after signup/sign-in.
+  useEffect(() => {
+    if (!user || role !== "admin") return;
+    let t: string | null = null;
+    try { t = localStorage.getItem("appsumo_pending_token"); } catch { /* ignore */ }
+    if (!t) return;
+    supabase.functions.invoke("appsumo-redeem", { body: { t } }).then(({ data, error }) => {
+      if (!error && data?.success) {
+        try { localStorage.removeItem("appsumo_pending_token"); } catch { /* ignore */ }
+        toast.success("Your AppSumo license is active!");
+        subscription.refresh?.();
+      }
+    }).catch(() => { /* retry next load */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, role]);
   const { modules: orgModules } = useOrgModules();
   const { isSidebarItemEnabled, config: personaConfig, loading: personaLoading } = useOrgPersona();
   const chatPresence = useChatPresence();
