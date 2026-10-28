@@ -49,9 +49,12 @@ const SignupConfirm = () => {
   }, [confirmed]);
 
   const isBeta = type === "beta";
+  const isWhiteGlove = type === "white_glove";
   const title = isBeta ? "Thank You for Joining the Beta!" : "Thank You for Signing Up!";
   const subtitle = isBeta
     ? "You're one step away from becoming a Beta Founder."
+    : isWhiteGlove
+    ? "You're one step away from your Free White Glove Onboarding."
     : "You're one step away from your 14-day free trial.";
 
   return (
@@ -89,13 +92,15 @@ const SignupConfirm = () => {
                 </div>
                 <h1 className="text-2xl font-serif font-medium text-foreground mb-3">You're all set!</h1>
                 <p className="text-muted-foreground font-sans text-sm leading-relaxed mb-6">
-                  Your 14-day free trial has started. Head into your dashboard to build your first itinerary.
+                  {isWhiteGlove
+                    ? "Your account is ready. Confirm your plan and send us your data — we'll handle the migration."
+                    : "Your 14-day free trial has started. Head into your dashboard to build your first itinerary."}
                 </p>
                 <button
-                  onClick={() => navigate("/admin", { replace: true })}
+                  onClick={() => navigate(isWhiteGlove ? "/admin/white-glove-onboarding" : "/admin", { replace: true })}
                   className="inline-flex items-center gap-2 px-8 py-3.5 bg-primary text-primary-foreground font-sans font-semibold text-xs tracking-widest uppercase rounded-sm hover:bg-navy-light transition-colors"
                 >
-                  Go to Dashboard <ArrowRight className="w-4 h-4" />
+                  {isWhiteGlove ? "Start White Glove Onboarding" : "Go to Dashboard"} <ArrowRight className="w-4 h-4" />
                 </button>
               </motion.div>
             ) : (
