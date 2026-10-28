@@ -118,10 +118,14 @@ Deno.serve(async (req) => {
       || "org";
     const uniqueSlug = `${slug}-${crypto.randomUUID().slice(0, 4)}`;
 
+    // White Glove landing-page signups pay immediately: no 14-day trial.
+    // A 1-day window keeps the app unlocked until checkout completes, and is
+    // too short for create-checkout to carry over as a Stripe trial.
+    const whiteGloveSignup = !betaTester && (user.user_metadata as any)?.white_glove_signup === true;
     const orgPlan = betaTester ? "package_three" : "trial";
     const trialEndsAt = betaTester
       ? betaTester.beta_ends_at
-      : new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+      : new Date(Date.now() + (whiteGloveSignup ? 1 : 14) * 24 * 60 * 60 * 1000).toISOString();
 
     // Resolve the promo to a Stripe coupon so it stays redeemable for 30 days
     // even after the public promo code expires.
@@ -172,6 +176,7 @@ Deno.serve(async (req) => {
           plan: orgPlan,
           trial_ends_at: trialEndsAt,
           contact_phone: phone || null,
+          ...(whiteGloveSignup ? { white_glove_enabled: true } : {}),
           ...promoFields,
         })
         .select("id")
@@ -283,7 +288,7 @@ Deno.serve(async (req) => {
               company_name: displayName,
               client_type: "warm_leads",
               pipeline_stage_id: FREE_TRIAL_STAGE_ID,
-              source: "Free Trial Signup",
+              source: whiteGloveSignup ? "White Glove Signup" : "Free Trial Signup",
               notes: `Started free trial on ${trialStartedIso}`,
             })
             .select("id")

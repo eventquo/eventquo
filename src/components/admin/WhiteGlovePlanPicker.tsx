@@ -18,7 +18,7 @@ const PLANS: { key: PlanTier; name: string; price: number; blurb: string; popula
  * Step-1 plan picker for the White Glove wizard (trial subscribers).
  * Starts Stripe checkout; calls onPaid once the account is on a paid plan.
  */
-const WhiteGlovePlanPicker = ({ onPaid }: { onPaid: () => void }) => {
+const WhiteGlovePlanPicker = ({ onPaid, preferred }: { onPaid: () => void; preferred?: string }) => {
   const { orgId } = useOrgId();
   const [interval, setInterval] = useState<"monthly" | "yearly">("monthly");
   const [checkingOut, setCheckingOut] = useState<string | null>(null);
@@ -55,7 +55,7 @@ const WhiteGlovePlanPicker = ({ onPaid }: { onPaid: () => void }) => {
       const priceId = interval === "yearly"
         ? (isCAD ? tier.cad_yearly_price_id : tier.yearly_price_id)
         : (isCAD ? tier.cad_price_id : tier.price_id);
-      const { data, error } = await supabase.functions.invoke("create-checkout", { body: { priceId } });
+      const { data, error } = await supabase.functions.invoke("create-checkout", { body: { priceId, returnPath: "white-glove" } });
       if (error) throw error;
       if (data?.url) window.open(data.url, "_blank");
       toast.success("Finish checkout in the new tab — this page continues when you're back.");
@@ -81,10 +81,11 @@ const WhiteGlovePlanPicker = ({ onPaid }: { onPaid: () => void }) => {
       <div className="space-y-3">
         {PLANS.map((p) => (
           <div key={p.key} className={cn("rounded-2xl border bg-card p-4 md:p-5 flex items-center justify-between gap-4",
-            p.popular && "border-primary ring-2 ring-primary/30")}>
+            (preferred ? p.key === preferred : p.popular) && "border-primary ring-2 ring-primary/30")}>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="font-semibold">{p.name}</span>
+                {preferred === p.key && <span className="rounded-full bg-accent text-accent-foreground text-[10px] font-semibold px-2 py-0.5">YOUR PICK</span>}
                 {p.popular && <span className="rounded-full bg-primary/10 text-primary text-[10px] font-semibold px-2 py-0.5">MOST POPULAR</span>}
               </div>
               <p className="text-xs text-muted-foreground truncate">{p.blurb}</p>

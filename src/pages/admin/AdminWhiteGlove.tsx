@@ -173,7 +173,7 @@ const AdminWhiteGlove = () => {
           <>
             <h2 className="font-semibold text-lg">Step 1 — Subscribe to a plan</h2>
             <p className="text-sm text-muted-foreground -mt-3">White Glove Onboarding is free once you're on a paid plan. Pick your package to end the trial and continue.</p>
-            <WhiteGlovePlanPicker onPaid={() => setPaid(true)} />
+            <WhiteGlovePlanPicker onPaid={() => setPaid(true)} preferred={(user?.user_metadata as any)?.selected_package} />
           </>
         )}
 

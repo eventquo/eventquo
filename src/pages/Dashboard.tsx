@@ -134,6 +134,11 @@ const Dashboard = () => {
     if (adminOrgCheck.needsPicker) {
       return <Navigate to="/select-org" replace />;
     }
+    // White Glove landing-page signups start inside the onboarding wizard.
+    if ((user?.user_metadata as any)?.white_glove_signup && !sessionStorage.getItem("wg_landed")) {
+      sessionStorage.setItem("wg_landed", "1");
+      return <Navigate to="/admin/white-glove-onboarding" replace />;
+    }
     return <Navigate to="/admin" replace />;
   }
 

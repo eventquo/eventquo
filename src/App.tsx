@@ -21,6 +21,7 @@ import ChatBubble from "./components/chat/ChatBubble";
 /* ── Lazy-loaded pages ─────────────────────────────── */
 
 const Auth = lazy(() => import("./pages/Auth"));
+const WhiteGloveSignup = lazy(() => import("./pages/WhiteGloveSignup"));
 const CompleteProfile = lazy(() => import("./pages/CompleteProfile"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const SelectOrg = lazy(() => import("./pages/SelectOrg"));
@@ -208,6 +209,7 @@ const App = () => (
 
                 {/* App + user-facing public routes — live on app.eventquo.com */}
                 <Route path="/auth" element={<Auth />} />
+                <Route path="/white-glove" element={<WhiteGloveSignup />} />
                 <Route path="/forms/:formId" element={<PublicForm />} />
                 <Route path="/book/:token" element={<BookingWizard />} />
                 <Route path="/rental-order/:token" element={<RentalOrderBooking />} />
