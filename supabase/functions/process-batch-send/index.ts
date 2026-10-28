@@ -20,11 +20,11 @@ const STUCK_SENDING_MS = 10 * 60_000; // reclaim rows left 'sending' by a crashe
 function replaceTokens(text: string, client: Record<string, unknown> | null): string {
   if (!client || !text) return text;
   return text
-    .replace(/\{\{first_name\}\}/gi, (client.first_name as string) || "")
-    .replace(/\{\{last_name\}\}/gi, (client.last_name as string) || "")
+    .replace(/\{\{\s*first[_. ]?name\s*\}\}/gi, (client.first_name as string) || "")
+    .replace(/\{\{\s*last[_. ]?name\s*\}\}/gi, (client.last_name as string) || "")
     .replace(/\{\{email\}\}/gi, (client.email as string) || "")
     .replace(/\{\{phone\}\}/gi, (client.phone as string) || "")
-    .replace(/\{\{company_name\}\}/gi, (client.company_name as string) || "")
+    .replace(/\{\{\s*company[_. ]?name\s*\}\}/gi, (client.company_name as string) || "")
     .replace(/\{\{notes\}\}/gi, (client.notes as string) || "")
     .replace(/\{\{today_date\}\}/gi, new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }));
 }

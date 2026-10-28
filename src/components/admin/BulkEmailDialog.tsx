@@ -18,6 +18,11 @@ import {
   ResponsiveDialogTitle,
   ResponsiveDialogDescription,
 } from "@/components/ui/responsive-dialog";
+
+// Full designed HTML (with <style>, <html>, or layout tables) would be stripped
+// by the rich-text editor, so it is previewed and sent untouched instead.
+const isDesignedHtml = (html: string) =>
+  /<(html|head|style|table)\b/i.test(html || "");
 import {
   Popover,
   PopoverContent,
@@ -479,6 +484,20 @@ const BulkEmailDialog = ({
           {/* Body editor */}
           <div className="flex flex-col flex-1 min-h-0">
             <Label className="text-xs font-medium text-muted-foreground mb-1.5 block shrink-0">Message</Label>
+            {isDesignedHtml(body) ? (
+              <div className="flex-1 min-h-0 flex flex-col gap-2">
+                <div className="flex items-center justify-between rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                  <span>Designed HTML template — it will be sent exactly as shown. Edit it in Email Templates.</span>
+                  <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setBody("")}>Clear</Button>
+                </div>
+                <iframe
+                  title="Email preview"
+                  srcDoc={body}
+                  sandbox=""
+                  className="w-full flex-1 min-h-[400px] rounded-lg border border-border bg-background"
+                />
+              </div>
+            ) : (
             <div className="flex-1 min-h-0 overflow-auto rounded-lg">
               <RichTextEditor
                 content={body}
@@ -487,6 +506,7 @@ const BulkEmailDialog = ({
                 compact
               />
             </div>
+            )}
           </div>
 
           {/* Footer */}
