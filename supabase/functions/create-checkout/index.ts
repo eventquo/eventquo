@@ -216,7 +216,9 @@ serve(async (req) => {
       ...(discounts ? { discounts } : { allow_promotion_codes: true }),
       metadata: subMeta,
       subscription_data: subscriptionData,
-      success_url: `${origin}/admin?subscription_success=true`,
+      success_url: body.returnPath === "white-glove"
+        ? `${origin}/admin/white-glove-onboarding?subscription_success=true`
+        : `${origin}/admin?subscription_success=true`,
       cancel_url: `${origin}/admin?subscription_cancelled=true`,
     });
 
