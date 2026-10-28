@@ -91,7 +91,7 @@ const WhiteGloveSignup = () => {
       <main className="auth-theme min-h-screen bg-background text-foreground px-4 py-10 sm:px-8">
         <div className="mx-auto max-w-6xl">
           <Link to="/" className="inline-flex mb-10" aria-label="EventQuo home">
-            <img src={logoDark} alt="EventQuo" className="h-8 sm:h-9 w-auto" />
+            <a href="https://eventquo.com" target="_blank" rel="noopener noreferrer"><img src={logoDark} alt="EventQuo" className="h-8 sm:h-9 w-auto" /></a>
           </Link>
           <div className="grid gap-10 lg:grid-cols-2 lg:items-start">
             <section className="lg:pt-6">
