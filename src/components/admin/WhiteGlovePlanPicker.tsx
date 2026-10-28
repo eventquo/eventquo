@@ -27,9 +27,10 @@ const WhiteGlovePlanPicker = ({ onPaid }: { onPaid: () => void }) => {
   const recheckPaid = async () => {
     if (!orgId) return;
     try {
+      try { await supabase.functions.invoke("check-subscription"); } catch { /* best effort */ }
       const { data: org } = await supabase
         .from("organizations")
-        .select("white_glove_enabled, plan, is_active, trial_ends_at")
+        .select("white_glove_enabled, plan, is_active, trial_ends_at, stripe_subscription_id")
         .eq("id", orgId)
         .maybeSingle();
       if (isPaidSubscriber(org as any)) onPaid();

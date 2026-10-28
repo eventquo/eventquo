@@ -15,7 +15,7 @@ const WhiteGloveBanner = () => {
     if (!orgId) return;
     let cancelled = false;
     (async () => {
-      const { data: org } = await supabase.from("organizations").select("white_glove_enabled, plan, is_active, trial_ends_at").eq("id", orgId).maybeSingle();
+      const { data: org } = await supabase.from("organizations").select("white_glove_enabled, plan, is_active, trial_ends_at, stripe_subscription_id").eq("id", orgId).maybeSingle();
       if (!org?.white_glove_enabled) { if (!cancelled) setState("hidden"); return; }
       if (!isPaidSubscriber(org as any)) { if (!cancelled) setState("subscribe"); return; }
       const { data: reqs } = await supabase.from("white_glove_requests").select("status").eq("org_id", orgId).order("created_at", { ascending: false }).limit(1);

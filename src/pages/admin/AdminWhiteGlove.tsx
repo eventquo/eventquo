@@ -70,7 +70,7 @@ const AdminWhiteGlove = () => {
     if (!orgId) return;
     (async () => {
       const [{ data: org }, { data: reqs }] = await Promise.all([
-        supabase.from("organizations").select("white_glove_enabled, plan, is_active, trial_ends_at").eq("id", orgId).maybeSingle(),
+        supabase.from("organizations").select("white_glove_enabled, plan, is_active, trial_ends_at, stripe_subscription_id").eq("id", orgId).maybeSingle(),
         supabase.from("white_glove_requests").select("id,status,source_system,created_at,files").eq("org_id", orgId).order("created_at", { ascending: false }).limit(1),
       ]);
       setEnabled(!!org?.white_glove_enabled);
