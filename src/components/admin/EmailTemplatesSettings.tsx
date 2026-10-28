@@ -192,17 +192,11 @@ const EmailTemplatesSettings = () => {
   useEffect(() => {
     if (!orgId) return;
     (async () => {
-      const { data: roleData } = await supabase
-        .from("user_roles")
-        .select("org_id")
-        .eq("role", "admin")
-        .limit(1)
-        .maybeSingle();
-      if (!roleData?.org_id) return;
+      // Check the account the user is currently working in.
       const { data: org } = await supabase
         .from("organizations")
         .select("mailing_address")
-        .eq("id", roleData.org_id)
+        .eq("id", orgId)
         .maybeSingle();
       setHasCaslCompliance(!!(org as any)?.mailing_address?.trim());
     })();
