@@ -90,9 +90,7 @@ const WhiteGloveSignup = () => {
       </Helmet>
       <main className="auth-theme min-h-screen bg-background text-foreground px-4 py-10 sm:px-8">
         <div className="mx-auto max-w-6xl">
-          <Link to="/" className="inline-flex mb-10" aria-label="EventQuo home">
-            <a href="https://eventquo.com" target="_blank" rel="noopener noreferrer"><img src={logoDark} alt="EventQuo" className="h-8 sm:h-9 w-auto" /></a>
-          </Link>
+          <a href="https://eventquo.com" target="_blank" rel="noopener noreferrer" className="inline-flex mb-10" aria-label="EventQuo home"><img src={logoDark} alt="EventQuo" className="h-8 sm:h-9 w-auto" /></a>
           <div className="grid gap-10 lg:grid-cols-2 lg:items-start">
             <section className="lg:pt-6">
               <span className="inline-flex items-center gap-2 rounded-full border border-accent bg-card px-3 py-1 text-xs font-semibold uppercase tracking-widest text-action">

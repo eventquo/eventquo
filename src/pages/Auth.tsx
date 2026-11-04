@@ -192,9 +192,7 @@ const Auth = () => {
 
       <main className="auth-theme min-h-screen bg-background text-foreground px-4 py-10 sm:px-8 sm:py-12">
         <div className="mx-auto flex w-full max-w-md flex-col items-center">
-          <Link to="/" className="inline-flex mb-8 hover:opacity-80 transition-opacity" aria-label="EventQuo home">
-            <a href="https://eventquo.com" target="_blank" rel="noopener noreferrer"><img src={logoDark} alt="EventQuo" className="h-8 sm:h-9 w-auto" /></a>
-          </Link>
+          <a href="https://eventquo.com" target="_blank" rel="noopener noreferrer" className="inline-flex mb-8 hover:opacity-80 transition-opacity" aria-label="EventQuo home"><img src={logoDark} alt="EventQuo" className="h-8 sm:h-9 w-auto" /></a>
         </div>
         <section className="mx-auto w-full max-w-lg">
           <motion.div
