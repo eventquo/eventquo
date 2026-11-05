@@ -19,6 +19,6 @@ export const usePageTracker = () => {
         referrer: document.referrer || null,
         user_agent: navigator.userAgent || null,
       },
-    }).then(); // fire-and-forget
+    }).then(() => {}, () => {}); // fire-and-forget, never surface errors
   }, [location.pathname]);
 };

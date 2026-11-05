@@ -58,9 +58,13 @@ const Dashboard = () => {
       setSettingUp(true);
       try {
         const meta = user.user_metadata || {};
-        const { error } = await supabase.functions.invoke("setup-account", {
-          body: { org_name: meta.org_name || undefined, phone: meta.phone || undefined },
-        });
+        const body = { org_name: meta.org_name || undefined, phone: meta.phone || undefined };
+        let { error } = await supabase.functions.invoke("setup-account", { body });
+        if (error && (error as any)?.context?.status === 401) {
+          // Stale session token: refresh once and retry
+          const { error: refreshErr } = await supabase.auth.refreshSession();
+          if (!refreshErr) ({ error } = await supabase.functions.invoke("setup-account", { body }));
+        }
         if (error && !error.message?.includes("already set up")) {
           console.error("Setup account failed:", error);
         }
