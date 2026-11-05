@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
     const {
       data: { user },
       error: userError,
-    } = await anonClient.auth.getUser();
+    } = await anonClient.auth.getUser(authHeader.replace(/^Bearer\s+/i, ""));
 
     if (userError || !user) {
       return new Response(JSON.stringify({ error: "Invalid user" }), {

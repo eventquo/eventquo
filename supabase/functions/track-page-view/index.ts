@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
 
     if (ip && ip !== "unknown") {
       try {
-        const geo = await fetch(`http://ip-api.com/json/${ip}?fields=country,regionName,city,status`);
+        const geo = await fetch(`http://ip-api.com/json/${ip}?fields=country,regionName,city,status`, { signal: AbortSignal.timeout(3000) });
         const geoData = await geo.json();
         if (geoData.status === "success") {
           country = geoData.country || null;
