@@ -30,10 +30,13 @@ describe("HeyCatch auth identity", () => {
   it("identifies a signed-in user once and resets identity on sign-out", async () => {
     const view = render(<AuthProvider><div /></AuthProvider>);
     await act(async () => {});
-    const session = { user: {
+    const session: Session = {
+      access_token: "", refresh_token: "", expires_in: 3600, token_type: "bearer",
+      user: {
       id: "test-user-id", email: "test@example.invalid",
+      app_metadata: {}, aud: "authenticated",
       user_metadata: { full_name: "Test User" }, created_at: "2026-11-07T00:00:00Z",
-    } } as Session;
+    } };
     act(() => mocks.listener?.("SIGNED_IN", session));
     await waitFor(() => expect(mocks.identify).toHaveBeenCalledTimes(1));
     expect(mocks.identify).toHaveBeenCalledWith("test-user-id",
