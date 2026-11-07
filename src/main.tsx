@@ -1,8 +1,18 @@
 import { createRoot } from "react-dom/client";
+import { analytics } from "@heycatch/sdk";
 import App from "./App.tsx";
 import "./index.css";
 import { registerPWAIfAdmin } from "@/lib/registerPWA";
 import { captureReferral } from "@/lib/referral";
+
+analytics.init({
+  projectKey: "hck_pk_g_XYigu2lMApCszjnz0j8hPn-PGjBEQ4",
+  install: {
+    framework: "vite-react",
+    frameworkVersion: "5",
+    agent: "lovable",
+  },
+});
 
 if (typeof window !== "undefined") {
   registerPWAIfAdmin();
@@ -51,7 +61,8 @@ if (typeof window !== "undefined") {
 
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+const root = document.getElementById("root");
+if (root) createRoot(root).render(<App />);
 
 // Tell the boot watchdog in index.html that the app mounted successfully.
 if (typeof window !== "undefined") {
