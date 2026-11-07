@@ -1,4 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { analytics } from "npm:@heycatch/sdk@0.8.5/server";
+
+analytics.init({ projectKey: "hck_pk_g_XYigu2lMApCszjnz0j8hPn-PGjBEQ4" });
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -236,6 +239,20 @@ Deno.serve(async (req) => {
     }
 
     // Link beta tester to user account
+    // A newly created organization and successful role assignment prove signup
+    // completed. Returning users and setup retries must not count again.
+    if (!ownedOrg && !roleError) {
+      await analytics.setIdentity(user.id, {
+        email: user.email,
+        name: user.user_metadata?.full_name ?? user.user_metadata?.name,
+        plan: orgPlan,
+      }, { signup_date: user.created_at });
+      await analytics.trackEvent("signup_completed", {
+        plan: orgPlan,
+        white_glove: whiteGloveSignup,
+      }, { userId: user.id });
+    }
+
     if (betaTester) {
       await supabase
         .from("beta_testers")

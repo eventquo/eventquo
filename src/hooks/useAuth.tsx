@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useRef, ReactNode, useC
 import { supabase } from "@/integrations/supabase/client";
 import { clearOrgIdCache } from "@/hooks/useOrgId";
 import type { User, Session } from "@supabase/supabase-js";
+import { analytics } from "@heycatch/sdk";
 
 type UserRole = "super_admin" | "admin" | "referrer" | "client" | "vendor" | "staff" | null;
 
@@ -204,6 +205,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       const { data, error } = await supabase.functions.invoke("check-subscription");
       if (error) throw error;
+      const tier = getTierFromProductId(data.product_id ?? null);
+      analytics.setPersonProperties({
+        plan: tier ?? (data.on_trial ? "trial" : data.status ?? "unsubscribed"),
+      });
       setSubscription({
         subscribed: data.subscribed ?? false,
         onTrial: data.on_trial ?? false,
@@ -222,12 +227,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const initialLoadDone = useRef(false);
+  const analyticsUserId = useRef<string | null>(null);
+
+  const syncAnalyticsIdentity = (authUser: User | null) => {
+    if (!authUser) {
+      if (analyticsUserId.current) analytics.resetIdentity();
+      analyticsUserId.current = null;
+      return;
+    }
+    if (analyticsUserId.current === authUser.id) return;
+    analytics.setIdentity(authUser.id, {
+      email: authUser.email,
+      name: authUser.user_metadata?.full_name ?? authUser.user_metadata?.name,
+    }, { signup_date: authUser.created_at });
+    analyticsUserId.current = authUser.id;
+  };
 
   useEffect(() => {
     const hashHasAuthTokens = window.location.hash.includes("access_token") || window.location.hash.includes("type=");
 
     const { data: { subscription: authSub } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        syncAnalyticsIdentity(session?.user ?? null);
         setSession(session);
         setUser(session?.user ?? null);
         if (session?.user) {
@@ -251,6 +272,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     supabase.auth.getSession()
       .then(({ data: { session } }) => {
+        syncAnalyticsIdentity(session?.user ?? null);
         setSession(session);
         setUser(session?.user ?? null);
         if (session?.user) {
