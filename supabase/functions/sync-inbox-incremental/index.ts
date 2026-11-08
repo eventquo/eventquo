@@ -20,9 +20,13 @@ const corsHeaders = {
 
 const PAGE_LIMIT = 50;
 const MAX_PAGES = 500;
+// Stop paging well before the runtime's wall-clock limit; the next run picks up the rest.
+const TIME_BUDGET_MS = 90_000;
+const MSG_CONCURRENCY = 5;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const startedAt = Date.now();
 
   try {
     const NYLAS_API_KEY = Deno.env.get("NYLAS_API_KEY");
@@ -69,6 +73,22 @@ Deno.serve(async (req) => {
     if (!accounts || accounts.length === 0) return json({ ok: true, summary: [] });
 
 
+    // Cron path: fan out one invocation per account so a slow mailbox can't
+    // starve the others or push a single worker past its resource limits.
+    if (isService && !body.account_id) {
+      const selfUrl = `${supabaseUrl}/functions/v1/sync-inbox-incremental`;
+      const calls = accounts.map((a) =>
+        fetch(selfUrl, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ account_id: a.id, full: !!body.full }),
+        }).then((r) => r.body?.cancel()).catch((e) => console.error(`fan-out ${a.email_address} failed:`, e))
+      );
+      // @ts-ignore EdgeRuntime is provided by the Supabase runtime
+      if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(Promise.allSettled(calls));
+      return json({ ok: true, dispatched: accounts.length }, 202);
+    }
+
     const summary: Array<Record<string, unknown>> = [];
 
     for (const acct of accounts) {
@@ -81,12 +101,14 @@ Deno.serve(async (req) => {
         let pages = 0;
         let fetched = 0, inserted = 0, updated = 0;
         let authFailed = false;
+        let partial = false;
 
         const sinceSec = body.full
           ? 0
           : Math.floor((Date.now() - 7 * 86400000) / 1000); // 7d safety window between cron runs
 
         while (pages < MAX_PAGES) {
+          if (Date.now() - startedAt > TIME_BUDGET_MS) { partial = true; break; }
           const url = new URL(`${NYLAS_BASE}/grants/${acct.account_id}/messages`);
           url.searchParams.set("limit", String(PAGE_LIMIT));
           if (sinceSec > 0) url.searchParams.set("received_after", String(sinceSec));
@@ -112,7 +134,7 @@ Deno.serve(async (req) => {
           const messages: any[] = json.data || [];
           fetched += messages.length;
 
-          for (const msg of messages) {
+          const handle = async (msg: any) => {
             const ingest = await ingestNylasMessage(
               admin,
               { id: acct.id, user_id: acct.user_id, email_address: acct.email_address },
@@ -125,18 +147,25 @@ Deno.serve(async (req) => {
             const emailId = ingest.emailId;
             if (emailId) {
               const providerFolderIds = extractFolderIds(msg);
-              if (providerFolderIds.length > 0) {
-                await setEmailFolders(admin, emailId, acct.id, providerFolderIds);
-              }
-              await admin
-                .from("emails")
-                .update({
-                  is_read: msg.unread === false || msg.unread === undefined ? true : !msg.unread,
-                  is_starred: !!msg.starred,
-                  provider_updated_at: new Date().toISOString(),
-                })
-                .eq("id", emailId);
+              await Promise.all([
+                providerFolderIds.length > 0
+                  ? setEmailFolders(admin, emailId, acct.id, providerFolderIds)
+                  : Promise.resolve(),
+                admin
+                  .from("emails")
+                  .update({
+                    is_read: msg.unread === false || msg.unread === undefined ? true : !msg.unread,
+                    is_starred: !!msg.starred,
+                    provider_updated_at: new Date().toISOString(),
+                  })
+                  .eq("id", emailId),
+              ]);
             }
+          };
+          for (let i = 0; i < messages.length; i += MSG_CONCURRENCY) {
+            await Promise.all(messages.slice(i, i + MSG_CONCURRENCY).map((m) =>
+              handle(m).catch((e) => console.warn(`message ingest failed for ${acct.email_address}:`, e))
+            ));
           }
 
           pageToken = json.next_cursor || json.next_page_token || undefined;
@@ -156,7 +185,7 @@ Deno.serve(async (req) => {
           account: acct.email_address,
           folders: folderMap.size,
           needs_reauth: authFailed,
-          fetched, inserted, updated, pages,
+          fetched, inserted, updated, pages, partial,
         });
       } catch (e) {
         console.error(`account ${acct.email_address} sync failed:`, e);
