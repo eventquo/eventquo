@@ -176,6 +176,13 @@
       "when": 1793116458286,
       "tag": "0024_white_glove_onboarding",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794485943610,
+      "tag": "0025_migration",
+      "breakpoints": true
     }
   ]
 }
