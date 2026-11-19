@@ -2153,6 +2153,25 @@ async function executeCreateEmailTodo(
   }
 }
 
+function toE164(raw: string, fromNumber: string): string | null {
+  const trimmed = (raw || "").trim();
+  const digits = trimmed.replace(/\D/g, "");
+  if (!digits) return null;
+  if (trimmed.startsWith("+")) return digits.length >= 8 ? `+${digits}` : null;
+  if (digits.startsWith("00")) return `+${digits.slice(2)}`;
+  const fromDigits = (fromNumber || "").replace(/\D/g, "");
+  const knownCodes = ["61", "44", "64", "353", "27", "49", "33", "34", "39", "31", "52"];
+  const cc = fromDigits.startsWith("1") ? "1" : (knownCodes.find((c) => fromDigits.startsWith(c)) || "1");
+  if (cc === "1") {
+    if (digits.length === 10) return `+1${digits}`;
+    if (digits.length === 11 && digits.startsWith("1")) return `+${digits}`;
+    return null;
+  }
+  const national = digits.startsWith("0") ? digits.slice(1) : digits;
+  if (digits.startsWith(cc) && !digits.startsWith("0") && digits.length > 9) return `+${digits}`;
+  return national.length >= 7 ? `+${cc}${national}` : null;
+}
+
 // Auto SMS: sends SMS automatically via Twilio
 async function executeAutoSms(
   supabase: any,
@@ -2187,6 +2206,11 @@ async function executeAutoSms(
     return;
   }
 
+  const toNumber = toE164(client.phone, twilio.phone_number);
+  if (!toNumber) {
+    throw new Error(`Contact phone number "${client.phone}" is not a valid mobile number. Update it with the country code (e.g. +61 405 984 XXX).`);
+  }
+
   const twilioRes = await fetch(
     `https://api.twilio.com/2010-04-01/Accounts/${twilio.account_sid}/Messages.json`,
     {
@@ -2196,7 +2220,7 @@ async function executeAutoSms(
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: new URLSearchParams({
-        To: client.phone,
+        To: toNumber,
         From: twilio.phone_number,
         Body: smsBody,
       }),
@@ -2212,7 +2236,7 @@ async function executeAutoSms(
   // Log to sms_log
   await supabase.from("sms_log").insert({
     org_id: flow.org_id,
-    to_number: client.phone,
+    to_number: toNumber,
     from_number: twilio.phone_number,
     body: smsBody,
     status: twilioData.status || "sent",
