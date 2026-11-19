@@ -37,6 +37,7 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
   const displayLabel = triggerDef?.label || label || "Trigger";
   const behaviorType = behavior || "start";
   const colors = TRIGGER_COLORS[triggerValue] || { text: "text-muted-foreground", bg: "bg-muted", border: "border-border", icon: "text-muted-foreground" };
+  const titleColor = behaviorType === "start" ? "text-emerald-600" : behaviorType === "pull" ? "text-amber-600" : "text-red-600";
   const TriggerIcon = TRIGGER_ICONS[triggerValue] || Tag;
 
   // Build tag display — support multi-tag
@@ -49,13 +50,13 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
   ) : null;
 
   const tagDisplay = tagGroupName ? (
-    <p className={`text-[10px] ${colors.text} truncate`}>Group: {tagGroupName}</p>
+    <p className={`text-[10px] ${titleColor} truncate`}>Group: {tagGroupName}</p>
   ) : leadTypeLabel ? (
-    <p className={`text-[10px] ${colors.text} truncate`}>→ {leadTypeLabel}</p>
+    <p className={`text-[10px] ${titleColor} truncate`}>→ {leadTypeLabel}</p>
   ) : displayTags.length > 0 ? (
     displayTags.length <= 2
-      ? <p className={`text-[10px] ${colors.text} truncate`}>Tags: {displayTags.join(", ")}</p>
-      : <p className={`text-[10px] ${colors.text} truncate`}>{displayTags.length} tags selected</p>
+      ? <p className={`text-[10px] ${titleColor} truncate`}>Tags: {displayTags.join(", ")}</p>
+      : <p className={`text-[10px] ${titleColor} truncate`}>{displayTags.length} tags selected</p>
   ) : null;
 
   if (behaviorType === "start") {
@@ -77,7 +78,7 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
         </div>
 
         <div className="text-center max-w-[140px]">
-          <p className={`text-xs font-semibold ${colors.text} truncate`}>{displayLabel}</p>
+          <p className={`text-xs font-semibold ${titleColor} truncate`}>{displayLabel}</p>
           {subOption && <p className="text-[10px] text-muted-foreground truncate">{subOption}</p>}
           {tagDisplay}
           {unconnectedBadge}
@@ -114,7 +115,7 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
         </div>
 
         <div className="text-center max-w-[140px]">
-          <p className={`text-xs font-semibold ${colors.text} truncate`}>{displayLabel}</p>
+          <p className={`text-xs font-semibold ${titleColor} truncate`}>{displayLabel}</p>
           {subOption && <p className="text-[10px] text-muted-foreground truncate">{subOption}</p>}
           {tagDisplay}
           {unconnectedBadge}
@@ -150,7 +151,7 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
       </div>
 
       <div className="text-center max-w-[140px]">
-        <p className={`text-xs font-semibold ${colors.text} truncate`}>{displayLabel}</p>
+        <p className={`text-xs font-semibold ${titleColor} truncate`}>{displayLabel}</p>
         {subOption && <p className="text-[10px] text-muted-foreground truncate">{subOption}</p>}
         {tagDisplay}
         {unconnectedBadge}
