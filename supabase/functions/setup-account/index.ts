@@ -9,7 +9,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-Deno.const BF_COUPON_ID = "BLACKFRIDAY75_ONCE";
+const BF_COUPON_ID = "BLACKFRIDAY75_6MO";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -175,7 +175,7 @@ serve(async (req) => {
             await fetch("https://api.stripe.com/v1/coupons", {
               method: "POST",
               headers: { ...auth, "Content-Type": "application/x-www-form-urlencoded" },
-              body: new URLSearchParams({ id: BF_COUPON_ID, percent_off: "75", duration: "once", name: "Black Friday 75% Off" }),
+              body: new URLSearchParams({ id: BF_COUPON_ID, percent_off: "75", duration: "repeating", duration_in_months: "6", name: "Black Friday 75% Off (6 months)" }),
             });
           }
           promoFields = {

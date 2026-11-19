@@ -392,8 +392,8 @@ const Auth = () => {
                     <>
                       <p className="text-center text-xs font-sans text-muted-foreground">
                         {promoState.status === "valid"
-                          ? "Black Friday sale: 75% off your first month is applied automatically at checkout."
-                          : "Black Friday sale: confirm your email, pay at 75% off your first month, and get instant access. No free trial on this offer."}
+                          ? "Black Friday sale: 75% off your first 6 months is applied automatically at checkout."
+                          : "Black Friday sale: confirm your email, pay at 75% off your first 6 months, and get instant access. No free trial on this offer."}
                       </p>
                       <p className="text-center text-[11px] font-sans text-muted-foreground/80 leading-relaxed pt-1">
                         By signing up, you agree to our{" "}
