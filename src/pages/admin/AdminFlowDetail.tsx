@@ -754,6 +754,9 @@ const AdminFlowDetail = () => {
     leadType?: string;
     bookingPageIds?: string[];
     eventTypeIds?: string[];
+    dateField?: string;
+    dateOffsetDays?: number;
+    annual?: boolean;
     formType?: string;
     formIds?: string[];
     label?: string;
@@ -1156,6 +1159,18 @@ const AdminFlowDetail = () => {
     setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], eventTypeIds: ids.length ? ids : undefined } }));
     setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, tagNames: names.length ? names : undefined } } : n));
   }, [setNodes, orgEventTypes]);
+
+  const handleTriggerDateConfigChange = useCallback((nodeId: string, patch: { dateField?: string; dateOffsetDays?: number; annual?: boolean }) => {
+    setCanvasTriggers(prev => {
+      const next = { ...prev[nodeId], ...patch };
+      const fieldName = next.dateField === "created_at" ? "Contact Created" : customDateFields.find(f => `custom:${f.id}` === next.dateField)?.field_name;
+      const off = next.dateOffsetDays || 0;
+      const when = off === 0 ? "on the day" : off < 0 ? `${-off}d before` : `${off}d after`;
+      const pills = fieldName ? [fieldName, when, ...(next.annual ? ["Every year"] : [])] : undefined;
+      setNodes(ns => ns.map(n => n.id === nodeId ? { ...n, data: { ...n.data, tagNames: pills } } : n));
+      return { ...prev, [nodeId]: next };
+    });
+  }, [setNodes, customDateFields]);
 
   const handleTriggerFormFilterChange = useCallback((nodeId: string, formType: string, ids: string[]) => {
     const names = ids.map(id => orgForms.find(f => f.id === id)?.name).filter(Boolean) as string[];
@@ -1790,6 +1805,11 @@ const AdminFlowDetail = () => {
               eventTypes={orgEventTypes}
               selectedEventTypeIds={canvasTriggers[selectedNodeId].eventTypeIds}
               onEventTypesChange={handleTriggerEventTypesChange}
+              contactDateFields={customDateFields.filter(f => f.entity_type === "contact")}
+              selectedDateField={canvasTriggers[selectedNodeId].dateField}
+              dateOffsetDays={canvasTriggers[selectedNodeId].dateOffsetDays}
+              annual={canvasTriggers[selectedNodeId].annual}
+              onDateConfigChange={handleTriggerDateConfigChange}
               forms={orgForms}
               selectedFormType={canvasTriggers[selectedNodeId].formType}
               selectedFormIds={canvasTriggers[selectedNodeId].formIds}

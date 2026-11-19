@@ -1,4 +1,4 @@
-import { GripVertical, UserPlus, Tag, Calendar, Link2, CalendarCheck, FileText, Receipt } from "lucide-react";
+import { GripVertical, UserPlus, Tag, Calendar, Link2, CalendarCheck, FileText, Receipt, CalendarClock } from "lucide-react";
 import { FLOW_TRIGGERS_V2, TRIGGER_COLORS, type TriggerDefV2 } from "@/lib/flow-triggers-v2";
 
 const TRIGGER_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -10,6 +10,7 @@ const TRIGGER_ICONS: Record<string, React.ComponentType<{ className?: string }>>
   appointment_status: CalendarCheck,
   form_status: FileText,
   invoice_status: Receipt,
+  contact_date: CalendarClock,
 };
 
 const SHORT_LABELS: Record<string, string> = {
@@ -21,6 +22,7 @@ const SHORT_LABELS: Record<string, string> = {
   appointment_status: "Appointments",
   form_status: "Forms",
   invoice_status: "Invoices",
+  contact_date: "Dates",
 };
 
 interface TriggerSidebarProps {

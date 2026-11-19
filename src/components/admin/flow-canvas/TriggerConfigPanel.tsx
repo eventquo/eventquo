@@ -22,6 +22,11 @@ interface TriggerConfigPanelProps {
   eventTypes?: { id: string; name: string }[];
   selectedEventTypeIds?: string[];
   onEventTypesChange?: (nodeId: string, ids: string[]) => void;
+  contactDateFields?: { id: string; field_name: string }[];
+  selectedDateField?: string;
+  dateOffsetDays?: number;
+  annual?: boolean;
+  onDateConfigChange?: (nodeId: string, patch: { dateField?: string; dateOffsetDays?: number; annual?: boolean }) => void;
   forms?: { id: string; name: string; form_type?: string }[];
   selectedFormType?: string;
   selectedFormIds?: string[];
@@ -45,6 +50,7 @@ const TriggerConfigPanel = ({
   selectedTagGroupId, selectedLeadType,
   selectedBookingPageIds = [], bookingPages = [], onBookingPagesChange,
   eventTypes = [], selectedEventTypeIds = [], onEventTypesChange,
+  contactDateFields = [], selectedDateField, dateOffsetDays = 0, annual = false, onDateConfigChange,
   forms = [], selectedFormType = "all", selectedFormIds = [], onFormFilterChange,
   tags, tagGroups = [], leadTypes = [],
   onBehaviorChange, onSubOptionChange, onTagChange, onTagsChange,
@@ -414,6 +420,51 @@ const TriggerConfigPanel = ({
             </p>
           </div>
         )}
+
+        {triggerDef.dynamicParam === "contact_date_select" && (() => {
+          const mode = dateOffsetDays === 0 ? "on" : dateOffsetDays < 0 ? "before" : "after";
+          const days = Math.abs(dateOffsetDays) || 1;
+          const setTiming = (m: string, d: number) => onDateConfigChange?.(nodeId, { dateOffsetDays: m === "on" ? 0 : m === "before" ? -d : d });
+          return (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Date field</p>
+              <Select value={selectedDateField || ""} onValueChange={(v) => onDateConfigChange?.(nodeId, { dateField: v })}>
+                <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Choose a contact date" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="created_at">Contact Created Date</SelectItem>
+                  {contactDateFields.map(f => <SelectItem key={f.id} value={`custom:${f.id}`}>{f.field_name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {contactDateFields.length === 0 && <p className="text-[10px] text-muted-foreground">Add date fields for contacts in Settings → Custom Fields to see them here.</p>}
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">When</p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[{ v: "before", l: "Before" }, { v: "on", l: "On the day" }, { v: "after", l: "After" }].map(o => (
+                  <button key={o.v} onClick={() => setTiming(o.v, days)}
+                    className={cn("py-1.5 px-2 rounded-lg border-2 text-[11px] font-semibold transition-all",
+                      mode === o.v ? "border-primary bg-primary/10 text-primary" : "border-border hover:border-primary/30 text-muted-foreground")}>{o.l}</button>
+                ))}
+              </div>
+              {mode !== "on" && (
+                <div className="flex items-center gap-2">
+                  <Input type="number" min={1} max={365} value={days} className="h-9 w-24 text-base md:text-sm"
+                    onChange={(e) => setTiming(mode, Math.max(1, Math.min(365, parseInt(e.target.value) || 1)))} />
+                  <span className="text-xs text-muted-foreground">days {mode} the date</span>
+                </div>
+              )}
+            </div>
+            <label className="flex items-start gap-2.5 p-3 rounded-xl border border-border bg-background cursor-pointer">
+              <input type="checkbox" checked={annual} onChange={(e) => onDateConfigChange?.(nodeId, { annual: e.target.checked })} className="mt-0.5" />
+              <span>
+                <span className="block text-xs font-semibold text-foreground">Repeat every year</span>
+                <span className="block text-[10px] text-muted-foreground">Matches month and day only, for birthdays and anniversaries.</span>
+              </span>
+            </label>
+          </div>
+          );
+        })()}
 
         {triggerDef.dynamicParam === "event_type_select" && (
           <div className="space-y-2">

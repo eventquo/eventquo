@@ -405,6 +405,8 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
     eligibleEntities = await getEligibleEventCreatedContacts(supabase, flow, isBackfill);
   } else if (hasEvent("appointment_status")) {
     eligibleEntities = await getEligibleAppointmentContacts(supabase, flow, isBackfill);
+  } else if (hasEvent("contact_date")) {
+    eligibleEntities = await getEligibleByContactDate(supabase, flow, enrolledIds);
   } else if (hasEvent("date_reached")) {
     eligibleEntities = await getEligibleByDateReached(supabase, flow);
   } else if (hasEvent("call_missed")) {
@@ -1036,6 +1038,97 @@ async function getEligibleCallMissedContacts(supabase: any, flow: any, isBackfil
       results.push({ id: c.client_id, created_at: c.created_at });
     }
   }
+  return results;
+}
+
+// ───────────────────────────────────────────
+// CONTACT DATE: V2 "Dates" trigger (contact created date or contact custom date fields)
+// t.dateField: "created_at" | "custom:<id>"; t.dateOffsetDays: signed (neg = before); t.annual: match month/day yearly
+// ───────────────────────────────────────────
+function shiftYmd(ymd: string, days: number): string {
+  const d = new Date(ymd + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().split("T")[0];
+}
+
+async function getEligibleByContactDate(supabase: any, flow: any, enrolledIds: Set<string>): Promise<{ id: string; created_at: string }[]> {
+  const orgId = flow.org_id;
+  const conds = flow.conditions || {};
+  const edges = Array.isArray(conds.custom_edges) ? conds.custom_edges : [];
+  const connected = new Set(edges.map((e: any) => e?.source).filter(Boolean));
+  const trigs = (Object.entries(conds.canvas_triggers || {}) as [string, any][])
+    .filter(([id, t]) => (t?.behavior || "start") === "start" && t?.triggerValue === "contact_date" && connected.has(id) && t?.dateField)
+    .map(([, t]) => t);
+  if (trigs.length === 0) return [];
+
+  const tz = await getOrgTimezone(supabase, orgId);
+  const todayLocal = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const results: { id: string; created_at: string }[] = [];
+  const seen = new Set<string>();
+  const annualIds = new Set<string>();
+  const add = (id: string, annual: boolean) => {
+    if (!id || seen.has(id)) return;
+    seen.add(id); results.push({ id, created_at: todayLocal });
+    if (annual) annualIds.add(id);
+  };
+
+  for (const t of trigs) {
+    const offset = Number(t.dateOffsetDays) || 0;
+    const target = shiftYmd(todayLocal, -offset); // date value that should fire today
+    const annual = !!t.annual;
+    const md = target.slice(5); // MM-DD
+
+    if (t.dateField === "created_at") {
+      if (annual) {
+        const rows = await fetchPaginatedRows<{ id: string; created_at: string }>((from, to) =>
+          supabase.from("clients").select("id, created_at").eq("org_id", orgId).range(from, to));
+        for (const r of rows || []) {
+          const ymd = (r.created_at || "").slice(0, 10);
+          // annual: same month/day, but not the creation year itself
+          if (ymd.slice(5) === md && ymd.slice(0, 4) < target.slice(0, 4)) add(r.id, true);
+        }
+      } else {
+        const rows = await fetchPaginatedRows<{ id: string }>((from, to) =>
+          supabase.from("clients").select("id").eq("org_id", orgId)
+            .gte("created_at", target + "T00:00:00").lte("created_at", target + "T23:59:59.999").range(from, to));
+        for (const r of rows || []) add(r.id, false);
+      }
+      continue;
+    }
+
+    if (typeof t.dateField === "string" && t.dateField.startsWith("custom:")) {
+      const fieldId = t.dateField.slice(7);
+      const { data: field } = await supabase.from("custom_fields").select("id").eq("id", fieldId).eq("org_id", orgId).eq("entity_type", "contact").maybeSingle();
+      if (!field) continue;
+      const rows = await fetchPaginatedRows<{ entity_id: string; value: string }>((from, to) => {
+        let q = supabase.from("custom_field_values").select("entity_id, value").eq("custom_field_id", fieldId);
+        q = annual ? q.like("value", `%-${md}%`) : q.like("value", `${target}%`);
+        return q.range(from, to);
+      });
+      const ids = (rows || []).filter((r: any) => !annual || String(r.value).slice(5, 10) === md).map((r: any) => r.entity_id);
+      // Confirm contacts belong to this org
+      for (let i = 0; i < ids.length; i += 500) {
+        const { data: valid } = await supabase.from("clients").select("id").eq("org_id", orgId).in("id", ids.slice(i, i + 500));
+        for (const v of valid || []) add(v.id, annual);
+      }
+    }
+  }
+
+  // Annual repeats: allow a contact to re-enter if its previous run of this flow
+  // has finished and started more than ~300 days ago. Old run is cleared so the
+  // unique (flow, contact) enrollment can be recreated.
+  const repeatIds = [...annualIds].filter((id) => enrolledIds.has(id));
+  for (let i = 0; i < repeatIds.length; i += 500) {
+    const chunk = repeatIds.slice(i, i + 500);
+    const cutoff = new Date(Date.now() - 300 * 86400000).toISOString();
+    const { data: old } = await supabase.from("flow_enrollments").select("id, entity_id")
+      .eq("flow_id", flow.id).in("entity_id", chunk).neq("status", "active").lt("created_at", cutoff);
+    if (old && old.length) {
+      await supabase.from("flow_enrollments").delete().in("id", old.map((o: any) => o.id));
+      for (const o of old) enrolledIds.delete(o.entity_id);
+    }
+  }
+  console.log("[process-flows] contact_date eligible:", results.length, "target base:", todayLocal);
   return results;
 }
 

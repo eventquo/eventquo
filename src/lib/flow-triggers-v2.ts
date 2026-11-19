@@ -15,7 +15,7 @@ export interface TriggerDefV2 {
   subOptionType?: "toggle" | "dropdown";
   subOptionLabel?: string;
   /** Whether this trigger needs a dynamic picker (e.g. tag selector) */
-  dynamicParam?: "tag_select" | "tag_or_group_select" | "lead_type_select" | "appointment_type_select" | "form_select" | "event_type_select";
+  dynamicParam?: "tag_select" | "tag_or_group_select" | "lead_type_select" | "appointment_type_select" | "form_select" | "event_type_select" | "contact_date_select";
   dynamicLabel?: string;
 }
 
@@ -28,6 +28,7 @@ export const TRIGGER_COLORS: Record<string, { text: string; bg: string; border: 
   booking_link_status:   { text: "text-sky-600",  bg: "bg-sky-500/10",  border: "border-sky-400/40",  icon: "text-sky-500" },
   appointment_status:    { text: "text-indigo-600", bg: "bg-indigo-500/10", border: "border-indigo-400/40", icon: "text-indigo-500" },
   form_status:           { text: "text-orange-600", bg: "bg-orange-500/10", border: "border-orange-400/40", icon: "text-orange-500" },
+  contact_date:          { text: "text-rose-600", bg: "bg-rose-500/10", border: "border-rose-400/40", icon: "text-rose-500" },
   invoice_status:        { text: "text-emerald-600", bg: "bg-emerald-500/10", border: "border-emerald-400/40", icon: "text-emerald-500" },
 };
 
@@ -56,6 +57,15 @@ export const FLOW_TRIGGERS_V2: TriggerDefV2[] = [
     color: "amber",
     dynamicParam: "lead_type_select",
     dynamicLabel: "Trigger when changed to",
+  },
+  {
+    value: "contact_date",
+    label: "Date Reached",
+    entity: "contact",
+    dbEvent: "contact_date",
+    color: "rose",
+    dynamicParam: "contact_date_select",
+    dynamicLabel: "Date field",
   },
   {
     value: "event_created_deleted",
