@@ -686,6 +686,8 @@ function getConnectedStartTriggerEvents(flow: any): string[] {
     if ((t?.behavior || "start") !== "start") continue;
     if (!connectedSourceIds.has(nodeId)) continue;
     if (t?.triggerValue) events.add(t.triggerValue);
+    // Lead Type trigger's canvas value differs from its engine event name
+    if (t?.triggerValue === "contact_type_changed") events.add("type_changed");
   }
   return [...events];
 }
@@ -1442,17 +1444,38 @@ async function processPullAndStopTriggers(supabase: any, flow: any, results: any
   const enrollmentByEntity = new Map<string, { id: string }>();
   for (const e of activeEnrollments) enrollmentByEntity.set(e.entity_id, { id: e.id });
 
+  // Lead Type stop/pull routes: match contacts whose current lead type equals the trigger's lead type
+  const canvasTrigs = flow?.conditions?.canvas_triggers || {};
+  const routeLeadType = (r: any): string | null =>
+    r?.triggerValue === "contact_type_changed" ? (canvasTrigs[r.triggerNodeId]?.leadType || null) : null;
+  const typeByContact = new Map<string, string | null>();
+  if ([...stopRoutes, ...pullRoutes].some((r) => routeLeadType(r))) {
+    for (let i = 0; i < contactIds.length; i += 500) {
+      const { data: rows } = await supabase.from("clients").select("id, client_type").in("id", contactIds.slice(i, i + 500));
+      for (const r of rows || []) typeByContact.set(r.id, r.client_type);
+    }
+  }
+  const leadMatches = (r: any): string[] => {
+    const lt = routeLeadType(r);
+    if (!lt) return [];
+    return contactIds.filter((id: string) => typeByContact.get(id) === lt);
+  };
+
   // ── STOP: any active enrollment whose contact has a stop-trigger tag → exit ──
   const enrollmentsToExit: string[] = [];
   for (const stop of stopRoutes) {
     const stopTagIds: string[] = stop.tagIds || [];
-    if (stopTagIds.length === 0) continue;
     for (const [contactId, tagSet] of tagsByContact.entries()) {
+      if (stopTagIds.length === 0) break;
       const hit = stopTagIds.some((t) => tagSet.has(t));
       if (hit) {
         const enr = enrollmentByEntity.get(contactId);
         if (enr) enrollmentsToExit.push(enr.id);
       }
+    }
+    for (const cid of leadMatches(stop)) {
+      const enr = enrollmentByEntity.get(cid);
+      if (enr) enrollmentsToExit.push(enr.id);
     }
   }
 
@@ -1484,16 +1507,19 @@ async function processPullAndStopTriggers(supabase: any, flow: any, results: any
   for (const pull of pullRoutes) {
     if (!pull.targetStepId) continue;
     const pullTagIds: string[] = pull.tagIds || [];
-    if (pullTagIds.length === 0) continue;
-
-    const matchedEnrollmentIds: string[] = [];
+    const matchedSet = new Set<string>();
     for (const [contactId, tagSet] of tagsByContact.entries()) {
-      const hit = pullTagIds.some((t) => tagSet.has(t));
-      if (!hit) continue;
+      if (pullTagIds.length === 0) break;
+      if (!pullTagIds.some((t) => tagSet.has(t))) continue;
       const enr = enrollmentByEntity.get(contactId);
       if (!enr || exitedSet.has(enr.id)) continue;
-      matchedEnrollmentIds.push(enr.id);
+      matchedSet.add(enr.id);
     }
+    for (const cid of leadMatches(pull)) {
+      const enr = enrollmentByEntity.get(cid);
+      if (enr && !exitedSet.has(enr.id)) matchedSet.add(enr.id);
+    }
+    const matchedEnrollmentIds = [...matchedSet];
     if (matchedEnrollmentIds.length === 0) continue;
 
     // Filter out enrollments that already have a run for this target step (already pulled here)
