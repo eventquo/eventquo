@@ -38,7 +38,7 @@ const TriggerSidebar = ({ onAddTrigger }: TriggerSidebarProps) => {
               draggable
               onDragStart={(e) => onDragStart(e, trigger.value)}
               onClick={() => onAddTrigger(trigger.value)}
-              className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg cursor-grab active:cursor-grabbing hover:${colors?.bg || "bg-muted/60"} transition-colors group border ${colors?.border || "border-transparent"} hover:border-current`}
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg cursor-grab active:cursor-grabbing hover:bg-muted/60 transition-colors group border border-transparent hover:border-border"
               style={{ borderColor: "transparent" }}
               onMouseEnter={(e) => e.currentTarget.style.borderColor = ""}
             >
