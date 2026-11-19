@@ -1,0 +1,2 @@
+- [x] Black Friday paid signup on /auth (75% off, no trial)
+- [ ] Confirm discount length (default: first month)

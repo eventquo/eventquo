@@ -166,6 +166,7 @@ const Auth = () => {
           selected_interval: billingInterval,
           selected_country: country,
           promo_code: promoState.status === "valid" ? promoCode.trim().toUpperCase() : undefined,
+          black_friday_signup: true,
         },
       },
     });
@@ -186,7 +187,7 @@ const Auth = () => {
   return (
     <>
       <Helmet>
-        <title>{mode === "login" ? "Sign In" : "Start Your Free Trial"} | EventQuo</title>
+        <title>{mode === "login" ? "Sign In" : "Black Friday: 75% Off"} | EventQuo</title>
         <meta name="robots" content="noindex" />
       </Helmet>
 
@@ -259,7 +260,7 @@ const Auth = () => {
               <>
                 <h1 className="text-3xl sm:text-4xl font-serif font-light text-foreground mb-3 leading-tight">
                   {mode === "signup"
-                    ? <>Start your free <em className="text-action">trial.</em></>
+                    ? <>Black Friday: <em className="text-action">75% off.</em></>
                     : <>Welcome <em className="text-action">back.</em></>}
                 </h1>
                 <p className="text-muted-foreground font-sans text-base mb-8 leading-relaxed">
@@ -391,8 +392,8 @@ const Auth = () => {
                     <>
                       <p className="text-center text-xs font-sans text-muted-foreground">
                         {promoState.status === "valid"
-                          ? "Your 14-day free trial starts today. Add your card right after setup to lock in this discount — nothing is charged for 14 days, and the code is held for you for 30 days."
-                          : "No credit card required to start. Your 14-day free trial begins today — pick a plan any time during the trial and billing will start right away when you subscribe."}
+                          ? "Black Friday sale: 75% off your first month is applied automatically at checkout."
+                          : "Black Friday sale: confirm your email, pay at 75% off your first month, and get instant access. No free trial on this offer."}
                       </p>
                       <p className="text-center text-[11px] font-sans text-muted-foreground/80 leading-relaxed pt-1">
                         By signing up, you agree to our{" "}
@@ -426,7 +427,7 @@ const Auth = () => {
                       onClick={() => { setMode(mode === "signup" ? "login" : "signup"); setError(""); setPassword(""); setConfirmPassword(""); }}
                       className="h-auto p-0 text-action font-semibold hover:underline hover:bg-transparent"
                     >
-                      {mode === "signup" ? "Sign In" : "Start free trial"}
+                      {mode === "signup" ? "Sign In" : "Sign up"}
                     </Button>
                   </p>
                 </div>

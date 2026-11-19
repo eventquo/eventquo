@@ -9,7 +9,9 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-Deno.serve(async (req) => {
+Deno.const BF_COUPON_ID = "BLACKFRIDAY75_ONCE";
+
+serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -125,9 +127,14 @@ Deno.serve(async (req) => {
     // A 1-day window keeps the app unlocked until checkout completes, and is
     // too short for create-checkout to carry over as a Stripe trial.
     const whiteGloveSignup = !betaTester && (user.user_metadata as any)?.white_glove_signup === true;
+    // Black Friday signups pay before using the app: no trial window at all,
+    // so the app auto-launches checkout with the sale coupon on first login.
+    const blackFridaySignup = !betaTester && !whiteGloveSignup && (user.user_metadata as any)?.black_friday_signup === true;
     const orgPlan = betaTester ? "package_three" : "trial";
     const trialEndsAt = betaTester
       ? betaTester.beta_ends_at
+      : blackFridaySignup
+      ? new Date().toISOString()
       : new Date(Date.now() + (whiteGloveSignup ? 1 : 14) * 24 * 60 * 60 * 1000).toISOString();
 
     // Resolve the promo to a Stripe coupon so it stays redeemable for 30 days
@@ -155,6 +162,32 @@ Deno.serve(async (req) => {
         }
       } catch (e) {
         console.error("[setup-account] promo lookup failed:", e);
+      }
+    }
+
+    if (blackFridaySignup && !promoFields.promo_coupon_id) {
+      try {
+        const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
+        if (stripeKey) {
+          const auth = { Authorization: `Bearer ${stripeKey}` };
+          const check = await fetch(`https://api.stripe.com/v1/coupons/${BF_COUPON_ID}`, { headers: auth });
+          if (!check.ok) {
+            await fetch("https://api.stripe.com/v1/coupons", {
+              method: "POST",
+              headers: { ...auth, "Content-Type": "application/x-www-form-urlencoded" },
+              body: new URLSearchParams({ id: BF_COUPON_ID, percent_off: "75", duration: "once", name: "Black Friday 75% Off" }),
+            });
+          }
+          promoFields = {
+            promo_code: "BLACKFRIDAY75",
+            promo_coupon_id: BF_COUPON_ID,
+            promo_percent_off: 75,
+            promo_captured_at: new Date().toISOString(),
+            promo_claim_deadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+          };
+        }
+      } catch (e) {
+        console.error("[setup-account] black friday coupon failed:", e);
       }
     }
 
@@ -305,7 +338,7 @@ Deno.serve(async (req) => {
               company_name: displayName,
               client_type: "warm_leads",
               pipeline_stage_id: FREE_TRIAL_STAGE_ID,
-              source: whiteGloveSignup ? "White Glove Signup" : "Free Trial Signup",
+              source: whiteGloveSignup ? "White Glove Signup" : blackFridaySignup ? "Black Friday Signup" : "Free Trial Signup",
               notes: `Started free trial on ${trialStartedIso}`,
             })
             .select("id")
