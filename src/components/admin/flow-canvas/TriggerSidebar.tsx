@@ -12,6 +12,17 @@ const TRIGGER_ICONS: Record<string, React.ComponentType<{ className?: string }>>
   invoice_status: Receipt,
 };
 
+const SHORT_LABELS: Record<string, string> = {
+  contact_created: "Contacts",
+  tag_added: "Tags",
+  contact_type_changed: "Lead Type",
+  event_created_deleted: "Events",
+  booking_link_status: "Booking Links",
+  appointment_status: "Appointments",
+  form_status: "Forms",
+  invoice_status: "Invoices",
+};
+
 interface TriggerSidebarProps {
   onAddTrigger: (triggerValue: string) => void;
 }
@@ -46,7 +57,7 @@ const TriggerSidebar = ({ onAddTrigger }: TriggerSidebarProps) => {
               <div className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${colors?.bg || "bg-primary/10"}`}>
                 <Icon className={`w-3.5 h-3.5 ${colors?.icon || "text-primary"}`} />
               </div>
-              <span className="text-xs font-medium text-foreground truncate">{trigger.label}</span>
+              <span className="text-xs font-medium text-foreground truncate" title={trigger.label}>{SHORT_LABELS[trigger.value] || trigger.label}</span>
             </div>
           );
         })}
