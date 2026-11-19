@@ -68,12 +68,12 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
           w-24 h-24 rounded-full border-[3px] flex flex-col items-center justify-center
           transition-all duration-200 shadow-lg
           ${selected
-            ? `border-emerald-500 ring-4 ring-emerald-500/20 shadow-emerald-500/20 ${colors.bg}`
-            : `border-emerald-400/70 hover:border-emerald-500 ${colors.bg} hover:shadow-emerald-500/15`
+            ? `bg-emerald-600 border-emerald-700 ring-4 ring-emerald-500/30`
+            : `bg-emerald-600 border-emerald-600 hover:border-emerald-700`
           }
         `}>
-          <TriggerIcon className={`w-6 h-6 ${colors.icon} mb-0.5`} />
-          <p className="text-[9px] font-bold text-emerald-700 uppercase tracking-wider">Start</p>
+          <TriggerIcon className="w-6 h-6 text-white mb-0.5" />
+          <p className="text-[9px] font-bold text-white uppercase tracking-wider">Start</p>
         </div>
 
         <div className="text-center max-w-[140px]">
@@ -99,8 +99,8 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
               className={`
                 transition-all duration-200
                 ${selected
-                  ? "fill-amber-500/20 stroke-amber-500"
-                  : "fill-amber-500/10 stroke-amber-400/70 hover:stroke-amber-500"
+                  ? "fill-amber-500 stroke-amber-600"
+                  : "fill-amber-500 stroke-amber-500 hover:stroke-amber-600"
                 }
               `}
               strokeWidth="3"
@@ -108,8 +108,8 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
             />
           </svg>
           <div className="relative z-10 flex flex-col items-center">
-            <TriggerIcon className={`w-5 h-5 ${colors.icon} mb-0.5`} />
-            <p className="text-[9px] font-bold text-amber-700 uppercase tracking-wider">Pull</p>
+            <TriggerIcon className="w-5 h-5 text-white mb-0.5" />
+            <p className="text-[9px] font-bold text-white uppercase tracking-wider">Pull</p>
           </div>
         </div>
 
@@ -135,8 +135,8 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
             className={`
               transition-all duration-200
               ${selected
-                ? "fill-red-500/20 stroke-red-500"
-                : "fill-red-500/10 stroke-red-400/70"
+                ? "fill-red-600 stroke-red-700"
+                : "fill-red-600 stroke-red-600"
               }
             `}
             strokeWidth="3"
@@ -144,8 +144,8 @@ const TriggerNodeV2 = memo(({ data, selected }: NodeProps) => {
           />
         </svg>
         <div className="relative z-10 flex flex-col items-center">
-          <TriggerIcon className={`w-6 h-6 ${colors.icon} mb-0.5`} />
-          <p className="text-[9px] font-bold text-red-700 uppercase tracking-wider">Stop</p>
+          <TriggerIcon className="w-6 h-6 text-white mb-0.5" />
+          <p className="text-[9px] font-bold text-white uppercase tracking-wider">Stop</p>
         </div>
       </div>
 
