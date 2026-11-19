@@ -29,7 +29,8 @@ const ModuleFolderNode = memo(({ data, selected }: NodeProps) => {
           ? "border-blue-500 ring-4 ring-blue-500/20 shadow-blue-500/15"
           : "border-blue-400/60 hover:border-blue-500 hover:shadow-blue-500/10"
         }
-        bg-gradient-to-b from-blue-500/[0.08] to-blue-500/[0.03]
+        bg-card dark:bg-muted
+        bg-gradient-to-b from-blue-500/[0.10] to-blue-500/[0.04]
       `}
       onDoubleClick={(e) => {
         e.stopPropagation();
@@ -40,8 +41,8 @@ const ModuleFolderNode = memo(({ data, selected }: NodeProps) => {
       <Handle type="source" position={Position.Right} id="right" className="!w-3.5 !h-3.5 !bg-blue-500 !border-2 !border-background" />
 
       {/* Folder Header */}
-      <div className="flex items-center gap-2.5 px-4 py-3 border-b border-blue-300/30 bg-blue-500/10 rounded-t-[13px]">
-        <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center shrink-0">
+      <div className="flex items-center gap-2.5 px-4 py-3 border-b border-blue-300/50 bg-blue-500/15 rounded-t-[13px]">
+        <div className="w-8 h-8 rounded-lg bg-blue-500/25 flex items-center justify-center shrink-0">
           <FolderOpen className="w-4 h-4 text-blue-600" />
         </div>
         <div className="min-w-0 flex-1">
@@ -54,7 +55,7 @@ const ModuleFolderNode = memo(({ data, selected }: NodeProps) => {
       {/* Folder Body */}
       <div className="px-4 py-4 space-y-3">
         {/* Play button - indicates flow start point */}
-        <div className="flex items-center gap-3 p-3 rounded-xl bg-blue-500/10 border border-blue-300/30">
+        <div className="flex items-center gap-3 p-3 rounded-xl bg-blue-500/15 border border-blue-400/40">
           <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center shadow-md shadow-blue-500/30 shrink-0">
             <Play className="w-5 h-5 text-white ml-0.5" fill="white" />
           </div>
@@ -69,21 +70,21 @@ const ModuleFolderNode = memo(({ data, selected }: NodeProps) => {
         {/* Stats badges */}
         {hasStats && (
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-400/30">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/50">
               <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
               <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400">{stats!.scheduled}</span>
-              <span className="text-[10px] text-amber-600/70 dark:text-amber-400/70">Queued</span>
+              <span className="text-[10px] text-amber-700/80 dark:text-amber-400/80">Queued</span>
             </div>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-400/30">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/50">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
               <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">{stats!.completed}</span>
-              <span className="text-[10px] text-emerald-600/70 dark:text-emerald-400/70">Sent</span>
+              <span className="text-[10px] text-emerald-700/80 dark:text-emerald-400/80">Sent</span>
             </div>
             {stats!.failed > 0 && (
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-500/10 border border-red-400/30">
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-500/15 border border-red-400/50">
                 <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
                 <span className="text-[11px] font-semibold text-red-700 dark:text-red-400">{stats!.failed}</span>
-                <span className="text-[10px] text-red-600/70 dark:text-red-400/70">Failed</span>
+                <span className="text-[10px] text-red-700/80 dark:text-red-400/80">Failed</span>
               </div>
             )}
           </div>
@@ -103,7 +104,7 @@ const ModuleFolderNode = memo(({ data, selected }: NodeProps) => {
 
         {/* Add action button */}
         <button
-          className="w-full flex items-center justify-center gap-2 py-2 rounded-lg border-2 border-dashed border-blue-300/40 hover:border-blue-400/60 text-blue-500 hover:text-blue-600 transition-all text-xs font-medium hover:bg-blue-500/5"
+          className="w-full flex items-center justify-center gap-2 py-2 rounded-lg border-2 border-dashed border-blue-400/50 hover:border-blue-500/70 text-blue-600 hover:text-blue-700 transition-all text-xs font-medium hover:bg-blue-500/10"
           onClick={(e) => {
             e.stopPropagation();
             onAddAction?.(folderId);
@@ -124,14 +125,14 @@ const ModuleFolderNode = memo(({ data, selected }: NodeProps) => {
 
       {/* Footer */}
       <div
-        className="px-4 py-2 border-t border-blue-300/20 bg-blue-500/5 rounded-b-[13px] flex items-center justify-between cursor-pointer hover:bg-blue-500/10 transition-colors"
+        className="px-4 py-2 border-t border-blue-300/40 bg-blue-500/10 rounded-b-[13px] flex items-center justify-between cursor-pointer hover:bg-blue-500/20 transition-colors"
         onClick={(e) => {
           e.stopPropagation();
           onExpand?.(folderId);
         }}
       >
-        <p className="text-[10px] text-blue-500/70 font-medium">Double-click to expand</p>
-        <ChevronRight className="w-3 h-3 text-blue-500/50" />
+        <p className="text-[10px] text-blue-700 dark:text-blue-300 font-medium">Double-click to expand</p>
+        <ChevronRight className="w-3 h-3 text-blue-600 dark:text-blue-400" />
       </div>
     </div>
   );
