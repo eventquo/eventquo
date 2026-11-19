@@ -42,7 +42,7 @@ const TriggerSidebar = ({ onAddTrigger }: TriggerSidebarProps) => {
         <p className="text-[10px] text-muted-foreground mt-0.5">Drag onto canvas or click to add</p>
       </div>
       <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1">
-        {FLOW_TRIGGERS_V2.map((trigger) => {
+        {FLOW_TRIGGERS_V2.filter((t) => t.value !== "booking_link_status").map((trigger) => {
           const Icon = TRIGGER_ICONS[trigger.value] || Tag;
           const colors = TRIGGER_COLORS[trigger.value];
           return (
