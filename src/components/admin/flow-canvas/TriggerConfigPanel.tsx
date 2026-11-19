@@ -16,6 +16,9 @@ interface TriggerConfigPanelProps {
   selectedTagIds?: string[];
   selectedTagGroupId?: string;
   selectedLeadType?: string;
+  selectedBookingPageIds?: string[];
+  bookingPages?: { id: string; title: string }[];
+  onBookingPagesChange?: (nodeId: string, ids: string[]) => void;
   tags: { id: string; name: string; color: string; group_id?: string | null }[];
   tagGroups?: { id: string; name: string; color: string }[];
   leadTypes?: { value: string; label: string }[];
@@ -33,6 +36,7 @@ interface TriggerConfigPanelProps {
 const TriggerConfigPanel = ({
   nodeId, triggerValue, behavior, subOption, selectedTagId, selectedTagIds,
   selectedTagGroupId, selectedLeadType,
+  selectedBookingPageIds = [], bookingPages = [], onBookingPagesChange,
   tags, tagGroups = [], leadTypes = [],
   onBehaviorChange, onSubOptionChange, onTagChange, onTagsChange,
   onTagGroupChange, onLeadTypeChange,
@@ -355,6 +359,49 @@ const TriggerConfigPanel = ({
               {selectedLeadType
                 ? "Fires when a contact's lead type changes to the selected value."
                 : "Fires whenever a contact's lead type changes."}
+            </p>
+          </div>
+        )}
+
+        {/* Appointment type selector */}
+        {triggerDef.dynamicParam === "appointment_type_select" && (
+          <div className="space-y-2">
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+              {triggerDef.dynamicLabel || "Appointment Type"}
+            </p>
+            {bookingPages.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No appointment types yet. Create one in the Appointments module.</p>
+            ) : (
+              <div className="space-y-1.5 p-2 rounded-lg border border-border bg-background max-h-56 overflow-y-auto">
+                <button
+                  onClick={() => onBookingPagesChange?.(nodeId, [])}
+                  className={cn(
+                    "w-full text-left px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors",
+                    selectedBookingPageIds.length === 0 ? "bg-primary/10 text-primary" : "hover:bg-muted text-foreground"
+                  )}
+                >
+                  Any appointment type
+                </button>
+                {bookingPages.map((bp) => {
+                  const on = selectedBookingPageIds.includes(bp.id);
+                  return (
+                    <button
+                      key={bp.id}
+                      onClick={() => onBookingPagesChange?.(nodeId, on ? selectedBookingPageIds.filter(i => i !== bp.id) : [...selectedBookingPageIds, bp.id])}
+                      className={cn(
+                        "w-full text-left px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center justify-between",
+                        on ? "bg-primary/10 text-primary" : "hover:bg-muted text-foreground"
+                      )}
+                    >
+                      {bp.title}
+                      {on && <X className="w-3 h-3" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <p className="text-[10px] text-muted-foreground">
+              {selectedBookingPageIds.length ? "Only appointments of the selected type(s) will trigger this flow." : "Any appointment type will trigger this flow."}
             </p>
           </div>
         )}

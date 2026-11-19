@@ -312,6 +312,7 @@ const AdminFlowDetail = () => {
   const [tagGroups, setTagGroups] = useState<TagGroupRow[]>([]);
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
   const [orgForms, setOrgForms] = useState<{ id: string; name: string }[]>([]);
+  const [bookingPages, setBookingPages] = useState<{ id: string; title: string }[]>([]);
   const [orgClientTypes, setOrgClientTypes] = useState<{ value: string; label: string }[]>([]);
   const [customDateFields, setCustomDateFields] = useState<{ id: string; field_name: string; entity_type: string }[]>([]);
   const [pipelineStages, setPipelineStages] = useState<{ id: string; name: string; color: string; client_type_key: string }[]>([]);
@@ -343,7 +344,7 @@ const AdminFlowDetail = () => {
 
   const fetchData = async () => {
     if (!flowId || !orgId) return;
-    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }, { data: tagGroupsData }, { data: dateFieldsData }, { data: clientTypesData }, { data: stagesData }, { data: staffData }] = await Promise.all([
+    const [{ data: flowData }, { data: stepsData }, { data: tagsData }, { data: templatesData }, { data: runCounts }, { data: formsData }, { data: tagGroupsData }, { data: dateFieldsData }, { data: clientTypesData }, { data: stagesData }, { data: staffData }, { data: bookingPagesData }] = await Promise.all([
       (supabase.from("flows") as any).select("*").eq("id", flowId).single(),
       (supabase.from("flow_steps") as any).select("*").eq("flow_id", flowId).order("sort_order"),
       (supabase.from("tags") as any).select("id, name, color, group_id").eq("org_id", orgId).order("name"),
@@ -355,7 +356,9 @@ const AdminFlowDetail = () => {
       (supabase.from("client_types") as any).select("key, label").eq("org_id", orgId).order("sort_order"),
       (supabase.from("pipeline_stages") as any).select("id, name, color, client_type_key").eq("org_id", orgId).order("sort_order"),
       (supabase.from("user_roles") as any).select("user_id, profiles!inner(full_name)").eq("org_id", orgId).in("role", ["admin", "staff"]),
+      (supabase.from("booking_pages") as any).select("id, title").eq("org_id", orgId).order("title"),
     ]);
+    if (bookingPagesData) setBookingPages(bookingPagesData as { id: string; title: string }[]);
     if (flowData) {
       setFlow(flowData as Flow);
       const conds = (flowData as any).conditions || {};
@@ -744,6 +747,7 @@ const AdminFlowDetail = () => {
     tagIds?: string[];
     tagGroupId?: string;
     leadType?: string;
+    bookingPageIds?: string[];
     label?: string;
   }>>({});
   const [canvasFolders, setCanvasFolders] = useState<Record<string, {
@@ -937,6 +941,7 @@ const AdminFlowDetail = () => {
           tagGroupName: groupName,
           selectedLeadType: t.leadType,
           leadTypeLabel,
+          selectedBookingPageIds: t.bookingPageIds,
         },
         draggable: true,
       };
@@ -1125,6 +1130,18 @@ const AdminFlowDetail = () => {
       data: { ...n.data, selectedLeadType: leadType || undefined, leadTypeLabel: lt?.label || (leadType ? leadType : "Any") },
     } : n));
   }, [setNodes, orgClientTypes]);
+
+  const handleTriggerBookingPagesChange = useCallback((nodeId: string, ids: string[]) => {
+    const names = ids.map(id => bookingPages.find(b => b.id === id)?.title).filter(Boolean) as string[];
+    setCanvasTriggers(prev => ({
+      ...prev,
+      [nodeId]: { ...prev[nodeId], bookingPageIds: ids.length ? ids : undefined },
+    }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? {
+      ...n,
+      data: { ...n.data, selectedBookingPageIds: ids, tagNames: names.length ? names : undefined },
+    } : n));
+  }, [setNodes, bookingPages]);
 
   const handleFolderNameChange = useCallback((nodeId: string, name: string) => {
     setCanvasFolders(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], name } }));
@@ -1741,6 +1758,9 @@ const AdminFlowDetail = () => {
               selectedTagIds={canvasTriggers[selectedNodeId].tagIds}
               selectedTagGroupId={canvasTriggers[selectedNodeId].tagGroupId}
               selectedLeadType={canvasTriggers[selectedNodeId].leadType}
+              selectedBookingPageIds={canvasTriggers[selectedNodeId].bookingPageIds}
+              bookingPages={bookingPages}
+              onBookingPagesChange={handleTriggerBookingPagesChange}
               tags={tags}
               tagGroups={tagGroups}
               leadTypes={orgClientTypes}

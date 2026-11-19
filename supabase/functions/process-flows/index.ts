@@ -399,7 +399,9 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
   const hasEvent = (e: string) => startEvents.includes(e);
   console.log("[process-flows] Connected start trigger events:", startEvents);
 
-  if (hasEvent("date_reached")) {
+  if (hasEvent("appointment_status")) {
+    eligibleEntities = await getEligibleAppointmentContacts(supabase, flow, isBackfill);
+  } else if (hasEvent("date_reached")) {
     eligibleEntities = await getEligibleByDateReached(supabase, flow);
   } else if (hasEvent("call_missed")) {
     eligibleEntities = await getEligibleCallMissedContacts(supabase, flow, isBackfill);
@@ -680,6 +682,54 @@ function getConnectedStartTriggerEvents(flow: any): string[] {
     if (t?.triggerValue) events.add(t.triggerValue);
   }
   return [...events];
+}
+
+/** Enroll contacts whose appointment matches a connected Start
+ *  "appointment_status" trigger, optionally filtered by appointment type
+ *  (booking page). */
+async function getEligibleAppointmentContacts(
+  supabase: any,
+  flow: any,
+  isBackfill: boolean,
+): Promise<{ id: string; created_at: string }[]> {
+  const conditions = flow?.conditions || {};
+  const canvasTriggers = conditions.canvas_triggers || {};
+  const customEdges = Array.isArray(conditions.custom_edges) ? conditions.custom_edges : [];
+  const connected = new Set(customEdges.map((e: any) => e?.source).filter(Boolean));
+  const triggers = (Object.entries(canvasTriggers) as [string, any][])
+    .filter(([id, t]) => (t?.behavior || "start") === "start" && t?.triggerValue === "appointment_status" && connected.has(id))
+    .map(([, t]) => t);
+  const results: { id: string; created_at: string }[] = [];
+  const seen = new Set<string>();
+  for (const t of triggers) {
+    const sub = t.subOption || "booked";
+    const pageIds: string[] = Array.isArray(t.bookingPageIds) ? t.bookingPageIds.filter(Boolean) : [];
+    const rows = await fetchPaginatedRows<any>((from, to) => {
+      let q = supabase
+        .from("appointments")
+        .select("client_id, created_at, updated_at, cancelled_at, status")
+        .eq("org_id", flow.org_id)
+        .not("client_id", "is", null)
+        .range(from, to);
+      if (pageIds.length) q = q.in("booking_page_id", pageIds);
+      if (sub === "canceled") {
+        q = q.eq("status", "cancelled");
+        if (!isBackfill && flow.created_at) q = q.gte("cancelled_at", flow.created_at);
+      } else if (sub === "updated") {
+        q = q.neq("status", "cancelled");
+        if (!isBackfill && flow.created_at) q = q.gte("updated_at", flow.created_at);
+      } else {
+        q = q.neq("status", "cancelled");
+        if (!isBackfill && flow.created_at) q = q.gte("created_at", flow.created_at);
+      }
+      return q;
+    });
+    for (const r of rows) {
+      if (sub === "updated" && new Date(r.updated_at).getTime() - new Date(r.created_at).getTime() < 60_000) continue;
+      if (!seen.has(r.client_id)) { seen.add(r.client_id); results.push({ id: r.client_id, created_at: r.created_at }); }
+    }
+  }
+  return results;
 }
 
 async function fetchPaginatedRows<T>(fetchPage: (from: number, to: number) => Promise<{ data: T[] | null; error?: { message?: string } | null }>, pageSize = 1000): Promise<T[]> {
