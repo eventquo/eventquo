@@ -311,6 +311,11 @@ const AdminFlowDetail = () => {
   const [tags, setTags] = useState<TagRow[]>([]);
   const [tagGroups, setTagGroups] = useState<TagGroupRow[]>([]);
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
+  const [orgEventTypes, setOrgEventTypes] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    if (!orgId) return;
+    supabase.from("event_types").select("id, name").eq("org_id", orgId).order("sort_order").then(({ data }) => setOrgEventTypes(data || []));
+  }, [orgId]);
   const [orgForms, setOrgForms] = useState<{ id: string; name: string; form_type?: string }[]>([]);
   const [bookingPages, setBookingPages] = useState<{ id: string; title: string }[]>([]);
   const [orgClientTypes, setOrgClientTypes] = useState<{ value: string; label: string }[]>([]);
@@ -748,6 +753,7 @@ const AdminFlowDetail = () => {
     tagGroupId?: string;
     leadType?: string;
     bookingPageIds?: string[];
+    eventTypeIds?: string[];
     formType?: string;
     formIds?: string[];
     label?: string;
@@ -1144,6 +1150,12 @@ const AdminFlowDetail = () => {
       data: { ...n.data, selectedBookingPageIds: ids, tagNames: names.length ? names : undefined },
     } : n));
   }, [setNodes, bookingPages]);
+
+  const handleTriggerEventTypesChange = useCallback((nodeId: string, ids: string[]) => {
+    const names = ids.map(id => orgEventTypes.find(t => t.id === id)?.name).filter(Boolean) as string[];
+    setCanvasTriggers(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], eventTypeIds: ids.length ? ids : undefined } }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? { ...n, data: { ...n.data, tagNames: names.length ? names : undefined } } : n));
+  }, [setNodes, orgEventTypes]);
 
   const handleTriggerFormFilterChange = useCallback((nodeId: string, formType: string, ids: string[]) => {
     const names = ids.map(id => orgForms.find(f => f.id === id)?.name).filter(Boolean) as string[];
@@ -1775,6 +1787,9 @@ const AdminFlowDetail = () => {
               selectedBookingPageIds={canvasTriggers[selectedNodeId].bookingPageIds}
               bookingPages={bookingPages}
               onBookingPagesChange={handleTriggerBookingPagesChange}
+              eventTypes={orgEventTypes}
+              selectedEventTypeIds={canvasTriggers[selectedNodeId].eventTypeIds}
+              onEventTypesChange={handleTriggerEventTypesChange}
               forms={orgForms}
               selectedFormType={canvasTriggers[selectedNodeId].formType}
               selectedFormIds={canvasTriggers[selectedNodeId].formIds}

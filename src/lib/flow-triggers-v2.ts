@@ -15,7 +15,7 @@ export interface TriggerDefV2 {
   subOptionType?: "toggle" | "dropdown";
   subOptionLabel?: string;
   /** Whether this trigger needs a dynamic picker (e.g. tag selector) */
-  dynamicParam?: "tag_select" | "tag_or_group_select" | "lead_type_select" | "appointment_type_select" | "form_select";
+  dynamicParam?: "tag_select" | "tag_or_group_select" | "lead_type_select" | "appointment_type_select" | "form_select" | "event_type_select";
   dynamicLabel?: string;
 }
 
@@ -69,6 +69,8 @@ export const FLOW_TRIGGERS_V2: TriggerDefV2[] = [
     ],
     subOptionType: "toggle",
     subOptionLabel: "Event action",
+    dynamicParam: "event_type_select",
+    dynamicLabel: "Event type",
   },
   {
     value: "booking_link_status",

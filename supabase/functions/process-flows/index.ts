@@ -401,6 +401,8 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
 
   if (hasEvent("form_status")) {
     eligibleEntities = await getEligibleFormContacts(supabase, flow, isBackfill);
+  } else if (hasEvent("event_status")) {
+    eligibleEntities = await getEligibleEventCreatedContacts(supabase, flow, isBackfill);
   } else if (hasEvent("appointment_status")) {
     eligibleEntities = await getEligibleAppointmentContacts(supabase, flow, isBackfill);
   } else if (hasEvent("date_reached")) {
@@ -924,6 +926,32 @@ async function getEligiblePaymentContacts(
 // ───────────────────────────────────────────
 // FORM SUBMISSION TRIGGERS: enroll contacts linked to form submissions
 // ───────────────────────────────────────────
+async function getEligibleEventCreatedContacts(supabase: any, flow: any, isBackfill: boolean = false): Promise<{ id: string; created_at: string }[]> {
+  const ct = flow.conditions?.canvas_triggers || {};
+  const edges = Array.isArray(flow.conditions?.custom_edges) ? flow.conditions.custom_edges : [];
+  const connected = new Set(edges.map((e: any) => e?.source).filter(Boolean));
+  const trigs = (Object.entries(ct) as [string, any][])
+    .filter(([id, t]) => (t?.behavior || "start") === "start" && t?.triggerValue === "event_created_deleted" && connected.has(id))
+    .map(([, t]) => t);
+  // Only "created" is enrollable from rows (deleted events no longer exist)
+  const wantsCreated = trigs.length === 0 || trigs.some((t) => !t.subOption || t.subOption === "created");
+  if (!wantsCreated) return [];
+  let anyType = trigs.length === 0;
+  const typeIds = new Set<string>();
+  for (const t of trigs) {
+    if (Array.isArray(t.eventTypeIds) && t.eventTypeIds.length) t.eventTypeIds.forEach((i: string) => typeIds.add(i));
+    else anyType = true;
+  }
+  let query = supabase.from("trips").select("client_id, created_at").eq("org_id", flow.org_id).not("client_id", "is", null);
+  if (!anyType) query = query.in("event_type_id", [...typeIds]);
+  if (!isBackfill && flow.created_at) query = query.gte("created_at", flow.created_at);
+  const { data } = await query.limit(25000);
+  const seen = new Set<string>();
+  const out: { id: string; created_at: string }[] = [];
+  for (const r of data || []) if (!seen.has(r.client_id)) { seen.add(r.client_id); out.push({ id: r.client_id, created_at: r.created_at }); }
+  return out;
+}
+
 async function getEligibleFormContacts(supabase: any, flow: any, isBackfill: boolean = false): Promise<{ id: string; created_at: string }[]> {
   const orgId = flow.org_id;
   const flowCreatedAt = flow.created_at;

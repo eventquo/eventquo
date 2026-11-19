@@ -19,6 +19,9 @@ interface TriggerConfigPanelProps {
   selectedBookingPageIds?: string[];
   bookingPages?: { id: string; title: string }[];
   onBookingPagesChange?: (nodeId: string, ids: string[]) => void;
+  eventTypes?: { id: string; name: string }[];
+  selectedEventTypeIds?: string[];
+  onEventTypesChange?: (nodeId: string, ids: string[]) => void;
   forms?: { id: string; name: string; form_type?: string }[];
   selectedFormType?: string;
   selectedFormIds?: string[];
@@ -41,6 +44,7 @@ const TriggerConfigPanel = ({
   nodeId, triggerValue, behavior, subOption, selectedTagId, selectedTagIds,
   selectedTagGroupId, selectedLeadType,
   selectedBookingPageIds = [], bookingPages = [], onBookingPagesChange,
+  eventTypes = [], selectedEventTypeIds = [], onEventTypesChange,
   forms = [], selectedFormType = "all", selectedFormIds = [], onFormFilterChange,
   tags, tagGroups = [], leadTypes = [],
   onBehaviorChange, onSubOptionChange, onTagChange, onTagsChange,
@@ -408,6 +412,32 @@ const TriggerConfigPanel = ({
             <p className="text-[10px] text-muted-foreground">
               {selectedBookingPageIds.length ? "Only appointments of the selected type(s) will trigger this flow." : "Any appointment type will trigger this flow."}
             </p>
+          </div>
+        )}
+
+        {triggerDef.dynamicParam === "event_type_select" && (
+          <div className="space-y-2">
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{triggerDef.dynamicLabel || "Event type"}</p>
+            <div className="space-y-1 p-2 rounded-lg border border-border bg-background max-h-56 overflow-y-auto">
+              <button onClick={() => onEventTypesChange?.(nodeId, [])}
+                className={cn("w-full text-left px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors",
+                  selectedEventTypeIds.length === 0 ? "bg-primary/10 text-primary" : "hover:bg-muted text-foreground")}>
+                Any event type
+              </button>
+              {eventTypes.length === 0 && <p className="px-2.5 py-1.5 text-xs text-muted-foreground">No event types yet. Add them in Settings.</p>}
+              {eventTypes.map(t => {
+                const on = selectedEventTypeIds.includes(t.id);
+                return (
+                  <button key={t.id}
+                    onClick={() => onEventTypesChange?.(nodeId, on ? selectedEventTypeIds.filter(i => i !== t.id) : [...selectedEventTypeIds, t.id])}
+                    className={cn("w-full text-left px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center justify-between gap-2",
+                      on ? "bg-primary/10 text-primary" : "hover:bg-muted text-foreground")}>
+                    <span className="truncate">{t.name}</span>
+                    {on && <X className="w-3 h-3 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
