@@ -311,7 +311,7 @@ const AdminFlowDetail = () => {
   const [tags, setTags] = useState<TagRow[]>([]);
   const [tagGroups, setTagGroups] = useState<TagGroupRow[]>([]);
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
-  const [orgForms, setOrgForms] = useState<{ id: string; name: string }[]>([]);
+  const [orgForms, setOrgForms] = useState<{ id: string; name: string; form_type?: string }[]>([]);
   const [bookingPages, setBookingPages] = useState<{ id: string; title: string }[]>([]);
   const [orgClientTypes, setOrgClientTypes] = useState<{ value: string; label: string }[]>([]);
   const [customDateFields, setCustomDateFields] = useState<{ id: string; field_name: string; entity_type: string }[]>([]);
@@ -350,7 +350,7 @@ const AdminFlowDetail = () => {
       (supabase.from("tags") as any).select("id, name, color, group_id").eq("org_id", orgId).order("name"),
       (supabase.from("message_templates") as any).select("id, name, body").eq("org_id", orgId).order("name"),
       Promise.resolve({ data: null }), // placeholder for runCounts — computed below per-step
-      (supabase.from("forms") as any).select("id, name").eq("org_id", orgId).eq("is_active", true).order("name"),
+      (supabase.from("forms") as any).select("id, name, form_type").eq("org_id", orgId).eq("is_active", true).order("name"),
       (supabase.from("tag_groups") as any).select("id, name, color").eq("org_id", orgId).order("name"),
       (supabase.from("custom_fields") as any).select("id, field_name, entity_type").eq("org_id", orgId).in("field_type", ["date", "datetime"]).order("field_name"),
       (supabase.from("client_types") as any).select("key, label").eq("org_id", orgId).order("sort_order"),
@@ -371,7 +371,7 @@ const AdminFlowDetail = () => {
     if (tagsData) setTags((tagsData as TagRow[]) || []);
     if (tagGroupsData) setTagGroups((tagGroupsData as TagGroupRow[]) || []);
     if (templatesData) setTemplates((templatesData as MessageTemplate[]) || []);
-    if (formsData) setOrgForms(formsData as { id: string; name: string }[]);
+    if (formsData) setOrgForms(formsData as { id: string; name: string; form_type?: string }[]);
     if (dateFieldsData) setCustomDateFields(dateFieldsData as { id: string; field_name: string; entity_type: string }[]);
     if (clientTypesData && clientTypesData.length > 0) {
       setOrgClientTypes((clientTypesData as { key: string; label: string }[]).map(ct => ({ value: ct.key, label: ct.label })));
@@ -748,6 +748,8 @@ const AdminFlowDetail = () => {
     tagGroupId?: string;
     leadType?: string;
     bookingPageIds?: string[];
+    formType?: string;
+    formIds?: string[];
     label?: string;
   }>>({});
   const [canvasFolders, setCanvasFolders] = useState<Record<string, {
@@ -1142,6 +1144,18 @@ const AdminFlowDetail = () => {
       data: { ...n.data, selectedBookingPageIds: ids, tagNames: names.length ? names : undefined },
     } : n));
   }, [setNodes, bookingPages]);
+
+  const handleTriggerFormFilterChange = useCallback((nodeId: string, formType: string, ids: string[]) => {
+    const names = ids.map(id => orgForms.find(f => f.id === id)?.name).filter(Boolean) as string[];
+    setCanvasTriggers(prev => ({
+      ...prev,
+      [nodeId]: { ...prev[nodeId], formType, formIds: ids.length ? ids : undefined },
+    }));
+    setNodes(prev => prev.map(n => n.id === nodeId ? {
+      ...n,
+      data: { ...n.data, tagNames: names.length ? names : undefined },
+    } : n));
+  }, [setNodes, orgForms]);
 
   const handleFolderNameChange = useCallback((nodeId: string, name: string) => {
     setCanvasFolders(prev => ({ ...prev, [nodeId]: { ...prev[nodeId], name } }));
@@ -1761,6 +1775,10 @@ const AdminFlowDetail = () => {
               selectedBookingPageIds={canvasTriggers[selectedNodeId].bookingPageIds}
               bookingPages={bookingPages}
               onBookingPagesChange={handleTriggerBookingPagesChange}
+              forms={orgForms}
+              selectedFormType={canvasTriggers[selectedNodeId].formType}
+              selectedFormIds={canvasTriggers[selectedNodeId].formIds}
+              onFormFilterChange={handleTriggerFormFilterChange}
               tags={tags}
               tagGroups={tagGroups}
               leadTypes={orgClientTypes}

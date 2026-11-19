@@ -399,7 +399,9 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
   const hasEvent = (e: string) => startEvents.includes(e);
   console.log("[process-flows] Connected start trigger events:", startEvents);
 
-  if (hasEvent("appointment_status")) {
+  if (hasEvent("form_status")) {
+    eligibleEntities = await getEligibleFormContacts(supabase, flow, isBackfill);
+  } else if (hasEvent("appointment_status")) {
     eligibleEntities = await getEligibleAppointmentContacts(supabase, flow, isBackfill);
   } else if (hasEvent("date_reached")) {
     eligibleEntities = await getEligibleByDateReached(supabase, flow);
@@ -927,13 +929,36 @@ async function getEligibleFormContacts(supabase: any, flow: any, isBackfill: boo
   const flowCreatedAt = flow.created_at;
   const targetFormId = flow.conditions?.trigger_form_id || null;
 
+  // Canvas form trigger filters (formType: all/internal/external, formIds)
+  const ct = flow.conditions?.canvas_triggers || {};
+  const edges = Array.isArray(flow.conditions?.custom_edges) ? flow.conditions.custom_edges : [];
+  const connected = new Set(edges.map((e: any) => e?.source).filter(Boolean));
+  const formTriggers = (Object.entries(ct) as [string, any][])
+    .filter(([id, t]) => (t?.behavior || "start") === "start" && t?.triggerValue === "form_status" && connected.has(id))
+    .map(([, t]) => t);
+  let anyForm = formTriggers.length === 0;
+  const formIds = new Set<string>();
+  const formTypes = new Set<string>();
+  for (const t of formTriggers) {
+    if (Array.isArray(t.formIds) && t.formIds.length) t.formIds.forEach((i: string) => formIds.add(i));
+    else if (t.formType === "internal" || t.formType === "external") formTypes.add(t.formType);
+    else anyForm = true;
+  }
+  if (!anyForm && formTypes.size) {
+    const { data: typed } = await supabase.from("forms").select("id").eq("org_id", orgId).in("form_type", [...formTypes]);
+    (typed || []).forEach((f: any) => formIds.add(f.id));
+  }
+
   let query = supabase
     .from("form_submissions")
     .select("client_id, created_at, forms!inner(org_id)")
     .eq("forms.org_id", orgId)
     .not("client_id", "is", null);
 
-  if (targetFormId) {
+  if (!anyForm) {
+    if (formIds.size === 0) return [];
+    query = query.in("form_id", [...formIds]);
+  } else if (targetFormId) {
     query = query.eq("form_id", targetFormId);
   }
   if (!isBackfill && flowCreatedAt) {

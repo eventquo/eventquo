@@ -19,6 +19,10 @@ interface TriggerConfigPanelProps {
   selectedBookingPageIds?: string[];
   bookingPages?: { id: string; title: string }[];
   onBookingPagesChange?: (nodeId: string, ids: string[]) => void;
+  forms?: { id: string; name: string; form_type?: string }[];
+  selectedFormType?: string;
+  selectedFormIds?: string[];
+  onFormFilterChange?: (nodeId: string, formType: string, formIds: string[]) => void;
   tags: { id: string; name: string; color: string; group_id?: string | null }[];
   tagGroups?: { id: string; name: string; color: string }[];
   leadTypes?: { value: string; label: string }[];
@@ -37,6 +41,7 @@ const TriggerConfigPanel = ({
   nodeId, triggerValue, behavior, subOption, selectedTagId, selectedTagIds,
   selectedTagGroupId, selectedLeadType,
   selectedBookingPageIds = [], bookingPages = [], onBookingPagesChange,
+  forms = [], selectedFormType = "all", selectedFormIds = [], onFormFilterChange,
   tags, tagGroups = [], leadTypes = [],
   onBehaviorChange, onSubOptionChange, onTagChange, onTagsChange,
   onTagGroupChange, onLeadTypeChange,
@@ -405,6 +410,50 @@ const TriggerConfigPanel = ({
             </p>
           </div>
         )}
+
+        {triggerDef.dynamicParam === "form_select" && (() => {
+          const visible = forms.filter(f => selectedFormType === "all" || f.form_type === selectedFormType);
+          return (
+          <div className="space-y-2">
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{triggerDef.dynamicLabel || "Which forms"}</p>
+            <div className="grid grid-cols-3 gap-1.5">
+              {[{ v: "all", l: "All" }, { v: "internal", l: "Internal" }, { v: "external", l: "External" }].map(o => (
+                <button key={o.v}
+                  onClick={() => onFormFilterChange?.(nodeId, o.v, selectedFormIds.filter(id => o.v === "all" || forms.find(f => f.id === id)?.form_type === o.v))}
+                  className={cn("py-1.5 px-2 rounded-lg border-2 text-[11px] font-semibold transition-all",
+                    selectedFormType === o.v ? "border-primary bg-primary/10 text-primary" : "border-border hover:border-primary/30 text-muted-foreground")}
+                >{o.l}</button>
+              ))}
+            </div>
+            <div className="space-y-1 p-2 rounded-lg border border-border bg-background max-h-56 overflow-y-auto">
+              <button onClick={() => onFormFilterChange?.(nodeId, selectedFormType, [])}
+                className={cn("w-full text-left px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors",
+                  selectedFormIds.length === 0 ? "bg-primary/10 text-primary" : "hover:bg-muted text-foreground")}>
+                Any {selectedFormType === "all" ? "" : selectedFormType + " "}form
+              </button>
+              {visible.length === 0 && <p className="px-2.5 py-1.5 text-xs text-muted-foreground">No forms found</p>}
+              {visible.map(f => {
+                const on = selectedFormIds.includes(f.id);
+                return (
+                  <button key={f.id}
+                    onClick={() => onFormFilterChange?.(nodeId, selectedFormType, on ? selectedFormIds.filter(i => i !== f.id) : [...selectedFormIds, f.id])}
+                    className={cn("w-full text-left px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center justify-between gap-2",
+                      on ? "bg-primary/10 text-primary" : "hover:bg-muted text-foreground")}>
+                    <span className="truncate">{f.name}</span>
+                    <span className="flex items-center gap-1 shrink-0">
+                      <span className="text-[10px] text-muted-foreground capitalize">{f.form_type}</span>
+                      {on && <X className="w-3 h-3" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[10px] text-muted-foreground">
+              {selectedFormIds.length ? "Only the selected form(s) will trigger this flow." : "Any matching form will trigger this flow."}
+            </p>
+          </div>
+          );
+        })()}
 
         {/* Stop behavior warning */}
         {behavior === "stop" && (
