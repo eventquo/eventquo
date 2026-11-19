@@ -411,6 +411,8 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
     eligibleEntities = await getEligibleByDateReached(supabase, flow);
   } else if (hasEvent("call_missed")) {
     eligibleEntities = await getEligibleCallMissedContacts(supabase, flow, isBackfill);
+  } else if (hasEvent("invoice_status")) {
+    eligibleEntities = await getEligibleInvoiceContacts(supabase, flow, isBackfill);
   } else if (flow.trigger_entity === "contact") {
     eligibleEntities = await getEligibleContacts(supabase, flow, isBackfill, startEvents);
   } else if (flow.trigger_entity === "payment") {
@@ -925,6 +927,47 @@ async function getEligiblePaymentContacts(
     }
   }
   return results;
+}
+
+/** Invoices trigger: Created (any invoice), Due (pending and due date reached),
+ *  Paid, Canceled (refunded/failed). Multiple connected Start triggers are OR'ed. */
+async function getEligibleInvoiceContacts(supabase: any, flow: any, isBackfill: boolean = false): Promise<{ id: string; created_at: string }[]> {
+  const ct = flow.conditions?.canvas_triggers || {};
+  const edges = Array.isArray(flow.conditions?.custom_edges) ? flow.conditions.custom_edges : [];
+  const connected = new Set(edges.map((e: any) => e?.source).filter(Boolean));
+  const subs = new Set<string>(
+    (Object.entries(ct) as [string, any][])
+      .filter(([id, t]) => (t?.behavior || "start") === "start" && t?.triggerValue === "invoice_status" && connected.has(id))
+      .map(([, t]) => t?.subOption || "created"),
+  );
+  if (subs.size === 0) subs.add("created");
+  const today = new Date().toISOString().slice(0, 10);
+  const rows = await fetchPaginatedRows<any>((from, to) => {
+    let q = supabase
+      .from("payments")
+      .select("client_id, created_at, status, due_date, clients!inner(org_id)")
+      .eq("clients.org_id", flow.org_id)
+      .not("client_id", "is", null)
+      .order("created_at", { ascending: true })
+      .range(from, to);
+    if (!isBackfill && flow.created_at && !subs.has("due")) q = q.gte("created_at", flow.created_at);
+    return q;
+  });
+  const seen = new Set<string>();
+  const out: { id: string; created_at: string }[] = [];
+  for (const p of rows) {
+    const isNew = isBackfill || !flow.created_at || p.created_at >= flow.created_at;
+    const match =
+      (subs.has("created") && isNew) ||
+      (subs.has("paid") && isNew && p.status === "paid") ||
+      (subs.has("canceled") && isNew && (p.status === "refunded" || p.status === "failed")) ||
+      (subs.has("due") && p.status === "pending" && p.due_date && p.due_date <= today);
+    if (match && !seen.has(p.client_id)) {
+      seen.add(p.client_id);
+      out.push({ id: p.client_id, created_at: p.created_at });
+    }
+  }
+  return out;
 }
 
 // ───────────────────────────────────────────

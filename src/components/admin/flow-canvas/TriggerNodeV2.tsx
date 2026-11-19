@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { Play, Zap, StopCircle, ChevronRight, UserPlus, Tag, Calendar, Link2, CalendarCheck, FileText, Receipt, Unplug } from "lucide-react";
+import { Play, Zap, StopCircle, ChevronRight, UserPlus, Tag, Calendar, Link2, CalendarCheck, CalendarClock, FileText, Receipt, Unplug } from "lucide-react";
 import type { TriggerBehavior } from "@/lib/flow-triggers-v2";
 import { getTriggerDefV2, TRIGGER_COLORS } from "@/lib/flow-triggers-v2";
 
@@ -13,6 +13,7 @@ const TRIGGER_ICONS: Record<string, React.ComponentType<{ className?: string }>>
   appointment_status: CalendarCheck,
   form_status: FileText,
   invoice_status: Receipt,
+  contact_date: CalendarClock,
 };
 
 /**
