@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, Search, Eye, Edit3, Copy, Trash2, ExternalLink, Power } from "lucide-react";
+import { Plus, Download, Search, Eye, Edit3, Copy, Trash2, ExternalLink, Power } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { listAllArticles, getArticle } from "@/lib/heycatch";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -87,6 +88,40 @@ const SuperAdminBlog = () => {
     navigate(`/super-admin/blog/${data.id}`);
   };
 
+  const [importing, setImporting] = useState(false);
+  const importFromHeyCatch = async () => {
+    setImporting(true);
+    try {
+      const articles = await listAllArticles();
+      const { data: existing } = await supabase.from("blog_posts").select("slug");
+      const have = new Set((existing || []).map((r: { slug: string }) => r.slug));
+      const fresh = articles.filter((a) => a.slug && !have.has(a.slug));
+      const { data: userData } = await supabase.auth.getUser();
+      let added = 0;
+      for (const a of fresh) {
+        const { article } = await getArticle(a.slug);
+        const full = article || a;
+        const { error } = await supabase.from("blog_posts").insert({
+          slug: full.slug,
+          title: full.title || "Untitled Post",
+          content_html: full.content_html || "",
+          excerpt: full.meta_description || "",
+          seo_description: full.meta_description || "",
+          cover_image_url: full.hero_image_url || full.featured_image || null,
+          status: "draft",
+          author_id: userData.user?.id,
+        });
+        if (!error) added++;
+      }
+      toast.success(added ? `Imported ${added} new post${added === 1 ? "" : "s"} as drafts` : "No new HeyCatch posts to import");
+      load();
+    } catch (e) {
+      toast.error("Could not reach HeyCatch");
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const duplicatePost = async (id: string) => {
     const { data: src, error } = await supabase
       .from("blog_posts")
@@ -130,12 +165,21 @@ const SuperAdminBlog = () => {
           <h1 className="text-xl sm:text-2xl font-bold text-white">Blog</h1>
           <p className="text-sm text-white/50">Write and publish marketing content for the EventQuo blog.</p>
         </div>
+        <div className="flex gap-2">
+        <button
+          onClick={importFromHeyCatch}
+          disabled={importing}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white text-sm font-semibold hover:bg-white/10 transition-all disabled:opacity-50"
+        >
+          <Download className="w-4 h-4" /> {importing ? "Importing…" : "Import from HeyCatch"}
+        </button>
         <button
           onClick={createNew}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white text-sm font-semibold shadow-lg shadow-blue-500/25 hover:from-blue-400 hover:to-indigo-500 transition-all"
         >
           <Plus className="w-4 h-4" /> New Post
         </button>
+        </div>
       </div>
 
       {/* Filters */}
