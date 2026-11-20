@@ -401,7 +401,7 @@ async function enrollNewEntities(supabase: any, flow: any, results: any, isBackf
 
   if (hasEvent("form_status")) {
     eligibleEntities = await getEligibleFormContacts(supabase, flow, isBackfill);
-  } else if (hasEvent("event_status")) {
+  } else if (hasEvent("event_status") || hasEvent("event_created_deleted")) {
     eligibleEntities = await getEligibleEventCreatedContacts(supabase, flow, isBackfill);
   } else if (hasEvent("appointment_status")) {
     eligibleEntities = await getEligibleAppointmentContacts(supabase, flow, isBackfill);
