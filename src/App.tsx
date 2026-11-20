@@ -98,6 +98,8 @@ const ClientSupport = lazy(() => import("./pages/client/ClientSupport"));
 const VendorSupport = lazy(() => import("./pages/vendor/VendorSupport"));
 const StaffSupport = lazy(() => import("./pages/staff/StaffSupport"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const BlogIndex = lazy(() => import("./pages/blog/BlogIndex"));
+const BlogPost = lazy(() => import("./pages/blog/BlogPost"));
 const PublicForm = lazy(() => import("./pages/PublicForm"));
 const VendorLayout = lazy(() => import("./components/vendor/VendorLayout"));
 const VendorEvents = lazy(() => import("./pages/vendor/VendorEvents"));
@@ -209,6 +211,8 @@ const App = () => (
 
                 {/* App + user-facing public routes — live on app.eventquo.com */}
                 <Route path="/auth" element={<Auth />} />
+                <Route path="/blog" element={<BlogIndex />} />
+                <Route path="/blog/:slug" element={<BlogPost />} />
                 <Route path="/white-glove" element={<WhiteGloveSignup />} />
                 <Route path="/forms/:formId" element={<PublicForm />} />
                 <Route path="/book/:token" element={<BookingWizard />} />
