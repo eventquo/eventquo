@@ -30,3 +30,6 @@ project_id = "wbidlizbdvoqneagxddb"
     verify_jwt = false
   [functions.xero-process-queue]
     verify_jwt = false
+
+[functions.heycatch-blog-sync]
+verify_jwt = false

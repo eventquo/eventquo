@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { Plus, Download, Search, Eye, Edit3, Copy, Trash2, ExternalLink, Power } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { listAllArticles, getArticle } from "@/lib/heycatch";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -91,35 +90,13 @@ const SuperAdminBlog = () => {
   const [importing, setImporting] = useState(false);
   const importFromHeyCatch = async () => {
     setImporting(true);
-    try {
-      const articles = await listAllArticles();
-      const { data: existing } = await supabase.from("blog_posts").select("slug");
-      const have = new Set((existing || []).map((r: { slug: string }) => r.slug));
-      const fresh = articles.filter((a) => a.slug && !have.has(a.slug));
-      const { data: userData } = await supabase.auth.getUser();
-      let added = 0;
-      for (const a of fresh) {
-        const { article } = await getArticle(a.slug);
-        const full = article || a;
-        const { error } = await supabase.from("blog_posts").insert({
-          slug: full.slug,
-          title: full.title || "Untitled Post",
-          content_html: full.content_html || "",
-          excerpt: full.meta_description || "",
-          seo_description: full.meta_description || "",
-          cover_image_url: full.hero_image_url || full.featured_image || null,
-          status: "draft",
-          author_id: userData.user?.id,
-        });
-        if (!error) added++;
-      }
-      toast.success(added ? `Imported ${added} new post${added === 1 ? "" : "s"} as drafts` : "No new HeyCatch posts to import");
-      load();
-    } catch (e) {
-      toast.error("Could not reach HeyCatch");
-    } finally {
-      setImporting(false);
-    }
+    const { data, error } = await supabase.functions.invoke("heycatch-blog-sync");
+    setImporting(false);
+    if (error || data?.error) { toast.error("Could not reach HeyCatch"); return; }
+    if (data.errors?.length) toast.error(data.errors[0]);
+    const n = data.added?.length || 0;
+    toast.success(n ? `Imported ${n} new post${n === 1 ? "" : "s"} as drafts` : "No new HeyCatch posts to import");
+    load();
   };
 
   const duplicatePost = async (id: string) => {
