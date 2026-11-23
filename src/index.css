@@ -511,3 +511,11 @@
   border-top: 1px solid var(--abc-border);
 }
 
+
+/* Super Admin native dropdown options: keep readable on dark theme */
+.super-admin-root select { color-scheme: dark; }
+.super-admin-root select option,
+.super-admin-root select optgroup {
+  background-color: hsl(220 15% 12%);
+  color: hsl(0 0% 95%);
+}

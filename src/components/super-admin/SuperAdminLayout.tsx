@@ -196,7 +196,7 @@ const SuperAdminLayout = () => {
   };
 
   return (
-    <div className="h-screen flex overflow-hidden bg-[#0a0e1a]">
+    <div className="super-admin-root h-screen flex overflow-hidden bg-[#0a0e1a]">
       {/* ─── Desktop Sidebar ─── */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-[260px] flex flex-col transition-transform duration-300 ease-out lg:translate-x-0 lg:static lg:h-screen ${
