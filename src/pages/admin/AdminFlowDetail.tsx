@@ -1665,16 +1665,6 @@ const AdminFlowDetail = () => {
             />
           </div>
 
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setShowAiBuilder(true)}
-            className="gap-1.5 border-violet-300 text-violet-700 hover:bg-violet-50 dark:border-violet-600 dark:text-violet-400 dark:hover:bg-violet-900/30"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Create with Quo AI
-          </Button>
-
           <Button size="sm" variant="outline" onClick={handleAutoAlign} className="gap-1.5">
             <AlignHorizontalSpaceAround className="w-3.5 h-3.5" />
             Align
