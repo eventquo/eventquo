@@ -1,5 +1,5 @@
+import { invokeTwilio } from "@/lib/invokeTwilio";
 import { useState, useEffect, useRef } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Loader2, Plus, Pencil, Trash2, Voicemail, Upload, Play, Pause, Clock, Globe2, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -91,7 +91,7 @@ const VoicemailSchedulesManager = () => {
   const load = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+      const { data, error } = await invokeTwilio("manage-twilio-connection", {
         body: { action: "list_schedules" },
       });
       if (error) throw error;
@@ -128,7 +128,7 @@ const VoicemailSchedulesManager = () => {
     setUploading(true);
     try {
       const base64 = await fileToBase64(file);
-      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+      const { data, error } = await invokeTwilio("manage-twilio-connection", {
         body: {
           action: "upload_schedule_audio",
           filename: file.name,
@@ -158,7 +158,7 @@ const VoicemailSchedulesManager = () => {
     }
     setSaving(true);
     try {
-      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+      const { data, error } = await invokeTwilio("manage-twilio-connection", {
         body: { action: "save_schedule", schedule: editing },
       });
       if (error) throw error;
@@ -177,7 +177,7 @@ const VoicemailSchedulesManager = () => {
     if (!id) return;
     if (!confirm("Delete this schedule?")) return;
     try {
-      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+      const { data, error } = await invokeTwilio("manage-twilio-connection", {
         body: { action: "delete_schedule", id },
       });
       if (error) throw error;

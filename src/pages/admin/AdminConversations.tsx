@@ -1,3 +1,4 @@
+import { invokeTwilio } from "@/lib/invokeTwilio";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
@@ -1052,7 +1053,7 @@ const AdminConversations = () => {
   // Check if Twilio is connected (super admins bypass)
   useEffect(() => {
     if (!orgId) return;
-    supabase.functions.invoke("manage-twilio-connection", {
+    invokeTwilio("manage-twilio-connection", {
       body: { action: "check" },
     }).then(({ data }) => {
       const connected = !!data?.connected;

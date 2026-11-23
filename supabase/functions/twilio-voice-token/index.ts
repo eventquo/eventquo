@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { hasMessagingAccess } from "../_shared/messagingAccess.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+import { requireTwilioUser, TwilioAuthError } from "../_shared/twilio-auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,16 +21,12 @@ serve(async (req) => {
   );
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("Unauthorized");
-    const token = authHeader.replace("Bearer ", "");
-    const { data: userData, error: userError } = await supabaseAdmin.auth.getUser(token);
-    if (userError || !userData.user) throw new Error("Unauthorized");
+    const userId = await requireTwilioUser(req);
 
     const { data: roleData } = await supabaseAdmin
       .from("user_roles")
       .select("org_id")
-      .eq("user_id", userData.user.id)
+      .eq("user_id", userId)
       .eq("role", "admin")
       .limit(1)
       .maybeSingle();
@@ -53,8 +50,6 @@ serve(async (req) => {
       throw new Error("Browser calling is not configured. Go to Settings → Connections & APIs → Twilio → Enable Browser Calling.");
     }
 
-    console.log("Generating token for account:", twilio.account_sid, "apiKey:", twilio.api_key_sid, "twimlApp:", twilio.twiml_app_sid);
-
     const identity = `admin-${orgId}`;
 
     const accessToken = await createTwilioAccessToken(
@@ -65,7 +60,7 @@ serve(async (req) => {
       twilio.twiml_app_sid
     );
 
-    console.log("Token generated successfully for identity:", identity, "token length:", accessToken.length);
+    console.log("Voice token generated successfully");
 
     return new Response(
       JSON.stringify({ token: accessToken, identity, phone_number: twilio.phone_number }),
@@ -85,7 +80,7 @@ serve(async (req) => {
     console.error("Token generation error:", msg);
     return new Response(
       JSON.stringify({ error: msg }),
-      { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: error instanceof TwilioAuthError ? 401 : 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });

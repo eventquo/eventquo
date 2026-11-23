@@ -1,5 +1,6 @@
+import { invokeTwilio } from "@/lib/invokeTwilio";
 import { createContext, useContext, useEffect, useRef, useState, useCallback, ReactNode } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { Device, Call } from "@twilio/voice-sdk";
 import { toast } from "sonner";
 
@@ -36,6 +37,7 @@ const TwilioDeviceContext = createContext<TwilioDeviceCtx>({
 export const useTwilioDevice = () => useContext(TwilioDeviceContext);
 
 export const TwilioDeviceProvider = ({ children }: { children: ReactNode }) => {
+  const { user } = useAuth();
   const [deviceReady, setDeviceReady] = useState(false);
   const [initializing, setInitializing] = useState(true);
   const [incomingCall, setIncomingCall] = useState<Call | null>(null);
@@ -91,11 +93,17 @@ export const TwilioDeviceProvider = ({ children }: { children: ReactNode }) => {
   // Initialize device
   useEffect(() => {
     let cancelled = false;
+    if (!user) {
+      setInitializing(false);
+      setDeviceReady(false);
+      return;
+    }
+    setInitializing(true);
 
     const init = async () => {
       try {
         console.log("[TwilioDevice] Fetching voice token...");
-        const { data, error } = await supabase.functions.invoke("twilio-voice-token");
+        const { data, error } = await invokeTwilio("twilio-voice-token");
         if (error) {
           console.error("[TwilioDevice] Token fetch error:", error);
           throw error;
@@ -190,7 +198,7 @@ export const TwilioDeviceProvider = ({ children }: { children: ReactNode }) => {
         device.on("tokenWillExpire", async () => {
           console.log("[TwilioDevice] Token expiring, refreshing...");
           try {
-            const { data: refreshData } = await supabase.functions.invoke("twilio-voice-token");
+            const { data: refreshData } = await invokeTwilio("twilio-voice-token");
             if (refreshData?.token) device.updateToken(refreshData.token);
           } catch (e) {
             console.error("[TwilioDevice] Failed to refresh token:", e);
@@ -213,7 +221,7 @@ export const TwilioDeviceProvider = ({ children }: { children: ReactNode }) => {
       deviceRef.current = null;
       clearTimer();
     };
-  }, [clearTimer]);
+  }, [clearTimer, user?.id]);
 
   const acceptIncoming = useCallback(() => {
     if (!incomingCall) return;

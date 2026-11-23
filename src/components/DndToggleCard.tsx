@@ -1,5 +1,5 @@
+import { invokeTwilio } from "@/lib/invokeTwilio";
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { Switch } from "@/components/ui/switch";
 import { PhoneOff, Phone, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -20,7 +20,7 @@ const DndToggleCard = () => {
 
   const load = async () => {
     try {
-      const { data, error } = await supabase.functions.invoke("manage-twilio-connection", {
+      const { data, error } = await invokeTwilio("manage-twilio-connection", {
         body: { action: "get_my_phone" },
       });
       if (error) throw error;
@@ -40,7 +40,7 @@ const DndToggleCard = () => {
   const handleToggle = async (next: boolean) => {
     setSaving(true);
     try {
-      const { error } = await supabase.functions.invoke("manage-twilio-connection", {
+      const { error } = await invokeTwilio("manage-twilio-connection", {
         body: { action: "toggle_my_ring", ring_enabled: next },
       });
       if (error) throw error;

@@ -1,3 +1,4 @@
+import { invokeTwilio } from "@/lib/invokeTwilio";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, Inbox, Webhook, CheckCircle2, Search, Calendar } from "lucide-react";
@@ -209,7 +210,7 @@ const ConnectionsApiSettings = () => {
 
     // Twilio
     try {
-      const { data } = await supabase.functions.invoke("manage-twilio-connection", {
+      const { data } = await invokeTwilio("manage-twilio-connection", {
         body: { action: "check" },
       });
       s.twilio = data?.connected || false;

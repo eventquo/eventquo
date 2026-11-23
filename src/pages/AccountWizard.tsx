@@ -1,3 +1,4 @@
+import { invokeTwilio } from "@/lib/invokeTwilio";
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -850,7 +851,7 @@ const Step10 = ({ data, updateData }: StepProps) => {
   useEffect(() => {
     const check = async () => {
       try {
-        const { data: d, error } = await supabase.functions.invoke("manage-twilio-connection", { body: { action: "check" } });
+        const { data: d, error } = await invokeTwilio("manage-twilio-connection", { body: { action: "check" } });
         if (!error && d) setTwilioStatus(d);
       } catch {} finally { setChecking(false); }
     };
@@ -862,7 +863,7 @@ const Step10 = ({ data, updateData }: StepProps) => {
     if (!accountSid.trim() || !authToken.trim()) return;
     setSaving(true);
     try {
-      const { data: d, error } = await supabase.functions.invoke("manage-twilio-connection", {
+      const { data: d, error } = await invokeTwilio("manage-twilio-connection", {
         body: { action: "save", account_sid: accountSid.trim(), auth_token: authToken.trim() },
       });
       if (error) throw error;

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+import { requireTwilioUser, TwilioAuthError } from "../_shared/twilio-auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,13 +20,7 @@ serve(async (req) => {
   );
 
   try {
-    // Authenticate
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("Unauthorized");
-    const token = authHeader.replace("Bearer ", "");
-    const { data: userData, error: userError } = await supabaseAdmin.auth.getUser(token);
-    if (userError || !userData.user) throw new Error("Your sign-in has expired. Please sign out of EventQuo and sign back in, then try again.");
-    const userId = userData.user.id;
+    const userId = await requireTwilioUser(req);
 
     const body = await req.json();
     const { action, account_sid: rawSid, auth_token: rawToken, phone_number, forward_phone, forward_phones, forward_enabled, voicemail_greeting } = body;
@@ -606,7 +601,7 @@ serve(async (req) => {
   } catch (error: any) {
     return new Response(
       JSON.stringify({ error: error.message }),
-      { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: error instanceof TwilioAuthError ? 401 : 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });

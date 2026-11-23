@@ -1,3 +1,4 @@
+import { invokeTwilio } from "@/lib/invokeTwilio";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Mail, AlertTriangle, Ban, Phone, ExternalLink, Zap } from "lucide-react";
@@ -24,7 +25,7 @@ const UsageLimits = ({ emailsSentToday = 0 }: UsageLimitsProps) => {
   useEffect(() => {
     const check = async () => {
       try {
-        const { data } = await supabase.functions.invoke("manage-twilio-connection", {
+        const { data } = await invokeTwilio("manage-twilio-connection", {
           body: { action: "check" },
         });
         if (data?.connected && data?.balance != null) {
