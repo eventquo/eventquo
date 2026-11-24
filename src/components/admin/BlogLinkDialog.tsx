@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
+import { blogPostUrl, MARKETING_SITE } from "@/lib/routes";
 import { Search, ExternalLink, FileText, Globe, Trash2 } from "lucide-react";
 interface PostRow { id: string; slug: string; title: string; category: string | null }
 
@@ -31,9 +32,12 @@ const SITE_PAGES: { label: string; path: string; group?: string }[] = [
   { label: "Marketing site", path: "https://eventquo.com" },
 ];
 
+const isPostUrl = (url: string) =>
+  url.startsWith("/blog/") || url.startsWith(`${MARKETING_SITE}/blog/`);
+
 const detectInitialTab = (url: string): "external" | "post" | "page" => {
   if (!url) return "external";
-  if (url.startsWith("/blog/")) return "post";
+  if (isPostUrl(url)) return "post";
   if (url.startsWith("/")) return "page";
   return "external";
 };
@@ -161,7 +165,7 @@ const BlogLinkDialog = ({
                 </p>
               ) : (
                 filteredPosts.map(p => {
-                  const href = `/blog/${p.slug}`;
+                  const href = blogPostUrl(p.slug);
                   const active = url === href;
                   return (
                     <button

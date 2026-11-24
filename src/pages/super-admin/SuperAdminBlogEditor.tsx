@@ -7,6 +7,7 @@ import RichTextEditor from "@/components/admin/RichTextEditor";
 import { Switch } from "@/components/ui/switch";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { slugify, computeReadMinutes, BlogStatus } from "@/lib/blogUtils";
+import { blogPostUrl } from "@/lib/routes";
 import BlogSeoScore from "@/components/admin/BlogSeoScore";
 
 interface PostState {
@@ -487,7 +488,7 @@ const SuperAdminBlogEditor = () => {
           </span>
           {post.status === "published" && (
             <a
-              href={`/blog/${post.slug}`}
+              href={blogPostUrl(post.slug)}
               target="_blank"
               rel="noopener noreferrer"
               className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold text-white/60 hover:text-white hover:bg-white/10"

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Plus, Download, Search, Eye, Edit3, Copy, Trash2, ExternalLink, Power } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { blogPostUrl } from "@/lib/routes";
 import { toast } from "sonner";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -221,7 +222,7 @@ const SuperAdminBlog = () => {
                 <Edit3 className="w-4 h-4" />
               </Link>
               {p.status === "published" && (
-                <a href={`/blog/${p.slug}`} target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg hover:bg-white/10 text-white/60" title="View live">
+                <a href={blogPostUrl(p.slug)} target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg hover:bg-white/10 text-white/60" title="View live">
                   <ExternalLink className="w-4 h-4" />
                 </a>
               )}
@@ -306,7 +307,7 @@ const SuperAdminBlog = () => {
                       </Link>
                       {p.status === "published" && (
                         <a
-                          href={`/blog/${p.slug}`}
+                          href={blogPostUrl(p.slug)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="p-1.5 rounded-lg hover:bg-white/10 text-white/60 hover:text-white"
