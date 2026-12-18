@@ -134,7 +134,8 @@ serve(async (req) => {
               percent_off: pct,
               duration: isForever ? "forever" : "repeating",
               ...(isForever ? {} : { duration_in_months: months }),
-              name: `${partner.name} member discount`,
+              // Stripe rejects coupon names over 40 characters.
+              name: `${String(partner.code || partner.name)} member discount`.slice(0, 40),
             });
           }
         }
