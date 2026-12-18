@@ -30,6 +30,7 @@ interface UserProfile {
   created_at: string;
   roles: { role: string; org_id: string | null }[];
   orgName: string | null;
+  hasOrganization: boolean;
   emailConfirmed: boolean;
   lastSignIn: string | null;
   status: string;
@@ -40,6 +41,7 @@ const SuperAdminUsers = () => {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [resending, setResending] = useState<string | null>(null);
+  const [sendingSetupReminders, setSendingSetupReminders] = useState(false);
   const [filter, setFilter] = useState<"all" | "no_role" | "unverified" | "inactive">("all");
 
   // Edit state
@@ -85,7 +87,7 @@ const SuperAdminUsers = () => {
         .from("user_roles")
         .select("user_id, role, org_id")
         .in("user_id", userIds),
-      supabase.from("organizations").select("id, name"),
+      supabase.from("organizations").select("id, name, owner_id"),
     ]);
 
     const orgMap = new Map((orgs || []).map((o) => [o.id, o.name]));
@@ -98,7 +100,10 @@ const SuperAdminUsers = () => {
     const mapped: UserProfile[] = authUsers.map((u) => {
       const userRoles = roleMap.get(u.id) || [];
       const adminRole = userRoles.find((r) => r.role === "admin" && r.org_id);
-      const orgName = adminRole?.org_id ? orgMap.get(adminRole.org_id) || null : null;
+      const ownedOrg = (orgs || []).find((o) => o.owner_id === u.id);
+      const orgName = adminRole?.org_id
+        ? orgMap.get(adminRole.org_id) || null
+        : ownedOrg?.name || null;
       const profile = profileMap.get(u.id);
       return {
         id: u.id,
@@ -107,6 +112,7 @@ const SuperAdminUsers = () => {
         created_at: u.created_at,
         roles: userRoles,
         orgName,
+        hasOrganization: Boolean(adminRole?.org_id || ownedOrg),
         emailConfirmed: !!u.email_confirmed_at,
         lastSignIn: u.last_sign_in_at,
         status: profile?.status || "active",
@@ -120,6 +126,39 @@ const SuperAdminUsers = () => {
   useEffect(() => {
     fetchData();
   }, []);
+
+  const setupReminderCount = users.filter((u) =>
+    u.emailConfirmed && u.roles.length === 0 && !u.hasOrganization && u.status === "active"
+  ).length;
+
+  const sendSetupReminders = async () => {
+    if (setupReminderCount === 0) {
+      toast.info("Everyone has finished setting up their account");
+      return;
+    }
+    if (!window.confirm(`Send a secure account-setup reminder to ${setupReminderCount} ${setupReminderCount === 1 ? "person" : "people"}?`)) return;
+
+    setSendingSetupReminders(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("send-setup-reminders", {
+        body: { confirm: true },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      if (data?.sent > 0) {
+        toast.success(`${data.sent} setup ${data.sent === 1 ? "reminder" : "reminders"} queued for delivery`);
+      } else {
+        toast.info("No new reminders needed right now");
+      }
+      if (data?.failed > 0) {
+        toast.error(`${data.failed} ${data.failed === 1 ? "reminder" : "reminders"} could not be queued`);
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to send setup reminders");
+    }
+    setSendingSetupReminders(false);
+  };
 
   const resendVerification = async (email: string, userId: string) => {
     setResending(userId);
@@ -427,7 +466,18 @@ const SuperAdminUsers = () => {
             {users.length} total · {users.filter((u) => u.roles.length === 0).length} without roles · {users.filter((u) => u.status !== "active").length} inactive
           </p>
         </div>
-        <div className="flex items-center gap-3 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+          {setupReminderCount > 0 && (
+            <Button
+              variant="outline"
+              onClick={sendSetupReminders}
+              disabled={sendingSetupReminders}
+              className="w-full sm:w-auto border-[hsl(210,100%,55%,0.35)] bg-[hsl(210,100%,55%,0.1)] text-[hsl(210,100%,65%)] hover:bg-[hsl(210,100%,55%,0.2)] hover:text-[hsl(210,100%,75%)]"
+            >
+              {sendingSetupReminders ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              Email setup reminders ({setupReminderCount})
+            </Button>
+          )}
           <div className="relative w-full sm:w-auto">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[hsl(220,10%,45%)]" />
             <Input
