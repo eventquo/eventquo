@@ -3,7 +3,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2.120.1/cors";
 import { z } from "npm:zod@3.23.8";
 import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 import { enqueueManagedEmail } from "../_shared/enqueue-managed-email.ts";
-import { shouldSendSetupReminder } from "../_shared/setup-reminder.ts";
+import { getRecentReminderEmailsNewestFirst, shouldSendSetupReminder } from "../_shared/setup-reminder.ts";
 
 const BodySchema = z.object({ confirm: z.literal(true) });
 const APP_URL = (Deno.env.get("APP_URL") || "https://app.eventquo.com").replace(/\/+$/, "");
@@ -113,10 +113,10 @@ Deno.serve(async (req) => {
       admin.from("organizations").select("owner_id").in("owner_id", userIds),
       admin.from("profiles").select("id, status").in("id", userIds),
       admin.from("email_send_log")
-        .select("recipient_email")
+        .select("recipient_email, status")
         .eq("template_name", REMINDER_LABEL)
-        .in("status", ["pending", "sent"])
-        .gte("created_at", since),
+        .gte("created_at", since)
+        .order("created_at", { ascending: false }),
     ]);
 
     for (const result of [rolesResult, organizationsResult, profilesResult, remindersResult]) {
@@ -126,9 +126,7 @@ Deno.serve(async (req) => {
     const roleUserIds = new Set((rolesResult.data || []).map((row) => row.user_id));
     const organizationOwnerIds = new Set((organizationsResult.data || []).map((row) => row.owner_id));
     const profileStatuses = new Map((profilesResult.data || []).map((row) => [row.id, row.status]));
-    const recentReminderEmails = new Set(
-      (remindersResult.data || []).map((row) => String(row.recipient_email).toLowerCase()),
-    );
+    const recentReminderEmails = getRecentReminderEmailsNewestFirst(remindersResult.data || []);
 
     const eligibleBeforeCooldown = users.filter((user) => shouldSendSetupReminder({
       email: user.email,

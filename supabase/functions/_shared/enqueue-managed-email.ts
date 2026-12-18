@@ -14,6 +14,15 @@ export async function enqueueManagedEmail(
   },
 ): Promise<void> {
   const messageId = crypto.randomUUID();
+  const unsubscribeToken = crypto.randomUUID();
+  const { error: unsubscribeError } = await supabase.from("email_unsubscribe_tokens").insert({
+    email: input.to,
+    token: unsubscribeToken,
+    used_at: null,
+    org_id: null,
+  });
+  if (unsubscribeError) throw new Error(`Failed to create unsubscribe token: ${unsubscribeError.message}`);
+
   const { error: logError } = await supabase.from("email_send_log").insert({
     message_id: messageId,
     template_name: input.label,
@@ -36,6 +45,7 @@ export async function enqueueManagedEmail(
       text: input.text || input.html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() || input.subject,
       purpose: "transactional",
       label: input.label,
+      unsubscribe_token: unsubscribeToken,
       queued_at: new Date().toISOString(),
     },
   });

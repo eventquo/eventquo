@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shouldSendSetupReminder } from "../../supabase/functions/_shared/setup-reminder";
+import { getRecentReminderEmailsNewestFirst, shouldSendSetupReminder } from "../../supabase/functions/_shared/setup-reminder";
 
 const eligibleUser = {
   email: "planner@example.com",
@@ -34,5 +34,27 @@ describe("setup reminder eligibility", () => {
 
   it("does not send a duplicate within the reminder cooldown", () => {
     expect(shouldSendSetupReminder({ ...eligibleUser, hasRecentReminder: true })).toBe(false);
+  });
+});
+
+describe("setup reminder delivery history", () => {
+  it("blocks a recipient whose latest reminder is pending or sent", () => {
+    const recent = getRecentReminderEmailsNewestFirst([
+      { recipient_email: "pending@example.com", status: "pending" },
+      { recipient_email: "sent@example.com", status: "sent" },
+      { recipient_email: "sent@example.com", status: "pending" },
+    ]);
+
+    expect(recent.has("pending@example.com")).toBe(true);
+    expect(recent.has("sent@example.com")).toBe(true);
+  });
+
+  it("allows a retry when the latest reminder attempt failed", () => {
+    const recent = getRecentReminderEmailsNewestFirst([
+      { recipient_email: "planner@example.com", status: "failed" },
+      { recipient_email: "planner@example.com", status: "pending" },
+    ]);
+
+    expect(recent.has("planner@example.com")).toBe(false);
   });
 });
