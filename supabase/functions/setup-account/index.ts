@@ -11,7 +11,7 @@ const corsHeaders = {
 
 const BF_COUPON_ID = "BLACKFRIDAY75_6MO";
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
