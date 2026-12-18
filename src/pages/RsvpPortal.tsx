@@ -69,13 +69,14 @@ const RsvpPortal = () => {
   const lookupGuest = async () => {
     if (!email.trim() || !eventId) return;
     setLoading(true);
-    // Use the RPC for the basic record, then fetch full guest with party data
-    const { data } = await supabase.rpc("rsvp_lookup" as any, {
-      _event_id: eventId,
-      _email: email.trim().toLowerCase(),
+    // Public lookups go through the server so guest records stay protected.
+    const { data, error } = await supabase.functions.invoke("rsvp-lookup", {
+      body: { eventId, email: email.trim().toLowerCase() },
     });
-    const found = (data as any)?.[0] as Guest | undefined;
-    if (found) {
+    const found = data?.guest as Guest | undefined;
+    if (error) {
+      toast.error("Unable to look up this invitation. Please try again.");
+    } else if (found) {
       // Pull party_members + max_party_size which the RPC doesn't return
       const { data: extra } = await (supabase.from("event_guests" as any).select("party_members, party_size, max_party_size").eq("id", found.id).maybeSingle() as any);
       const merged: Guest = { ...found, ...(extra || {}) };

@@ -59,13 +59,14 @@ const WeddingRsvpSection = ({ tripId, accent, sectionBg }: WeddingRsvpSectionPro
   const lookupGuest = async () => {
     if (!email.trim()) return;
     setLoading(true);
-    const { data } = await supabase.rpc("rsvp_lookup" as any, {
-      _event_id: tripId,
-      _email: email.trim().toLowerCase(),
+    const { data, error } = await supabase.functions.invoke("rsvp-lookup", {
+      body: { eventId: tripId, email: email.trim().toLowerCase() },
     });
 
-    const found = (data as any)?.[0] as Guest | undefined;
-    if (found) {
+    const found = data?.guest as Guest | undefined;
+    if (error) {
+      toast.error("Unable to look up this invitation. Please try again.");
+    } else if (found) {
       setGuest(found);
       setName(found.name);
       setCustomValues(found.custom_fields || {});
