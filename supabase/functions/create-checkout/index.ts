@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "npm:stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { ABC_CAMPAIGN, ABC_INTRO_COUPON, ABC_LIFETIME_COUPON } from "../_shared/abcDiscount.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -189,7 +190,14 @@ serve(async (req) => {
         }
         if (couponId) {
           discounts = [{ coupon: couponId }];
-          promoMeta = { promo_code: couponLabel, promo_coupon_id: couponId };
+          promoMeta = {
+            promo_code: couponLabel,
+            promo_coupon_id: couponId,
+            // ABC intro offer: tag it so the daily job moves it to 30% off for life.
+            ...(couponId === ABC_INTRO_COUPON
+              ? { campaign: ABC_CAMPAIGN, post_intro_coupon: ABC_LIFETIME_COUPON }
+              : {}),
+          };
           console.log(`[CREATE-CHECKOUT] Promo applied: ${couponId}`);
         }
       }

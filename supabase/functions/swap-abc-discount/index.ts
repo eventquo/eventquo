@@ -11,8 +11,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const INTRO_COUPON = "ABC_WEBINAR_65_4MO";
-const LIFETIME_COUPON = "ABC_MEMBER_30_FOREVER";
+import { ABC_CAMPAIGN, ABC_LIFETIME_COUPON, decideAbcSwap } from "../_shared/abcDiscount.ts";
 
 const log = (step: string, details?: unknown) => {
   console.log(`[SWAP-ABC-DISCOUNT] ${step}${details ? " - " + JSON.stringify(details) : ""}`);
@@ -33,51 +32,40 @@ serve(async (req) => {
     let skipped = 0;
     const errors: string[] = [];
 
-    // Search active subs tagged with this campaign that haven't been swapped yet.
-    const results = await stripe.subscriptions.search({
-      query:
-        "status:'active' AND metadata['campaign']:'abc_webinar' AND -metadata['post_intro_applied']:'true'",
+    // Walk every active subscription: promo-code redemptions carry no campaign
+    // tag, so they are recognised by the intro coupon itself and tagged here.
+    for await (const sub of stripe.subscriptions.list({
+      status: "active",
       limit: 100,
-    });
-
-    for (const sub of results.data) {
+      expand: ["data.discounts"],
+    })) {
       scanned++;
       try {
-        // Pull latest discount(s)
-        const full = await stripe.subscriptions.retrieve(sub.id, {
-          expand: ["discounts"],
-        });
+        const couponIds = ((sub as any).discounts ?? [])
+          .map((d: any) => (typeof d === "string" ? null : d?.coupon?.id ?? d?.source?.coupon?.id ?? d?.source?.coupon))
+          .filter((id: unknown): id is string => typeof id === "string");
+        const action = decideAbcSwap({ couponIds, metadata: sub.metadata });
 
-        const discounts = (full as any).discounts ?? (full.discount ? [full.discount] : []);
-        const hasLifetime = discounts.some(
-          (d: any) => d?.coupon?.id === LIFETIME_COUPON,
-        );
-        const hasIntro = discounts.some(
-          (d: any) => d?.coupon?.id === INTRO_COUPON,
-        );
-
-        if (hasLifetime) {
-          // Already switched — just mark it.
+        if (action === "tag") {
           await stripe.subscriptions.update(sub.id, {
-            metadata: { ...(sub.metadata || {}), post_intro_applied: "true" },
+            metadata: { campaign: ABC_CAMPAIGN, post_intro_coupon: ABC_LIFETIME_COUPON },
           });
+          log("Tagged subscription", { id: sub.id });
           skipped++;
-          continue;
-        }
-
-        if (hasIntro) {
-          // Intro still active — leave it alone.
+        } else if (action === "mark_done") {
+          await stripe.subscriptions.update(sub.id, { metadata: { post_intro_applied: "true" } });
           skipped++;
-          continue;
+        } else if (action === "apply_lifetime") {
+          await stripe.subscriptions.update(sub.id, {
+            discounts: [{ coupon: ABC_LIFETIME_COUPON }],
+            proration_behavior: "none",
+            metadata: { post_intro_applied: "true" },
+          });
+          log("Swapped subscription", { id: sub.id });
+          swapped++;
+        } else {
+          skipped++;
         }
-
-        // No intro discount and no lifetime discount → intro expired, apply lifetime.
-        await stripe.subscriptions.update(sub.id, {
-          coupon: LIFETIME_COUPON,
-          metadata: { ...(sub.metadata || {}), post_intro_applied: "true" },
-        });
-        log("Swapped subscription", { id: sub.id });
-        swapped++;
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         errors.push(`${sub.id}: ${msg}`);
